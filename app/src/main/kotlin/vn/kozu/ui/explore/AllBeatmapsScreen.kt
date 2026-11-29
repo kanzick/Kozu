@@ -1,29 +1,17 @@
 package vn.kozu.ui.explore
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,16 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.DownloadDone
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -66,10 +45,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -93,9 +69,36 @@ import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.segmentedShape
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.util.formatTime
+import vn.kozu.util.AppStrings
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.ui.semantics.semantics
+import vn.kozu.ui.components.softTopEdge
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
 
 private const val BEATMAPS_PER_PAGE = 30
 
@@ -148,7 +151,7 @@ fun AllBeatmapsScreen(
     LaunchedEffect(viewModel, formgamepage) { viewModel.onEnter(formgamepage) }
     LaunchedEffect(gameViewModel, formgamepage) {
         if (formgamepage && gameViewModel == null) {
-            gameCatalogError = "Game session is unavailable. Return to Preview and open the catalog again."
+            gameCatalogError = AppStrings.get(R.string.s_game_session_is_unavailable_return_to)
         } else if (formgamepage && gameViewModel != null) {
             gameCatalogError = null
             try {
@@ -156,7 +159,7 @@ fun AllBeatmapsScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                gameCatalogError = e.message ?: "Could not load local Mania maps"
+                gameCatalogError = e.message ?: AppStrings.get(R.string.s_could_not_load_local_mania_maps)
             }
         }
     }
@@ -187,7 +190,7 @@ fun AllBeatmapsScreen(
             .navigationBarsPadding(),
     ) {
         CenteredHeader(
-            title = "All beatmaps",
+            title = AppStrings.get(R.string.all_beatmaps),
             leading = {
                 HeaderAction(
                     icon = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -281,7 +284,7 @@ fun AllBeatmapsScreen(
                     ui.error != null && ui.items.isEmpty() -> item(key = "browse-error") {
                         EmptyState(
                             icon = Icons.Rounded.CloudOff,
-                            title = "Catalog unavailable",
+                            title = AppStrings.get(R.string.catalog_unavailable),
                             message = ui.error.orEmpty(),
                             action = { TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) } },
                         )
@@ -290,8 +293,8 @@ fun AllBeatmapsScreen(
                     ui.items.isEmpty() -> item(key = "browse-empty") {
                         EmptyState(
                             icon = Icons.Rounded.SearchOff,
-                            title = "No beatmaps found",
-                            message = "Try another search or filter.",
+                            title = AppStrings.get(R.string.no_beatmaps_found),
+                            message = AppStrings.get(R.string.try_another_search_or_filter),
                             action = if (ui.filters.hasActiveFilters) {
                                 { TextButton(onClick = viewModel::resetFilters) { Text(stringResource(R.string.reset_filters)) } }
                             } else {
@@ -337,7 +340,7 @@ fun AllBeatmapsScreen(
                                 gameDownload = gameDownloads[beatmap.id],
                                 onGameDownload = {
                                     if (gameViewModel == null) {
-                                        gameCatalogError = "Game session is unavailable. Return to Preview and open the catalog again."
+                                        gameCatalogError = AppStrings.get(R.string.s_game_session_is_unavailable_return_to)
                                     } else {
                                         gameViewModel.download(beatmap)
                                     }
@@ -415,11 +418,11 @@ private fun BrowseRow(
             difficultyError = null
             try {
                 difficultyInfo = loadInfo(beatmap.id)
-                if (difficultyInfo == null) difficultyError = "Could not load difficulty details."
+                if (difficultyInfo == null) difficultyError = AppStrings.get(R.string.s_could_not_load_difficulty_details)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                difficultyError = e.message ?: "Could not load difficulty details."
+                difficultyError = e.message ?: AppStrings.get(R.string.s_could_not_load_difficulty_details)
             } finally {
                 loadingDifficulties = false
             }
@@ -441,7 +444,7 @@ private fun BrowseRow(
                 onClick = { expanded = !expanded },
                 onArtworkClick = if (formgamepage) null else onPlay,
                 subtitleSuffix = if (showMapper && beatmap.mapper.isNotBlank()) {
-                    " · Mapped by ${beatmap.mapper}"
+                    " · " + AppStrings.get(R.string.mapped_by, beatmap.mapper)
                 } else {
                     null
                 },
@@ -452,7 +455,7 @@ private fun BrowseRow(
                         IconButton(onClick = { actions.toggleFavorite(beatmap) }) {
                             Icon(
                                 imageVector = if (beatmap.id in favorites) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = if (beatmap.id in favorites) "Remove from liked" else "Add to liked",
+                                contentDescription = if (beatmap.id in favorites) AppStrings.get(R.string.s_remove_from_liked) else AppStrings.get(R.string.s_add_to_liked),
                                 tint = if (beatmap.id in favorites) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -485,7 +488,7 @@ private fun BrowseRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(text = beatmap.status.ifBlank { "Map" }.replaceFirstChar { it.uppercase() },
+                            Text(text = beatmap.status.ifBlank { AppStrings.get(R.string.s_map) }.replaceFirstChar { it.uppercase() },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -558,21 +561,21 @@ private fun BrowseDownloadButton(
             }
             formgamepage && isGameMapAdded -> Icon(
                 Icons.Rounded.PlayArrow,
-                contentDescription = "Go to map",
+                contentDescription = AppStrings.get(R.string.s_go_to_map),
                 tint = MaterialTheme.colorScheme.primary,
             )
             !formgamepage && isDownloaded && !isOutdated -> Icon(
                 Icons.Rounded.DownloadDone,
-                contentDescription = "Downloaded",
+                contentDescription = AppStrings.get(R.string.s_downloaded),
                 tint = MaterialTheme.colorScheme.primary,
             )
             else -> Icon(
                 Icons.Rounded.Download,
                 contentDescription = when {
-                    formgamepage && gameDownload?.error != null -> "Retry map download"
-                    formgamepage -> "Download and import Mania map"
-                    isOutdated -> "Update offline copy"
-                    else -> "Download for offline"
+                    formgamepage && gameDownload?.error != null -> AppStrings.get(R.string.s_retry_map_download)
+                    formgamepage -> AppStrings.get(R.string.s_download_and_import_mania_map)
+                    isOutdated -> AppStrings.get(R.string.update_offline_copy)
+                    else -> AppStrings.get(R.string.download_for_offline)
                 },
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -584,7 +587,7 @@ private fun BrowseDownloadButton(
 private fun DifficultyDots(stars: List<Double>) {
     if (stars.isEmpty()) return
     Row(
-        modifier = Modifier.semantics { contentDescription = "${stars.size} difficulties" },
+        modifier = Modifier.semantics { contentDescription = AppStrings.get(R.string.s_difficulties, stars.size) },
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -623,7 +626,7 @@ private fun DifficultyExpansion(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(text = if (info == null) "Difficulties" else "Difficulties (${info.difficulties.size})",
+            Text(text = if (info == null) AppStrings.get(R.string.s_difficulties_2) else AppStrings.get(R.string.s_difficulties_3, info.difficulties.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )

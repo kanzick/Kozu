@@ -81,6 +81,7 @@ import vn.kozu.ui.components.KozuSearchField
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.domain.model.LibraryDensity
+import vn.kozu.ui.components.AutoRefreshBox
 
 private data class DifficultyEntry(val song: SongEntry, val difficulty: DifficultyRecord)
 
@@ -440,296 +441,301 @@ fun PreviewStageScreen(
     }
     DisposableEffect(module) { onDispose { module.stopPreview() } }
 
-    LazyColumn(
-        state = listState,
+    AutoRefreshBox(
+        onRefresh = { module.refresh() },
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = if (compactRows) 8.dp else 12.dp,
-            bottom = 24.dp + contentPadding.calculateBottomPadding()
-        ),
-        verticalArrangement = Arrangement.spacedBy(if (compactRows) 6.dp else 12.dp)
     ) {
-        item(key = "header") {
-            SectionHeader(
-                title = stringResource(R.string.your_charts),
-                subtitle = report?.let {
-                    stringResource(R.string.game_maps_and_difficulties, songs.size, it.loadedDifficulties)
-                } ?: stringResource(R.string.loading_your_mania_charts)
-            )
-        }
-
-        if (report != null && error == null) {
-            item(key = "search-and-random") {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    KozuSearchField(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        onSearch = { /* Local filtering is immediate. */ },
-                        placeholder = stringResource(R.string.search_maps),
-                        modifier = Modifier.weight(1f),
-                    )
-                    HeaderAction(
-                        icon = Icons.Rounded.Shuffle,
-                        contentDescription = stringResource(R.string.random),
-                        onClick = {
-                            val candidates = visibleSongs.flatMap { song ->
-                                song.difficulties.map { difficulty -> song to difficulty }
-                            }
-                            candidates.randomOrNull()?.let { (song, difficulty) ->
-                                playPreview(song, difficulty)
-                                onDifficultyClick?.invoke(song, difficulty)
-                            }
-                        },
-                        startPadding = 0.dp,
-                        enabled = visibleSongs.any { it.difficulties.isNotEmpty() } && onDifficultyClick != null,
-                        container = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        content = MaterialTheme.colorScheme.onSurface,
-                    )
-                    HeaderAction(
-                        icon = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.add_maps),
-                        onClick = onAddMaps,
-                        startPadding = 0.dp,
-                        container = MaterialTheme.colorScheme.primaryContainer,
-                        content = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = if (compactRows) 8.dp else 12.dp,
+                bottom = 24.dp + contentPadding.calculateBottomPadding()
+            ),
+            verticalArrangement = Arrangement.spacedBy(if (compactRows) 6.dp else 12.dp)
+        ) {
+            item(key = "header") {
+                SectionHeader(
+                    title = stringResource(R.string.your_charts),
+                    subtitle = report?.let {
+                        stringResource(R.string.game_maps_and_difficulties, songs.size, it.loadedDifficulties)
+                    } ?: stringResource(R.string.loading_your_mania_charts)
+                )
             }
-        }
 
-        if (report != null && error == null && songs.isNotEmpty()) {
-            item(key = "sort-controls") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (report != null && error == null) {
+                item(key = "search-and-random") {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                            .bounceClick(pressedScale = 0.99f) { showSortOptions = !showSortOptions },
+                        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(stringResource(R.string.sort), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                        Text(stringResource(if (showSortOptions) R.string.hide else R.string.show), style = MaterialTheme.typography.labelMedium)
+                        KozuSearchField(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            onSearch = { /* Local filtering is immediate. */ },
+                            placeholder = stringResource(R.string.search_maps),
+                            modifier = Modifier.weight(1f),
+                        )
+                        HeaderAction(
+                            icon = Icons.Rounded.Shuffle,
+                            contentDescription = stringResource(R.string.random),
+                            onClick = {
+                                val candidates = visibleSongs.flatMap { song ->
+                                    song.difficulties.map { difficulty -> song to difficulty }
+                                }
+                                candidates.randomOrNull()?.let { (song, difficulty) ->
+                                    playPreview(song, difficulty)
+                                    onDifficultyClick?.invoke(song, difficulty)
+                                }
+                            },
+                            startPadding = 0.dp,
+                            enabled = visibleSongs.any { it.difficulties.isNotEmpty() } && onDifficultyClick != null,
+                            container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            content = MaterialTheme.colorScheme.onSurface,
+                        )
+                        HeaderAction(
+                            icon = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.add_maps),
+                            onClick = onAddMaps,
+                            startPadding = 0.dp,
+                            container = MaterialTheme.colorScheme.primaryContainer,
+                            content = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
                     }
-                    AnimatedVisibility(visible = showSortOptions) {
+                }
+            }
+
+            if (report != null && error == null && songs.isNotEmpty()) {
+                item(key = "sort-controls") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
-                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                                .bounceClick(pressedScale = 0.99f) { showSortOptions = !showSortOptions },
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            MapSort.entries.forEach { option ->
-                                FilterChip(
-                                    selected = sort == option,
-                                    onClick = {
-                                        if (sort != option) {
+                            Text(stringResource(R.string.sort), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(if (showSortOptions) R.string.hide else R.string.show), style = MaterialTheme.typography.labelMedium)
+                        }
+                        AnimatedVisibility(visible = showSortOptions) {
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                MapSort.entries.forEach { option ->
+                                    FilterChip(
+                                        selected = sort == option,
+                                        onClick = {
+                                            if (sort != option) {
+                                                expandedId = null
+                                                expandedGroups = emptySet()
+                                                module.stopPreview()
+                                                sort = option
+                                            }
+                                        },
+                                        label = { Text(stringResource(option.labelRes)) }
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                                .bounceClick(pressedScale = 0.99f) { showGroupOptions = !showGroupOptions },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.group), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(if (showGroupOptions) R.string.hide else R.string.show), style = MaterialTheme.typography.labelMedium)
+                        }
+                        AnimatedVisibility(visible = showGroupOptions) {
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                MapGroup.entries.forEach { option ->
+                                    FilterChip(
+                                        selected = group == option,
+                                        onClick = {
+                                            group = option
                                             expandedId = null
                                             expandedGroups = emptySet()
-                                            module.stopPreview()
-                                            sort = option
+                                        },
+                                        label = { Text(stringResource(option.labelRes)) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            deleteError?.let { message ->
+                item(key = "delete-error") {
+                    Surface(
+                        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ) {
+                        Text(message, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            metadataErrors.values.distinct().takeIf { it.isNotEmpty() }?.let { messages ->
+                item(key = "metadata-errors") {
+                    Text(messages.joinToString("\n"),
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            scoreErrors.values.distinct().takeIf { it.isNotEmpty() }?.let { messages ->
+                item(key = "score-errors") {
+                    Text(messages.joinToString("\n") { context.getString(R.string.game_scores_unavailable, it) },
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+
+            report?.failed?.takeIf { it.isNotEmpty() }?.let { failures ->
+                item(key = "import-failures") {
+                    Surface(
+                        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(stringResource(R.string.some_archives_could_not_be_imported), style = MaterialTheme.typography.titleSmall)
+                            failures.forEach { failure ->
+                                Text("${failure.fileName}: ${failure.reason}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            when {
+                error != null -> item(key = "error") {
+                    EmptyState(
+                        icon = Icons.Rounded.SportsEsports,
+                        title = stringResource(R.string.charts_could_not_be_loaded),
+                        message = error.orEmpty(),
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                }
+                report == null -> item(key = "loading") {
+                    Text(stringResource(R.string.loading_charts),
+                        modifier = Modifier.padding(horizontal = 26.dp, vertical = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                songs.isEmpty() -> item(key = "empty") {
+                    EmptyState(
+                        icon = Icons.Rounded.Download,
+                        title = stringResource(R.string.no_mania_charts_yet),
+                        message = stringResource(R.string.game_no_charts_message),
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        action = {
+                            Button(onClick = onAddMaps) { Text(stringResource(R.string.add_maps)) }
+                        }
+                    )
+                }
+                visibleSongs.isEmpty() -> item(key = "no-search-results") {
+                    EmptyState(
+                        icon = Icons.Rounded.Search,
+                        title = stringResource(R.string.game_no_matching_maps),
+                        message = stringResource(R.string.try_another_title_artist_mapper_or_difficulty_name),
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                }
+                else -> items(listItems, key = { it.key }) { item ->
+                    ReorderableItem(reorderableState, key = item.key) { isDragging ->
+                        when (item) {
+                            is ChartListItem.GroupHeader -> Surface(
+                                modifier = Modifier
+                                    .padding(horizontal = 20.dp)
+                                    .fillMaxWidth()
+                                    .bounceClick(pressedScale = 0.99f) {
+                                        expandedGroups = if (item.key in expandedGroups) {
+                                            expandedGroups - item.key
+                                        } else {
+                                            expandedGroups + item.key
                                         }
                                     },
-                                    label = { Text(stringResource(option.labelRes)) }
-                                )
-                            }
-                        }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                            .bounceClick(pressedScale = 0.99f) { showGroupOptions = !showGroupOptions },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.group), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                        Text(stringResource(if (showGroupOptions) R.string.hide else R.string.show), style = MaterialTheme.typography.labelMedium)
-                    }
-                    AnimatedVisibility(visible = showGroupOptions) {
-                        Row(
-                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            MapGroup.entries.forEach { option ->
-                                FilterChip(
-                                    selected = group == option,
-                                    onClick = {
-                                        group = option
-                                        expandedId = null
-                                        expandedGroups = emptySet()
-                                    },
-                                    label = { Text(stringResource(option.labelRes)) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        deleteError?.let { message ->
-            item(key = "delete-error") {
-                Surface(
-                    modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ) {
-                    Text(message, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-        metadataErrors.values.distinct().takeIf { it.isNotEmpty() }?.let { messages ->
-            item(key = "metadata-errors") {
-                Text(messages.joinToString("\n"),
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-        scoreErrors.values.distinct().takeIf { it.isNotEmpty() }?.let { messages ->
-            item(key = "score-errors") {
-                Text(messages.joinToString("\n") { context.getString(R.string.game_scores_unavailable, it) },
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-
-        report?.failed?.takeIf { it.isNotEmpty() }?.let { failures ->
-            item(key = "import-failures") {
-                Surface(
-                    modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(stringResource(R.string.some_archives_could_not_be_imported), style = MaterialTheme.typography.titleSmall)
-                        failures.forEach { failure ->
-                            Text("${failure.fileName}: ${failure.reason}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        when {
-            error != null -> item(key = "error") {
-                EmptyState(
-                    icon = Icons.Rounded.SportsEsports,
-                    title = stringResource(R.string.charts_could_not_be_loaded),
-                    message = error.orEmpty(),
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-            }
-            report == null -> item(key = "loading") {
-                Text(stringResource(R.string.loading_charts),
-                    modifier = Modifier.padding(horizontal = 26.dp, vertical = 20.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            songs.isEmpty() -> item(key = "empty") {
-                EmptyState(
-                    icon = Icons.Rounded.Download,
-                    title = stringResource(R.string.no_mania_charts_yet),
-                    message = stringResource(R.string.game_no_charts_message),
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                    action = {
-                        Button(onClick = onAddMaps) { Text(stringResource(R.string.add_maps)) }
-                    }
-                )
-            }
-            visibleSongs.isEmpty() -> item(key = "no-search-results") {
-                EmptyState(
-                    icon = Icons.Rounded.Search,
-                    title = stringResource(R.string.game_no_matching_maps),
-                    message = stringResource(R.string.try_another_title_artist_mapper_or_difficulty_name),
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-            }
-            else -> items(listItems, key = { it.key }) { item ->
-                ReorderableItem(reorderableState, key = item.key) { isDragging ->
-                    when (item) {
-                        is ChartListItem.GroupHeader -> Surface(
-                            modifier = Modifier
-                                .padding(horizontal = 20.dp)
-                                .fillMaxWidth()
-                                .bounceClick(pressedScale = 0.99f) {
-                                    expandedGroups = if (item.key in expandedGroups) {
-                                        expandedGroups - item.key
-                                    } else {
-                                        expandedGroups + item.key
-                                    }
-                                },
-                            shape = RoundedCornerShape(if (compactRows) 14.dp else 18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = if (compactRows) 12.dp else 16.dp, vertical = if (compactRows) 8.dp else 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                shape = RoundedCornerShape(if (compactRows) 14.dp else 18.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
-                                Text(item.title,
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                Text("${item.count}  ${if (item.key in expandedGroups) "−" else "+"}",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                Row(
+                                    Modifier.padding(horizontal = if (compactRows) 12.dp else 16.dp, vertical = if (compactRows) 8.dp else 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(item.title,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text("${item.count}  ${if (item.key in expandedGroups) "−" else "+"}",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            is ChartListItem.Song -> {
+                                val song = item.song
+                                ChartSetCard(
+                                    song = song,
+                                    expanded = expandedId == song.songId,
+                                    onToggle = {
+                                        if (expandedId == song.songId) {
+                                            expandedId = null
+                                            previewError = null
+                                            module.stopPreview()
+                                        } else {
+                                            expandedId = song.songId
+                                            previewError = null
+                                            song.defaultPreview?.let { playPreview(song, it) }
+                                        }
+                                    },
+                                    onPreview = { song.defaultPreview?.let { playPreview(song, it) } },
+                                    previewError = previewError?.takeIf { it.first == song.songId }?.second,
+                                    bestScores = bestScoresBySong[song.songId],
+                                    scoreError = scoreErrors[song.songId],
+                                    scoresLoading = loadingScoresFor == song.songId,
+                                    onDifficultyClick = { difficulty ->
+                                        playPreview(song, difficulty)
+                                        onDifficultyClick?.invoke(song, difficulty)
+                                    },
+                                    onManageCollections = { openCollectionEditor(song) },
+                                    onDelete = { deleteTarget = song },
+                                    deleting = deletingSongId == song.songId,
+                                    compactRows = compactRows,
+                                    showDragHandle = canReorderSongs,
+                                    dragHandleModifier = if (canReorderSongs) Modifier.draggableHandle() else Modifier,
+                                    isDragging = isDragging,
                                 )
                             }
-                        }
-                        is ChartListItem.Song -> {
-                            val song = item.song
-                            ChartSetCard(
-                                song = song,
-                                expanded = expandedId == song.songId,
-                                onToggle = {
-                                    if (expandedId == song.songId) {
-                                        expandedId = null
-                                        previewError = null
-                                        module.stopPreview()
-                                    } else {
-                                        expandedId = song.songId
-                                        previewError = null
-                                        song.defaultPreview?.let { playPreview(song, it) }
-                                    }
-                                },
-                                onPreview = { song.defaultPreview?.let { playPreview(song, it) } },
-                                previewError = previewError?.takeIf { it.first == song.songId }?.second,
-                                bestScores = bestScoresBySong[song.songId],
-                                scoreError = scoreErrors[song.songId],
-                                scoresLoading = loadingScoresFor == song.songId,
-                                onDifficultyClick = { difficulty ->
-                                    playPreview(song, difficulty)
-                                    onDifficultyClick?.invoke(song, difficulty)
-                                },
-                                onManageCollections = { openCollectionEditor(song) },
-                                onDelete = { deleteTarget = song },
-                                deleting = deletingSongId == song.songId,
-                                compactRows = compactRows,
-                                showDragHandle = canReorderSongs,
-                                dragHandleModifier = if (canReorderSongs) Modifier.draggableHandle() else Modifier,
-                                isDragging = isDragging,
-                            )
-                        }
-                        is ChartListItem.Difficulty -> {
-                            val song = item.entry.song
-                            val difficulty = item.entry.difficulty
-                            DifficultyCard(
-                                song = song,
-                                difficulty = difficulty,
-                                bpm = bpms[bpmKey(difficulty)],
-                                lengthMs = lengths[bpmKey(difficulty)],
-                                score = bestScoresBySong[song.songId]?.get(difficulty.version),
-                                onDelete = { deleteTarget = song },
-                                onClick = {
-                                    playPreview(song, difficulty)
-                                    onDifficultyClick?.invoke(song, difficulty)
-                                },
-                            )
+                            is ChartListItem.Difficulty -> {
+                                val song = item.entry.song
+                                val difficulty = item.entry.difficulty
+                                DifficultyCard(
+                                    song = song,
+                                    difficulty = difficulty,
+                                    bpm = bpms[bpmKey(difficulty)],
+                                    lengthMs = lengths[bpmKey(difficulty)],
+                                    score = bestScoresBySong[song.songId]?.get(difficulty.version),
+                                    onDelete = { deleteTarget = song },
+                                    onClick = {
+                                        playPreview(song, difficulty)
+                                        onDifficultyClick?.invoke(song, difficulty)
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -1079,7 +1085,7 @@ private fun fmt(value: Double): String =
     if (value == value.toInt().toDouble()) value.toInt().toString()
     else "%.1f".format(java.util.Locale.ROOT, value)
 
-private enum class MapSort(@StringRes val labelRes: Int, val perDifficulty: Boolean = false) {
+private enum class MapSort(@param:StringRes val labelRes: Int, val perDifficulty: Boolean = false) {
     DEFAULT(R.string.game_sort_default),
     CUSTOM(R.string.custom),
     TITLE(R.string.title),
@@ -1094,7 +1100,7 @@ private enum class MapSort(@StringRes val labelRes: Int, val perDifficulty: Bool
     LAST_PLAYED(R.string.game_last_played, perDifficulty = true),
 }
 
-private enum class MapGroup(@StringRes val labelRes: Int, val perDifficulty: Boolean = false) {
+private enum class MapGroup(@param:StringRes val labelRes: Int, val perDifficulty: Boolean = false) {
     NONE(R.string.game_group_none),
     DIFFICULTY(R.string.difficulty, perDifficulty = true),
     ARTIST(R.string.artist),

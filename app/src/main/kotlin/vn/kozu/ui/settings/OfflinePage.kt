@@ -2,8 +2,6 @@ package vn.kozu.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.AlertDialog
@@ -20,11 +18,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.DateFormat
 import java.util.Date
-import vn.kozu.R
+import vn.kozu.R
+import androidx.compose.runtime.mutableFloatStateOf
+import vn.kozu.ui.components.KozuSlider
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 
 @Composable
 fun OfflinePage(
@@ -35,16 +38,23 @@ fun OfflinePage(
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val syncing by viewModel.syncing.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmClearLocal by remember { mutableStateOf(false) }
+    var localMinSeconds by remember(settings.localMinDurationSec) { mutableFloatStateOf(settings.localMinDurationSec.toFloat()) }
+    val localCount by viewModel.localTrackCount.collectAsStateWithLifecycle()
     val total = downloads.sumOf { it.sizeBytes }
     val outdated = downloads.count { it.outdated }
     val lastSync =
         if (settings.lastSyncAt > 0L) {
             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(settings.lastSyncAt))
         } else {
-            "Never"
+            AppStrings.get(R.string.never)
         }
 
-    SettingsScaffold(title = stringResource(R.string.music_management), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.music_management),
+        onBack = onBack,
+        onRefresh = { viewModel.runSync() },
+    ) {
         SettingsGroup(
             title = stringResource(R.string.storage_sense),
             items =
@@ -129,6 +139,72 @@ fun OfflinePage(
                         )
                     },
                 ),
+        )
+        Spacer(Modifier.height(24.dp))
+        SettingsGroup(
+            title = stringResource(R.string.local_music),
+            items =
+                listOf(
+                    {
+                        Text(
+                            pluralStringResource(R.plurals.local_track_count, localCount, localCount),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    },
+                    {
+                        SwitchRow(
+                            title = stringResource(R.string.local_auto_scan),
+                            subtitle = stringResource(R.string.local_auto_scan_desc),
+                            checked = settings.localAutoScan,
+                            onChange = { viewModel.save { setLocalAutoScan(it) } },
+                        )
+                    },
+                    {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.local_min_duration), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.local_min_duration_desc, localMinSeconds.toInt()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            KozuSlider(
+                                value = localMinSeconds,
+                                onValueChange = { localMinSeconds = it },
+                                valueRange = 0f..180f,
+                                steps = 17,
+                                onValueChangeFinished = { viewModel.save { setLocalMinDurationSec(localMinSeconds.toInt()) } },
+                            )
+                        }
+                    },
+                    {
+                        ActionRow(
+                            stringResource(R.string.local_rescan),
+                            stringResource(R.string.local_rescan_desc),
+                            { viewModel.rescanLocal() },
+                        )
+                    },
+                    {
+                        ActionRow(
+                            stringResource(R.string.local_clear),
+                            stringResource(R.string.local_clear_desc),
+                            { confirmClearLocal = true },
+                            destructive = true,
+                        )
+                    },
+                ),
+        )
+    }
+
+    if (confirmClearLocal) {
+        ConfirmDialog(
+            title = stringResource(R.string.local_clear),
+            text = stringResource(R.string.local_clear_confirm),
+            action = stringResource(R.string.delete),
+            onConfirm = {
+                confirmClearLocal = false
+                viewModel.clearLocal()
+            },
+            onDismiss = { confirmClearLocal = false },
         )
     }
 

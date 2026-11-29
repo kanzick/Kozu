@@ -4,20 +4,22 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import vn.kozu.data.local.AccountStore
 import vn.kozu.data.remote.osu.OsuApi
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.data.remote.osu.UserDto
 import vn.kozu.domain.model.OsuProfile
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class AccountRepository(
     private val auth: OsuAuth,
@@ -55,23 +57,23 @@ class AccountRepository(
         error: String?,
     ) {
         if (!error.isNullOrBlank() || code.isNullOrBlank()) {
-            _events.tryEmit("osu! sign-in was cancelled")
+            _events.tryEmit(AppStrings.get(R.string.s_osu_sign_in_was_cancelled))
             return
         }
         auth.completeLogin(code, state).fold(
             onSuccess = {
                 refreshProfile().fold(
-                    onSuccess = { _events.tryEmit("Signed in as ${it.username}") },
-                    onFailure = { _events.tryEmit("Signed in, but the profile could not be loaded") },
+                    onSuccess = { _events.tryEmit(AppStrings.get(R.string.s_signed_in_as, it.username)) },
+                    onFailure = { _events.tryEmit(AppStrings.get(R.string.s_signed_in_but_the_profile_could_not_be)) },
                 )
             },
-            onFailure = { _events.tryEmit(it.message ?: "osu! sign-in failed") },
+            onFailure = { _events.tryEmit(it.message ?: AppStrings.get(R.string.s_osu_sign_in_failed)) },
         )
     }
 
     suspend fun refreshProfile(forceRankHistory: Boolean = false): Result<OsuProfile> {
         return try {
-            val bearer = auth.userBearer() ?: return Result.failure(IllegalStateException("Not signed in"))
+            val bearer = auth.userBearer() ?: return Result.failure(IllegalStateException(AppStrings.get(R.string.s_not_signed_in)))
             val authorization = "Bearer $bearer"
             val user = api.me(authorization)
             val basicProfile = user.toProfile()
@@ -98,7 +100,7 @@ class AccountRepository(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        _events.tryEmit("osu! profile updated, but rank history could not be refreshed")
+                        _events.tryEmit(AppStrings.get(R.string.s_osu_profile_updated_but_rank_history_c))
                         previousHistory
                     }
                 }
@@ -109,7 +111,7 @@ class AccountRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Result.failure(IllegalStateException("No connection to osu!", e))
+            Result.failure(IllegalStateException(AppStrings.get(R.string.s_no_connection_to_osu), e))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -121,7 +123,7 @@ class AccountRepository(
         refreshProfile(forceRankHistory = force).fold(
             onSuccess = { lastAutoRefresh = System.currentTimeMillis() },
             onFailure = {
-                _events.tryEmit(it.message ?: "osu! profile could not be refreshed")
+                _events.tryEmit(it.message ?: AppStrings.get(R.string.s_osu_profile_could_not_be_refreshed))
             },
         )
     }

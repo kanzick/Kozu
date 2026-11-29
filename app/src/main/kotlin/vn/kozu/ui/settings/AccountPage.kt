@@ -3,29 +3,17 @@ package vn.kozu.ui.settings
 import android.content.ClipboardManager
 import android.content.ClipData
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,11 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -55,12 +41,27 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
-import vn.kozu.R
+import vn.kozu.R
+import kotlinx.coroutines.delay
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.ui.draw.clip
 
 @Composable
 fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -90,7 +91,15 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    SettingsScaffold(title = stringResource(R.string.account), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.account),
+        onBack = onBack,
+        onRefresh = {
+            viewModel.refreshProfile()
+            delay(150)
+            viewModel.profileLoading.first { !it }
+        },
+    ) {
         val current = profile
         if (loggedIn && current != null) {
             ProfileHeader(current)
@@ -256,7 +265,7 @@ private fun OAuthCredentialsDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(clientId, clientSecret) }, enabled = canSave) {
-                Text(text = if (verify == VerifyState.Checking) "Checking…" else "Save & continue")
+                Text(text = if (verify == VerifyState.Checking) AppStrings.get(R.string.s_checking) else AppStrings.get(R.string.s_save_continue))
             }
         },
         dismissButton = {
@@ -372,16 +381,16 @@ private fun ProfileStats(profile: OsuProfile) {
     val countryRank = if (profile.countryRank > 0) "#${formatInt(profile.countryRank)}" else "—"
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Global rank", rank, Modifier.weight(1f), highlight = true)
-            StatTile("Country rank", countryRank, Modifier.weight(1f))
+            StatTile(AppStrings.get(R.string.global_rank), rank, Modifier.weight(1f), highlight = true)
+            StatTile(AppStrings.get(R.string.country_rank), countryRank, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Performance", "${formatInt(profile.pp.toLong())} pp", Modifier.weight(1f))
-            StatTile("Accuracy", "%.2f%%".format(profile.accuracy), Modifier.weight(1f))
+            StatTile(AppStrings.get(R.string.s_performance), "${formatInt(profile.pp.toLong())} pp", Modifier.weight(1f))
+            StatTile(AppStrings.get(R.string.s_accuracy), "%.2f%%".format(profile.accuracy), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Play count", formatInt(profile.playCount), Modifier.weight(1f))
-            StatTile("Play time", formatDurationLong(profile.playTimeSeconds), Modifier.weight(1f))
+            StatTile(AppStrings.get(R.string.s_play_count), formatInt(profile.playCount), Modifier.weight(1f))
+            StatTile(AppStrings.get(R.string.play_time), formatDurationLong(profile.playTimeSeconds), Modifier.weight(1f))
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),

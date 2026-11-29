@@ -1,8 +1,6 @@
 package vn.kozu.game.mania.gamestage.playtype
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -12,12 +10,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.gamestage.ui.PlayfieldLayout
 import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 
 object LandscapeVerticalScrolling : PlayType(
     storageKey = "LANDSCAPE_VERTICAL_SCROLLING",
@@ -63,7 +64,7 @@ internal fun LandscapePlayTypeOptions(
         )
         LandscapePlayTypeOption(
             selected = settings.playType == LandscapeVerticalScrolling,
-            label = "Vertical Scrolling",
+            label = AppStrings.get(R.string.vertical_scrolling),
         ) {
             val updated = settings.copy(playType = LandscapeVerticalScrolling)
             onChange(updated)
@@ -71,7 +72,7 @@ internal fun LandscapePlayTypeOptions(
         }
         LandscapePlayTypeOption(
             selected = settings.playType == Landscape3DPerspective,
-            label = "3D Perspective",
+            label = AppStrings.get(R.string.text_3d_perspective),
         ) {
             val updated = settings.copy(playType = Landscape3DPerspective)
             onChange(updated)

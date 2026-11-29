@@ -15,13 +15,15 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import vn.kozu.data.local.DownloadsStore
 import vn.kozu.domain.model.LOCAL_BEATMAP_ID_BASE
 import vn.kozu.game.mania.previewstage.PreviewStageConfig
 import vn.kozu.game.mania.previewstage.PreviewStageModule
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
 
 const val LAZER_PACKAGE = "sh.ppy.osulazer"
 

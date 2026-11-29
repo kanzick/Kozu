@@ -6,7 +6,7 @@ import vn.kozu.R
 
 enum class AppLanguage(
     val tag: String,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
 ) {
     SYSTEM("", R.string.language_system),
     ENGLISH("en", R.string.language_english),
@@ -19,11 +19,8 @@ enum class AppLanguage(
             val value = tag?.trim().orEmpty()
             if (value.isEmpty()) return SYSTEM.tag
 
-            return when (Locale.forLanguageTag(value.replace('_', '-')).language.lowercase(Locale.ROOT)) {
-                "en" -> ENGLISH.tag
-                "vi" -> VIETNAMESE.tag
-                else -> SYSTEM.tag
-            }
+            val language = Locale.forLanguageTag(value.replace('_', '-')).language.lowercase(Locale.ROOT)
+            return entries.firstOrNull { it != SYSTEM && it.tag == language }?.tag ?: SYSTEM.tag
         }
 
         fun fromTag(tag: String?): AppLanguage {

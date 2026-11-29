@@ -1,28 +1,18 @@
 package vn.kozu.game.mania.gamestage.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,10 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -59,6 +47,20 @@ import vn.kozu.game.mania.previewstage.model.ScoreRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.R
 import vn.kozu.ui.components.KozuSlider
+import vn.kozu.util.AppStrings
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import java.util.Locale
+import androidx.compose.ui.graphics.ImageBitmap
 
 @Composable
 fun SongInfoDialog(
@@ -102,7 +104,7 @@ fun SongInfoDialog(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            bestError = e.message ?: "Could not load personal best"
+            bestError = e.message ?: AppStrings.get(R.string.s_could_not_load_personal_best)
         }
         bestLoaded = true
     }
@@ -125,7 +127,7 @@ fun SongInfoDialog(
                             onClick = { onSettingsCommit(settings); onDismiss() },
                             modifier = Modifier.align(Alignment.TopStart).padding(4.dp),
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = AppStrings.get(R.string.back), tint = Color.White)
                         }
                         Text(stringResource(R.string.player_name_label, settings.playerName),
                             color = Color.White,
@@ -207,7 +209,7 @@ private fun SettingsPanel(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PlayTypeOption(
             selected = s.playType == Portrait,
-            label = "Portrait",
+            label = AppStrings.get(R.string.portrait),
         ) {
             val updated = s.copy(playType = Portrait)
             onChange(updated)
@@ -215,7 +217,7 @@ private fun SettingsPanel(
         }
         PlayTypeOption(
             selected = s.playType == LandscapeVerticalScrolling,
-            label = "Landscape · Vertical scrolling",
+            label = AppStrings.get(R.string.landscape_vertical_scrolling),
         ) {
             val updated = s.copy(playType = LandscapeVerticalScrolling)
             onChange(updated)
@@ -223,7 +225,7 @@ private fun SettingsPanel(
         }
         PlayTypeOption(
             selected = s.playType == Landscape3DPerspective,
-            label = "Landscape · 3D perspective",
+            label = AppStrings.get(R.string.landscape_3d_perspective),
         ) {
             val updated = s.copy(playType = Landscape3DPerspective)
             onChange(updated)
@@ -232,23 +234,23 @@ private fun SettingsPanel(
     }
 
     Text(stringResource(R.string.audio), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-    SettingSlider("Music", "${s.musicVolume}", s.musicVolume.toFloat(), 0f..100f, 99,
+    SettingSlider(AppStrings.get(R.string.music), "${s.musicVolume}", s.musicVolume.toFloat(), 0f..100f, 99,
         onChange = { onChange(s.copy(musicVolume = it.roundToInt()).coerced()) }, onFinished = { onCommit(s) })
-    SettingSlider("Hitsound", "${s.hitsoundVolume}", s.hitsoundVolume.toFloat(), 0f..100f, 99,
+    SettingSlider(AppStrings.get(R.string.s_hitsound), "${s.hitsoundVolume}", s.hitsoundVolume.toFloat(), 0f..100f, 99,
         onChange = { onChange(s.copy(hitsoundVolume = it.roundToInt()).coerced()) }, onFinished = { onCommit(s) })
 
     Text(stringResource(R.string.speed), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-    SettingSlider("Note speed", fmt1(s.speed), s.speed.toFloat(), NoteScroll.MIN_SPEED.toFloat()..NoteScroll.MAX_SPEED.toFloat(), 148,
+    SettingSlider(AppStrings.get(R.string.s_note_speed), fmt1(s.speed), s.speed.toFloat(), NoteScroll.MIN_SPEED.toFloat()..NoteScroll.MAX_SPEED.toFloat(), 148,
         onChange = { onChange(s.copy(speed = it.toDouble()).coerced()) }, onFinished = { onCommit(s) },
         onStep = { dir -> onCommit(s.copy(speed = s.speed + dir * 0.1).coerced().also(onChange)) })
 
     Text(stringResource(R.string.background), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-    SettingSlider("Background dim (0 = clear, 100 = dark)", "${s.backgroundDim}", s.backgroundDim.toFloat(), 0f..100f, 99,
+    SettingSlider(AppStrings.get(R.string.s_background_dim_0_clear_100_dark), "${s.backgroundDim}", s.backgroundDim.toFloat(), 0f..100f, 99,
         onChange = { onChange(s.copy(backgroundDim = it.roundToInt()).coerced()) }, onFinished = { onCommit(s) })
 
     Text(stringResource(R.string.timing), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
     SettingSlider(
-        "Note offset (+ = later)", "${s.nodeOffsetMs} ms", s.nodeOffsetMs.toFloat(),
+        AppStrings.get(R.string.s_note_offset_later), "${s.nodeOffsetMs} ms", s.nodeOffsetMs.toFloat(),
         GameSettings.OFFSET_MIN.toFloat()..GameSettings.OFFSET_MAX.toFloat(),
         GameSettings.OFFSET_MAX - GameSettings.OFFSET_MIN - 1,
         onChange = { onChange(s.copy(nodeOffsetMs = it.roundToInt()).coerced()) },
@@ -256,7 +258,7 @@ private fun SettingsPanel(
         onStep = { dir -> onCommit(s.copy(nodeOffsetMs = s.nodeOffsetMs + dir).coerced().also(onChange)) },
     )
     SettingSlider(
-        "Judgment offset (+ = later)", "${s.judgmentOffsetMs} ms", s.judgmentOffsetMs.toFloat(),
+        AppStrings.get(R.string.s_judgment_offset_later), "${s.judgmentOffsetMs} ms", s.judgmentOffsetMs.toFloat(),
         GameSettings.OFFSET_MIN.toFloat()..GameSettings.OFFSET_MAX.toFloat(),
         GameSettings.OFFSET_MAX - GameSettings.OFFSET_MIN - 1,
         onChange = { onChange(s.copy(judgmentOffsetMs = it.roundToInt()).coerced()) },

@@ -1,25 +1,13 @@
 package vn.kozu.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DownloadDone
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,13 +21,25 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import vn.kozu.data.download.DownloadStatus
 import vn.kozu.domain.model.Beatmap
-import vn.kozu.domain.model.displayArtist
-import vn.kozu.domain.model.displayTitle
 import vn.kozu.R
 import vn.kozu.ui.theme.isCompactLayout
+import vn.kozu.util.AppStrings
+import vn.kozu.domain.model.displayArtist
+import vn.kozu.domain.model.displayTitle
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 
 @Composable
 fun TrackRow(
@@ -107,7 +107,7 @@ fun TrackRow(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = "Play beatmap",
+                                contentDescription = AppStrings.get(R.string.s_play_beatmap),
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -157,7 +157,7 @@ fun TrackRow(
                         IconButton(onClick = { actions.toggleFavorite(beatmap) }) {
                             Icon(
                                 imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = if (isFavorite) "Remove from liked" else "Add to liked",
+                                contentDescription = if (isFavorite) AppStrings.get(R.string.s_remove_from_liked) else AppStrings.get(R.string.s_add_to_liked),
                                 tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -221,7 +221,7 @@ private fun DownloadBadge(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(if (isOutdated) "Offline · update available" else stringResource(R.string.offline),
+                Text(if (isOutdated) stringResource(R.string.offline_update_available) else stringResource(R.string.offline),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )

@@ -5,21 +5,24 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import vn.kozu.data.local.SettingsStore
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CancellationException
 
 data class DiscoverState(
     val trending: List<Beatmap> = emptyList(),
@@ -120,7 +123,7 @@ class DiscoverFeed(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        error = e.message ?: "Could not refresh the osu! catalog",
+                        error = e.message ?: AppStrings.get(R.string.s_could_not_refresh_the_osu_catalog),
                     )
                 }
             }

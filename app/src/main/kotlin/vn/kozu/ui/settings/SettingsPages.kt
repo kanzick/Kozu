@@ -5,15 +5,11 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,14 +18,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.DateFormat
 import java.util.Date
 import vn.kozu.data.repository.CatalogSource
@@ -44,7 +38,6 @@ import vn.kozu.domain.model.MixSize
 import vn.kozu.domain.model.ModeFilter
 import vn.kozu.domain.model.NavigationStyle
 import vn.kozu.domain.model.PaletteStyle
-import vn.kozu.domain.model.PlaybackIcon
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.QuickPicksLayout
 import vn.kozu.domain.model.QuickPicksSource
@@ -58,6 +51,15 @@ import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UiDensity
 import vn.kozu.R
 import vn.kozu.util.AppIcon
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.graphics.Shape
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.focus.onFocusChanged
+import android.content.Context
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Composable
 fun AppearancePage(
@@ -107,7 +109,7 @@ fun AppearancePage(
                         shape = CircleShape,
                         color =
                             when (icon) {
-                                AppIcon.DEFAULT -> Color(0xFFE84D94)
+                                AppIcon.DEFAULT -> Color(0xFFFF66AA)
                                 AppIcon.MIDNIGHT -> Color(0xFF3B2F6B)
                                 AppIcon.MINT -> Color(0xFF2BC4A8)
                                 AppIcon.VIOLET -> Color(0xFF8C66FF)
@@ -132,7 +134,7 @@ fun AppearancePage(
                 appearance.density,
                 UiDensity.entries.toList(),
                 { it.label },
-                description = "Current: ${appearance.density.label}. ${appearance.density.description}.",
+                description = AppStrings.get(R.string.current_summary, appearance.density.label, appearance.density.description),
             ) { value -> viewModel.updateAppearance { copy(density = value) } }
             switch(Setting.COMPACT_MODE, appearance.density != UiDensity.COMFORTABLE) { enabled ->
                 viewModel.updateAppearance { copy(density = if (enabled) UiDensity.COMPACT else UiDensity.COMFORTABLE) }
@@ -194,7 +196,7 @@ fun AppearancePage(
                 settings.paletteStyle,
                 PaletteStyle.entries.toList(),
                 { it.label },
-                description = "Current: ${settings.paletteStyle.label}. ${settings.paletteStyle.description}.",
+                description = AppStrings.get(R.string.current_summary, settings.paletteStyle.label, settings.paletteStyle.description),
             ) { style -> viewModel.save { setPaletteStyle(style) } }
         }
         SettingsSection(stringResource(R.string.display_and_performance)) {
@@ -405,15 +407,22 @@ fun MusicPage(
     val catalogSourceTitle = stringResource(R.string.catalog_source)
     val catalogHint = catalog.error ?: stringResource(R.string.beatmap_listings_and_updates_come_from_osu)
     val refreshLabel = stringResource(if (catalog.isRefreshing) R.string.refreshing else R.string.refresh_catalog)
+    val statusSummary =
+        settings.statusFilters
+            .sortedBy { StatusFilter.OPTIONS.indexOf(it) }
+            .joinToString(", ") { it.label }
+            .ifBlank { stringResource(R.string.status_filter_any) }
 
     SettingsScaffold(title = stringResource(R.string.music), onBack = onBack) {
         SettingsSection(stringResource(R.string.default_filters)) {
-            dropdown(
-                Setting.DEFAULT_STATUS,
-                settings.statusFilter,
-                listOf(StatusFilter.DEFAULT, StatusFilter.RANKED, StatusFilter.LOVED),
-                { it.label },
-                onSelect = viewModel::setStatusFilter,
+            multiChoice(
+                setting = Setting.DEFAULT_STATUS,
+                selected = settings.statusFilters,
+                options = StatusFilter.OPTIONS,
+                label = { it.label },
+                summary = statusSummary,
+                toggle = { selected, option, checked -> StatusFilter.toggleSelection(selected, option, checked) },
+                onSelect = viewModel::setStatusFilters,
             )
             dropdown(
                 Setting.DEFAULT_MODE,
@@ -481,7 +490,11 @@ fun ContentPage(
     val clearHistoryLabel = stringResource(R.string.clear_history)
     val clearSearchesLabel = stringResource(R.string.clear_searches)
 
-    SettingsScaffold(title = stringResource(R.string.content), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.content),
+        onBack = onBack,
+        onRefresh = { viewModel.refreshCatalog() },
+    ) {
         SettingsSection(stringResource(R.string.catalog)) {
             switch(Setting.SHOW_EXPLICIT, settings.showExplicit) { enabled ->
                 viewModel.save { setShowExplicit(enabled) }
@@ -582,7 +595,7 @@ private fun DisplayNameItem(
     }
 }
 
-fun proxySummary(proxy: ProxySettings): String = if (proxy.isActive) "${proxy.type.label} · ${proxy.host}:${proxy.port}" else "Disabled"
+fun proxySummary(proxy: ProxySettings): String = if (proxy.isActive) "${proxy.type.label} · ${proxy.host}:${proxy.port}" else AppStrings.get(R.string.disabled)
 
 private fun openBatterySettings(context: android.content.Context) {
     val intents =

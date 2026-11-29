@@ -2,24 +2,17 @@ package vn.kozu.ui.settings
 
 import vn.kozu.ui.components.KozuSheetHandle
 import android.os.Build
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,16 +28,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.R
-import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.theme.kozuColorScheme
+import vn.kozu.util.AppStrings
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.graphics.luminance
+import vn.kozu.ui.components.bounceClick
+import androidx.compose.ui.unit.Dp
 
 @Composable
 fun rememberPresetSwatches(
@@ -116,7 +118,7 @@ fun ThemePresetRow(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(preset.label, style = MaterialTheme.typography.titleMedium)
-                Text(text = if (unavailable) "Requires Android 12 or newer" else preset.description,
+                Text(text = if (unavailable) AppStrings.get(R.string.s_requires_android_12_or_newer) else preset.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
                 )

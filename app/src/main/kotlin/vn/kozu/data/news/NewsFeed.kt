@@ -11,11 +11,14 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import retrofit2.HttpException
 import vn.kozu.data.remote.osu.OsuApi
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.sync.withLock
+import java.time.Year
 
 data class NewsPost(
     val id: Long,
@@ -105,8 +108,8 @@ class NewsFeed(
         val content = detail.content
             ?.takeIf { it.isNotBlank() }
             ?: detail.contentMarkdown?.takeIf { it.isNotBlank() }?.let(::markdownFallback)
-            ?: throw IOException("osu! returned an empty article")
-        val mapped = toPost(detail) ?: throw IOException("osu! returned an invalid article")
+            ?: throw IOException(AppStrings.get(R.string.s_osu_returned_an_empty_article))
+        val mapped = toPost(detail) ?: throw IOException(AppStrings.get(R.string.s_osu_returned_an_invalid_article))
         return mapped.copy(
             imageUrl = post.imageUrl ?: mapped.imageUrl,
             summary = post.summary.ifBlank { mapped.summary },
@@ -128,7 +131,7 @@ class NewsFeed(
             throw cancelled
         } catch (apiError: Exception) {
             throw IOException(
-                "Unable to load osu! News (website: ${webError.message ?: "unavailable"}; API: ${apiError.message ?: "unavailable"})",
+                AppStrings.get(R.string.news_load_failed_detail, webError.message ?: AppStrings.get(R.string.unavailable_lc), apiError.message ?: AppStrings.get(R.string.unavailable_lc)),
                 webError,
             ).also { it.addSuppressed(apiError) }
         }
@@ -155,11 +158,11 @@ class NewsFeed(
                     .selectFirst(".js-react[data-react=news-index][data-props]")
                     ?.attr("data-props")
                     ?.takeIf { it.isNotBlank() }
-                    ?: throw IOException("osu! News page did not include archive metadata")
+                    ?: throw IOException(AppStrings.get(R.string.s_osu_news_page_did_not_include_archive))
                 val root = JsonParser.parseString(props).asJsonObject
                 val data = root.getAsJsonObject("data") ?: root
                 gson.fromJson(data, NewsListingDto::class.java)
-                    ?: throw IOException("osu! News page returned invalid listing data")
+                    ?: throw IOException(AppStrings.get(R.string.s_osu_news_page_returned_invalid_listing))
             }
         }
 
@@ -170,9 +173,9 @@ class NewsFeed(
                 val json = document.getElementById("json-show")
                     ?.let { it.data().ifBlank { it.html() } }
                     ?.takeIf { it.isNotBlank() }
-                    ?: throw IOException("osu! article page did not include article data")
+                    ?: throw IOException(AppStrings.get(R.string.s_osu_article_page_did_not_include_artic))
                 gson.fromJson(JsonParser.parseString(json), NewsPostDto::class.java)
-                    ?: throw IOException("osu! article page returned invalid data")
+                    ?: throw IOException(AppStrings.get(R.string.s_osu_article_page_returned_invalid_data))
             }
         }
     } catch (cancelled: CancellationException) {
@@ -184,7 +187,7 @@ class NewsFeed(
             throw cancelled
         } catch (apiError: Exception) {
             throw IOException(
-                "Unable to load this osu! article (website: ${webError.message ?: "unavailable"}; API: ${apiError.message ?: "unavailable"})",
+                AppStrings.get(R.string.news_article_load_failed, webError.message ?: AppStrings.get(R.string.unavailable_lc), apiError.message ?: AppStrings.get(R.string.unavailable_lc)),
                 webError,
             ).also { it.addSuppressed(apiError) }
         }

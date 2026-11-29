@@ -8,15 +8,20 @@ import java.io.FileOutputStream
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import vn.kozu.data.local.SettingsStore
 import vn.kozu.domain.model.UpdateChannel
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import java.net.URL
+import org.json.JSONObject
+import kotlinx.coroutines.flow.map
 
 data class RecentCommit(
     val sha: String,
@@ -79,11 +84,11 @@ class UpdateChecker(
             client.newCall(request).execute().use { response ->
                 when {
                     response.code == 403 || response.code == 429 -> {
-                        UpdateResult.Failed("GitHub is rate limiting requests. Try again later.")
+                        UpdateResult.Failed(AppStrings.get(R.string.s_github_is_rate_limiting_requests_try_a))
                     }
 
                     !response.isSuccessful -> {
-                        UpdateResult.Failed("GitHub returned HTTP ${response.code}")
+                        UpdateResult.Failed(AppStrings.get(R.string.s_github_returned_http, response.code))
                     }
 
                     else -> parseReleases(response.body.string())
@@ -92,9 +97,9 @@ class UpdateChecker(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            UpdateResult.Failed("Could not reach GitHub. Check your connection.")
+            UpdateResult.Failed(AppStrings.get(R.string.s_could_not_reach_github_check_your_conn))
         } catch (e: Exception) {
-            UpdateResult.Failed(e.message ?: "Update check failed")
+            UpdateResult.Failed(e.message ?: AppStrings.get(R.string.s_update_check_failed))
         }
     }
 
@@ -150,17 +155,17 @@ class UpdateChecker(
                 return@withContext RecentCommitsResult(
                     branch = DEFAULT_BRANCH,
                     commits = emptyList(),
-                    note = "Commit history is unavailable. Try again later.",
+                    note = AppStrings.get(R.string.s_commit_history_is_unavailable_try_agai),
                     page = page,
                 )
             }
 
             loadRecentPage(DEFAULT_BRANCH, page)?.copy(
-                note = "The '$requestedBranch' branch is not published. Showing '$DEFAULT_BRANCH'.",
+                note = AppStrings.get(R.string.s_the_branch_is_not_published_showing, requestedBranch, DEFAULT_BRANCH),
             ) ?: RecentCommitsResult(
                 branch = DEFAULT_BRANCH,
                 commits = emptyList(),
-                note = "Commit history is unavailable. Check your connection.",
+                note = AppStrings.get(R.string.s_commit_history_is_unavailable_check_yo),
                 page = page,
             )
         }
@@ -219,7 +224,7 @@ class UpdateChecker(
                                 title = title,
                                 author = account?.optString("login")?.takeIf(String::isNotBlank)
                                     ?: metadata?.optString("name")?.takeIf(String::isNotBlank)
-                                    ?: "Unknown author",
+                                    ?: AppStrings.get(R.string.s_unknown_author),
                                 date = metadata?.optString("date").orEmpty(),
                                 url = item.optString("html_url").ifBlank { REPOSITORY_URL },
                                 avatarUrl = account?.optString("avatar_url")?.takeIf(String::isNotBlank)
@@ -288,7 +293,7 @@ class UpdateChecker(
             try {
                 JSONArray(body)
             } catch (_: Exception) {
-                return UpdateResult.Failed("Unexpected response from GitHub")
+                return UpdateResult.Failed(AppStrings.get(R.string.s_unexpected_response_from_github))
             }
 
         val release =
@@ -342,20 +347,20 @@ class UpdateChecker(
         onProgress: (downloaded: Long, total: Long) -> Unit,
     ): File = withContext(Dispatchers.IO) {
         val parsedUrl = runCatching { java.net.URL(url) }.getOrElse {
-            throw IOException("The download URL is invalid.", it)
+            throw IOException(AppStrings.get(R.string.s_the_download_url_is_invalid), it)
         }
         if (parsedUrl.protocol != "https" || parsedUrl.host != "github.com" || !isTrustedReleaseAsset(url)) {
-            throw IOException("The update download URL is not trusted.")
+            throw IOException(AppStrings.get(R.string.s_the_update_download_url_is_not_trusted))
         }
 
         val request = Request.Builder().url(url).header("Accept", "application/octet-stream").build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("GitHub returned HTTP ${response.code} while downloading the update.")
+            if (!response.isSuccessful) throw IOException(AppStrings.get(R.string.s_github_returned_http_while_downloading, response.code))
             val body = response.body
             val total = body.contentLength()
-            if (total > MAX_UPDATE_SIZE_BYTES) throw IOException("The update APK is larger than expected.")
+            if (total > MAX_UPDATE_SIZE_BYTES) throw IOException(AppStrings.get(R.string.s_the_update_apk_is_larger_than_expected))
             destination.parentFile?.let { parent ->
-                if (!parent.exists() && !parent.mkdirs()) throw IOException("Could not create the update folder.")
+                if (!parent.exists() && !parent.mkdirs()) throw IOException(AppStrings.get(R.string.s_could_not_create_the_update_folder))
             }
 
             try {
@@ -371,7 +376,7 @@ class UpdateChecker(
                             output.write(buffer, 0, count)
                             downloaded += count
                             if (downloaded > MAX_UPDATE_SIZE_BYTES) {
-                                throw IOException("The update APK is larger than expected.")
+                                throw IOException(AppStrings.get(R.string.s_the_update_apk_is_larger_than_expected))
                             }
                             if (downloaded - lastReported >= PROGRESS_INTERVAL_BYTES || downloaded == total) {
                                 onProgress(downloaded, total)
@@ -380,7 +385,7 @@ class UpdateChecker(
                         }
                         output.fd.sync()
                         if (downloaded <= 0L || (total > 0L && downloaded != total)) {
-                            throw IOException("The update download was incomplete.")
+                            throw IOException(AppStrings.get(R.string.s_the_update_download_was_incomplete))
                         }
                         onProgress(downloaded, total)
                     }

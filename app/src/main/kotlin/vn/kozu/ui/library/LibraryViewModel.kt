@@ -6,17 +6,10 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import vn.kozu.data.download.DownloadStatus
@@ -25,21 +18,33 @@ import vn.kozu.R
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.Playlist
-import vn.kozu.ui.containerFactory
+import vn.kozu.ui.containerFactory
+import vn.kozu.data.localmusic.LocalScanProgress
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.collect
+import android.net.Uri
+import androidx.compose.foundation.layout.size
+import kotlinx.coroutines.cancel
 
 enum class LibraryTab(
     val key: String,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
 ) {
     SONGS("songs", R.string.songs),
     LIKED("liked", R.string.liked),
     PLAYLISTS("playlists", R.string.playlists),
     DOWNLOADS("downloads", R.string.downloads),
+    LOCAL("local", R.string.local_music),
 }
 
 enum class LibrarySort(
     val key: String,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
 ) {
     RECENT("recent", R.string.date_added),
     TITLE("title", R.string.title),
@@ -68,6 +73,9 @@ data class LibraryUiState(
     val queueTitles: Map<Long, String> = emptyMap(),
     val downloadedBytes: Long = 0L,
     val customOrders: Map<String, List<Long>> = emptyMap(),
+    val local: List<Beatmap> = emptyList(),
+    val localFolders: List<String> = emptyList(),
+    val localProgress: LocalScanProgress = LocalScanProgress(),
 )
 
 private fun <T> applyCustomOrder(
@@ -146,14 +154,23 @@ class LibraryViewModel(
                 }
             }
 
+    private val localState =
+        combine(
+            container.localMusic.tracks,
+            container.localMusic.folders,
+            container.localMusic.progress,
+        ) { tracks, folders, progress -> Triple(tracks, folders, progress) }
+
     private val baseUi =
         combine(
             prefs,
             container.favorites.favorites,
             stableRecentTracks,
             container.playlists.playlists,
-            downloadState,
-        ) { p, favorites, recentTracks, playlists, downloadState ->
+            combine(downloadState, localState) { downloads, local -> downloads to local },
+        ) { p, favorites, recentTracks, playlists, combined ->
+            val downloaded = combined.first
+            val local = combined.second
             val currentSort = p[1] as LibrarySort
             val asc = p[4] as Boolean
             LibraryUiState(
@@ -165,10 +182,13 @@ class LibraryViewModel(
                 songs = sortBeatmaps(recentTracks, currentSort, asc),
                 playlists = playlists,
                 openedPlaylist = playlists.firstOrNull { it.id == p[3] },
-                downloads = sortDownloadedSets(downloadState.first, currentSort, asc),
-                queue = downloadState.second,
-                queueTitles = downloadState.second.keys.associateWith { container.downloads.titleOf(it) },
-                downloadedBytes = downloadState.first.sumOf { it.sizeBytes },
+                downloads = sortDownloadedSets(downloaded.first, currentSort, asc),
+                queue = downloaded.second,
+                queueTitles = downloaded.second.keys.associateWith { container.downloads.titleOf(it) },
+                downloadedBytes = downloaded.first.sumOf { it.sizeBytes },
+                local = sortBeatmaps(local.first.map { it.toBeatmap() }, currentSort, asc),
+                localFolders = local.second,
+                localProgress = local.third,
             )
         }
 
@@ -176,6 +196,7 @@ class LibraryViewModel(
         combine(baseUi, tabOrder, customOrders) { state, orderedTabs, customOrders ->
             val customSongs = if (state.sort == LibrarySort.CUSTOM) applyCustomOrder(state.songs, customOrders["songs"]) { it.id } else state.songs
             val customLiked = if (state.sort == LibrarySort.CUSTOM) applyCustomOrder(state.liked, customOrders["liked"]) { it.id } else state.liked
+            val customLocal = if (state.sort == LibrarySort.CUSTOM) applyCustomOrder(state.local, customOrders["local"]) { it.id } else state.local
             val customDownloads = if (state.sort == LibrarySort.CUSTOM) {
                 applyCustomOrder(state.downloads, customOrders["downloads"]) { it.beatmap.id }
             } else {
@@ -185,6 +206,7 @@ class LibraryViewModel(
                 tabOrder = orderedTabs,
                 songs = customSongs,
                 liked = customLiked,
+                local = customLocal,
                 downloads = customDownloads,
                 customOrders = customOrders,
             )
@@ -214,6 +236,18 @@ class LibraryViewModel(
             }
         }
 
+    fun rescanLocal() =
+        viewModelScope.launch {
+            if (container.localMusic.progress.value.running) return@launch
+            container.localMusic.rescan(announce = true)
+        }
+
+    fun addLocalFolder(tree: android.net.Uri) = viewModelScope.launch { container.localMusic.addFolder(tree) }
+
+    fun addLocalFiles(uris: List<android.net.Uri>) = viewModelScope.launch { container.localMusic.addFiles(uris) }
+
+    fun removeLocalFolder(folder: String) = viewModelScope.launch { container.localMusic.removeFolder(folder) }
+
     fun clearSyncError() {
         _syncError.value = null
     }
@@ -237,7 +271,7 @@ class LibraryViewModel(
             }
         }
         when (tab) {
-            LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.DOWNLOADS -> {
+            LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.DOWNLOADS, LibraryTab.LOCAL -> {
 
                 localCustomOrders.update { it + (tab.key to normalized) }
                 libraryOrderSaveJobs[tab.key]?.cancel()

@@ -23,7 +23,6 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheEvictor
 import androidx.media3.datasource.cache.CacheSpan
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -41,22 +40,29 @@ import androidx.media3.session.MediaSessionService
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import vn.kozu.data.mirror.StreamResolver
 import vn.kozu.data.mirror.ZipAudioDataSource
 import vn.kozu.data.remote.osu.OsuApiFactory
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.KozuApplication
-import vn.kozu.MainActivity
+import vn.kozu.MainActivity
+import androidx.media3.datasource.ContentDataSource
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
@@ -76,7 +82,8 @@ class PlaybackService : MediaSessionService() {
     private var taskWasRemoved = false
     private var pausedForNoisy = false
     private var hiFiAtBuild = false
-    private var hiFiNoticeShown = false
+    private var mediaSourceFactory: DefaultMediaSourceFactory? = null
+    private var loadControl: DefaultLoadControl? = null
     private val playbackSessionStore by lazy { PlaybackSessionStore(this) }
 
     private val scope =
@@ -209,7 +216,11 @@ class PlaybackService : MediaSessionService() {
         val localFiles = FileDataSource.Factory()
         val localAware =
             DataSource.Factory {
-                LocalAwareDataSource(localFiles.createDataSource(), cachedDataSource.createDataSource())
+                LocalAwareDataSource(
+                    localFiles.createDataSource(),
+                    ContentDataSource(applicationContext),
+                    cachedDataSource.createDataSource(),
+                )
             }
 
         val resolving =
@@ -223,7 +234,7 @@ class PlaybackService : MediaSessionService() {
 
                         val id =
                             dataSpec.uri.host?.toLongOrNull()
-                                ?: throw IOException("Invalid song reference")
+                                ?: throw IOException(AppStrings.get(R.string.s_invalid_song_reference))
 
                         return dataSpec.withUri(streams.resolve(id).uri)
                     }
@@ -240,26 +251,16 @@ class PlaybackService : MediaSessionService() {
                     1_500,
                 ).build()
 
-        val renderersFactory =
-            DefaultRenderersFactory(this)
-                .setEnableAudioFloatOutput(initialSettings.hiFiMode)
+        mediaSourceFactory = DefaultMediaSourceFactory(resolving)
+        this.loadControl = loadControl
 
-        val player =
-            ExoPlayer
-                .Builder(this, renderersFactory)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(resolving))
-                .setLoadControl(loadControl)
-                .setAudioAttributes(buildAudioAttributes(initialSettings), true)
-                .setHandleAudioBecomingNoisy(initialSettings.pauseOnHeadsetDisconnect)
-                .setWakeMode(C.WAKE_MODE_NETWORK)
-                .build()
+        val player = createPlayer(initialSettings, initialSettings.hiFiMode)
         this.player = player
 
         SleepFade.gain = 1f
         val effects = AudioEffectsController { PlaybackEvents.report(it) }
         audioEffects = effects
-        val fader = CrossfadeController(player) { SleepFade.gain }
-        crossfade = fader
+        crossfade = CrossfadeController(player) { SleepFade.gain }
 
         player.addListener(playerListener)
         restorePlaybackSession(player, initialSettings.rememberShuffle)
@@ -268,18 +269,18 @@ class PlaybackService : MediaSessionService() {
         scope.launch {
             while (true) {
                 delay(5_000L)
-                player.let(::savePlaybackSession)
+                this@PlaybackService.player?.let(::savePlaybackSession)
             }
         }
 
         tickerJob =
             scope.launch {
                 while (isActive) {
-                    val ramping = fader.tick()
+                    val ramping = crossfade?.tick() ?: false
                     delay(
                         when {
                             ramping -> RAMP_TICK_MS
-                            player.isPlaying -> PLAYING_TICK_MS
+                            this@PlaybackService.player?.isPlaying == true -> PLAYING_TICK_MS
                             else -> IDLE_TICK_MS
                         },
                     )
@@ -290,8 +291,9 @@ class PlaybackService : MediaSessionService() {
             container.settings.settings
                 .distinctUntilChanged()
                 .collect { settings ->
-                    applySettings(player, settings)
+                    this@PlaybackService.player?.let { applySettings(it, settings) }
                     updateCacheLimit(settings)
+                    if (settings.hiFiMode != hiFiAtBuild) rebuildPlayer(settings.hiFiMode)
                 }
         }
 
@@ -327,7 +329,6 @@ class PlaybackService : MediaSessionService() {
         applyPreload(player, settings.preloadNext)
         crossfade?.setFadeMs(settings.crossfade.millis)
         applyAudioEffects()
-        announceHiFiChange(settings.hiFiMode)
     }
 
     private fun buildAudioAttributes(settings: AppSettings): AudioAttributes =
@@ -383,13 +384,52 @@ class PlaybackService : MediaSessionService() {
         player.preloadConfiguration = configuration
     }
 
-    private fun announceHiFiChange(enabled: Boolean) {
-        if (enabled == hiFiAtBuild) {
-            hiFiNoticeShown = false
-        } else if (!hiFiNoticeShown) {
-            hiFiNoticeShown = true
-            PlaybackEvents.report("Restart playback to apply Hi-Fi mode")
+    private fun createPlayer(
+        settings: AppSettings,
+        hiFi: Boolean,
+    ): ExoPlayer =
+        ExoPlayer
+            .Builder(this, DefaultRenderersFactory(this).setEnableAudioFloatOutput(hiFi))
+            .setMediaSourceFactory(checkNotNull(mediaSourceFactory))
+            .setLoadControl(checkNotNull(loadControl))
+            .setAudioAttributes(buildAudioAttributes(settings), true)
+            .setHandleAudioBecomingNoisy(settings.pauseOnHeadsetDisconnect)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+
+    private fun rebuildPlayer(hiFi: Boolean) {
+        val old = player ?: return
+        val items = List(old.mediaItemCount) { old.getMediaItemAt(it) }
+        val index = old.currentMediaItemIndex.coerceAtLeast(0)
+        val position = old.currentPosition
+        val resume = old.playWhenReady
+        val repeat = old.repeatMode
+        val shuffle = old.shuffleModeEnabled
+        val parameters = old.playbackParameters
+        val volume = old.volume
+        savePlaybackSession(old)
+
+        val next = createPlayer(currentSettings, hiFi)
+        next.addListener(playerListener)
+        next.repeatMode = repeat
+        next.shuffleModeEnabled = shuffle
+        next.playbackParameters = parameters
+        next.volume = volume
+
+        crossfade?.release()
+        crossfade = CrossfadeController(next) { SleepFade.gain }
+        player = next
+        session?.player = next
+        old.removeListener(playerListener)
+        old.release()
+
+        if (items.isNotEmpty()) {
+            next.setMediaItems(items, index, position)
+            next.prepare()
         }
+        next.playWhenReady = resume
+        hiFiAtBuild = hiFi
+        applySettings(next, currentSettings)
     }
 
     private fun applyAudioEffects() {
@@ -503,7 +543,7 @@ class PlaybackService : MediaSessionService() {
     private fun reportEqualizerFailure(error: RuntimeException) {
         Log.e(TAG, "Could not apply the device equalizer", error)
         if (!equalizerErrorReported) {
-            PlaybackEvents.report("The equalizer is not supported by this device.")
+            PlaybackEvents.report(AppStrings.get(R.string.s_the_equalizer_is_not_supported_by_this))
             equalizerErrorReported = true
         }
     }
@@ -719,6 +759,7 @@ private class KozuRoutingDataSource(
 @OptIn(UnstableApi::class)
 private class LocalAwareDataSource(
     private val local: DataSource,
+    private val content: DataSource,
     private val remote: DataSource,
 ) : DataSource {
     private val listeners = ArrayList<TransferListener>()
@@ -730,7 +771,12 @@ private class LocalAwareDataSource(
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val source = if (dataSpec.uri.scheme == "file") local else remote
+        val source =
+            when (dataSpec.uri.scheme) {
+                "file" -> local
+                "content" -> content
+                else -> remote
+            }
         listeners.forEach(source::addTransferListener)
         delegate = source
         return source.open(dataSpec)

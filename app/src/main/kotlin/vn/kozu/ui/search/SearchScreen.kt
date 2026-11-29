@@ -1,30 +1,19 @@
 package vn.kozu.ui.search
 
-import androidx.compose.foundation.background
+import java.text.NumberFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -46,21 +35,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import vn.kozu.domain.model.SearchCategory
 import vn.kozu.domain.model.SearchSort
 import vn.kozu.R
-import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.KozuLoading
 import vn.kozu.ui.components.KozuSearchField
@@ -69,11 +53,29 @@ import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.SettingsAction
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.explore.ActiveFilterChips
 import vn.kozu.ui.explore.BrowseFilterSheet
 import vn.kozu.ui.explore.FilterAction
+import vn.kozu.util.AppStrings
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.ui.focus.focusRequester
+import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.softTopEdge
+import kotlinx.coroutines.flow.collect
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -157,7 +159,7 @@ fun SearchScreen(
             leading = {
                 KozuSearchField(
                     query = ui.query,
-                    placeholder = "Search, or try stars<8 ranked=2025",
+                    placeholder = AppStrings.get(R.string.s_search_or_try_stars_8_ranked_2025),
                     onQueryChange = viewModel::onQueryChange,
                     onSearch = {
                         viewModel.remember()
@@ -204,8 +206,13 @@ fun SearchScreen(
             }
         } else {
             if (ui.phase == SearchPhase.DONE) {
-                Text(text = (ui.total?.let { "%,d results".format(it) } ?: "${ui.results.size} results") +
-                        " · " + ui.filters.sort.label,
+                val resultCount = NumberFormat.getIntegerInstance().format(ui.total ?: ui.results.size)
+                val resultLabel = if (ui.total != null) {
+                    AppStrings.get(R.string.s_d_results, resultCount)
+                } else {
+                    AppStrings.get(R.string.s_results, resultCount)
+                }
+                Text(text = resultLabel + " · " + ui.filters.sort.label,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
@@ -236,8 +243,8 @@ fun SearchScreen(
                     if (ui.results.isEmpty()) {
                         EmptyState(
                             icon = Icons.Rounded.Search,
-                            title = if (ui.error == null) "No results found" else "Catalog unavailable",
-                            message = ui.error ?: "Try a different song, artist or mapper, or loosen the filters.",
+                            title = if (ui.error == null) AppStrings.get(R.string.s_no_results_found) else AppStrings.get(R.string.catalog_unavailable),
+                            message = ui.error ?: AppStrings.get(R.string.s_try_a_different_song_artist_or_mapper),
                             action = if (ui.error == null) null else ({
                                 TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) }
                             })

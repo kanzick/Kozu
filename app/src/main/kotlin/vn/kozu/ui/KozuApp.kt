@@ -21,16 +21,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LocalContentColor
@@ -54,27 +48,19 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.news.NewsReadState
-import vn.kozu.data.update.checkIfDue
 import vn.kozu.data.update.UpdateResult
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.AppSettings
@@ -89,7 +75,6 @@ import vn.kozu.R
 import vn.kozu.ui.components.BeatmapInfoSheet
 import vn.kozu.ui.components.DownloadInfo
 import vn.kozu.ui.components.LocalAppSettings
-import vn.kozu.domain.model.isLocal
 import vn.kozu.ui.components.LocalBackgroundResolver
 import vn.kozu.ui.components.LocalDownloads
 import vn.kozu.ui.components.LocalFavoriteIds
@@ -121,7 +106,33 @@ import vn.kozu.ui.search.SearchScreen
 import vn.kozu.ui.settings.SettingsScreen
 import vn.kozu.ui.theme.ArtworkPalette
 import vn.kozu.ui.theme.KozuMotion
-import vn.kozu.ui.theme.KozuTheme
+import vn.kozu.ui.theme.KozuTheme
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import vn.kozu.data.update.checkIfDue
+import vn.kozu.domain.model.isLocal
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.core.net.toUri
+import kotlinx.coroutines.launch
+import android.content.Context
+import androidx.lifecycle.viewmodel.compose.viewModel
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
+import vn.kozu.game.mania.previewstage.audio.PreviewPlayer
+import vn.kozu.game.mania.previewstage.PreviewStageModule
+import vn.kozu.MainActivity
 
 @Composable
 fun KozuApp() {
@@ -343,7 +354,7 @@ private fun KozuShell(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                notify("Some app data could not be refreshed")
+                notify(AppStrings.get(R.string.s_some_app_data_could_not_be_refreshed))
             } finally {
                 isAppRefreshing = false
             }
@@ -403,7 +414,7 @@ private fun KozuShell(
 
                 override fun downloadAll(beatmaps: List<Beatmap>) {
                     container.downloads.enqueueAll(beatmaps)
-                    if (beatmaps.isNotEmpty()) notify("Downloading ${beatmaps.size} songs")
+                    if (beatmaps.isNotEmpty()) notify(AppStrings.get(R.string.s_downloading_songs, beatmaps.size))
                 }
 
                 override fun removeDownload(id: Long) {
@@ -431,17 +442,20 @@ private fun KozuShell(
     LaunchedEffect(container) { container.lazerImporter.events.collect { notify(it) } }
     LaunchedEffect(container) { container.accounts.events.collect { notify(it) } }
     LaunchedEffect(container) {
-        if (container.settings.settings
-                .first()
-                .autoSyncLibrary
-        ) {
-            container.sync.runIfStale()
-        }
+        container.settings.settings
+            .map { it.autoSyncLibrary }
+            .distinctUntilChanged()
+            .collect { enabled -> if (enabled) container.sync.runIfStale() }
     }
     LaunchedEffect(container) { container.accounts.refreshIfSignedIn() }
     LaunchedEffect(container) {
-        val result = runCatching { container.updates.checkIfDue(container.settings) }.getOrNull()
-        if (result is UpdateResult.Available) notify("Kozu ${result.version} is available")
+        container.settings.settings
+            .map { it.autoUpdateCheck }
+            .distinctUntilChanged()
+            .collect {
+                val result = runCatching { container.updates.checkIfDue(container.settings) }.getOrNull()
+                if (result is UpdateResult.Available) notify(AppStrings.get(R.string.s_kozu_is_available, result.version))
+            }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -730,7 +744,7 @@ private fun KozuShell(
                             val unique = tracks.distinctBy { it.id }
                             if (unique.isNotEmpty()) {
                                 scope.launch {
-                                    val id = container.playlists.create("Queue (${unique.size} tracks)")
+                                    val id = container.playlists.create(AppStrings.get(R.string.s_queue_tracks, unique.size))
                                     unique.forEach { container.playlists.addTrack(id, it) }
                                     snackbar.showSnackbar(context.getString(R.string.saved_playlist, unique.size))
                                 }
@@ -846,12 +860,12 @@ private fun KozuShell(
                 onPlayNext = {
                     playback.playNext(beatmap)
                     menuTarget = null
-                    notify("Will play next")
+                    notify(AppStrings.get(R.string.will_play_next))
                 },
                 onAddToQueue = {
                     playback.addToQueue(beatmap)
                     menuTarget = null
-                    notify("Added to queue")
+                    notify(AppStrings.get(R.string.added_to_queue))
                 },
                 onToggleFavorite = {
                     actions.toggleFavorite(beatmap)
@@ -864,12 +878,12 @@ private fun KozuShell(
                 onDownload = {
                     actions.download(beatmap, beatmap.id in downloadInfo.outdated)
                     menuTarget = null
-                    notify("Downloading ${beatmap.title}")
+                    notify(AppStrings.get(R.string.s_downloading, beatmap.title))
                 },
                 onRemoveDownload = {
                     actions.removeDownload(beatmap.id)
                     menuTarget = null
-                    notify("Removed offline copy")
+                    notify(AppStrings.get(R.string.removed_offline_copy))
                 },
                 onInfo = {
                     infoTarget = beatmap
@@ -877,6 +891,10 @@ private fun KozuShell(
                 },
                 onOpenInOsu = {
                     if (!beatmap.isLocal) context.startActivity(Intent(Intent.ACTION_VIEW, beatmap.webUrl.toUri()))
+                    menuTarget = null
+                },
+                onRemoveLocal = {
+                    scope.launch { container.localMusic.remove(setOf(beatmap.id)) }
                     menuTarget = null
                 },
                 onShare = {
@@ -903,12 +921,12 @@ private fun KozuShell(
                 onPick = { playlist ->
                     scope.launch { container.playlists.addTrack(playlist.id, beatmap) }
                     playlistTarget = null
-                    notify("Added to ${playlist.name}")
+                    notify(AppStrings.get(R.string.s_added_to, playlist.name))
                 },
                 onCreate = { name ->
                     scope.launch { container.playlists.create(name, beatmap) }
                     playlistTarget = null
-                    notify("Added to $name")
+                    notify(AppStrings.get(R.string.s_added_to_2, name))
                 },
             )
         }

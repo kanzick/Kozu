@@ -1,32 +1,12 @@
 package vn.kozu.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -47,10 +27,32 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.Playlist
-import vn.kozu.R
+import vn.kozu.R
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Update
+import vn.kozu.data.localmusic.isLocalAudio
+import vn.kozu.domain.model.isLocal
 
 @Composable
 private fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) {
@@ -109,7 +111,8 @@ fun TrackMenuSheet(
     onRemoveDownload: () -> Unit,
     onInfo: () -> Unit,
     onOpenInOsu: () -> Unit,
-    onShare: () -> Unit
+    onShare: () -> Unit,
+    onRemoveLocal: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -131,11 +134,16 @@ fun TrackMenuSheet(
             if (isDownloaded) {
                 if (isOutdated) SheetAction(Icons.Rounded.Update, stringResource(R.string.update_offline_copy), onDownload)
                 SheetAction(Icons.Rounded.Delete, stringResource(R.string.remove_download), onRemoveDownload)
-            } else {
+            } else if (!beatmap.isLocal) {
                 SheetAction(Icons.Rounded.Download, stringResource(R.string.download_for_offline), onDownload)
             }
-            SheetAction(Icons.Rounded.Info, stringResource(R.string.beatmap_info), onInfo)
-            SheetAction(Icons.Rounded.Language, stringResource(R.string.open_on_osu), onOpenInOsu)
+            if (!beatmap.isLocal) {
+                SheetAction(Icons.Rounded.Info, stringResource(R.string.beatmap_info), onInfo)
+                SheetAction(Icons.Rounded.Language, stringResource(R.string.open_on_osu), onOpenInOsu)
+            }
+            if (beatmap.isLocalAudio && onRemoveLocal != null) {
+                SheetAction(Icons.Rounded.Delete, stringResource(R.string.local_remove_from_library), onRemoveLocal)
+            }
             SheetAction(Icons.Rounded.Share, stringResource(R.string.share), onShare)
             Spacer(Modifier.height(16.dp))
         }

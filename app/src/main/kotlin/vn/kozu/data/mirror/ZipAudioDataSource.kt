@@ -9,6 +9,10 @@ import androidx.media3.datasource.TransferListener
 import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.CopyOnWriteArrayList
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import java.io.File
+import java.io.InputStream
 
 @UnstableApi
 class ZipAudioDataSource(
@@ -38,22 +42,22 @@ class ZipAudioDataSource(
 
         val uri = dataSpec.uri
         if (uri.scheme != StreamResolver.ZIP_AUDIO_SCHEME) {
-            throw IOException("Unsupported ZIP audio URI")
+            throw IOException(AppStrings.get(R.string.s_unsupported_zip_audio_uri))
         }
 
         setId = uri.host?.toLongOrNull()
-            ?: throw IOException("Invalid beatmapset id in ZIP audio URI")
+            ?: throw IOException(AppStrings.get(R.string.s_invalid_beatmapset_id_in_zip_audio_uri))
         sourceId = uri
             .getQueryParameter("source")
             ?.takeIf { it.isNotBlank() }
-            ?: throw IOException("Missing archive source id")
+            ?: throw IOException(AppStrings.get(R.string.s_missing_archive_source_id))
 
         val session = resolver.openArchiveAudio(setId, sourceId)
         val position = dataSpec.position
         var cacheOutput: OutputStream? = null
         try {
             if (position < 0L || position > session.expectedLength) {
-                throw IOException("Invalid audio seek position")
+                throw IOException(AppStrings.get(R.string.s_invalid_audio_seek_position))
             }
             if (position > 0L) {
                 skipFully(session.input, position)
@@ -121,7 +125,7 @@ class ZipAudioDataSource(
 
         if (count < 0) {
             if (alreadyRead < expectedLength && remainingInRequest > 0L) {
-                throw IOException("Archive audio stream ended before the full track arrived")
+                throw IOException(AppStrings.get(R.string.s_archive_audio_stream_ended_before_the))
             }
             finishCacheIfComplete()
             return C.RESULT_END_OF_INPUT
@@ -222,7 +226,7 @@ class ZipAudioDataSource(
                         minOf(scratch.size.toLong(), remaining).toInt(),
                     )
                 if (read < 0) {
-                    throw IOException("Unable to seek within archive audio")
+                    throw IOException(AppStrings.get(R.string.s_unable_to_seek_within_archive_audio))
                 }
                 remaining -= read
             }

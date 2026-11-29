@@ -3,9 +3,6 @@ package vn.kozu.di
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import vn.kozu.data.backup.BackupManager
 import vn.kozu.data.download.DownloadManager
@@ -30,7 +27,13 @@ import vn.kozu.data.repository.DiscoverFeed
 import vn.kozu.data.repository.LibrarySync
 import vn.kozu.data.storage.CacheCleaner
 import vn.kozu.data.update.UpdateChecker
-import vn.kozu.player.PlaybackController
+import vn.kozu.player.PlaybackController
+import vn.kozu.data.localmusic.LocalMusicLibrary
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.update
 
 class AppContainer(
     context: Context,
@@ -67,6 +70,7 @@ class AppContainer(
     val lazerImporter = LazerImporter(appContext, downloads, downloadsStore, settings, playlists)
     val lazerExporter = LazerExporter(appContext, downloadsStore)
     val lazerLibrary = LazerLibrary(appContext)
+    val localMusic = LocalMusicLibrary(appContext, settings)
 
     val sync =
         LibrarySync(
@@ -104,7 +108,15 @@ class AppContainer(
                 .distinctUntilChanged()
                 .collect { ProxyController.update(it) }
         }
-        scope.launch { runCatching { cacheCleaner.cleanIfNeeded() } }
+        scope.launch {
+            settings.settings
+                .map { it.autoCleanCache to it.streamCacheMb }
+                .distinctUntilChanged()
+                .collect { runCatching { cacheCleaner.cleanIfNeeded() } }
+        }
+        streams.localAudio = localMusic::uriFor
+        streams.localArtwork = localMusic::artworkFor
         scope.launch { runCatching { lazerExporter.cleanup(maxAgeMs = 24L * 60L * 60L * 1000L) } }
+        scope.launch { runCatching { localMusic.autoScanIfNeeded() } }
     }
 }

@@ -3,10 +3,12 @@ package vn.kozu.data.lazer
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import java.io.File
 import java.io.IOException
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
+import java.util.UUID
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -64,26 +66,48 @@ class LazerLibrary(
         onProgress: (Long) -> Unit = {},
     ): LazerLibraryData =
         withContext(Dispatchers.IO) {
-            clearWorkDir()
-            workDir.mkdirs()
-            val copy = File(workDir, "client-${System.nanoTime()}.realm")
+            // Each scan gets its own folder. A second scan must never delete the
+            // first scan's active Realm copy.
+            val scanDir = File(workDir, "scan-${UUID.randomUUID()}")
+            if (!scanDir.mkdirs() && !scanDir.isDirectory) {
+                throw IOException("Cannot create temporary osu!lazer scan directory")
+            }
+            val copy = File(scanDir, LAZER_DATABASE_NAME)
             try {
+                Log.i(TAG, "scan:start")
                 source.copyDatabase(copy, onProgress)
-                if (copy.length() < MIN_DATABASE_BYTES) throw LazerAccessException(LazerAccessProblem.NOT_LAZER)
-                LazerRealmReader.ensureLoaded(appContext)
+                val copiedBytes = copy.length()
+                Log.i(TAG, "scan:copy-complete bytes=$copiedBytes readable=${copy.canRead()}")
+                if (!copy.isFile || !copy.canRead() || copiedBytes < MIN_DATABASE_BYTES) {
+                    throw LazerAccessException(
+                        LazerAccessProblem.NOT_LAZER,
+                        "Copied client.realm is missing, unreadable, or too small ($copiedBytes bytes)",
+                    )
+                }
+
+                // RealmInitializer loads native libraries and populates Android
+                // context state. Run it on Main before RealmInterop is used on IO.
+                withContext(Dispatchers.Main.immediate) {
+                    LazerRealmReader.ensureLoaded(appContext)
+                }
+                Log.i(TAG, "scan:opening-realm")
                 val data = LazerRealmReader().read(copy)
+                Log.i(TAG, "scan:parsed sets=${data.sets.size} collections=${data.collections.size}")
                 LazerLibraryData(
                     sets = data.sets.sortedWith(compareBy({ it.artist.lowercase() }, { it.title.lowercase() })),
                     collections = data.collections.sortedBy { it.name.lowercase() },
                 )
             } catch (e: CancellationException) {
+                Log.w(TAG, "scan:cancelled")
                 throw e
             } catch (e: LazerAccessException) {
+                Log.e(TAG, "scan:failed problem=${e.problem}", e)
                 throw e
             } catch (e: Throwable) {
+                Log.e(TAG, "scan:failed unexpectedly", e)
                 throw LazerAccessException(LazerAccessProblem.DATABASE, e.message, e)
             } finally {
-                clearWorkDir()
+                scanDir.deleteRecursively()
             }
         }
 
@@ -130,10 +154,6 @@ class LazerLibrary(
     fun needsLegacyStoragePermission(): Boolean =
         Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
 
-    private fun clearWorkDir() {
-        workDir.listFiles()?.forEach { it.deleteRecursively() }
-    }
-
     private fun sanitizeEntryName(name: String): String? {
         val normalized = name.replace('\\', '/').trimStart('/')
         if (normalized.isBlank()) return null
@@ -145,6 +165,7 @@ class LazerLibrary(
         name.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS
 
     private companion object {
+        const val TAG = "KozuLazerLibrary"
         const val MIN_DATABASE_BYTES = 4096L
         val STORED_EXTENSIONS = setOf("mp3", "ogg", "jpg", "jpeg", "png", "webp", "mp4", "flv", "avi", "m4a", "flac", "aac", "opus")
         val AUDIO_EXTENSIONS = setOf("mp3", "ogg", "wav", "m4a", "flac", "aac", "opus")

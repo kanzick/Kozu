@@ -8,6 +8,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 class HitSoundPlayer {
     private val pool: SoundPool = SoundPool.Builder()
@@ -60,7 +62,7 @@ class HitSoundPlayer {
                 }
             }
             if (withTimeoutOrNull(5000) { signal.await() } == null) {
-                throw IllegalStateException("Timed out while loading gameplay hit sounds")
+                throw IllegalStateException(AppStrings.get(R.string.s_timed_out_while_loading_gameplay_hit_s))
             }
         }
         return synchronized(lock) { HashMap(loaded) }

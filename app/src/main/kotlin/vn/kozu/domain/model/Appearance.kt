@@ -1,6 +1,9 @@
 package vn.kozu.domain.model
 
 import org.json.JSONObject
+import androidx.annotation.StringRes
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 interface KeyedOption {
     val key: String
@@ -14,15 +17,18 @@ private fun <T : KeyedOption> List<T>.byKey(
 
 enum class UiDensity(
     override val key: String,
-    override val label: String,
-    val description: String,
+    @param:StringRes private val labelRes: Int,
+    @param:StringRes private val descriptionRes: Int,
     val layoutScale: Float,
     val compactRows: Boolean,
 ) : KeyedOption {
-    COMFORTABLE("comfortable", "Comfortable", "Roomy spacing and larger controls", 1f, false),
-    COMPACT("compact", "Compact", "Tighter spacing everywhere in the app", 0.9f, true),
-    DENSE("dense", "Dense", "Fit as much content on screen as possible", 0.8f, true),
+    COMFORTABLE("comfortable", R.string.ui_density_comfortable, R.string.ui_density_comfortable_desc, 1f, false),
+    COMPACT("compact", R.string.ui_density_compact, R.string.ui_density_compact_desc, 0.9f, true),
+    DENSE("dense", R.string.ui_density_dense, R.string.ui_density_dense_desc, 0.8f, true),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
+    val description: String get() = AppStrings.get(descriptionRes)
 
     companion object {
         fun fromKey(key: String?): UiDensity = entries.byKey(key, COMFORTABLE)
@@ -31,14 +37,17 @@ enum class UiDensity(
 
 enum class MiniPlayerStyle(
     override val key: String,
-    override val label: String,
-    val description: String,
+    @param:StringRes private val labelRes: Int,
+    @param:StringRes private val descriptionRes: Int,
 ) : KeyedOption {
-    FLOATING("floating", "Floating pill", "Rounded bar floating above the navigation"),
-    DOCKED("docked", "Docked bar", "Edge-to-edge bar with a progress line"),
-    CARD("card", "Expressive card", "Taller card with a seek bar"),
-    MINIMAL("minimal", "Minimal", "Only artwork, title and play"),
+    FLOATING("floating", R.string.mini_player_style_floating, R.string.mini_player_style_floating_desc),
+    DOCKED("docked", R.string.mini_player_style_docked, R.string.mini_player_style_docked_desc),
+    CARD("card", R.string.mini_player_style_card, R.string.mini_player_style_card_desc),
+    MINIMAL("minimal", R.string.mini_player_style_minimal, R.string.mini_player_style_minimal_desc),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
+    val description: String get() = AppStrings.get(descriptionRes)
 
     companion object {
         fun fromKey(key: String?): MiniPlayerStyle = entries.byKey(key, FLOATING)
@@ -47,13 +56,15 @@ enum class MiniPlayerStyle(
 
 enum class MiniPlayerColors(
     override val key: String,
-    override val label: String,
+    @param:StringRes private val labelRes: Int,
 ) : KeyedOption {
-    GRADIENT("gradient", "Accent gradient"),
-    TONAL("tonal", "Tonal"),
-    ACCENT("accent", "Solid accent"),
-    NEUTRAL("neutral", "Neutral surface"),
+    GRADIENT("gradient", R.string.mini_player_colors_gradient),
+    TONAL("tonal", R.string.mini_player_colors_tonal),
+    ACCENT("accent", R.string.mini_player_colors_accent),
+    NEUTRAL("neutral", R.string.mini_player_colors_neutral),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): MiniPlayerColors = entries.byKey(key, GRADIENT)
@@ -62,13 +73,15 @@ enum class MiniPlayerColors(
 
 enum class MiniPlayerProgress(
     override val key: String,
-    override val label: String,
+    @param:StringRes private val labelRes: Int,
 ) : KeyedOption {
-    RING("ring", "Ring around artwork"),
-    LINE("line", "Thin line"),
-    WAVY("wavy", "Wavy line"),
-    NONE("none", "Hidden"),
+    RING("ring", R.string.mini_player_progress_ring),
+    LINE("line", R.string.mini_player_progress_line),
+    WAVY("wavy", R.string.mini_player_progress_wavy),
+    NONE("none", R.string.mini_player_progress_none),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): MiniPlayerProgress = entries.byKey(key, RING)
@@ -77,16 +90,18 @@ enum class MiniPlayerProgress(
 
 enum class ArtworkShape(
     override val key: String,
-    override val label: String,
+    @param:StringRes private val labelRes: Int,
 ) : KeyedOption {
-    DEFAULT("default", "Default"),
-    SOFT("soft", "Soft rounded"),
-    CIRCLE("circle", "Circle"),
-    COOKIE("cookie", "Cookie"),
-    FLOWER("flower", "Flower"),
-    CLOVER("clover", "Clover"),
-    SQUARE("square", "Square"),
+    DEFAULT("default", R.string.artwork_shape_default),
+    SOFT("soft", R.string.artwork_shape_soft),
+    CIRCLE("circle", R.string.artwork_shape_circle),
+    COOKIE("cookie", R.string.artwork_shape_cookie),
+    FLOWER("flower", R.string.artwork_shape_flower),
+    CLOVER("clover", R.string.artwork_shape_clover),
+    SQUARE("square", R.string.artwork_shape_square),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): ArtworkShape = entries.byKey(key, DEFAULT)
@@ -96,14 +111,16 @@ enum class ArtworkShape(
 
 enum class SliderStyle(
     override val key: String,
-    override val label: String,
+    @param:StringRes private val labelRes: Int,
 ) : KeyedOption {
-    EXPRESSIVE("expressive", "Expressive"),
-    WAVY("wavy", "Wavy"),
-    CLASSIC("classic", "Classic"),
-    FLAT("flat", "Flat"),
-    LINE("line", "Line"),
+    EXPRESSIVE("expressive", R.string.slider_style_expressive),
+    WAVY("wavy", R.string.slider_style_wavy),
+    CLASSIC("classic", R.string.slider_style_classic),
+    FLAT("flat", R.string.slider_style_flat),
+    LINE("line", R.string.slider_style_line),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): SliderStyle =
@@ -116,12 +133,14 @@ enum class SliderStyle(
 
 enum class TransportShape(
     override val key: String,
-    override val label: String,
+    @param:StringRes private val labelRes: Int,
 ) : KeyedOption {
-    PILL("pill", "Expressive pills"),
-    ROUND("round", "Fully round"),
-    SQUARE("square", "Rounded squares"),
+    PILL("pill", R.string.transport_shape_pill),
+    ROUND("round", R.string.transport_shape_round),
+    SQUARE("square", R.string.transport_shape_square),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): TransportShape = entries.byKey(key, PILL)
@@ -130,12 +149,14 @@ enum class TransportShape(
 
 enum class IconStyle(
     override val key: String,
-    override val label: String,
+    @param:StringRes private val labelRes: Int,
 ) : KeyedOption {
-    ROUNDED("rounded", "Rounded"),
-    OUTLINED("outlined", "Outlined"),
-    SHARP("sharp", "Sharp"),
+    ROUNDED("rounded", R.string.icon_style_rounded),
+    OUTLINED("outlined", R.string.icon_style_outlined),
+    SHARP("sharp", R.string.icon_style_sharp),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): IconStyle = entries.byKey(key, ROUNDED)
@@ -145,20 +166,23 @@ enum class IconStyle(
 
 enum class PlayerLayoutStyle(
     override val key: String,
-    override val label: String,
-    val description: String,
+    @param:StringRes private val labelRes: Int,
+    @param:StringRes private val descriptionRes: Int,
 ) : KeyedOption {
-    CLASSIC("classic", "Classic", "Artwork, track info and a familiar five-button transport row"),
-    MODERN("modern", "Modern", "Rounded pill controls with favourite and more beside the title"),
-    MINIMAL("minimal", "Minimal", "Quiet and light: small type, thin slider, plain icons"),
-    CINEMATIC("cinematic", "Cinematic", "Glowing artwork over a blurred backdrop, centred text"),
-    LITTLE("little", "Little", "Landscape layout turned on its side, the title runs down the screen"),
-    EXPRESSIVE("expressive", "Expressive", "Chunky play tray with previous and next hugging it"),
-    IMMERSIVE("immersive", "Immersive", "Edge-to-edge artwork fading into the controls"),
-    IMMERSIVE_EXTENDED("immersive_extended", "Immersive Extended", "Full-screen artwork with the controls floating over it"),
-    MATERIAL_EXTENDED("material_extended", "Material Extended", "Material 3 layout with format chip and volume bar"),
-    EDITORIAL("editorial", "Editorial", "Cookie artwork and a magazine-style headline"),
+    CLASSIC("classic", R.string.player_layout_style_classic, R.string.player_layout_style_classic_desc),
+    MODERN("modern", R.string.player_layout_style_modern, R.string.player_layout_style_modern_desc),
+    MINIMAL("minimal", R.string.player_layout_style_minimal, R.string.player_layout_style_minimal_desc),
+    CINEMATIC("cinematic", R.string.player_layout_style_cinematic, R.string.player_layout_style_cinematic_desc),
+    LITTLE("little", R.string.player_layout_style_little, R.string.player_layout_style_little_desc),
+    EXPRESSIVE("expressive", R.string.player_layout_style_expressive, R.string.player_layout_style_expressive_desc),
+    IMMERSIVE("immersive", R.string.player_layout_style_immersive, R.string.player_layout_style_immersive_desc),
+    IMMERSIVE_EXTENDED("immersive_extended", R.string.player_layout_style_immersive_extended, R.string.player_layout_style_immersive_extended_desc),
+    MATERIAL_EXTENDED("material_extended", R.string.player_layout_style_material_extended, R.string.player_layout_style_material_extended_desc),
+    EDITORIAL("editorial", R.string.player_layout_style_editorial, R.string.player_layout_style_editorial_desc),
     ;
+
+    override val label: String get() = AppStrings.get(labelRes)
+    val description: String get() = AppStrings.get(descriptionRes)
 
 
     val supportsVolumeBar: Boolean

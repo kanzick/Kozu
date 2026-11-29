@@ -1,10 +1,12 @@
 package vn.kozu.player
 
 import android.os.Bundle
-import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import vn.kozu.domain.model.Beatmap
+import vn.kozu.domain.model.Beatmap
+import androidx.core.net.toUri
+import android.net.Uri
+import vn.kozu.data.localmusic.isLocalAudio
 
 private const val KEY_TITLE_UNICODE = "title_unicode"
 private const val KEY_ARTIST_UNICODE = "artist_unicode"
@@ -22,7 +24,7 @@ internal fun Beatmap.toMediaItem(): MediaItem {
     val metadata = MediaMetadata.Builder()
         .setTitle(title)
         .setArtist(artist)
-        .setArtworkUri(thumbUrl.toUri())
+        .setArtworkUri(artworkUri())
         .setExtras(extras)
         .build()
 
@@ -32,6 +34,13 @@ internal fun Beatmap.toMediaItem(): MediaItem {
         .setMediaMetadata(metadata)
         .build()
 }
+
+private fun Beatmap.artworkUri(): android.net.Uri? =
+    if (isLocalAudio) {
+        tags.takeIf { it.startsWith("content://media/") }?.let { "$it/albumart".toUri() }
+    } else {
+        thumbUrl.toUri()
+    }
 
 internal fun MediaItem.toBeatmap(): Beatmap? {
     val extras = mediaMetadata.extras ?: return null

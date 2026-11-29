@@ -1,11 +1,14 @@
 package vn.kozu.domain.model
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 enum class ThemePreset(
     val key: String,
-    val label: String,
-    val description: String,
+    @param:StringRes private val labelRes: Int,
+    @param:StringRes private val descriptionRes: Int,
     val seed: Color,
     val secondary: Color? = null,
     val tertiary: Color? = null,
@@ -13,72 +16,75 @@ enum class ThemePreset(
 ) {
     OSU(
         "osu",
-        "osu! (Default)",
-        "Signature pink with violet and blue",
+        R.string.theme_preset_osu,
+        R.string.theme_preset_osu_desc,
         Color(0xFFFF66AA),
         Color(0xFF8C66FF),
         Color(0xFF3FA9F5),
     ),
     DYNAMIC(
         "dynamic",
-        "Dynamic",
-        "System wallpaper colors",
+        R.string.theme_preset_dynamic,
+        R.string.theme_preset_dynamic_desc,
         Color(0xFFFF66AA),
     ),
     SAGE_GREEN(
         "sage_green",
-        "Sage Green",
-        "Soft mint and sage tones",
+        R.string.theme_preset_sage_green,
+        R.string.theme_preset_sage_green_desc,
         Color(0xFF6FCF97),
         Color(0xFF2F7D55),
         Color(0xFF6EC6D3),
     ),
     SUNSET_ORANGE(
         "sunset_orange",
-        "Sunset Orange",
-        "Warm amber and peach tones",
+        R.string.theme_preset_sunset_orange,
+        R.string.theme_preset_sunset_orange_desc,
         Color(0xFFFF9E5E),
         Color(0xFFB5651D),
         Color(0xFFE8C07A),
     ),
     PURPLE_PINK(
         "purple_pink",
-        "Purple Pink",
-        "Soft orchid and blush pink",
+        R.string.theme_preset_purple_pink,
+        R.string.theme_preset_purple_pink_desc,
         Color(0xFFD58CD6),
         Color(0xFF8E4A9E),
         Color(0xFFF29BB5),
     ),
     OCEAN_BLUE(
         "ocean_blue",
-        "Ocean Blue",
-        "Calm ocean and sky tones",
+        R.string.theme_preset_ocean_blue,
+        R.string.theme_preset_ocean_blue_desc,
         Color(0xFF5AA9F0),
         Color(0xFF1F5F9E),
         Color(0xFFB7A6E8),
     ),
     SUNNY_YELLOW(
         "sunny_yellow",
-        "Sunny Yellow",
-        "Warm honey and gold tones",
+        R.string.theme_preset_sunny_yellow,
+        R.string.theme_preset_sunny_yellow_desc,
         Color(0xFFE8BC2F),
         Color(0xFF8A6A00),
         Color(0xFF8FD3A4),
     ),
     DARK_GREY(
         "dark_grey",
-        "Dark & Grey",
-        "Monochrome and gray tones",
+        R.string.theme_preset_dark_grey,
+        R.string.theme_preset_dark_grey_desc,
         Color(0xFF9E9EA6),
         style = PaletteStyle.MONOCHROME,
     ),
     CUSTOM(
         "custom",
-        "Custom accent",
-        "One accent color of your choice",
+        R.string.theme_preset_custom,
+        R.string.theme_preset_custom_desc,
         Color(0xFFFF66AA),
     ),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
+    val description: String get() = AppStrings.get(descriptionRes)
 
     companion object {
         fun fromKey(key: String?): ThemePreset = entries.firstOrNull { it.key == key } ?: OSU

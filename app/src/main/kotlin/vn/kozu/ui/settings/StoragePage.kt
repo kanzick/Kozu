@@ -1,22 +1,14 @@
 package vn.kozu.ui.settings
 
 import vn.kozu.ui.components.KozuSheetHandle
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -38,22 +30,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.launch
+import vn.kozu.data.local.History
+import kotlinx.coroutines.flow.map
 private const val FORGOTTEN_DAYS = 60L
 private const val DAY_MS = 24L * 60L * 60L * 1000L
 
@@ -117,7 +120,14 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    SettingsScaffold(title = stringResource(R.string.storage_sense), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.storage_sense),
+        onBack = onBack,
+        onRefresh = {
+            viewModel.refreshCacheSize()
+            delay(300)
+        },
+    ) {
         SettingsSection(null) {
             custom { shape ->
                 ReclaimCard(shape, reclaimable, streamBytes, artworkBytes, forgottenBytes)
@@ -129,12 +139,12 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 settings.streamCacheMb,
                 listOf(128, 256, 512, 1024, 2048),
                 { sizeLabel(it) },
-                description = "Using ${formatBytes(streamBytes)} for cached audio streams."
+                description = AppStrings.get(R.string.s_using_for_cached_audio_streams, formatBytes(streamBytes))
             ) { value -> viewModel.save { setStreamCacheMb(value) } }
             action(
                 Setting.CLEAR_STREAM_CACHE,
-                "Clear",
-                description = "Delete cached audio streams. ${formatBytes(streamBytes)} in use.",
+                AppStrings.get(R.string.clear),
+                description = AppStrings.get(R.string.s_delete_cached_audio_streams_in_use, formatBytes(streamBytes)),
                 enabled = streamBytes > 0L
             ) {
                 viewModel.clearStreamCache()
@@ -142,21 +152,21 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             }
             action(
                 Setting.CLEAR_IMAGE_CACHE,
-                "Clear",
-                description = "Delete cached cover images. ${formatBytes(artworkBytes)} in use, limit ${settings.imageCacheMb} MB (set in Music).",
+                AppStrings.get(R.string.clear),
+                description = AppStrings.get(R.string.s_delete_cached_cover_images_in_use_limi, formatBytes(artworkBytes), settings.imageCacheMb),
                 enabled = artworkBytes > 0L
             ) { clearArtwork() }
             action(
                 Setting.CLEAR_SEARCHES,
-                "Clear",
-                description = "${searches.size} saved ${if (searches.size == 1) "search" else "searches"} on this device.",
+                AppStrings.get(R.string.clear),
+                description = AppStrings.plural(R.plurals.saved_searches_stored, searches.size, searches.size),
                 enabled = searches.isNotEmpty(),
                 destructive = true
             ) { viewModel.clearSearches() }
             action(
                 Setting.CLEAR_HISTORY,
-                "Clear",
-                description = "${history.events.size} recorded ${if (history.events.size == 1) "play" else "plays"}. Removes your listening statistics too.",
+                AppStrings.get(R.string.clear),
+                description = AppStrings.plural(R.plurals.recorded_plays_stored, history.events.size, history.events.size),
                 enabled = history.events.isNotEmpty() || history.dailyMs.isNotEmpty(),
                 destructive = true
             ) { confirm = StorageConfirm.HISTORY }
@@ -164,31 +174,31 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         SettingsSection(stringResource(R.string.downloads)) {
             info(
                 Setting.DOWNLOAD_LIMIT.icon,
-                "Used space",
+                AppStrings.get(R.string.s_used_space),
                 "${formatBytes(downloadBytes)}",
-                "${downloads.size} offline ${if (downloads.size == 1) "song" else "songs"} stored on this device."
+                AppStrings.plural(R.plurals.offline_songs_stored, downloads.size, downloads.size)
             )
             dropdown(
                 Setting.DOWNLOAD_LIMIT,
                 settings.downloadLimitMb,
                 listOf(0, 256, 512, 1024, 2048, 5120),
-                { if (it == 0) "Unlimited" else sizeLabel(it) },
-                description = "When a new download would exceed the limit, the least recently played downloads are removed first."
+                { if (it == 0) AppStrings.get(R.string.s_unlimited) else sizeLabel(it) },
+                description = AppStrings.get(R.string.when_a_new_download_would_exceed_the_limit_the_least)
             ) { value -> viewModel.save { setDownloadLimitMb(value) } }
             action(
                 Setting.SLIM_DOWNLOADS,
-                "Slim down",
+                AppStrings.get(R.string.s_slim_down),
                 description = if (slimmableBytes > 0L) {
-                    "Remove hitsounds, images and storyboards from offline songs. Frees ${formatBytes(slimmableBytes)}; audio, cover and charts are kept."
+                    AppStrings.get(R.string.s_remove_hitsounds_images_and_storyboard, formatBytes(slimmableBytes))
                 } else {
-                    "Offline songs already contain only audio, cover and charts."
+                    AppStrings.get(R.string.s_offline_songs_already_contain_only_aud)
                 },
                 enabled = slimmableBytes > 0L
             ) { scope.launch { container.downloads.slimDownloads() } }
             navigation(
                 Setting.FORGOTTEN_TRACKS,
-                value = if (forgotten.isEmpty()) "None" else "${forgotten.size} · ${formatBytes(forgottenBytes)}",
-                description = "Offline songs you have not played in $FORGOTTEN_DAYS days."
+                value = if (forgotten.isEmpty()) AppStrings.get(R.string.s_none) else "${forgotten.size} · ${formatBytes(forgottenBytes)}",
+                description = AppStrings.get(R.string.s_offline_songs_you_have_not_played_in_d, FORGOTTEN_DAYS)
             ) { showForgotten = true }
         }
         SettingsSection(stringResource(R.string.automatic_cleanup)) {
@@ -197,8 +207,8 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             }
             action(
                 Setting.CLEAN_ALL,
-                "Clean all",
-                description = "Clear the stream and artwork caches in one step. Downloads, favourites and history are kept.",
+                AppStrings.get(R.string.clean_all),
+                description = AppStrings.get(R.string.clear_the_stream_and_artwork_caches_in_one_step_down),
                 enabled = streamBytes + artworkBytes > 0L
             ) { confirm = StorageConfirm.CLEAN_ALL }
         }
@@ -215,9 +225,9 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     when (confirm) {
         StorageConfirm.HISTORY -> ConfirmDialog(
-            title = "Clear listening history?",
-            text = "Every recorded play and your listening statistics will be removed from this device.",
-            action = "Clear",
+            title = AppStrings.get(R.string.clear_listening_history_text),
+            text = AppStrings.get(R.string.every_recorded_play_and_your_listening_statistics_wi),
+            action = AppStrings.get(R.string.clear),
             onConfirm = {
                 viewModel.clearHistory()
                 confirm = null
@@ -225,9 +235,9 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             onDismiss = { confirm = null }
         )
         StorageConfirm.FORGOTTEN -> ConfirmDialog(
-            title = "Delete forgotten tracks?",
-            text = "${forgotten.size} offline songs (${formatBytes(forgottenBytes)}) will be removed. You can download them again anytime.",
-            action = "Delete all",
+            title = AppStrings.get(R.string.delete_forgotten_tracks),
+            text = AppStrings.get(R.string.s_offline_songs_will_be_removed_you_can, forgotten.size, formatBytes(forgottenBytes)),
+            action = AppStrings.get(R.string.s_delete_all),
             onConfirm = {
                 val ids = forgotten.map { it.first.beatmap.id }
                 scope.launch { ids.forEach { container.downloads.delete(it) } }
@@ -237,9 +247,9 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             onDismiss = { confirm = null }
         )
         StorageConfirm.CLEAN_ALL -> ConfirmDialog(
-            title = "Clean caches?",
-            text = "${formatBytes(streamBytes + artworkBytes)} of cached streams and artwork will be deleted.",
-            action = "Clean",
+            title = AppStrings.get(R.string.clean_caches),
+            text = AppStrings.get(R.string.s_of_cached_streams_and_artwork_will_be, formatBytes(streamBytes + artworkBytes)),
+            action = AppStrings.get(R.string.s_clean),
             onConfirm = {
                 viewModel.clearStreamCache()
                 clearArtwork()
@@ -293,9 +303,9 @@ private fun ReclaimCard(shape: Shape, total: Long, stream: Long, artwork: Long, 
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Legend(colors.primary, "Stream cache", stream)
-            Legend(colors.secondary, "Artwork cache", artwork)
-            Legend(colors.tertiary, "Forgotten tracks", forgotten)
+            Legend(colors.primary, AppStrings.get(R.string.s_stream_cache), stream)
+            Legend(colors.secondary, AppStrings.get(R.string.s_artwork_cache), artwork)
+            Legend(colors.tertiary, AppStrings.get(R.string.forgotten_tracks), forgotten)
         }
     }
 }

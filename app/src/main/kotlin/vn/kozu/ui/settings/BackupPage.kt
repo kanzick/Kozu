@@ -5,23 +5,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -34,27 +23,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.kozu.data.backup.BackupException
 import vn.kozu.data.backup.MAX_BACKUP_ARCHIVE_BYTES
 import vn.kozu.data.backup.BackupInfo
 import vn.kozu.data.backup.BackupSection
 import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import kotlinx.coroutines.launch
 private sealed interface BackupPicker {
     data object Create : BackupPicker
 
@@ -77,7 +72,6 @@ fun BackupPage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val backup = viewModel.appContainer.backup
-    var infoDismissed by rememberSaveable { mutableStateOf(false) }
     var picker by remember { mutableStateOf<BackupPicker?>(null) }
     var pending by remember { mutableStateOf<Set<BackupSection>>(emptySet()) }
     var busy by remember { mutableStateOf(false) }
@@ -94,14 +88,14 @@ fun BackupPage(
                     try {
                         withContext(Dispatchers.IO) {
                             val stream = context.contentResolver.openOutputStream(uri, "wt")
-                                ?: throw IOException("Could not open the selected file")
+                                ?: throw IOException(AppStrings.get(R.string.s_could_not_open_the_selected_file))
                             stream.use { backup.create(pending, it) }
                         }
-                        BackupOutcome(true, "Backup saved with ${pending.joinToString { it.label.lowercase() }}.")
+                        BackupOutcome(true, AppStrings.get(R.string.s_backup_saved_with, pending.joinToString { it.label.lowercase() }))
                     } catch (e: BackupException) {
-                        BackupOutcome(false, e.message ?: "Backup failed")
+                        BackupOutcome(false, e.message ?: AppStrings.get(R.string.s_backup_failed))
                     } catch (e: Exception) {
-                        BackupOutcome(false, "Could not save the backup: ${e.message ?: "unknown error"}")
+                        BackupOutcome(false, AppStrings.get(R.string.err_could_not_save_backup, e.message ?: AppStrings.get(R.string.unknown_error_lc)))
                     }
                 busy = false
             }
@@ -119,7 +113,7 @@ fun BackupPage(
                     try {
                         withContext(Dispatchers.IO) {
                             val stream = context.contentResolver.openInputStream(uri)
-                                ?: throw IOException("Could not open the selected file")
+                                ?: throw IOException(AppStrings.get(R.string.s_could_not_open_the_selected_file))
                             stream.use { input ->
                                 temp.outputStream().buffered().use { output ->
                                     val buffer = ByteArray(64 * 1024)
@@ -128,7 +122,7 @@ fun BackupPage(
                                         val count = input.read(buffer)
                                         if (count < 0) break
                                         total += count
-                                        if (total > MAX_BACKUP_ARCHIVE_BYTES) throw IOException("The backup archive is too large")
+                                        if (total > MAX_BACKUP_ARCHIVE_BYTES) throw IOException(AppStrings.get(R.string.s_the_backup_archive_is_too_large))
                                         output.write(buffer, 0, count)
                                     }
                                 }
@@ -141,29 +135,24 @@ fun BackupPage(
                         throw error
                     }
                 } catch (e: BackupException) {
-                    outcome = BackupOutcome(false, e.message ?: "Invalid backup")
+                    outcome = BackupOutcome(false, e.message ?: AppStrings.get(R.string.s_invalid_backup))
                 } catch (e: Exception) {
-                    outcome = BackupOutcome(false, "Could not read the file: ${e.message ?: "unknown error"}")
+                    outcome = BackupOutcome(false, AppStrings.get(R.string.err_could_not_read_file, e.message ?: AppStrings.get(R.string.unknown_error_lc)))
                 }
                 busy = false
             }
         }
 
     SettingsScaffold(title = stringResource(R.string.backup_and_restore_text), onBack = onBack) {
-        if (!infoDismissed) {
-            SettingsSection(null) {
-                custom { shape -> HowItWorksCard(shape) { infoDismissed = true } }
-            }
-        }
         SettingsSection(stringResource(R.string.settings_your_data)) {
             action(
                 Setting.EXPORT_BACKUP,
-                label = if (busy) "Working…" else "Create backup",
+                label = if (busy) AppStrings.get(R.string.s_working) else AppStrings.get(R.string.create_backup),
                 enabled = !busy,
             ) { picker = BackupPicker.Create }
             action(
                 Setting.IMPORT_BACKUP,
-                label = if (busy) "Working…" else "Restore backup",
+                label = if (busy) AppStrings.get(R.string.s_working) else AppStrings.get(R.string.restore_backup),
                 enabled = !busy,
             ) { restoreLauncher.launch(arrayOf("*/*")) }
         }
@@ -177,8 +166,8 @@ fun BackupPage(
     when (val current = picker) {
         BackupPicker.Create -> {
             SectionSheet(
-                title = "Create backup",
-                confirm = "Choose file",
+                title = AppStrings.get(R.string.create_backup),
+                confirm = AppStrings.get(R.string.s_choose_file),
                 available = BackupSection.entries,
                 counts = emptyMap(),
                 onConfirm = { selected ->
@@ -193,11 +182,11 @@ fun BackupPage(
 
         is BackupPicker.Restore -> {
             SectionSheet(
-                title = "Restore backup",
-                confirm = "Restore",
+                title = AppStrings.get(R.string.restore_backup),
+                confirm = AppStrings.get(R.string.s_restore),
                 available = BackupSection.entries.filter { it in current.info.sections },
                 counts = current.info.counts,
-                subtitle = if (current.info.createdAt > 0L) "Created ${formatDateTime(current.info.createdAt)}" else null,
+                subtitle = if (current.info.createdAt > 0L) AppStrings.get(R.string.s_created, formatDateTime(current.info.createdAt)) else null,
                 onConfirm = { selected ->
                     picker = null
                     scope.launch {
@@ -207,9 +196,9 @@ fun BackupPage(
                                 try {
                                     BackupOutcome(true, backup.restore(current.file, selected))
                                 } catch (e: BackupException) {
-                                    BackupOutcome(false, e.message ?: "Restore failed")
+                                    BackupOutcome(false, e.message ?: AppStrings.get(R.string.s_restore_failed))
                                 } catch (e: Exception) {
-                                    BackupOutcome(false, "Restore failed: ${e.message ?: "unknown error"}")
+                                    BackupOutcome(false, AppStrings.get(R.string.err_restore_failed_detail, e.message ?: AppStrings.get(R.string.unknown_error_lc)))
                                 }
                         } finally {
                             current.file.delete()
@@ -229,47 +218,13 @@ fun BackupPage(
 }
 
 @Composable
-private fun HowItWorksCard(
-    shape: Shape,
-    onDismiss: () -> Unit,
-) {
-    SettingCard(setting = null, shape = shape, onClick = null) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 14.dp, end = 4.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Surface(
-                shape = androidx.compose.foundation.shape.CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(top = 4.dp),
-            ) {
-                Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.padding(10.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f).padding(top = 4.dp)) {
-                Text(stringResource(R.string.how_backup_works), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.backup_description_full),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = onDismiss) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.dismiss))
-            }
-        }
-    }
-}
-
-@Composable
 private fun OutcomeCard(
     shape: Shape,
     outcome: BackupOutcome,
 ) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-            Text(if (outcome.success) stringResource(R.string.done) else "Something went wrong",
+            Text(if (outcome.success) stringResource(R.string.done) else stringResource(R.string.err_something_wrong),
                 style = MaterialTheme.typography.titleMedium,
                 color = if (outcome.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             )

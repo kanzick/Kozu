@@ -2,28 +2,14 @@ package vn.kozu.ui.player
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,20 +17,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import vn.kozu.domain.model.TransportShape
 import vn.kozu.player.RepeatState
-import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.KozuIcons
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import vn.kozu.ui.components.bounceClick
+import androidx.compose.ui.unit.Dp
 
 @Composable
 fun TransportControls(
@@ -95,7 +90,7 @@ fun TransportControls(
     ) {
         TransportButton(
             icon = KozuIcons.skipPrevious(iconStyle),
-            description = "Previous",
+            description = AppStrings.get(R.string.previous),
             weight = prevWeight,
             shape = sideShape,
             container = MaterialTheme.colorScheme.secondaryContainer,
@@ -109,7 +104,7 @@ fun TransportControls(
         )
         TransportButton(
             icon = playbackIconVector(LocalAppSettings.current.playbackIcon, isPlaying),
-            description = if (isPlaying) "Pause" else "Play",
+            description = if (isPlaying) AppStrings.get(R.string.s_pause) else AppStrings.get(R.string.play),
             weight = playWeight,
             shape = RoundedCornerShape(playRadius),
             container = MaterialTheme.colorScheme.primary,
@@ -124,7 +119,7 @@ fun TransportControls(
         )
         TransportButton(
             icon = KozuIcons.skipNext(iconStyle),
-            description = "Next",
+            description = AppStrings.get(R.string.next),
             weight = nextWeight,
             shape = sideShape,
             container = MaterialTheme.colorScheme.secondaryContainer,
@@ -197,14 +192,14 @@ fun PlayerToggleRow(
             modifier = Modifier.padding(if (compact) 4.dp else 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ToggleSegment(KozuIcons.shuffle(iconStyle), "Shuffle", shuffle, segmentShape, if (compact) 48.dp else 56.dp) {
+            ToggleSegment(KozuIcons.shuffle(iconStyle), AppStrings.get(R.string.shuffle), shuffle, segmentShape, if (compact) 48.dp else 56.dp) {
                 haptics.tick()
                 onShuffle()
             }
             ToggleSegment(
                 icon = KozuIcons.repeat(iconStyle, repeat == RepeatState.ONE),
                 shape = segmentShape,
-                description = "Repeat",
+                description = AppStrings.get(R.string.repeat),
                 active = repeat != RepeatState.OFF,
                 height = if (compact) 48.dp else 56.dp,
                 onClick = {
@@ -215,7 +210,7 @@ fun PlayerToggleRow(
             ToggleSegment(
                 icon = KozuIcons.favorite(iconStyle, isFavorite),
                 shape = segmentShape,
-                description = "Like",
+                description = AppStrings.get(R.string.like),
                 active = isFavorite,
                 height = if (compact) 48.dp else 56.dp,
                 onClick = {

@@ -1,18 +1,21 @@
 package vn.kozu.data.local
 
 import android.content.Context
-import androidx.room.withTransaction
 import java.util.UUID
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import vn.kozu.data.local.db.KozuDatabase
 import vn.kozu.data.local.db.PlaylistEntity
 import vn.kozu.data.local.db.SongEntity
 import vn.kozu.data.local.db.SongInPlaylistEntity
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.Playlist
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.room.withTransaction
+import kotlinx.coroutines.flow.merge
 
 class PlaylistStore(context: Context) {
 
@@ -38,7 +41,7 @@ class PlaylistStore(context: Context) {
             dao.insertPlaylist(
                 PlaylistEntity(
                     id = id,
-                    name = name.trim().ifBlank { "New playlist" },
+                    name = name.trim().ifBlank { AppStrings.get(R.string.new_playlist) },
                     createdAt = System.currentTimeMillis()
                 )
             )
@@ -97,7 +100,7 @@ class PlaylistStore(context: Context) {
                     dao.insertPlaylist(
                         PlaylistEntity(
                             id = playlist.id,
-                            name = playlist.name.trim().ifBlank { "Imported playlist" },
+                            name = playlist.name.trim().ifBlank { AppStrings.get(R.string.s_imported_playlist) },
                             createdAt = playlist.createdAt
                         )
                     )

@@ -1,16 +1,17 @@
 package vn.kozu.ui.explore
 
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import vn.kozu.R
 import vn.kozu.data.repository.BeatmapRepository
+import vn.kozu.data.repository.CatalogResult
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
@@ -18,8 +19,18 @@ import vn.kozu.domain.model.BeatmapSetInfo
 import vn.kozu.domain.model.BrowseFilters
 import vn.kozu.domain.model.BrowseSortField
 import vn.kozu.domain.model.BrowseStatus
+import vn.kozu.domain.model.StatusFilter
 import vn.kozu.domain.model.ModeFilter
 import vn.kozu.ui.containerFactory
+
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.distinctUntilChanged
+import vn.kozu.data.repository.OsuSearchSyntax
+import vn.kozu.util.AppStrings
 
 data class BrowseUiState(
     val filters: BrowseFilters = BrowseFilters(),
@@ -46,6 +57,7 @@ class BrowseViewModel(
 
     private var pageJob: Job? = null
     private var queryJob: Job? = null
+    private var settingsSyncJob: Job? = null
     private var cursor: String? = null
     private var started = false
     private var generation = 0
@@ -81,14 +93,32 @@ class BrowseViewModel(
                 val settings = container.settings.settings.first()
                 val isGamePage = this@BrowseViewModel.formgamepage
                 if (isGamePage) modeBeforeGame = settings.modeFilter
-                val initial =
-                    BrowseFilters(
-                        mode = if (isGamePage) ModeFilter.MANIA else settings.modeFilter,
-                        status = BrowseStatus.from(settings.statusFilter),
-                        explicit = settings.showExplicit,
-                    )
+                val initial = BrowseFilters(
+                    mode = if (isGamePage) ModeFilter.MANIA else settings.modeFilter,
+                    status = BrowseStatus.ANY,
+                    statusFilters = StatusFilter.normalizeSelection(settings.statusFilters)
+                        .mapNotNull { it.toBrowseStatus() }
+                        .toSet(),
+                    explicit = settings.showExplicit,
+                )
                 _ui.update { it.copy(filters = initial) }
                 reload()
+
+                container.settings.settings
+                    .map { Triple(it.modeFilter, it.statusFilters, it.showExplicit) }
+                    .distinctUntilChanged()
+                    .collect { (mode, statuses, explicit) ->
+                        val current = _ui.value.filters
+                        val next = current.copy(
+                            mode = if (formgamepage) current.mode else mode,
+                            status = BrowseStatus.ANY,
+                            statusFilters = StatusFilter.normalizeSelection(statuses)
+                                .mapNotNull { it.toBrowseStatus() }
+                                .toSet(),
+                            explicit = explicit,
+                        )
+                        if (next != current) applyFilters(next)
+                    }
             }
             return
         }
@@ -148,7 +178,30 @@ class BrowseViewModel(
 
     fun retry() = reload()
 
-    fun refresh() = reload(keepItems = true)
+    fun refresh() {
+        viewModelScope.launch {
+            settingsSyncJob?.join()
+            val settings = container.settings.settings.first()
+            val current = _ui.value.filters
+            val storedStatuses = StatusFilter.normalizeSelection(settings.statusFilters)
+                .mapNotNull { it.toBrowseStatus() }
+                .toSet()
+            val transientStatuses = current.statusFilters.filter { it.requiresLogin }.toSet()
+            val refreshedStatuses = when {
+                transientStatuses.isEmpty() -> storedStatuses
+                storedStatuses == setOf(BrowseStatus.ANY) -> transientStatuses
+                else -> storedStatuses + transientStatuses
+            }
+            val refreshed = current.copy(
+                mode = if (formgamepage) ModeFilter.MANIA else settings.modeFilter,
+                status = BrowseStatus.ANY,
+                statusFilters = refreshedStatuses,
+                explicit = settings.showExplicit,
+            )
+            if (refreshed != current) _ui.update { it.copy(filters = refreshed) }
+            reload(keepItems = true)
+        }
+    }
 
     suspend fun loadBeatmapInfo(id: Long): BeatmapSetInfo? = container.catalog.setInfo(id)
 
@@ -161,7 +214,7 @@ class BrowseViewModel(
         _ui.update { it.copy(isLoadingMore = true, loadMoreError = null) }
         pageJob =
             viewModelScope.launch {
-                val result = container.catalog.browse(active, next)
+                val result = browseSafely(active, next)
                 if (token != generation) return@launch
                 if (result.error != null) {
                     _ui.update { it.copy(isLoadingMore = false, loadMoreError = result.error) }
@@ -229,7 +282,7 @@ class BrowseViewModel(
         }
         pageJob =
             viewModelScope.launch {
-                val result = container.catalog.browse(filters, null)
+                val result = browseSafely(filters, null)
                 if (token != generation) return@launch
                 if (result.error != null) {
                     cursor = if (hasItems) previousCursor else null
@@ -266,15 +319,23 @@ class BrowseViewModel(
         next: BrowseFilters,
         syncMode: Boolean,
     ) {
-        if (previous.explicit != next.explicit) {
-            viewModelScope.launch { container.settings.setShowExplicit(next.explicit) }
+        val saveExplicit = previous.explicit != next.explicit
+        val saveMode = syncMode && previous.mode != next.mode
+        val saveStatuses = previous.effectiveStatuses != next.effectiveStatuses
+        if (!saveExplicit && !saveMode && !saveStatuses) return
+
+        val selectedStatuses = if (saveStatuses) {
+            next.effectiveStatuses.mapNotNull(StatusFilter::fromBrowseStatus).toSet()
+        } else {
+            emptySet()
         }
-        if (syncMode && previous.mode != next.mode) {
-            viewModelScope.launch { container.settings.setModeFilter(next.mode) }
-        }
-        if (previous.status != next.status) {
-            next.status.toStatusFilter()?.let { filter ->
-                viewModelScope.launch { container.settings.setStatusFilter(filter) }
+        val previousSync = settingsSyncJob
+        settingsSyncJob = viewModelScope.launch {
+            previousSync?.join()
+            if (saveExplicit) container.settings.setShowExplicit(next.explicit)
+            if (saveMode) container.settings.setModeFilter(next.mode)
+            if (saveStatuses && selectedStatuses.isNotEmpty()) {
+                container.settings.setStatusFilters(selectedStatuses)
             }
         }
     }
@@ -282,14 +343,33 @@ class BrowseViewModel(
     private fun BrowseFilters.normalized(): BrowseFilters = copy(query = query.trim())
 
 
+    private suspend fun browseSafely(filters: BrowseFilters, requestedCursor: String?): CatalogResult =
+        try {
+            container.catalog.browse(filters, requestedCursor)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Browse request failed", error)
+            CatalogResult(
+                items = emptyList(),
+                error = AppStrings.get(R.string.catalog_unavailable),
+                nextCursor = null,
+                source = CatalogSource.NONE,
+            )
+        }
+
     private fun rankForQuery(filters: BrowseFilters, items: List<Beatmap>): List<Beatmap> =
         if (filters.sort.option == BrowseSortField.RELEVANCE && filters.trimmedQuery.isNotEmpty()) {
-            vn.kozu.ui.search.SearchRanker.rank(vn.kozu.data.repository.OsuSearchSyntax.parse(filters.trimmedQuery).text, items)
+            runCatching {
+                vn.kozu.ui.search.SearchRanker.rank(OsuSearchSyntax.parse(filters.trimmedQuery).text, items)
+            }.onFailure { Log.w(TAG, "Could not rank browse results; preserving API order", it) }
+                .getOrDefault(items)
         } else {
             items
         }
 
     companion object {
+        private const val TAG = "KozuBrowse"
         private const val QUERY_DEBOUNCE_MS = 400L
         private const val STALE_AFTER_MS = 5L * 60L * 1000L
 

@@ -5,13 +5,16 @@ import android.media.audiofx.BassBoost
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import android.util.Log
+import androidx.annotation.StringRes
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 class AudioEffectsController(
     private val onUnsupported: (String) -> Unit,
 ) {
     private val bassBoost =
         Slot(
-            label = "Bass boost",
+            labelRes = R.string.bass_boost,
             create = { BassBoost(0, it) },
             configure = { effect, value ->
                 if (!effect.strengthSupported) {
@@ -23,9 +26,10 @@ class AudioEffectsController(
             },
         )
 
+    @Suppress("DEPRECATION")
     private val virtualizer =
         Slot(
-            label = "Virtualizer",
+            labelRes = R.string.s_virtualizer,
             create = { Virtualizer(0, it) },
             configure = { effect, value ->
                 if (!effect.strengthSupported) {
@@ -39,7 +43,7 @@ class AudioEffectsController(
 
     private val loudness =
         Slot(
-            label = "Loudness enhancer",
+            labelRes = R.string.loudness_enhancer,
             create = { LoudnessEnhancer(it) },
             configure = { effect, value ->
                 effect.setTargetGain(value.coerceIn(0, MAX_STRENGTH))
@@ -65,7 +69,7 @@ class AudioEffectsController(
     }
 
     private inner class Slot<T : AudioEffect>(
-        private val label: String,
+        @param:StringRes private val labelRes: Int,
         private val create: (Int) -> T,
         private val configure: (T, Int) -> Boolean,
     ) {
@@ -116,7 +120,7 @@ class AudioEffectsController(
             try {
                 current.release()
             } catch (error: RuntimeException) {
-                Log.w(TAG, "Could not release $label", error)
+                Log.w(TAG, "Could not release effect ${AppStrings.get(labelRes)}", error)
             }
         }
 
@@ -125,10 +129,10 @@ class AudioEffectsController(
             error: RuntimeException?,
         ) {
             failedSessionId = audioSessionId
-            Log.w(TAG, "$label is not available on this device", error)
+            Log.w(TAG, "${AppStrings.get(labelRes)} is not available on this device", error)
             if (!reported) {
                 reported = true
-                onUnsupported("$label isn't supported by this device.")
+                onUnsupported(AppStrings.get(R.string.s_isn_t_supported_by_this_device, AppStrings.get(labelRes)))
             }
         }
     }

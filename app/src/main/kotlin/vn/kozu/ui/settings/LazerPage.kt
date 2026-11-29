@@ -6,17 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,17 +39,27 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
+import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.data.lazer.ExportCandidate
 import vn.kozu.data.lazer.LazerExporter
 import vn.kozu.data.lazer.LazerImportState
 import vn.kozu.ui.components.KozuSheetHandle
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.SportsEsports
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
 
 private const val EXPORT_BATCH_SIZE = 20
 
@@ -94,11 +96,6 @@ fun LazerPage(
     val statusTitle = stringResource(R.string.lazer_status)
 
     SettingsScaffold(title = stringResource(R.string.lazer_title), onBack = onBack) {
-        SettingsSection(null) {
-            custom { shape ->
-                NoteCard(shape, stringResource(R.string.lazer_how_title), stringResource(R.string.lazer_how_body))
-            }
-        }
         SettingsSection(stringResource(R.string.lazer_library_section)) {
             action(Setting.LAZER_LIBRARY, label = openLibrary, enabled = !busy) { libraryOpen = true }
         }
@@ -218,6 +215,7 @@ private fun LazerExportSheet(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val numbers = remember { NumberFormat.getIntegerInstance() }
     var candidates by remember { mutableStateOf<List<ExportCandidate>?>(null) }
     var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var query by remember { mutableStateOf("") }
@@ -357,7 +355,7 @@ private fun LazerExportSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            stringResource(R.string.lazer_selected_count, selected.size),
+                            stringResource(R.string.lazer_selected_count, numbers.format(selected.size)),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f),

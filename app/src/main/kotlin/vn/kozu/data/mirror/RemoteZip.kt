@@ -5,6 +5,8 @@ import java.io.InputStream
 import java.io.IOException
 import java.util.zip.Inflater
 import java.util.zip.InflaterInputStream
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 interface RangeSource {
     fun length(): Long
@@ -45,7 +47,7 @@ object RemoteZip {
     fun readEntries(source: RangeSource): List<ZipEntryInfo> {
         val rangedTail = (source as? TailRangeSource)?.readTail(TAIL_BYTES)
         val total = rangedTail?.totalLength ?: source.length()
-        if (total < 22) throw IOException("Not a zip file")
+        if (total < 22) throw IOException(AppStrings.get(R.string.s_not_a_zip_file))
         val tailStart = rangedTail?.start ?: (total - TAIL_BYTES).coerceAtLeast(0L)
         val tail = rangedTail?.bytes ?: readFully(source, tailStart, total - 1)
 
@@ -58,15 +60,15 @@ object RemoteZip {
             }
             i--
         }
-        if (eocd < 0) throw IOException("End of central directory not found")
+        if (eocd < 0) throw IOException(AppStrings.get(R.string.s_end_of_central_directory_not_found))
 
         val count = le16(tail, eocd + 10)
         val cdSize = le32(tail, eocd + 12).toLong() and 0xFFFFFFFFL
         val cdOffset = le32(tail, eocd + 16).toLong() and 0xFFFFFFFFL
-        if (cdOffset == 0xFFFFFFFFL || count == 0xFFFF) throw IOException("Zip64 is not supported")
+        if (cdOffset == 0xFFFFFFFFL || count == 0xFFFF) throw IOException(AppStrings.get(R.string.s_zip64_is_not_supported))
         val cdEnd = cdOffset + cdSize
         if (cdSize <= 0 || cdSize > MAX_CENTRAL_DIRECTORY_BYTES || cdEnd > total) {
-            throw IOException("Invalid or oversized central directory")
+            throw IOException(AppStrings.get(R.string.s_invalid_or_oversized_central_directory))
         }
 
         val tailEnd = tailStart + tail.size
@@ -114,7 +116,7 @@ object RemoteZip {
         entry: ZipEntryInfo,
     ): InputStream {
         if (entry.compressedSize <= 0L) {
-            throw IOException("Empty audio entry")
+            throw IOException(AppStrings.get(R.string.s_empty_audio_entry))
         }
 
         val header =
@@ -124,17 +126,17 @@ object RemoteZip {
                 entry.localHeaderOffset + 29L,
             )
         if (le32(header, 0) != LOCAL_SIGNATURE) {
-            throw IOException("Invalid local header")
+            throw IOException(AppStrings.get(R.string.s_invalid_local_header))
         }
 
         val flags = le16(header, 6)
         if ((flags and 0x0001) != 0) {
-            throw IOException("Encrypted audio entries are not supported")
+            throw IOException(AppStrings.get(R.string.s_encrypted_audio_entries_are_not_suppor))
         }
 
         val method = le16(header, 8)
         if (method != entry.method) {
-            throw IOException("ZIP audio compression method mismatch")
+            throw IOException(AppStrings.get(R.string.s_zip_audio_compression_method_mismatch))
         }
 
         val nameLength = le16(header, 26)
@@ -142,7 +144,7 @@ object RemoteZip {
         val dataStart = entry.localHeaderOffset + 30L + nameLength + extraLength
         val dataEnd = dataStart + entry.compressedSize - 1L
         if (dataEnd < dataStart) {
-            throw IOException("Invalid ZIP audio byte range")
+            throw IOException(AppStrings.get(R.string.s_invalid_zip_audio_byte_range))
         }
 
         val raw = source.open(dataStart, dataEnd)
@@ -157,7 +159,7 @@ object RemoteZip {
 
             else -> {
                 raw.close()
-                throw IOException("Unsupported compression method ${entry.method}")
+                throw IOException(AppStrings.get(R.string.s_unsupported_compression_method, entry.method))
             }
         }
     }
@@ -169,9 +171,9 @@ object RemoteZip {
         onProgress: (Float) -> Unit = {},
     ) {
         val header = readFully(source, entry.localHeaderOffset, entry.localHeaderOffset + 29)
-        if (le32(header, 0) != LOCAL_SIGNATURE) throw IOException("Invalid local header")
+        if (le32(header, 0) != LOCAL_SIGNATURE) throw IOException(AppStrings.get(R.string.s_invalid_local_header))
         val dataStart = entry.localHeaderOffset + 30 + le16(header, 26) + le16(header, 28)
-        if (entry.compressedSize <= 0) throw IOException("Empty entry")
+        if (entry.compressedSize <= 0) throw IOException(AppStrings.get(R.string.s_empty_entry))
         val dataEnd = dataStart + entry.compressedSize - 1
 
         val raw = source.open(dataStart, dataEnd)
@@ -191,13 +193,13 @@ object RemoteZip {
 
                 else -> {
                     raw.close()
-                    throw IOException("Unsupported compression method ${entry.method}")
+                    throw IOException(AppStrings.get(R.string.s_unsupported_compression_method, entry.method))
                 }
             }
         val expectedSize = entry.uncompressedSize
         if (expectedSize <= 0L || expectedSize > MAX_EXTRACTED_ENTRY_BYTES) {
             stream.close()
-            throw IOException("ZIP entry exceeds the extraction size limit")
+            throw IOException(AppStrings.get(R.string.s_zip_entry_exceeds_the_extraction_size))
         }
         target.parentFile?.mkdirs()
         var written = 0L
@@ -210,14 +212,14 @@ object RemoteZip {
                         if (n < 0) break
                         written += n
                         if (written > expectedSize || written > MAX_EXTRACTED_ENTRY_BYTES) {
-                            throw IOException("ZIP entry exceeds its declared size")
+                            throw IOException(AppStrings.get(R.string.s_zip_entry_exceeds_its_declared_size))
                         }
                         output.write(buffer, 0, n)
                     }
                 }
             }
             if (written != expectedSize || target.length() != expectedSize) {
-                throw IOException("Extracted ZIP entry size does not match its directory record")
+                throw IOException(AppStrings.get(R.string.s_extracted_zip_entry_size_does_not_matc))
             }
         } catch (e: Exception) {
             target.delete()
@@ -232,11 +234,11 @@ object RemoteZip {
     ): ByteArray {
         val expectedSize = endInclusive - start + 1L
         if (start < 0L || expectedSize <= 0L || expectedSize > MAX_CENTRAL_DIRECTORY_BYTES) {
-            throw IOException("Invalid ZIP byte range")
+            throw IOException(AppStrings.get(R.string.s_invalid_zip_byte_range))
         }
         source.open(start, endInclusive).use { input ->
             val bytes = input.readBytes()
-            if (bytes.size.toLong() != expectedSize) throw IOException("Unexpected ZIP range length")
+            if (bytes.size.toLong() != expectedSize) throw IOException(AppStrings.get(R.string.s_unexpected_zip_range_length))
             return bytes
         }
     }

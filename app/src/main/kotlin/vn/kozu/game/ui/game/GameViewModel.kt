@@ -5,17 +5,12 @@ import androidx.lifecycle.viewModelScope
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
@@ -24,6 +19,16 @@ import vn.kozu.game.mania.gamestage.GameStageModule
 import vn.kozu.game.mania.previewstage.PreviewStageConfig
 import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.ui.containerFactory
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import vn.kozu.game.mania.previewstage.model.SongEntry
+import kotlinx.coroutines.cancel
 
 data class GameMapDownloadState(
     val progress: Float? = null,
@@ -134,7 +139,7 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _previewError.value = e.message ?: "Could not play this map preview"
+                _previewError.value = e.message ?: AppStrings.get(R.string.s_could_not_play_this_map_preview)
             }
         }
     }
@@ -161,19 +166,19 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                 previewModule.importArchive(destination)
                 _localMapIds.value = previewModule.catalog.all().map { it.songId }.toSet()
                 if (beatmap.id !in _localMapIds.value) {
-                    throw IllegalStateException("The downloaded archive contains no valid Mania charts")
+                    throw IllegalStateException(AppStrings.get(R.string.s_the_downloaded_archive_contains_no_val))
                 }
                 var ratingWarning: String? = null
                 try {
                     val ratings = container.catalog.maniaDifficulties(beatmap.id)
                         .associate { it.id to it.difficultyRating }
                     if (previewModule.updateStarRatings(beatmap.id, ratings) == 0) {
-                        ratingWarning = "Star ratings were not available for this map."
+                        ratingWarning = AppStrings.get(R.string.s_star_ratings_were_not_available_for_th)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    ratingWarning = "Map added, but star ratings could not be loaded: ${e.message ?: "request failed"}"
+                    ratingWarning = AppStrings.get(R.string.map_added_ratings_failed, e.message ?: AppStrings.get(R.string.request_failed_lc))
                 }
                 if (ratingWarning == null) {
                     _downloads.update { it - beatmap.id }
@@ -183,7 +188,7 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                setDownloadState(beatmap.id, GameMapDownloadState(error = e.message ?: "Download failed"))
+                setDownloadState(beatmap.id, GameMapDownloadState(error = e.message ?: AppStrings.get(R.string.download_failed)))
             } finally {
                 jobs.remove(beatmap.id)
             }

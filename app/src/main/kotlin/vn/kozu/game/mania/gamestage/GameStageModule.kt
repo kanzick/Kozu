@@ -18,6 +18,8 @@ import vn.kozu.game.mania.previewstage.model.ScoreRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.storage.ScoreDatabase
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 data class SubmitOutcome(
     val isNewBest: Boolean,
@@ -58,8 +60,8 @@ class GameStageModule private constructor(
     suspend fun loadChart(song: SongEntry, difficulty: DifficultyRecord): ManiaChart =
         withContext(Dispatchers.IO) {
             val chartFile = File(song.folder, difficulty.osuFile)
-            if (!chartFile.isFile) throw IOException("The selected chart file could not be found")
-            if (chartFile.length() > MAX_CHART_FILE_BYTES) throw IOException("The selected chart file is too large")
+            if (!chartFile.isFile) throw IOException(AppStrings.get(R.string.s_the_selected_chart_file_could_not_be_f))
+            if (chartFile.length() > MAX_CHART_FILE_BYTES) throw IOException(AppStrings.get(R.string.s_the_selected_chart_file_is_too_large))
             ManiaChartParser.parse(readChartText(chartFile))
         }
 
@@ -72,7 +74,7 @@ class GameStageModule private constructor(
                 val count = input.read(buffer)
                 if (count < 0) break
                 total += count
-                if (total > MAX_CHART_FILE_BYTES) throw IOException("The selected chart file is too large")
+                if (total > MAX_CHART_FILE_BYTES) throw IOException(AppStrings.get(R.string.s_the_selected_chart_file_is_too_large))
                 output.write(buffer, 0, count)
             }
         }
@@ -84,7 +86,7 @@ class GameStageModule private constructor(
 
     private suspend fun scoreDb(): ScoreDatabase {
         preview.start()
-        return preview.scores ?: error("The score database is not ready")
+        return preview.scores ?: error(AppStrings.get(R.string.s_the_score_database_is_not_ready))
     }
 
     suspend fun bestScore(song: SongEntry, difficulty: DifficultyRecord): ScoreRecord? =

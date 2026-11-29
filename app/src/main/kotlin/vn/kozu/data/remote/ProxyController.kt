@@ -18,6 +18,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.ProxyType
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import java.net.UnknownHostException
 
 sealed interface ProxyTestResult {
     data class Success(
@@ -82,7 +85,7 @@ object ProxyController {
     ): ProxyTestResult =
         withContext(Dispatchers.IO) {
             val settings = proposed.normalized()
-            if (!settings.isActive) return@withContext ProxyTestResult.Failure("Enter a valid host and port first")
+            if (!settings.isActive) return@withContext ProxyTestResult.Failure(AppStrings.get(R.string.s_enter_a_valid_host_and_port_first))
             candidate = settings
             val client =
                 base
@@ -108,7 +111,7 @@ object ProxyController {
                 client.newCall(Request.Builder().url(url).build()).execute().use { response ->
                     val elapsed = (System.nanoTime() - started) / 1_000_000L
                     if (response.code == 407) {
-                        ProxyTestResult.Failure("The proxy rejected the credentials")
+                        ProxyTestResult.Failure(AppStrings.get(R.string.s_the_proxy_rejected_the_credentials))
                     } else {
                         ProxyTestResult.Success(elapsed, response.code)
                     }
@@ -124,9 +127,9 @@ object ProxyController {
     fun describe(error: Throwable): String {
         val message = error.message?.takeIf { it.isNotBlank() }
         return when (error) {
-            is java.net.SocketTimeoutException -> "Timed out while reaching the proxy"
-            is java.net.UnknownHostException -> "Could not resolve the proxy host"
-            is java.net.ConnectException -> "Connection refused by the proxy"
+            is java.net.SocketTimeoutException -> AppStrings.get(R.string.s_timed_out_while_reaching_the_proxy)
+            is java.net.UnknownHostException -> AppStrings.get(R.string.s_could_not_resolve_the_proxy_host)
+            is java.net.ConnectException -> AppStrings.get(R.string.s_connection_refused_by_the_proxy)
             else -> message ?: error.javaClass.simpleName
         }
     }

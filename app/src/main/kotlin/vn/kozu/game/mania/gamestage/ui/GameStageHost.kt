@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,12 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.GameStageModule
 import vn.kozu.game.mania.gamestage.playtype.Portrait
@@ -43,6 +39,11 @@ import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.ui.PreviewStageScreen
 import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import kotlinx.coroutines.launch
 
 private class Selection(val song: SongEntry, val difficulty: DifficultyRecord, val chart: ManiaChart? = null)
 
@@ -82,7 +83,7 @@ fun GameStageHost(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            initializationError = e.message ?: "Could not initialize the game"
+            initializationError = e.message ?: AppStrings.get(R.string.s_could_not_initialize_the_game)
         }
     }
 
@@ -99,7 +100,7 @@ fun GameStageHost(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            settingsError = e.message ?: "Could not save game settings"
+            settingsError = e.message ?: AppStrings.get(R.string.s_could_not_save_game_settings)
         }
     }
 
@@ -247,7 +248,7 @@ fun GameStageHost(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                settingsError = e.message ?: "Could not save game settings"
+                                settingsError = e.message ?: AppStrings.get(R.string.s_could_not_save_game_settings)
                             }
                         }
                     },
@@ -260,7 +261,7 @@ fun GameStageHost(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                initializationError = e.message ?: "Could not initialize the game"
+                                initializationError = e.message ?: AppStrings.get(R.string.s_could_not_initialize_the_game)
                             }
                         }
                     },

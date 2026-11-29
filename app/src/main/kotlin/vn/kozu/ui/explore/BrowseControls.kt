@@ -1,18 +1,10 @@
 package vn.kozu.ui.explore
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,14 +17,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
-import java.util.Locale
 import vn.kozu.R
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.ActiveBrowseFilter
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.headerIndicatorColor
+import vn.kozu.util.AppStrings
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Tune
+import vn.kozu.ui.components.KozuSearchField
 
 @Composable
 fun FilterAction(
@@ -41,7 +41,7 @@ fun FilterAction(
 ) {
     HeaderAction(
         icon = Icons.Rounded.Tune,
-        contentDescription = if (active) "Filters, some active" else "Filters",
+        contentDescription = if (active) AppStrings.get(R.string.s_filters_some_active) else AppStrings.get(R.string.filters),
         onClick = onClick,
         startPadding = 0.dp,
         showIndicator = active,
@@ -60,7 +60,7 @@ internal fun BrowseSearchField(
         query = query,
         onQueryChange = onQueryChange,
         onSearch = onSearch,
-        placeholder = "Search, or try stars<8 ranked=2025",
+        placeholder = AppStrings.get(R.string.s_search_or_try_stars_8_ranked_2025),
         modifier = modifier,
     )
 }
@@ -73,10 +73,10 @@ internal fun BrowseSummary(
     val total = ui.total
     val count =
         when {
-            ui.isLoading -> "Searching..."
-            total != null -> "${NumberFormat.getIntegerInstance(Locale.US).format(total)} ${if (total == 1) "result" else "results"}"
-            ui.items.isNotEmpty() -> "${ui.items.size}${if (ui.hasMore) "+" else ""} results"
-            else -> "No results"
+            ui.isLoading -> AppStrings.get(R.string.s_searching)
+            total != null -> AppStrings.plural(R.plurals.browse_results_count, total, NumberFormat.getIntegerInstance().format(total))
+            ui.items.isNotEmpty() -> AppStrings.plural(R.plurals.browse_results_count, ui.items.size, "${ui.items.size}${if (ui.hasMore) "+" else ""}")
+            else -> AppStrings.get(R.string.s_no_results)
         }
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -107,7 +107,7 @@ internal fun BrowseSourceNote(
     if (ui.isLoading || ui.source != CatalogSource.PUBLIC_MIRROR) return
     val text =
         if (ui.ignoredFilters.isEmpty()) {
-            "Public mirror in use. Add osu! API credentials for official results."
+            AppStrings.get(R.string.s_public_mirror_in_use_add_osu_api_crede)
         } else {
             "Public mirror in use. Not applied: ${ui.ignoredFilters.joinToString(", ")}."
         }

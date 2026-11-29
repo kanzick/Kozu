@@ -3,20 +3,12 @@ package vn.kozu.ui.player
 import vn.kozu.ui.components.KozuSheetHandle
 import android.os.SystemClock
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,11 +22,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,30 +35,38 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.ReorderableItem
 import vn.kozu.domain.model.Beatmap
-import vn.kozu.domain.model.displayArtist
-import vn.kozu.domain.model.displayTitle
 import vn.kozu.player.RepeatState
 import vn.kozu.R
 import vn.kozu.ui.components.BeatmapArt
-import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.LocalAppSettings
-import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.util.AppStrings
+import vn.kozu.domain.model.displayArtist
+import vn.kozu.domain.model.displayTitle
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.vectorResource
+import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.loopingMarquee
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -205,7 +202,7 @@ fun QueueSheet(
                             IconButton(onClick = onFavorite) {
                                 Icon(
                                     at(if (isFavorite) R.drawable.at_favorite else R.drawable.at_favorite_border),
-                                    contentDescription = "Favorite",
+                                    contentDescription = AppStrings.get(R.string.s_favorite),
                                     tint = if (isFavorite) colors.error else colors.onSurface,
                                     modifier = Modifier.size(32.dp),
                                 )
@@ -235,7 +232,7 @@ fun QueueSheet(
                             ) {
                                 Icon(
                                     at(if (locked) R.drawable.at_lock else R.drawable.at_lock_open),
-                                    contentDescription = if (locked) "Unlock queue" else "Lock queue",
+                                    contentDescription = if (locked) AppStrings.get(R.string.s_unlock_queue) else AppStrings.get(R.string.s_lock_queue),
                                     tint = if (locked) colors.onSurface else colors.primary,
                                 )
                             }
@@ -289,7 +286,7 @@ fun QueueSheet(
                     ) {
                         QueueKey(
                             icon = at(R.drawable.at_shuffle),
-                            description = "Shuffle",
+                            description = AppStrings.get(R.string.shuffle),
                             active = shuffle,
                             shape = RoundedCornerShape(topStart = 36.dp, bottomStart = 36.dp, topEnd = 10.dp, bottomEnd = 10.dp),
                             onClick = onShuffle,
@@ -297,7 +294,7 @@ fun QueueSheet(
                         )
                         QueueKey(
                             icon = at(if (repeat == RepeatState.ONE) R.drawable.at_repeat_one else R.drawable.at_repeat),
-                            description = "Repeat",
+                            description = AppStrings.get(R.string.repeat),
                             active = repeat != RepeatState.OFF,
                             shape = RoundedCornerShape(10.dp),
                             onClick = onRepeat,
@@ -305,7 +302,7 @@ fun QueueSheet(
                         )
                         QueueKey(
                             icon = at(R.drawable.at_all_inclusive),
-                            description = "Autoplay",
+                            description = AppStrings.get(R.string.s_autoplay),
                             active = autoplay,
                             shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 36.dp, bottomEnd = 36.dp),
                             onClick = onToggleAutoplay,

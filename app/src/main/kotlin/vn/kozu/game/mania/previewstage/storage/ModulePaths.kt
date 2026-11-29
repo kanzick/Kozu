@@ -2,6 +2,8 @@ package vn.kozu.game.mania.previewstage.storage
 
 import java.io.File
 import java.io.IOException
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 class ModulePaths(val root: File) {
     val downloads = File(root, "downloads")
@@ -15,7 +17,7 @@ class ModulePaths(val root: File) {
     fun ensureLayout() {
         for (dir in listOf(root, downloads, songs, importState)) {
             if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
-                throw IOException("Could not create directory ${dir.absolutePath}")
+                throw IOException(AppStrings.get(R.string.s_could_not_create_directory, dir.absolutePath))
             }
         }
 

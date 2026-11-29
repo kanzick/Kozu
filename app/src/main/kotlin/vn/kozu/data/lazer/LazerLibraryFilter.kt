@@ -1,22 +1,39 @@
 package vn.kozu.data.lazer
 
-enum class LazerStatusGroup {
+enum class LazerStatusFilter {
+    HAS_LEADERBOARD,
     RANKED,
+    QUALIFIED,
     LOVED,
     PENDING,
+    WIP,
     GRAVEYARD,
     LOCAL,
     ;
 
+    fun matches(status: Int): Boolean =
+        when (this) {
+            // osu! defines Has Leaderboard as Ranked, Approved, Qualified, and Loved.
+            HAS_LEADERBOARD -> status in HAS_LEADERBOARD_STATUSES
+            RANKED -> status == STATUS_RANKED || status == STATUS_APPROVED
+            QUALIFIED -> status == STATUS_QUALIFIED
+            LOVED -> status == STATUS_LOVED
+            PENDING -> status == STATUS_PENDING
+            WIP -> status == STATUS_WIP
+            GRAVEYARD -> status == STATUS_GRAVEYARD
+            LOCAL -> status <= STATUS_UNKNOWN
+        }
+
     companion object {
-        fun of(status: Int): LazerStatusGroup =
-            when (status) {
-                1, 2, 3 -> RANKED
-                4 -> LOVED
-                0, -1 -> PENDING
-                -2 -> GRAVEYARD
-                else -> LOCAL
-            }
+        private const val STATUS_GRAVEYARD = -2
+        private const val STATUS_WIP = -1
+        private const val STATUS_PENDING = 0
+        private const val STATUS_RANKED = 1
+        private const val STATUS_APPROVED = 2
+        private const val STATUS_QUALIFIED = 3
+        private const val STATUS_LOVED = 4
+        private const val STATUS_UNKNOWN = -3
+        private val HAS_LEADERBOARD_STATUSES = setOf(STATUS_RANKED, STATUS_APPROVED, STATUS_QUALIFIED, STATUS_LOVED)
     }
 }
 
@@ -29,7 +46,7 @@ enum class LazerSort { ARTIST, TITLE, ADDED, STARS }
 data class LazerLibraryFilter(
     val query: String = "",
     val modes: Set<Int> = emptySet(),
-    val statuses: Set<LazerStatusGroup> = emptySet(),
+    val statuses: Set<LazerStatusFilter> = emptySet(),
     val origin: LazerOrigin = LazerOrigin.ALL,
     val scope: LazerLibraryScope = LazerLibraryScope.ALL,
     val collection: Int = -1,
@@ -54,8 +71,7 @@ data class LazerLibraryFilter(
         existing: Set<Long>,
     ): List<LazerLibrarySet> {
         val needle = query.trim().lowercase()
-        val members =
-            collections.getOrNull(collection)?.sets?.mapTo(HashSet()) { it.key }
+        val members = collections.getOrNull(collection)?.sets?.mapTo(HashSet()) { it.key }
         val filtered =
             sets.filter { set ->
                 (members == null || set.key in members) &&
@@ -70,7 +86,8 @@ data class LazerLibraryFilter(
                             set.tags.lowercase().contains(needle)
                     ) &&
                     (modes.isEmpty() || set.rulesets.any { it in modes }) &&
-                    (statuses.isEmpty() || LazerStatusGroup.of(set.status) in statuses) &&
+                    // Multiple selected statuses are combined with OR, matching osu!'s category filter.
+                    (statuses.isEmpty() || statuses.any { it.matches(set.status) }) &&
                     when (origin) {
                         LazerOrigin.ALL -> true
                         LazerOrigin.ONLINE -> set.onlineId > 0L

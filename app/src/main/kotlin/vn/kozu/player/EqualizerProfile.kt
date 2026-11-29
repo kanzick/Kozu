@@ -1,19 +1,24 @@
 package vn.kozu.player
 
 import kotlin.math.ln
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 object EqualizerProfile {
     const val MAX_GAIN_DB = 12f
     val centerFrequenciesHz = listOf(60f, 230f, 910f, 3_600f, 14_000f)
     val flat = List(centerFrequenciesHz.size) { 0f }
-    val presets =
-        linkedMapOf(
-            "Flat" to flat,
-            "Bass" to listOf(0.75f, 0.55f, 0f, -0.15f, 0.1f),
-            "Vocal" to listOf(-0.2f, 0.1f, 0.55f, 0.35f, 0f),
-            "Treble" to listOf(-0.15f, -0.1f, 0.1f, 0.45f, 0.7f),
-        )
+    val presets: Map<String, List<Float>>
+        get() =
+            linkedMapOf(
+                AppStrings.get(R.string.s_flat) to flat,
+                AppStrings.get(R.string.s_bass) to listOf(0.75f, 0.55f, 0f, -0.15f, 0.1f),
+                AppStrings.get(R.string.s_vocal) to listOf(-0.2f, 0.1f, 0.55f, 0.35f, 0f),
+                AppStrings.get(R.string.s_treble) to listOf(-0.15f, -0.1f, 0.1f, 0.45f, 0.7f),
+            )
 
     fun gainAt(
         frequencyHz: Float,
