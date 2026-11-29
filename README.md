@@ -158,7 +158,7 @@ cd Kozu
 ./gradlew installDebug
 ```
 
-## Account, privacy, and backups
+## Account, privacy and backups
 
 - **Guest access:** browsing, streaming, and downloads are available without signing in.
 - **Optional osu! sign-in:** connect a profile to show account information and sync personal data.
@@ -178,11 +178,3 @@ osu! is the game and catalogue that make this project possible. Beatmap audio an
 ## License
 
 Kozu is open source under the **GNU General Public License v3.0 (GPL-3.0)**. See [`LICENSE`](LICENSE) for the full license text.
-
----
-
-<div align="center">
-  <strong>Found your next favourite track?</strong><br />
-  <a href="https://github.com/kanzick/Kozu/stargazers">Leave Kozu a ⭐ on GitHub</a> ·
-  <a href="https://github.com/kanzick/Kozu/releases">Get the latest build</a>
-</div>
