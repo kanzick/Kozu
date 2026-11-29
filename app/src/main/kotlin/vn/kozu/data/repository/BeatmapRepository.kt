@@ -38,6 +38,8 @@ import vn.kozu.domain.model.BrowseSortField
 import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.domain.model.SearchCategory
 import vn.kozu.domain.model.SearchSort
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 data class CatalogResult(
     val items: List<Beatmap>,
@@ -167,12 +169,12 @@ class BeatmapRepository(
                 .get()
                 .build()
             publicClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("Could not load map difficulties (HTTP ${response.code})")
+                if (!response.isSuccessful) throw IOException(AppStrings.get(R.string.s_could_not_load_map_difficulties_http, response.code))
                 val body = response.body.string()
                 if (body.isBlank()) emptyList() else parseManiaDifficulties(JSONObject(body))
             }
         }
-        if (difficulties.isEmpty()) throw IOException("No Mania difficulty details were returned for this map")
+        if (difficulties.isEmpty()) throw IOException(AppStrings.get(R.string.s_no_mania_difficulty_details_were_retur))
         maniaDifficultyCache[id] = difficulties
         return difficulties
     }
@@ -276,7 +278,7 @@ class BeatmapRepository(
             cursor?.startsWith(OSU_MIX_CURSOR_PREFIX) == true -> {
                 officialMixPage(cursor, sort) ?: CatalogResult(
                     items = emptyList(),
-                    error = "The official osu! session expired. Refresh All beatmaps to reconnect.",
+                    error = AppStrings.get(R.string.s_the_official_osu_session_expired_refre),
                     source = CatalogSource.NONE
                 )
             }
@@ -294,7 +296,7 @@ class BeatmapRepository(
             }
             else -> CatalogResult(
                 items = emptyList(),
-                error = "This catalogue page expired. Refresh All beatmaps to start again.",
+                error = AppStrings.get(R.string.s_this_catalogue_page_expired_refresh_al),
                 source = CatalogSource.NONE
             )
         }
@@ -574,22 +576,24 @@ class BeatmapRepository(
 
     suspend fun browse(filters: BrowseFilters, cursor: String? = null): CatalogResult {
         val parsed = OsuSearchSyntax.parse(filters.query)
-        if (!parsed.hasSyntax) return browseCore(filters, cursor, null)
-
-        val mapped = parsed.applyTo(filters)
-        val first = browseCore(mapped, cursor, parsed.passthroughQuery())
-        if (first.source != CatalogSource.PUBLIC_MIRROR || first.error != null) return first
+        val mapped = if (parsed.hasSyntax) parsed.applyTo(filters) else filters
+        val first = browseSelectedStatuses(
+            filters = mapped,
+            cursor = cursor,
+            officialQuery = parsed.takeIf { it.hasSyntax }?.passthroughQuery(),
+        )
+        if (!parsed.hasSyntax) return first
+        if (first.source !in setOf(CatalogSource.PUBLIC_MIRROR, CatalogSource.MIXED) || first.error != null) return first
         val unsupported = parsed.unsupportedLabels()
         if (!parsed.needsClientFilter) {
             return first.copy(ignoredFilters = (first.ignoredFilters + unsupported).distinct())
         }
 
-
         var kept = first.items.filter(parsed::matches)
         var last = first
         var pages = 1
         while (kept.size < MIN_FILTERED_PAGE && last.nextCursor != null && pages < MAX_FILTER_PAGES) {
-            val next = browseCore(mapped, last.nextCursor, null)
+            val next = browseSelectedStatuses(mapped, last.nextCursor, null)
             if (next.error != null) break
             last = next
             pages++
@@ -600,6 +604,141 @@ class BeatmapRepository(
             total = null,
             ignoredFilters = (first.ignoredFilters + unsupported).distinct(),
         )
+    }
+
+    private suspend fun browseSelectedStatuses(
+        filters: BrowseFilters,
+        cursor: String?,
+        officialQuery: String?,
+    ): CatalogResult {
+        val selected = filters.statusFilters
+        if (selected.isEmpty() || BrowseStatus.ANY in selected) {
+            return browseCore(
+                filters.copy(
+                    status = if (BrowseStatus.ANY in selected) BrowseStatus.ANY else filters.status,
+                    statusFilters = emptySet(),
+                ),
+                cursor,
+                officialQuery,
+            )
+        }
+
+        val requestStatuses = selected.sortedBy { it.ordinal }.flatMap { status ->
+            when (status) {
+                BrowseStatus.HAS_LEADERBOARD -> listOf("ranked", "approved", "qualified", "loved")
+                else -> status.apiValue?.let(::listOf).orEmpty()
+            }
+        }.distinct()
+        if (requestStatuses.isEmpty()) return browseCore(filters.copy(statusFilters = emptySet()), cursor, officialQuery)
+        if (requestStatuses.size == 1) {
+            val single = browseStatusForApi(requestStatuses.single())
+            return browseCore(filters.copy(status = single, statusFilters = emptySet()), cursor, officialQuery)
+        }
+
+        return browseMultipleStatuses(filters, requestStatuses, cursor, officialQuery)
+    }
+
+    private suspend fun browseMultipleStatuses(
+        filters: BrowseFilters,
+        requestStatuses: List<String>,
+        cursor: String?,
+        officialQuery: String?,
+    ): CatalogResult = coroutineScope {
+        val previousCursors = decodeMultiStatusCursor(cursor, requestStatuses)
+        val responses = requestStatuses.map { status ->
+            async {
+                val result = browseCore(
+                    filters = filters.copy(status = browseStatusForApi(status), statusFilters = emptySet()),
+                    cursor = previousCursors[status],
+                    officialQuery = officialQuery,
+                )
+                status to result
+            }
+        }.map { it.await() }
+
+        val successful = responses.filter { it.second.error == null }
+        if (successful.isEmpty()) {
+            val failed = responses.firstOrNull()?.second
+            return@coroutineScope failed ?: CatalogResult(emptyList(), error = AppStrings.get(R.string.catalog_unavailable))
+        }
+
+        val nextCursors = responses.associate { (status, result) ->
+            status to if (result.error != null) previousCursors[status] else result.nextCursor
+        }
+        val hasNext = nextCursors.values.any { it != null }
+        val merged = responses
+            .filter { it.second.error == null }
+            .flatMap { it.second.items }
+            .distinctBy { it.id }
+        val sorted = sortMergedStatusResults(filters, merged)
+        val sources = successful.map { it.second.source }.distinct()
+        val ignored = buildList {
+            successful.forEach { addAll(it.second.ignoredFilters) }
+            responses.filter { it.second.error != null }.forEach { (status, _) ->
+                add("${browseStatusForApi(status).label}: unavailable")
+            }
+        }.distinct()
+        val totalValues = successful.mapNotNull { it.second.total }
+        CatalogResult(
+            items = sorted,
+            nextCursor = if (hasNext) encodeMultiStatusCursor(nextCursors) else null,
+            source = when (sources.size) {
+                0 -> CatalogSource.NONE
+                1 -> sources.single()
+                else -> CatalogSource.MIXED
+            },
+            total = if (totalValues.size == successful.size && successful.size == responses.size) totalValues.sum() else null,
+            ignoredFilters = ignored,
+        )
+    }
+
+    private fun sortMergedStatusResults(filters: BrowseFilters, items: List<Beatmap>): List<Beatmap> {
+        val comparator: Comparator<Beatmap>? = when (filters.sort.option) {
+            BrowseSortField.TITLE -> compareBy { it.title.lowercase(Locale.ROOT) }
+            BrowseSortField.ARTIST -> compareBy { it.artist.lowercase(Locale.ROOT) }
+            BrowseSortField.DIFFICULTY, BrowseSortField.RATING -> compareBy { it.maxStars }
+            BrowseSortField.RANKED -> compareBy { it.rankedAt }
+            BrowseSortField.PLAYS -> compareBy { it.playCount }
+            BrowseSortField.FAVOURITES -> compareBy { it.favouriteCount }
+            BrowseSortField.UPDATED -> compareBy { it.updatedAt }
+            BrowseSortField.RELEVANCE -> null
+        }
+        if (comparator == null) return items
+        val sorted = items.sortedWith(comparator)
+        return if (filters.sort.ascending) sorted else sorted.asReversed()
+    }
+
+    private fun browseStatusForApi(value: String): BrowseStatus = when (value) {
+        "ranked" -> BrowseStatus.RANKED
+        "approved" -> BrowseStatus.APPROVED
+        "qualified" -> BrowseStatus.QUALIFIED
+        "loved" -> BrowseStatus.LOVED
+        "pending" -> BrowseStatus.PENDING
+        "wip" -> BrowseStatus.WIP
+        "graveyard" -> BrowseStatus.GRAVEYARD
+        "favourites" -> BrowseStatus.FAVOURITES
+        "mine" -> BrowseStatus.MINE
+        else -> BrowseStatus.ANY
+    }
+
+    private fun encodeMultiStatusCursor(cursors: Map<String, String?>): String {
+        val json = JSONObject()
+        cursors.forEach { (status, value) -> json.put(status, value ?: JSONObject.NULL) }
+        val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(json.toString().toByteArray(Charsets.UTF_8))
+        return MULTI_STATUS_CURSOR_PREFIX + encoded
+    }
+
+    private fun decodeMultiStatusCursor(cursor: String?, statuses: List<String>): Map<String, String?> {
+        if (cursor.isNullOrBlank() || !cursor.startsWith(MULTI_STATUS_CURSOR_PREFIX)) {
+            return statuses.associateWith { null }
+        }
+        return runCatching {
+            val encoded = cursor.removePrefix(MULTI_STATUS_CURSOR_PREFIX)
+            val json = JSONObject(String(Base64.getUrlDecoder().decode(encoded), Charsets.UTF_8))
+            statuses.associateWith { status ->
+                json.optString(status).takeIf { it.isNotBlank() && it != "null" }
+            }
+        }.getOrElse { statuses.associateWith { null } }
     }
 
     private suspend fun browseCore(filters: BrowseFilters, cursor: String?, officialQuery: String?): CatalogResult {
@@ -613,7 +752,7 @@ class BeatmapRepository(
         if (!signedIn && filters.status.requiresLogin) {
             return CatalogResult(
                 items = emptyList(),
-                error = "Sign in with your osu! account to browse ${filters.status.label.lowercase(Locale.US)}"
+                error = AppStrings.get(R.string.sign_in_to_browse_status, filters.status.label)
             )
         }
         val effective = if (signedIn) filters else filters.withoutUserScoped()
@@ -630,7 +769,7 @@ class BeatmapRepository(
         if (cursor != null || effective.status.requiresLogin) {
             return official ?: CatalogResult(
                 items = emptyList(),
-                error = "The official osu! session expired. Refresh to reconnect.",
+                error = AppStrings.get(R.string.s_the_official_osu_session_expired_refre_2),
                 nextCursor = cursor
             )
         }
@@ -654,8 +793,8 @@ class BeatmapRepository(
 
     private fun userScopedLabels(filters: BrowseFilters): List<String> = buildList {
         filters.general.filter { it.requiresLogin }.forEach { add(it.label) }
-        if (filters.played != BrowsePlayed.ANY) add("Played")
-        if (filters.ranks.isNotEmpty()) add("Rank achieved")
+        if (filters.played != BrowsePlayed.ANY) add(AppStrings.get(R.string.played))
+        if (filters.ranks.isNotEmpty()) add(AppStrings.get(R.string.rank_achieved))
     }
 
     private suspend fun officialBrowse(filters: BrowseFilters, cursor: String?, officialQuery: String? = null): CatalogResult? {
@@ -722,12 +861,12 @@ class BeatmapRepository(
         }
         val ignoredAll = buildList {
             addAll(ignored)
-            if (filters.language != BrowseLanguage.ANY) add("Language")
-            if (filters.extras.isNotEmpty()) add("Extra")
-            if (filters.general.isNotEmpty()) add("General")
-            if (filters.played != BrowsePlayed.ANY) add("Played")
-            if (filters.ranks.isNotEmpty()) add("Rank achieved")
-            if (field == BrowseSortField.RATING) add("Sort: ${field.label}")
+            if (filters.language != BrowseLanguage.ANY) add(AppStrings.get(R.string.language))
+            if (filters.extras.isNotEmpty()) add(AppStrings.get(R.string.s_extra))
+            if (filters.general.isNotEmpty()) add(AppStrings.get(R.string.s_general))
+            if (filters.played != BrowsePlayed.ANY) add(AppStrings.get(R.string.played))
+            if (filters.ranks.isNotEmpty()) add(AppStrings.get(R.string.rank_achieved))
+            if (field == BrowseSortField.RATING) add(AppStrings.get(R.string.s_sort, field.label))
         }.distinct()
 
         val result = if (filters.status == BrowseStatus.HAS_LEADERBOARD) {
@@ -879,7 +1018,7 @@ class BeatmapRepository(
     suspend fun verifyCredentials(): Result<Unit> = try {
         val token = auth.clientBearer(force = true)
         if (token == null) {
-            Result.failure(IllegalStateException("Enter both client ID and secret first"))
+            Result.failure(IllegalStateException(AppStrings.get(R.string.s_enter_both_client_id_and_secret_first)))
         } else {
             Result.success(Unit)
         }
@@ -1038,14 +1177,14 @@ class BeatmapRepository(
 
                 publicClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
-                        throw IOException("Hinai search returned HTTP ${response.code}")
+                        throw IOException(AppStrings.get(R.string.s_hinai_search_returned_http, response.code))
                     }
 
                     val body = response.body.string()
                     if (body.isBlank()) {
                         CatalogResult(
                             items = emptyList(),
-                            error = "The public catalog returned an empty response",
+                            error = AppStrings.get(R.string.s_the_public_catalog_returned_an_empty_r),
                             source = CatalogSource.PUBLIC_MIRROR
                         )
                     } else {
@@ -1406,12 +1545,12 @@ class BeatmapRepository(
 
     private fun describe(e: Exception): String = when (e) {
         is HttpException -> when (e.code()) {
-            400, 401 -> "osu! rejected the catalog request (HTTP ${e.code()})"
-            429 -> "The catalog is rate-limited; try again shortly"
-            else -> "Catalog API error (HTTP ${e.code()})"
+            400, 401 -> AppStrings.get(R.string.s_osu_rejected_the_catalog_request_http, e.code())
+            429 -> AppStrings.get(R.string.s_the_catalog_is_rate_limited_try_again)
+            else -> AppStrings.get(R.string.s_catalog_api_error_http, e.code())
         }
-        is IOException -> e.message ?: "No connection to the beatmap catalog"
-        else -> e.message ?: "Unknown catalog error"
+        is IOException -> e.message ?: AppStrings.get(R.string.s_no_connection_to_the_beatmap_catalog)
+        else -> e.message ?: AppStrings.get(R.string.s_unknown_catalog_error)
     }
 
     companion object {
@@ -1430,6 +1569,7 @@ class BeatmapRepository(
         private const val MIX_CACHE_TTL_MS = 5L * 60L * 1000L
         private const val MAX_MIX_CACHE_ENTRIES = 20
         private const val HINAI_OFFSET_PREFIX = "hinai-page:"
+        private const val MULTI_STATUS_CURSOR_PREFIX = "multi-status:"
         private const val OSU_MIX_CURSOR_PREFIX = "osu-ranked-loved:"
         private const val END_CURSOR = "__END__"
         private const val HINAI_MIX_CURSOR_PREFIX = "hinai-ranked-loved:"

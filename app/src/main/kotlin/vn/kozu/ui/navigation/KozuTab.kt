@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import vn.kozu.R
 
 enum class KozuTab(
-    @StringRes val titleRes: Int,
+    @param:StringRes val titleRes: Int,
     val icon: ImageVector,
     val outlinedIcon: ImageVector,
     val inPill: Boolean = true,

@@ -2,7 +2,6 @@ package vn.kozu.ui.player
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.LinearEasing
@@ -11,15 +10,12 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
@@ -45,18 +41,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.sin
@@ -66,23 +58,35 @@ import kotlinx.coroutines.launch
 import vn.kozu.domain.model.ArtworkShape
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.AppearancePrefs
-import vn.kozu.domain.model.displayArtist
-import vn.kozu.domain.model.displayTitle
 import vn.kozu.domain.model.IconStyle
 import vn.kozu.domain.model.MiniPlayerColors
 import vn.kozu.domain.model.MiniPlayerProgress
 import vn.kozu.domain.model.MiniPlayerStyle
 import vn.kozu.ui.components.BeatmapArt
-import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.KozuIcons
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalPerformanceMode
-import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.resolveArtworkShape
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import vn.kozu.domain.model.displayArtist
+import vn.kozu.domain.model.displayTitle
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.cancel
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.input.pointer.pointerInput
+import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.toShape
+import androidx.compose.ui.graphics.vector.ImageVector
 
 private class MiniPalette(
     val brush: Brush?,
@@ -691,19 +695,19 @@ private fun MiniControls(
     val haptics = rememberKozuHaptics()
     val playIcon = playbackIconVector(LocalAppSettings.current.playbackIcon, isPlaying)
     if (showSkip) {
-        MiniButton(KozuIcons.skipPrevious(iconStyle), "Previous track", sideSize, palette.sideContainer, palette.sideContent) {
+        MiniButton(KozuIcons.skipPrevious(iconStyle), AppStrings.get(R.string.s_previous_track), sideSize, palette.sideContainer, palette.sideContent) {
             haptics.tick()
             onPrevious()
         }
         Spacer(Modifier.width(5.dp))
     }
-    MiniButton(playIcon, if (isPlaying) "Pause" else "Play", playSize, palette.playContainer, palette.playContent, iconScale = 0.58f) {
+    MiniButton(playIcon, if (isPlaying) AppStrings.get(R.string.s_pause) else AppStrings.get(R.string.play), playSize, palette.playContainer, palette.playContent, iconScale = 0.58f) {
         haptics.press()
         onPlayPause()
     }
     if (showSkip) {
         Spacer(Modifier.width(5.dp))
-        MiniButton(KozuIcons.skipNext(iconStyle), "Next track", sideSize, palette.sideContainer, palette.sideContent) {
+        MiniButton(KozuIcons.skipNext(iconStyle), AppStrings.get(R.string.s_next_track), sideSize, palette.sideContainer, palette.sideContent) {
             haptics.tick()
             onNext()
         }

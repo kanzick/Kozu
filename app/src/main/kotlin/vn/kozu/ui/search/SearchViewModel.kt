@@ -1,18 +1,27 @@
 package vn.kozu.ui.search
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import vn.kozu.R
+import vn.kozu.data.repository.CatalogResult
 import vn.kozu.data.repository.CatalogSource
+import vn.kozu.data.repository.OsuSearchSyntax
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.BrowseFilters
@@ -20,6 +29,7 @@ import vn.kozu.domain.model.BrowseGenre
 import vn.kozu.domain.model.BrowseSortField
 import vn.kozu.domain.model.SearchCategory
 import vn.kozu.ui.containerFactory
+import vn.kozu.util.AppStrings
 
 enum class SearchPhase { IDLE, LOADING, DONE }
 
@@ -57,6 +67,17 @@ class SearchViewModel(
         viewModelScope.launch {
             val settings = container.settings.settings.first()
             _ui.update { it.copy(filters = it.filters.copy(explicit = settings.showExplicit)) }
+            container.settings.settings
+                .map { it.showExplicit }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { explicit ->
+                    val current = _ui.value.filters
+                    if (current.explicit != explicit) {
+                        _ui.update { it.copy(filters = current.copy(explicit = explicit)) }
+                        schedule(0)
+                    }
+                }
         }
         viewModelScope.launch {
             container.accounts.loggedIn.collect { signedIn ->
@@ -108,7 +129,8 @@ class SearchViewModel(
     fun useRecent(query: String) = onQueryChange(query)
 
     fun remember() {
-        val query = _ui.value.query
+        val query = _ui.value.query.trim()
+        if (query.isEmpty()) return
         viewModelScope.launch { container.settings.addRecentSearch(query) }
     }
 
@@ -124,7 +146,7 @@ class SearchViewModel(
         val filters = state.filters
         _ui.update { it.copy(isLoadingMore = true, loadMoreError = null) }
         viewModelScope.launch {
-            val result = container.catalog.browse(filters, next)
+            val result = browseSafely(filters, next)
             if (token != generation) return@launch
             if (result.error != null) {
                 _ui.update { it.copy(isLoadingMore = false, loadMoreError = result.error) }
@@ -157,7 +179,7 @@ class SearchViewModel(
                 if (delayMs > 0) delay(delayMs)
                 _ui.update { it.copy(phase = SearchPhase.LOADING, error = null, hasMore = false, isLoadingMore = false) }
                 val requested = _ui.value.filters
-                val result = container.catalog.browse(requested, null)
+                val result = browseSafely(requested, null)
                 if (token != generation) return@launch
                 cursor = result.nextCursor
                 _ui.update {
@@ -174,14 +196,33 @@ class SearchViewModel(
     }
 
 
+    private suspend fun browseSafely(filters: BrowseFilters, cursor: String?): CatalogResult =
+        try {
+            container.catalog.browse(filters, cursor)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Search request failed", error)
+            CatalogResult(
+                items = emptyList(),
+                error = AppStrings.get(R.string.catalog_unavailable),
+                nextCursor = null,
+                source = CatalogSource.NONE,
+            )
+        }
+
     private fun rankPage(filters: BrowseFilters, items: List<Beatmap>): List<Beatmap> =
         if (filters.sort.option == BrowseSortField.RELEVANCE && filters.trimmedQuery.isNotEmpty()) {
-            SearchRanker.rank(vn.kozu.data.repository.OsuSearchSyntax.parse(filters.trimmedQuery).text, items)
+            runCatching {
+                SearchRanker.rank(OsuSearchSyntax.parse(filters.trimmedQuery).text, items)
+            }.onFailure { Log.w(TAG, "Could not rank search results; preserving API order", it) }
+                .getOrDefault(items)
         } else {
             items
         }
 
     companion object {
+        private const val TAG = "KozuSearch"
         val Factory = containerFactory { SearchViewModel(it) }
     }
 }

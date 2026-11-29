@@ -4,16 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.mirror.MirrorTestResult
 import vn.kozu.di.AppContainer
@@ -33,6 +27,19 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.player.PlaybackService
 import vn.kozu.ui.containerFactory
 import vn.kozu.util.dayKey
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import vn.kozu.data.local.SettingsStore
+import kotlinx.coroutines.CancellationException
+import vn.kozu.domain.model.AppearancePrefs
+import kotlinx.coroutines.flow.merge
 
 sealed interface VerifyState {
     data object Idle : VerifyState
@@ -50,9 +57,9 @@ enum class StatsRange(
     val days: Int,
     val label: String,
 ) {
-    WEEK(7, "7 days"),
-    MONTH(30, "30 days"),
-    QUARTER(90, "90 days"),
+    WEEK(7, AppStrings.get(R.string.s_7_days)),
+    MONTH(30, AppStrings.get(R.string.s_30_days)),
+    QUARTER(90, AppStrings.get(R.string.text_90_days)),
 }
 
 data class StatsUi(
@@ -185,7 +192,10 @@ class SettingsViewModel(
 
     fun setModeFilter(filter: ModeFilter) = viewModelScope.launch { container.settings.setModeFilter(filter) }
 
-    fun setStatusFilter(filter: StatusFilter) = viewModelScope.launch { container.settings.setStatusFilter(filter) }
+    fun setStatusFilters(filters: Set<StatusFilter>) =
+        viewModelScope.launch { container.settings.setStatusFilters(filters) }
+
+    fun setStatusFilter(filter: StatusFilter) = setStatusFilters(setOf(filter))
 
     fun refreshCatalog() = container.discover.refresh()
 
@@ -219,6 +229,19 @@ class SettingsViewModel(
 
     fun syncNow() = viewModelScope.launch { container.sync.run() }
 
+    val localTrackCount: StateFlow<Int> =
+        container.localMusic.tracks
+            .map { it.size }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), container.localMusic.tracks.value.size)
+
+    fun rescanLocal() = viewModelScope.launch { container.localMusic.rescan(announce = true) }
+
+    fun clearLocal() = viewModelScope.launch { container.localMusic.clear() }
+
+    suspend fun runSync() {
+        container.sync.run()
+    }
+
     fun saveAndVerify(
         clientId: String,
         clientSecret: String,
@@ -235,7 +258,7 @@ class SettingsViewModel(
                     container.settings.setOsuCredentials(previous.osuClientId, previous.osuClientSecret)
                     _verify.value =
                         VerifyState.Failure(
-                            result.exceptionOrNull()?.message ?: "Could not verify the OAuth application",
+                            result.exceptionOrNull()?.message ?: AppStrings.get(R.string.s_could_not_verify_the_oauth_application),
                         )
                 }
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -243,7 +266,7 @@ class SettingsViewModel(
                 throw error
             } catch (error: Exception) {
                 container.settings.setOsuCredentials(previous.osuClientId, previous.osuClientSecret)
-                _verify.value = VerifyState.Failure(error.message ?: "Could not verify the OAuth application")
+                _verify.value = VerifyState.Failure(error.message ?: AppStrings.get(R.string.s_could_not_verify_the_oauth_application))
             }
         }
     }

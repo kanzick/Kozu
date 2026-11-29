@@ -17,8 +17,8 @@ import vn.kozu.ui.containerFactory
 data class LibraryCollection(
     val id: String,
     val title: String,
-    @StringRes val titleRes: Int? = null,
-    @StringRes val labelRes: Int,
+    @param:StringRes val titleRes: Int? = null,
+    @param:StringRes val labelRes: Int,
     val tracks: List<Beatmap>,
 )
 

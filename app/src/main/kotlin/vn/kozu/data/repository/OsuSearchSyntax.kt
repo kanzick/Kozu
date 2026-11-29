@@ -11,6 +11,10 @@ import vn.kozu.domain.model.BrowseGenre
 import vn.kozu.domain.model.BrowseLanguage
 import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.domain.model.ModeFilter
+import kotlin.math.max
+import kotlin.math.min
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 object OsuSearchSyntax {
     enum class Op(val symbol: String) {
@@ -56,9 +60,12 @@ object OsuSearchSyntax {
             language?.let { next = next.copy(language = it) }
             genre?.let { next = next.copy(genre = it) }
             if (statuses.size == 1) {
-                statusOf(statuses.first())?.let { next = next.copy(status = it) }
+                statusOf(statuses.first())?.let { next = next.copy(status = it, statusFilters = emptySet()) }
             } else if (statuses.size > 1) {
-                next = next.copy(status = BrowseStatus.ANY)
+                next = next.copy(
+                    status = BrowseStatus.ANY,
+                    statusFilters = statuses.mapNotNull(::statusOf).toSet(),
+                )
             }
             return next
         }
@@ -189,6 +196,7 @@ object OsuSearchSyntax {
             "l", "loved" -> "loved"
             "q", "qualified" -> "qualified"
             "p", "pending" -> "pending"
+            "w", "wip" -> "wip"
             "g", "graveyard" -> "graveyard"
             "n", "u", "notsubmitted", "unknown", "any" -> "any"
             else -> null
@@ -196,10 +204,12 @@ object OsuSearchSyntax {
 
     private fun statusOf(name: String): BrowseStatus? =
         when (name) {
-            "ranked", "approved" -> BrowseStatus.RANKED
+            "ranked" -> BrowseStatus.RANKED
+            "approved" -> BrowseStatus.APPROVED
             "loved" -> BrowseStatus.LOVED
             "qualified" -> BrowseStatus.QUALIFIED
             "pending" -> BrowseStatus.PENDING
+            "wip" -> BrowseStatus.WIP
             "graveyard" -> BrowseStatus.GRAVEYARD
             "any" -> BrowseStatus.ANY
             else -> null
@@ -227,16 +237,16 @@ object OsuSearchSyntax {
     private fun languageOf(value: String): BrowseLanguage? {
         val v = value.lowercase(Locale.US)
         val all = BrowseLanguage.entries.filter { it.id != null }
-        return all.firstOrNull { it.label.equals(v, ignoreCase = true) }
-            ?: all.firstOrNull { it.label.lowercase(Locale.US).startsWith(v) && v.length >= 2 }
-            ?: all.firstOrNull { v.startsWith(it.label.lowercase(Locale.US).take(5)) && v.length >= 4 }
+        return all.firstOrNull { it.englishLabel.equals(v, ignoreCase = true) }
+            ?: all.firstOrNull { it.englishLabel.lowercase(Locale.US).startsWith(v) && v.length >= 2 }
+            ?: all.firstOrNull { v.startsWith(it.englishLabel.lowercase(Locale.US).take(5)) && v.length >= 4 }
     }
 
     private fun genreOf(value: String): BrowseGenre? {
         val v = value.lowercase(Locale.US).replace('_', ' ')
         val all = BrowseGenre.entries.filter { it.id != null }
-        return all.firstOrNull { it.label.equals(v, ignoreCase = true) }
-            ?: all.firstOrNull { it.label.lowercase(Locale.US).startsWith(v) && v.length >= 2 }
+        return all.firstOrNull { it.englishLabel.equals(v, ignoreCase = true) }
+            ?: all.firstOrNull { it.englishLabel.lowercase(Locale.US).startsWith(v) && v.length >= 2 }
     }
 
 

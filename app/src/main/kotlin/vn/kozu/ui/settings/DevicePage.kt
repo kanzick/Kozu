@@ -14,17 +14,6 @@ import android.os.Build
 import android.os.StatFs
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.DeveloperBoard
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,6 +28,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.DeveloperBoard
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Tune
 
 internal data class DeviceEntry(
     val icon: ImageVector,
@@ -65,7 +66,7 @@ fun DevicePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     SettingsScaffold(title = stringResource(R.string.device_capabilities), onBack = onBack) {
         SettingsSection(null) {
-            action(Setting.REFRESH_DEVICE, "Refresh") { refresh++ }
+            action(Setting.REFRESH_DEVICE, AppStrings.get(R.string.settings_refresh)) { refresh++ }
         }
         report?.let { data ->
             SettingsSection(stringResource(R.string.settings_playback_path)) { data.playback.forEach { info(it.icon, it.title, it.value, it.description) } }
@@ -77,7 +78,7 @@ fun DevicePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 }
 
-private fun yesNo(value: Boolean) = if (value) "Yes" else "No"
+private fun yesNo(value: Boolean) = if (value) AppStrings.get(R.string.s_yes) else AppStrings.get(R.string.s_no)
 
 internal fun readDeviceReport(context: Context): DeviceReport {
     val appContext = context.applicationContext
@@ -98,7 +99,7 @@ private fun playbackEntries(context: Context): List<DeviceEntry> {
     val latencyMs = if (sampleRate != null && frames != null) {
         val rate = sampleRate.toIntOrNull()
         val count = frames.toIntOrNull()
-        if (rate != null && rate > 0 && count != null) "%.1f ms per buffer".format(count * 1000f / rate) else null
+        if (rate != null && rate > 0 && count != null) AppStrings.get(R.string.ms_per_buffer, "%.1f".format(count * 1000f / rate)) else null
     } else {
         null
     }
@@ -110,31 +111,31 @@ private fun playbackEntries(context: Context): List<DeviceEntry> {
     val devices = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
     val current = devices.minByOrNull { devicePriority(it.type) }
     return listOf(
-        DeviceEntry(Icons.Rounded.Speed, "Output sample rate", sampleRate?.let { "$it Hz" } ?: "Unknown"),
-        DeviceEntry(Icons.Rounded.Tune, "Frames per buffer", frames ?: "Unknown", latencyMs),
+        DeviceEntry(Icons.Rounded.Speed, AppStrings.get(R.string.s_output_sample_rate), sampleRate?.let { "$it Hz" } ?: AppStrings.get(R.string.unknown)),
+        DeviceEntry(Icons.Rounded.Tune, AppStrings.get(R.string.s_frames_per_buffer), frames ?: AppStrings.get(R.string.unknown), latencyMs),
         DeviceEntry(
             Icons.Rounded.Bolt,
-            "Low-latency audio",
+            AppStrings.get(R.string.s_low_latency_audio),
             yesNo(packages.hasSystemFeature(PackageManager.FEATURE_AUDIO_LOW_LATENCY))
         ),
         DeviceEntry(
             Icons.Rounded.Bolt,
-            "Pro audio",
+            AppStrings.get(R.string.s_pro_audio),
             yesNo(packages.hasSystemFeature(PackageManager.FEATURE_AUDIO_PRO))
         ),
-        DeviceEntry(Icons.Rounded.Memory, "Hardware offload", offloadSupport(audio), "Offloaded decoding of compressed audio."),
-        DeviceEntry(Icons.Rounded.HighQuality, "Float PCM output", yesNo(floatSupported), "Needed for Hi-Fi mode."),
+        DeviceEntry(Icons.Rounded.Memory, AppStrings.get(R.string.s_hardware_offload), offloadSupport(audio), AppStrings.get(R.string.s_offloaded_decoding_of_compressed_audio)),
+        DeviceEntry(Icons.Rounded.HighQuality, AppStrings.get(R.string.s_float_pcm_output), yesNo(floatSupported), AppStrings.get(R.string.s_needed_for_hi_fi_mode)),
         DeviceEntry(
             Icons.Rounded.Headphones,
-            "Current output",
-            current?.let { deviceName(it) } ?: "None",
+            AppStrings.get(R.string.s_current_output),
+            current?.let { deviceName(it) } ?: AppStrings.get(R.string.s_none),
             devices.takeIf { it.size > 1 }?.joinToString(", ") { deviceName(it) }
         )
     )
 }
 
 private fun offloadSupport(audio: AudioManager): String {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "Unknown"
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return AppStrings.get(R.string.unknown)
     val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -151,7 +152,7 @@ private fun offloadSupport(audio: AudioManager): String {
             false
         }
     }
-    return if (supported.isEmpty()) "No" else "Yes"
+    return if (supported.isEmpty()) AppStrings.get(R.string.s_no) else AppStrings.get(R.string.s_yes)
 }
 
 private fun devicePriority(type: Int): Int = when (type) {
@@ -167,14 +168,14 @@ private fun devicePriority(type: Int): Int = when (type) {
 private fun deviceName(device: AudioDeviceInfo): String {
     val type = when (device.type) {
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth"
-        AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth call"
-        AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Wired headphones"
-        AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Wired headset"
-        AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB audio"
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> AppStrings.get(R.string.s_bluetooth_call)
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> AppStrings.get(R.string.s_wired_headphones)
+        AudioDeviceInfo.TYPE_WIRED_HEADSET -> AppStrings.get(R.string.s_wired_headset)
+        AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY -> AppStrings.get(R.string.s_usb_audio)
         AudioDeviceInfo.TYPE_HDMI -> "HDMI"
-        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
-        AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "Earpiece"
-        else -> "Audio output"
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> AppStrings.get(R.string.s_speaker)
+        AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> AppStrings.get(R.string.s_earpiece)
+        else -> AppStrings.get(R.string.s_audio_output)
     }
     val product = device.productName?.toString().orEmpty()
     return if (product.isBlank() || product == Build.MODEL) type else "$type ($product)"
@@ -200,19 +201,19 @@ private fun decoderEntries(): List<DeviceEntry> {
         add(
             DeviceEntry(
                 Icons.Rounded.GraphicEq,
-                "Audio decoders",
+                AppStrings.get(R.string.settings_audio_decoders),
                 "${decoders.size}",
-                "$hardware hardware, $software software"
+                AppStrings.get(R.string.s_hardware_software, hardware, software)
             )
         )
         formats.forEach { (label, mime) ->
             val matching = decoders.filter { info -> info.supportedTypes.any { it.equals(mime, ignoreCase = true) } }
             val value = when {
-                matching.isEmpty() -> "No"
-                matching.any { isHardware(it) } -> "Hardware"
-                else -> "Software"
+                matching.isEmpty() -> AppStrings.get(R.string.s_no)
+                matching.any { isHardware(it) } -> AppStrings.get(R.string.s_hardware)
+                else -> AppStrings.get(R.string.s_software)
             }
-            add(DeviceEntry(Icons.Rounded.MusicNote, "$label decoding", value, matching.firstOrNull()?.name))
+            add(DeviceEntry(Icons.Rounded.MusicNote, AppStrings.get(R.string.s_decoding, label), value, matching.firstOrNull()?.name))
         }
     }
 }
@@ -229,18 +230,18 @@ private fun memoryEntries(context: Context): List<DeviceEntry> {
     val info = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
     val runtime = Runtime.getRuntime()
     return listOf(
-        DeviceEntry(Icons.Rounded.Memory, "Total RAM", formatBytes(info.totalMem)),
+        DeviceEntry(Icons.Rounded.Memory, AppStrings.get(R.string.s_total_ram), formatBytes(info.totalMem)),
         DeviceEntry(
             Icons.Rounded.Memory,
-            "Available RAM",
+            AppStrings.get(R.string.s_available_ram),
             formatBytes(info.availMem),
-            if (info.lowMemory) "The system reports low memory." else "Low-memory threshold ${formatBytes(info.threshold)}."
+            if (info.lowMemory) AppStrings.get(R.string.s_the_system_reports_low_memory) else AppStrings.get(R.string.s_low_memory_threshold, formatBytes(info.threshold))
         ),
         DeviceEntry(
             Icons.Rounded.Memory,
-            "App heap",
-            "${formatBytes(runtime.totalMemory() - runtime.freeMemory())} used",
-            "Limit ${manager.memoryClass} MB, up to ${manager.largeMemoryClass} MB with large heap."
+            AppStrings.get(R.string.s_app_heap),
+            AppStrings.get(R.string.s_used, formatBytes(runtime.totalMemory() - runtime.freeMemory())),
+            AppStrings.get(R.string.s_limit_mb_up_to_mb_with_large_heap, manager.memoryClass, manager.largeMemoryClass)
         )
     )
 }
@@ -256,9 +257,9 @@ private fun storageEntries(context: Context): List<DeviceEntry> {
     val cache = directorySize(context.cacheDir)
     val files = directorySize(context.filesDir)
     return listOf(
-        DeviceEntry(Icons.Rounded.Storage, "Free storage", formatBytes(free), "of ${formatBytes(total)} total"),
-        DeviceEntry(Icons.Rounded.Storage, "App data", formatBytes(files), "Downloaded songs and saved files."),
-        DeviceEntry(Icons.Rounded.Storage, "App cache", formatBytes(cache), "Streams, artwork and temporary files.")
+        DeviceEntry(Icons.Rounded.Storage, AppStrings.get(R.string.s_free_storage), formatBytes(free), AppStrings.get(R.string.s_of_total, formatBytes(total))),
+        DeviceEntry(Icons.Rounded.Storage, AppStrings.get(R.string.s_app_data), formatBytes(files), AppStrings.get(R.string.s_downloaded_songs_and_saved_files)),
+        DeviceEntry(Icons.Rounded.Storage, AppStrings.get(R.string.s_app_cache), formatBytes(cache), AppStrings.get(R.string.s_streams_artwork_and_temporary_files))
     )
 }
 
@@ -276,13 +277,13 @@ private fun appEntries(context: Context): List<DeviceEntry> {
         "?"
     }
     return listOf(
-        DeviceEntry(Icons.Rounded.Info, "Kozu", UpdateChecker.installedVersion(context), "Build $code"),
-        DeviceEntry(Icons.Rounded.Android, "Android", Build.VERSION.RELEASE, "API ${Build.VERSION.SDK_INT}"),
-        DeviceEntry(Icons.Rounded.DeveloperBoard, "Device", Build.MODEL, Build.MANUFACTURER),
+        DeviceEntry(Icons.Rounded.Info, "Kozu", UpdateChecker.installedVersion(context), AppStrings.get(R.string.s_build, code)),
+        DeviceEntry(Icons.Rounded.Android, "Android", Build.VERSION.RELEASE, AppStrings.get(R.string.s_api, Build.VERSION.SDK_INT)),
+        DeviceEntry(Icons.Rounded.DeveloperBoard, AppStrings.get(R.string.device), Build.MODEL, Build.MANUFACTURER),
         DeviceEntry(
             Icons.Rounded.DeveloperBoard,
-            "CPU architecture",
-            Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown",
+            AppStrings.get(R.string.s_cpu_architecture),
+            Build.SUPPORTED_ABIS.firstOrNull() ?: AppStrings.get(R.string.unknown),
             Build.SUPPORTED_ABIS.joinToString(", ")
         )
     )

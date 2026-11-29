@@ -3,12 +3,15 @@ package vn.kozu.game.mania.gamestage.settings
 import java.io.File
 import java.io.IOException
 import java.util.Properties
-import kotlin.math.roundToInt
 import vn.kozu.game.mania.gamestage.engine.NoteScroll
 import vn.kozu.game.mania.gamestage.playtype.Landscape3DPerspective
 import vn.kozu.game.mania.gamestage.playtype.LandscapeVerticalScrolling
 import vn.kozu.game.mania.gamestage.playtype.PlayType
 import vn.kozu.game.mania.gamestage.playtype.Portrait
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlin.math.roundToInt
+import java.util.Locale
 
 enum class GameOrientation {
     PORTRAIT,
@@ -92,7 +95,7 @@ class SettingsStore(val file: File) {
         p.setProperty(K_PLAYER, s.playerName)
         p.setProperty(K_PLAY_TYPE, s.playType.storageKey)
 
-        file.parentFile?.let { if (!it.isDirectory && !it.mkdirs() && !it.isDirectory) throw IOException("Could not create settings folder ${it.path}") }
+        file.parentFile?.let { if (!it.isDirectory && !it.mkdirs() && !it.isDirectory) throw IOException(AppStrings.get(R.string.s_could_not_create_settings_folder, it.path)) }
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.writer(Charsets.UTF_8).use { p.store(it, "GameStage settings") }
         if (!tmp.renameTo(file)) {

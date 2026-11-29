@@ -13,24 +13,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -58,19 +44,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import java.io.File
-import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.data.update.RecentCommit
 import vn.kozu.data.update.RecentCommitsResult
@@ -78,6 +59,31 @@ import vn.kozu.data.update.UpdateChecker
 import vn.kozu.data.update.UpdateInstaller
 import vn.kozu.data.update.UpdateResult
 import vn.kozu.domain.model.UpdateChannel
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import kotlinx.coroutines.launch
+import java.util.Locale
+import androidx.compose.ui.text.font.FontFamily
+import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 
 @Composable
 fun UpdatesPage(
@@ -169,32 +175,34 @@ fun UpdatesPage(
         }
     }
 
-    fun checkForUpdates() {
+    suspend fun runUpdateCheck() {
         if (checking) return
-        scope.launch {
-            checking = true
-            message = null
-            try {
-                when (val result = container.updates.check(channel)) {
-                    is UpdateResult.Available -> {
-                        available = result
-                        downloadStatus = null
-                        downloadedApk = null
-                        viewModel.save { setLastUpdateCheck(System.currentTimeMillis()) }
-                    }
-                    is UpdateResult.UpToDate -> {
-                        message = context.getString(R.string.up_to_date_version, result.version)
-                        viewModel.save { setLastUpdateCheck(System.currentTimeMillis()) }
-                    }
-                    is UpdateResult.Failed -> message = result.message
+        checking = true
+        message = null
+        try {
+            when (val result = container.updates.check(channel)) {
+                is UpdateResult.Available -> {
+                    available = result
+                    downloadStatus = null
+                    downloadedApk = null
+                    viewModel.save { setLastUpdateCheck(System.currentTimeMillis()) }
                 }
-            } finally {
-                checking = false
+                is UpdateResult.UpToDate -> {
+                    message = context.getString(R.string.up_to_date_version, result.version)
+                    viewModel.save { setLastUpdateCheck(System.currentTimeMillis()) }
+                }
+                is UpdateResult.Failed -> message = result.message
             }
+        } finally {
+            checking = false
         }
     }
 
-    SettingsScaffold(title = stringResource(R.string.updates), onBack = onBack) {
+    fun checkForUpdates() {
+        scope.launch { runUpdateCheck() }
+    }
+
+    SettingsScaffold(title = stringResource(R.string.updates), onBack = onBack, onRefresh = ::runUpdateCheck) {
         SettingsSection(null) {
             custom { shape ->
                 UpdateSummaryCard(
@@ -584,7 +592,7 @@ private fun CommitRow(
             }
             Spacer(Modifier.width(6.dp))
             Icon(
-                Icons.Rounded.KeyboardArrowRight,
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -596,8 +604,8 @@ private fun dayLabel(day: String): String = runCatching {
     val date = java.time.LocalDate.parse(day)
     val today = java.time.LocalDate.now()
     when (date) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
+        today -> AppStrings.get(R.string.today)
+        today.minusDays(1) -> AppStrings.get(R.string.game_yesterday)
         else -> date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.getDefault()))
     }
 }.getOrDefault(day)
@@ -620,7 +628,7 @@ private fun CommitPagination(
                 enabled = enabled && currentPage > 1,
                 modifier = Modifier.size(42.dp),
             ) {
-                Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.previous_page))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.previous_page))
             }
             Text(
                 stringResource(R.string.page_of, currentPage, totalPages),
@@ -634,7 +642,7 @@ private fun CommitPagination(
                 enabled = enabled && currentPage < totalPages,
                 modifier = Modifier.size(42.dp),
             ) {
-                Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.next_page))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.next_page))
             }
         }
     }

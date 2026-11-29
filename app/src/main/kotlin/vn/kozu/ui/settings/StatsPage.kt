@@ -1,17 +1,11 @@
 package vn.kozu.ui.settings
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -25,14 +19,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import vn.kozu.R
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.util.formatDuration
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun StatsPage(
@@ -60,9 +63,9 @@ fun StatsPage(
         Spacer(Modifier.height(16.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Listening time", formatDuration(stats.totalMs), Modifier.weight(1.4f), highlight = true)
-            StatTile("Plays", formatInt(stats.plays), Modifier.weight(1f))
-            StatTile("Active days", stats.activeDays.toString(), Modifier.weight(1f))
+            StatTile(AppStrings.get(R.string.s_listening_time), formatDuration(stats.totalMs), Modifier.weight(1.4f), highlight = true)
+            StatTile(AppStrings.get(R.string.plays), formatInt(stats.plays), Modifier.weight(1f))
+            StatTile(AppStrings.get(R.string.s_active_days), stats.activeDays.toString(), Modifier.weight(1f))
         }
         Spacer(Modifier.height(16.dp))
 
@@ -119,9 +122,9 @@ fun StatsPage(
         }
 
         Spacer(Modifier.height(22.dp))
-        RankedList("Top artists", stats.topArtists)
+        RankedList(AppStrings.get(R.string.s_top_artists), stats.topArtists)
         Spacer(Modifier.height(22.dp))
-        RankedList("Top mappers", stats.topMappers)
+        RankedList(AppStrings.get(R.string.s_top_mappers), stats.topMappers)
     }
 }
 

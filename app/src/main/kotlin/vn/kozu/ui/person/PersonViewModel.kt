@@ -1,5 +1,8 @@
 package vn.kozu.ui.person
 
+import android.util.Log
+import androidx.annotation.StringRes
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,26 +11,32 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import vn.kozu.data.repository.CatalogResult
+import vn.kozu.data.repository.CatalogSource
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.BrowseFilters
 import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.ui.container
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
 
-enum class PersonKind(val title: String) {
-    ARTIST("Artist"),
-    MAPPER("Mapper"),
+enum class PersonKind(@StringRes val titleRes: Int) {
+    ARTIST(R.string.artist),
+    MAPPER(R.string.mapper),
 }
 
 data class PersonUiState(
     val items: List<Beatmap> = emptyList(),
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,
+    val isRefreshing: Boolean = false,
     val hasMore: Boolean = false,
     val error: String? = null,
     val exact: Boolean = true,
@@ -85,6 +94,17 @@ class PersonViewModel(
 
     fun retry() = reload()
 
+    fun refresh() {
+        if (_ui.value.isLoading || _ui.value.isRefreshing) return
+        job?.cancel()
+        generation++
+        raw.clear()
+        cursor = null
+        val token = generation
+        _ui.update { it.copy(isRefreshing = true, isLoadingMore = false, error = null) }
+        job = viewModelScope.launch { pull(maxPages = 6, wanted = 30, token = token) }
+    }
+
     fun loadMore() {
         val state = _ui.value
         if (!state.hasMore || state.isLoading || state.isLoadingMore) return
@@ -105,6 +125,7 @@ class PersonViewModel(
                 items = emptyList(),
                 isLoading = true,
                 isLoadingMore = false,
+                isRefreshing = false,
                 hasMore = false,
                 error = null,
                 exact = true,
@@ -124,7 +145,7 @@ class PersonViewModel(
         while (pages < maxPages) {
             if (token != generation) return
             val requestedCursor = cursor
-            val result = container.catalog.browse(filters, requestedCursor)
+            val result = browseSafely(filters, requestedCursor)
             if (token != generation) return
             pages++
             if (result.error != null && result.items.isEmpty()) {
@@ -139,6 +160,22 @@ class PersonViewModel(
         if (token == generation) publish(error)
     }
 
+
+    private suspend fun browseSafely(filters: BrowseFilters, requestedCursor: String?): CatalogResult =
+        try {
+            container.catalog.browse(filters, requestedCursor)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Person beatmap request failed", error)
+            CatalogResult(
+                items = emptyList(),
+                error = AppStrings.get(R.string.catalog_unavailable),
+                nextCursor = null,
+                source = CatalogSource.NONE,
+            )
+        }
+
     private fun matching(): List<Beatmap> = raw.distinctBy { it.id }.filter(::belongs)
 
     private fun publish(error: String?) {
@@ -150,6 +187,7 @@ class PersonViewModel(
                 items = shown,
                 isLoading = false,
                 isLoadingMore = false,
+                isRefreshing = false,
                 hasMore = cursor != null,
                 error = if (shown.isEmpty()) error else null,
                 exact = exact,
@@ -181,6 +219,8 @@ class PersonViewModel(
         }
 
     companion object {
+        private const val TAG = "KozuPerson"
+
         fun factory(
             kind: PersonKind,
             name: String,

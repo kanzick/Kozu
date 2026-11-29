@@ -3,11 +3,9 @@ package vn.kozu.ui.library
 import vn.kozu.ui.components.KozuSheetHandle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.LinearEasing
@@ -21,25 +19,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -55,31 +44,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.DownloadDone
-import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,11 +73,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -123,13 +85,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.ReorderableItem
@@ -139,8 +98,8 @@ import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
 import vn.kozu.domain.model.Playlist
 import vn.kozu.R
-import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.CoverCard
+import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.LocalAppSettings
@@ -154,11 +113,66 @@ import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.SettingsAction
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.settings.formatBytes
 import vn.kozu.ui.theme.isCompactLayout
 import vn.kozu.ui.theme.KozuCookies
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AssistChip
+import androidx.compose.ui.platform.LocalContext
+import vn.kozu.data.localmusic.LocalMusicLibrary
+import vn.kozu.data.localmusic.LocalScanProgress
+import android.net.Uri
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.DragIndicator
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
+import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.softTopEdge
+import androidx.compose.material.icons.rounded.LibraryMusic
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.PhoneAndroid
 
 private const val PAGER_PAGES = 1_000_000
 private const val PULL_REFRESH_MIN_VISIBLE_MS = 900L
@@ -240,13 +254,32 @@ fun LibraryScreen(
         }
     }
 
+    val context = LocalContext.current
+    var localPermission by remember { mutableStateOf(LocalMusicLibrary.hasAudioPermission(context)) }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            localPermission = granted
+            if (granted) viewModel.rescanLocal()
+        }
+    val folderPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+            if (tree != null) viewModel.addLocalFolder(tree)
+        }
+    val filePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            if (uris.isNotEmpty()) viewModel.addLocalFiles(uris)
+        }
+    val requestLocalScan: () -> Unit = {
+        if (localPermission) viewModel.rescanLocal() else permissionLauncher.launch(LocalMusicLibrary.audioPermission())
+    }
+
     val refreshLibrary: () -> Unit = {
         if (!isPullRefreshing && !isSyncing) {
             isPullRefreshing = true
-            viewModel.syncLibrary()
+            if (ui.tab == LibraryTab.LOCAL) viewModel.rescanLocal() else viewModel.syncLibrary()
             scope.launch {
                 delay(PULL_REFRESH_MIN_VISIBLE_MS)
-                if (viewModel.syncing.value) {
+                if (viewModel.syncing.value || viewModel.ui.value.localProgress.running) {
                     delay(PULL_REFRESH_MAX_VISIBLE_MS - PULL_REFRESH_MIN_VISIBLE_MS)
                 }
                 isPullRefreshing = false
@@ -333,9 +366,9 @@ fun LibraryScreen(
                                         if (tab == LibraryTab.SONGS) listState else LazyListState()
                                     }
                                 }
-                            val activeList = if (ui.tab == LibraryTab.LIKED) ui.liked else ui.songs
+                            val activeList = ui.trackListFor(ui.tab)
                             val locateIndex =
-                                if ((ui.tab == LibraryTab.SONGS || ui.tab == LibraryTab.LIKED) && !ui.grid) {
+                                if (activeList.isNotEmpty() && !ui.grid) {
                                     activeList.indexOfFirst { it.id == nowPlaying.beatmapId }.takeIf { it >= 0 }
                                 } else {
                                     null
@@ -351,13 +384,10 @@ fun LibraryScreen(
                                     }
                                 },
                                 onPlay = {
-                                    val list = if (ui.tab == LibraryTab.SONGS) ui.songs else ui.liked
+                                    val list = ui.trackListFor(ui.tab)
                                     if (list.isNotEmpty()) actions.play(list, 0)
                                 },
-                                onShuffle = {
-                                    val list = if (ui.tab == LibraryTab.SONGS) ui.songs else ui.liked
-                                    actions.playShuffled(list)
-                                },
+                                onShuffle = { actions.playShuffled(ui.trackListFor(ui.tab)) },
                                 onToggleGrid = viewModel::toggleGrid,
                                 onSort = viewModel::selectSort,
                                 onToggleDirection = viewModel::toggleDirection,
@@ -400,6 +430,20 @@ fun LibraryScreen(
                                             bottomPadding = bottomPadding,
                                             onOpen = viewModel::openPlaylist,
                                             onCreate = { showCreate = true },
+                                        )
+
+                                    LibraryTab.LOCAL ->
+                                        LocalPane(
+                                            ui = ui,
+                                            compactRows = compactRows,
+                                            listState = pageListStates.getValue(tab),
+                                            bottomPadding = bottomPadding,
+                                            hasPermission = localPermission,
+                                            onScanDevice = requestLocalScan,
+                                            onPickFolder = { folderPicker.launch(null) },
+                                            onPickFiles = { filePicker.launch(arrayOf("audio/*")) },
+                                            onRemoveFolder = viewModel::removeLocalFolder,
+                                            onReorder = { ids -> viewModel.reorderTracks(LibraryTab.LOCAL, ids) },
                                         )
 
                                     LibraryTab.DOWNLOADS ->
@@ -472,6 +516,14 @@ fun LibraryScreen(
     }
 }
 
+private fun LibraryUiState.trackListFor(tab: LibraryTab): List<Beatmap> =
+    when (tab) {
+        LibraryTab.SONGS -> songs
+        LibraryTab.LIKED -> liked
+        LibraryTab.LOCAL -> local
+        LibraryTab.PLAYLISTS, LibraryTab.DOWNLOADS -> emptyList()
+    }
+
 @Composable
 private fun libraryTabIcon(tab: LibraryTab): ImageVector =
     when (tab) {
@@ -479,6 +531,7 @@ private fun libraryTabIcon(tab: LibraryTab): ImageVector =
         LibraryTab.LIKED -> Icons.Rounded.FavoriteBorder
         LibraryTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
         LibraryTab.DOWNLOADS -> Icons.Rounded.Download
+        LibraryTab.LOCAL -> Icons.Rounded.PhoneAndroid
     }
 
 private fun libraryTabCount(
@@ -490,6 +543,7 @@ private fun libraryTabCount(
         LibraryTab.LIKED -> ui.liked.size
         LibraryTab.PLAYLISTS -> ui.playlists.size
         LibraryTab.DOWNLOADS -> ui.downloads.size
+        LibraryTab.LOCAL -> ui.local.size
     }
 
 
@@ -693,7 +747,7 @@ private fun LibraryActionRow(
         when (ui.tab) {
             LibraryTab.PLAYLISTS -> PillButton(Icons.Rounded.Add, stringResource(R.string.new_label), onCreatePlaylist)
             LibraryTab.DOWNLOADS -> PillButton(Icons.Rounded.Download, stringResource(R.string.download_liked), onDownloadLiked)
-            LibraryTab.SONGS, LibraryTab.LIKED ->
+            LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.LOCAL ->
                 PillButton(
                     icon = Icons.Rounded.Shuffle,
                     label = stringResource(R.string.shuffle),
@@ -706,7 +760,7 @@ private fun LibraryActionRow(
 
         val buttons =
             when (ui.tab) {
-                LibraryTab.SONGS, LibraryTab.LIKED ->
+                LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.LOCAL ->
                     buildList {
                         if (canLocate) add(GroupButton(Icons.Rounded.MyLocation, stringResource(R.string.show_current_song), onLocate))
                         add(GroupButton(playIcon, stringResource(R.string.play_in_order), onPlay))
@@ -1675,6 +1729,227 @@ private fun DownloadsPane(
                         }
                     },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalPane(
+    ui: LibraryUiState,
+    compactRows: Boolean,
+    listState: LazyListState,
+    bottomPadding: Dp,
+    hasPermission: Boolean,
+    onScanDevice: () -> Unit,
+    onPickFolder: () -> Unit,
+    onPickFiles: () -> Unit,
+    onRemoveFolder: (String) -> Unit,
+    onReorder: (List<Long>) -> Unit,
+) {
+    var foldersOpen by remember { mutableStateOf(false) }
+    val progress = ui.localProgress
+
+    Column(Modifier.fillMaxSize()) {
+        if (progress.running && ui.local.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                if (progress.total > 0) {
+                    LinearProgressIndicator(
+                        progress = { (progress.processed.toFloat() / progress.total).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        stringResource(R.string.local_scanning_progress, progress.processed, progress.total),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 5.dp),
+                    )
+                } else {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(
+                        stringResource(R.string.local_scanning),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 5.dp),
+                    )
+                }
+            }
+        }
+
+        AnimatedContent(
+            targetState = ui.local.isEmpty() && progress.running,
+            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
+            label = "local-scan-empty-state",
+        ) { scanningEmptyLibrary ->
+            when {
+                scanningEmptyLibrary -> LocalScanningPanel(progress)
+
+                ui.local.isEmpty() -> {
+                    RefreshableEmptyState(
+                        icon = Icons.Rounded.LibraryMusic,
+                        title = stringResource(R.string.local_empty_title),
+                        message = stringResource(
+                            if (hasPermission) R.string.local_empty_message else R.string.local_permission_message,
+                        ),
+                        shape = KozuCookies.Soft9,
+                        modifier = Modifier.padding(top = 32.dp),
+                        action = {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                PillButton(
+                                    Icons.Rounded.PhoneAndroid,
+                                    stringResource(if (hasPermission) R.string.local_scan_device else R.string.local_allow_access),
+                                    onScanDevice,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    PillButton(Icons.Rounded.FolderOpen, stringResource(R.string.local_add_folder), onPickFolder)
+                                    PillButton(Icons.Rounded.MusicNote, stringResource(R.string.local_add_files), onPickFiles)
+                                }
+                            }
+                        },
+                    )
+                }
+
+                else -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AssistChip(
+                            onClick = onScanDevice,
+                            label = { Text(stringResource(if (hasPermission) R.string.local_scan_device else R.string.local_allow_access)) },
+                            leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        )
+                        AssistChip(
+                            onClick = onPickFolder,
+                            label = { Text(stringResource(R.string.local_add_folder)) },
+                            leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        )
+                        AssistChip(
+                            onClick = onPickFiles,
+                            label = { Text(stringResource(R.string.local_add_files)) },
+                            leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        )
+                        if (ui.localFolders.isNotEmpty()) {
+                            AssistChip(
+                                onClick = { foldersOpen = true },
+                                label = { Text(stringResource(R.string.local_folders_count, ui.localFolders.size)) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    TrackCollection(
+                        tracks = ui.local,
+                        grid = ui.grid,
+                        compactRows = compactRows,
+                        listState = listState,
+                        bottomPadding = bottomPadding,
+                        emptyIcon = Icons.Rounded.LibraryMusic,
+                        emptyTitle = stringResource(R.string.local_empty_title),
+                        emptyMessage = stringResource(R.string.local_empty_message),
+                        onReorder = onReorder,
+                    )
+                }
+            }
+        }
+    }
+
+    if (foldersOpen) {
+        LocalFoldersSheet(
+            folders = ui.localFolders,
+            onRemove = onRemoveFolder,
+            onDismiss = { foldersOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun LocalScanningPanel(progress: LocalScanProgress) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                EqualizerBars(
+                    isPlaying = true,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(22.dp).size(width = 42.dp, height = 38.dp),
+                )
+            }
+            Text(
+                stringResource(R.string.local_scanning),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                stringResource(R.string.local_scanning_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            if (progress.total > 0) {
+                Text(
+                    stringResource(R.string.local_scanning_progress, progress.processed, progress.total),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                LinearProgressIndicator(
+                    progress = { (progress.processed.toFloat() / progress.total).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(0.78f),
+                )
+            } else {
+                LinearProgressIndicator(Modifier.fillMaxWidth(0.78f))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocalFoldersSheet(
+    folders: List<String>,
+    onRemove: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        dragHandle = { KozuSheetHandle() },
+        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
+            Text(
+                stringResource(R.string.local_folders_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            folders.forEach { folder ->
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                ) {
+                    Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            Uri.decode(folder.substringAfterLast("/tree/")),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { onRemove(folder) }) { Text(stringResource(R.string.remove)) }
+                    }
+                }
             }
         }
     }

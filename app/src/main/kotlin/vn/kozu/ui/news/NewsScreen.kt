@@ -773,7 +773,11 @@ private fun NewsDetail(
         }
         if (!post.contentHtml.isNullOrBlank()) {
             item(key = "article-body") {
-                NewsHtmlContent(post.contentHtml, onOpenUrl)
+                NewsHtmlContent(
+                    html = post.contentHtml,
+                    onOpenUrl = onOpenUrl,
+                    duplicateImageUrl = post.imageUrl,
+                )
             }
         }
         if (isLoading && post.contentHtml.isNullOrBlank()) {

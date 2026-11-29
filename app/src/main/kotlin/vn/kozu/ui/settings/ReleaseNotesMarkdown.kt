@@ -1,13 +1,9 @@
 package vn.kozu.ui.settings
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -27,7 +23,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.font.FontStyle
+import kotlinx.coroutines.flow.map
 
 private sealed interface ReleaseNoteBlock {
     data class Heading(val level: Int, val text: String) : ReleaseNoteBlock
@@ -39,6 +41,7 @@ private sealed interface ReleaseNoteBlock {
     data object Divider : ReleaseNoteBlock
 }
 
+@Suppress("UNCHECKED_CAST")
 @Composable
 internal fun ReleaseNotesMarkdown(
     markdown: String,

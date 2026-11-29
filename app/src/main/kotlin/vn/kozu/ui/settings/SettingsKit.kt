@@ -6,49 +6,30 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -63,38 +44,58 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
 import kotlinx.coroutines.delay
 import vn.kozu.R
-import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.KozuSlider
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.LocalScrollViewport
 import vn.kozu.ui.components.rememberKozuHaptics
-import vn.kozu.ui.components.scrollReveal
 import vn.kozu.ui.components.ScrollViewport
+import vn.kozu.ui.components.AutoRefreshBox
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.scrollReveal
 import vn.kozu.ui.components.softTopEdge
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 
 val LocalSettingsHighlight = compositionLocalOf<String?> { null }
 
@@ -115,6 +116,7 @@ fun SettingsPageScaffold(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onRefresh: (suspend () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -174,20 +176,26 @@ fun SettingsPageScaffold(
                 },
     ) {
         CompositionLocalProvider(LocalScrollViewport provides viewport) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(top = headerDp)
-                        .imePadding()
-                        .softTopEdge(scroll)
-                        .verticalScroll(scroll)
-                        .navigationBarsPadding()
-                        .padding(bottom = overlayInset)
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 4.dp, bottom = 32.dp),
-            ) {
-                content()
+            val page: @Composable () -> Unit = {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .imePadding()
+                            .softTopEdge(scroll)
+                            .verticalScroll(scroll)
+                            .navigationBarsPadding()
+                            .padding(bottom = overlayInset)
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 4.dp, bottom = 32.dp),
+                ) {
+                    content()
+                }
+            }
+            if (onRefresh != null) {
+                AutoRefreshBox(onRefresh = onRefresh, modifier = Modifier.fillMaxSize().padding(top = headerDp)) { page() }
+            } else {
+                Box(Modifier.fillMaxSize().padding(top = headerDp)) { page() }
             }
         }
 
@@ -295,6 +303,19 @@ class SettingsGroupScope {
         onSelect: (T) -> Unit,
     ) = custom { shape ->
         DropdownItem(setting, value, options, label, description, leading, shape, enabled, onSelect)
+    }
+
+    fun <T> multiChoice(
+        setting: Setting,
+        selected: Set<T>,
+        options: List<T>,
+        label: @Composable (T) -> String,
+        summary: String,
+        enabled: Boolean = true,
+        toggle: (Set<T>, T, Boolean) -> Set<T>,
+        onSelect: (Set<T>) -> Unit,
+    ) = custom { shape ->
+        MultiChoiceDropdownItem(setting, selected, options, label, summary, shape, enabled, toggle, onSelect)
     }
 
     fun slider(
@@ -571,6 +592,118 @@ private fun <T> DropdownItem(
             },
             onDismiss = { open = false },
         )
+    }
+}
+
+@Composable
+private fun <T> MultiChoiceDropdownItem(
+    setting: Setting,
+    selected: Set<T>,
+    options: List<T>,
+    label: @Composable (T) -> String,
+    summary: String,
+    shape: Shape,
+    enabled: Boolean,
+    toggle: (Set<T>, T, Boolean) -> Set<T>,
+    onSelect: (Set<T>) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    SettingCard(setting = setting, shape = shape, onClick = if (enabled) ({ open = true }) else null) {
+        Row(
+            modifier = Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.5f }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            IconBadge(setting.icon, enabled)
+            Spacer(Modifier.width(14.dp))
+            ItemText(setting.titleText(), setting.descriptionText(), modifier = Modifier.weight(1f)) {
+                Spacer(Modifier.height(10.dp))
+                ValueChip(summary)
+            }
+        }
+    }
+    if (open) {
+        MultiChoiceOptionSheet(
+            title = setting.titleText(),
+            options = options,
+            selected = selected,
+            label = label,
+            toggle = toggle,
+            onApply = {
+                onSelect(it)
+                open = false
+            },
+            onDismiss = { open = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> MultiChoiceOptionSheet(
+    title: String,
+    options: List<T>,
+    selected: Set<T>,
+    label: @Composable (T) -> String,
+    toggle: (Set<T>, T, Boolean) -> Set<T>,
+    onApply: (Set<T>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var draft by remember(selected) { mutableStateOf(selected) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        dragHandle = { KozuSheetHandle() },
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 8.dp))
+            Spacer(Modifier.height(8.dp))
+            options.forEachIndexed { index, option ->
+                val checked = option in draft
+                Surface(
+                    onClick = {
+                        draft = toggle(draft, option, !checked)
+                    },
+                    shape = groupShape(index, options.size),
+                    color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = label(option),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                        )
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { isChecked ->
+                                draft = toggle(draft, option, isChecked)
+                            },
+                        )
+                    }
+                }
+                if (index < options.lastIndex) Spacer(Modifier.height(2.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+            FilledTonalButton(
+                onClick = { onApply(draft) },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.done)) }
+        }
     }
 }
 

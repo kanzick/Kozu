@@ -38,4 +38,3 @@
 -dontwarn rikka.shizuku.**
 
 -keep class rikka.shizuku.Shizuku { *; }
--keep class rikka.shizuku.ShizukuRemoteProcess { *; }

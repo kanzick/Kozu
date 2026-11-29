@@ -7,29 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,29 +26,46 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.R
 import vn.kozu.ui.onboarding.LocalReplayOnboarding
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 
 private const val GITHUB_URL = "https://github.com/kanzick/Kozu"
 private const val OSU_URL = "https://osu.ppy.sh"
 private const val TAGLINE = "Simple osu! music player."
-private const val PRIVACY_TEXT =
-    "Kozu does not include ads, analytics or trackers and it has no account or server of its own.\n\n" +
-        "Your settings, favorites, playlists, listening history and downloaded songs stay on this device. Backups are files you create, store yourself and they never contain credentials.\n\n" +
-        "osu! (osu.ppy.sh and assets.ppy.sh) for the catalog, covers and sign-in; the community beatmap mirrors you leave enabled to stream or download songs and GitHub to look for updates, which you can turn off.\n\n" +
-        "If you sign in with osu!, the access tokens are stored only on this device. If you configure a proxy, your network traffic goes through it.\n\n" +
-        "Uninstalling app removes all of its local data."
+private fun privacyText(): String =
+    AppStrings.get(R.string.s_kozu_does_not_include_ads_analytics_or) +
+        AppStrings.get(R.string.s_your_settings_favorites_playlists_list) +
+        AppStrings.get(R.string.s_osu_osu_ppy_sh_and_assets_ppy_sh_for_t) +
+        AppStrings.get(R.string.s_if_you_sign_in_with_osu_the_access_tok) +
+        AppStrings.get(R.string.s_uninstalling_app_removes_all_of_its_lo)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -92,27 +93,27 @@ fun AboutPage(
         }
         SettingsSection(stringResource(R.string.settings_app_information)) {
             custom { shape ->
-                LinkItem(shape, Icons.Rounded.Star, "Rate Kozu", "Star us on GitHub", Setting.RATE_APP) {
+                LinkItem(shape, Icons.Rounded.Star, AppStrings.get(R.string.rate_kozu), AppStrings.get(R.string.s_star_us_on_github), Setting.RATE_APP) {
                     context.openLink(GITHUB_URL)
                 }
             }
             custom { shape ->
-                LinkItem(shape, Icons.Rounded.Share, "Share app", "Recommend Kozu to others", Setting.SHARE_APP) {
+                LinkItem(shape, Icons.Rounded.Share, AppStrings.get(R.string.share_app), AppStrings.get(R.string.s_recommend_kozu_to_others), Setting.SHARE_APP) {
                     shareApp(context)
                 }
             }
             custom { shape ->
-                LinkItem(shape, Icons.Rounded.Security, "Privacy policy", "How Kozu handles your data", Setting.PRIVACY_ENTRY) {
+                LinkItem(shape, Icons.Rounded.Security, AppStrings.get(R.string.privacy_policy), AppStrings.get(R.string.s_how_kozu_handles_your_data), Setting.PRIVACY_ENTRY) {
                     privacyOpen = true
                 }
             }
             if (replayOnboarding != null) {
                 custom { shape ->
-                    LinkItem(shape, Icons.Rounded.Star, "Setup guide", "Run the welcome wizard again") { replayOnboarding() }
+                    LinkItem(shape, Icons.Rounded.Star, AppStrings.get(R.string.s_setup_guide), AppStrings.get(R.string.s_run_the_welcome_wizard_again)) { replayOnboarding() }
                 }
             }
             custom { shape ->
-                LinkItem(shape, Icons.Rounded.Layers, "Licenses", "Libraries and fonts", Setting.LICENSES_ENTRY) {
+                LinkItem(shape, Icons.Rounded.Layers, AppStrings.get(R.string.licenses), AppStrings.get(R.string.s_libraries_and_fonts), Setting.LICENSES_ENTRY) {
                     onOpenLicenses()
                 }
             }
@@ -134,7 +135,7 @@ fun AboutPage(
             title = { Text(stringResource(R.string.privacy_policy)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(PRIVACY_TEXT, style = MaterialTheme.typography.bodyMedium)
+                    Text(privacyText(), style = MaterialTheme.typography.bodyMedium)
                 }
             },
             confirmButton = { TextButton(onClick = { privacyOpen = false }) { Text(stringResource(R.string.close)) } },
@@ -149,7 +150,7 @@ private fun shareApp(context: Context) {
             .putExtra(Intent.EXTRA_SUBJECT, "Kozu")
             .putExtra(Intent.EXTRA_TEXT, "Kozu: $TAGLINE $GITHUB_URL")
     try {
-        context.startActivity(Intent.createChooser(send, "Share Kozu").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, AppStrings.get(R.string.s_share_kozu)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {
     }
 }
@@ -210,9 +211,9 @@ private fun HeroCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                FeatureChip(Icons.Rounded.CloudDownload, "Online & offline")
+                FeatureChip(Icons.Rounded.CloudDownload, AppStrings.get(R.string.online_and_offline))
                 FeatureChip(Icons.Rounded.Palette, "Material 3 Expressive")
-                FeatureChip(Icons.Rounded.Code, "Open source")
+                FeatureChip(Icons.Rounded.Code, AppStrings.get(R.string.open_source))
             }
         }
     }

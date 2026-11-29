@@ -1,18 +1,20 @@
 package vn.kozu.data.remote.osu
 
 import android.os.SystemClock
-import androidx.core.net.toUri
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import vn.kozu.data.local.AccountStore
 import vn.kozu.data.local.OsuSession
 import vn.kozu.data.local.SettingsStore
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.core.net.toUri
 
 class OsuAuth(
     private val api: OsuApi,
@@ -58,7 +60,7 @@ class OsuAuth(
     ): Result<Unit> {
         val expected = account.consumePendingState()
         if (expected == null || expected != state) {
-            return Result.failure(IllegalStateException("Login request expired, please try again"))
+            return Result.failure(IllegalStateException(AppStrings.get(R.string.s_login_request_expired_please_try_again)))
         }
         val current = settings.settings.first()
         return try {
@@ -97,7 +99,7 @@ class OsuAuth(
         token: TokenDto,
         fallbackRefresh: String,
     ): String {
-        val access = token.accessToken ?: error("osu! did not return a token")
+        val access = token.accessToken ?: error(AppStrings.get(R.string.s_osu_did_not_return_a_token))
         account.saveSession(
             OsuSession(
                 accessToken = access,
@@ -117,7 +119,7 @@ class OsuAuth(
         if (!force && cached != null && owner == clientOwner && now < clientExpiresAt) return cached
 
         val response = api.requestToken(current.osuClientId, current.osuClientSecret)
-        val value = response.accessToken ?: error("osu! did not return a token")
+        val value = response.accessToken ?: error(AppStrings.get(R.string.s_osu_did_not_return_a_token))
         clientToken = value
         clientOwner = owner
         clientExpiresAt = now + (response.expiresIn - 60L).coerceAtLeast(60L) * 1000L

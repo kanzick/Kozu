@@ -6,20 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -42,12 +35,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import vn.kozu.player.SleepTimer
 import vn.kozu.R
-import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Bedtime
+import vn.kozu.ui.components.bounceClick
 
 private val Presets = listOf(5, 10, 15, 30, 45, 60)
 
@@ -73,9 +74,9 @@ fun SleepTimerSheet(
 
     val customMinutes = custom.toIntOrNull()?.takeIf { it in 1..MAX_CUSTOM_MINUTES }
     val status = when {
-        timer == null -> "Music stops automatically when the timer ends"
-        timer.atEndOfTrack -> "Stops after the current track"
-        else -> "Stops in ${formatRemaining(timer.endsAtElapsedMs - now)}"
+        timer == null -> AppStrings.get(R.string.s_music_stops_automatically_when_the_tim)
+        timer.atEndOfTrack -> AppStrings.get(R.string.s_stops_after_the_current_track)
+        else -> AppStrings.get(R.string.s_stops_in, formatRemaining(timer.endsAtElapsedMs - now))
     }
 
     ModalBottomSheet(
@@ -126,7 +127,7 @@ fun SleepTimerSheet(
             ) {
                 Presets.forEach { minutes ->
                     TimerChip(
-                        label = "$minutes min",
+                        label = AppStrings.get(R.string.s_min, minutes),
                         selected = false,
                         onClick = {
                             haptics.confirm()
@@ -136,7 +137,7 @@ fun SleepTimerSheet(
                     )
                 }
                 TimerChip(
-                    label = "End of track",
+                    label = AppStrings.get(R.string.end_of_track),
                     selected = timer?.atEndOfTrack == true,
                     onClick = {
                         haptics.confirm()

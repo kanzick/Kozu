@@ -6,8 +6,10 @@ import android.media.MediaPlayer
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
-import androidx.core.net.toUri
 import java.io.File
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.core.net.toUri
 
 class PreviewPlayer(context: Context) {
     private val appContext = context.applicationContext
@@ -71,7 +73,7 @@ class PreviewPlayer(context: Context) {
                     if (player === p) {
                         releaseCurrent()
                         mainHandler.post {
-                            onError("MediaPlayer error (what=$what, extra=$extra) while playing $sourceName")
+                            onError(AppStrings.get(R.string.s_mediaplayer_error_what_extra_while_pla, what, extra, sourceName))
                         }
                     }
                     true

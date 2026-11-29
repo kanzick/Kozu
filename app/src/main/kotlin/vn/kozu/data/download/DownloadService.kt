@@ -11,14 +11,18 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import vn.kozu.KozuApplication
 import vn.kozu.MainActivity
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
 
 class DownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -79,7 +83,7 @@ class DownloadService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_ID, AppStrings.get(R.string.downloads), NotificationManager.IMPORTANCE_LOW),
             )
         }
     }
@@ -98,8 +102,8 @@ class DownloadService : Service() {
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Downloading songs")
-            .setContentText(if (remaining <= 0) "Preparing…" else "$remaining remaining")
+            .setContentTitle(AppStrings.get(R.string.download_notification_title))
+            .setContentText(if (remaining <= 0) AppStrings.get(R.string.preparing_download) else AppStrings.get(R.string.s_remaining, remaining))
             .setProgress(100, (progress * 100).toInt(), remaining <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

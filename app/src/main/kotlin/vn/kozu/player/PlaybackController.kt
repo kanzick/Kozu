@@ -18,11 +18,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -39,6 +35,15 @@ import vn.kozu.data.repository.BeatmapRepository
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.util.dayKey
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import vn.kozu.data.mirror.FullSongUnavailableException
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.cancel
 
 class PlaybackController(
     context: Context,
@@ -125,7 +130,7 @@ class PlaybackController(
                     currentTrackRetryCount = 0
                 }
                 currentTrackRetryCount++
-                _messages.tryEmit("Audio source unavailable. Trying another full-song source…")
+                _messages.tryEmit(AppStrings.get(R.string.s_audio_source_unavailable_trying_anothe))
                 c.seekToDefaultPosition()
                 c.prepare()
                 c.play()
@@ -133,14 +138,13 @@ class PlaybackController(
             }
 
             val details = generateSequence(error as Throwable?) { it.cause }
-                .mapNotNull { it.message }
-                .firstOrNull { it.contains("Full song", ignoreCase = true) }
+                .firstOrNull { it is FullSongUnavailableException }
 
             _messages.tryEmit(
                 if (details != null || id != null) {
-                    "Full song unavailable for this track"
+                    AppStrings.get(R.string.s_full_song_unavailable_for_this_track)
                 } else {
-                    "Couldn't play that track"
+                    AppStrings.get(R.string.s_couldn_t_play_that_track)
                 }
             )
 
@@ -332,7 +336,7 @@ class PlaybackController(
             c.prepare()
             c.play()
         } else if (settings.dedupeQueue && indexOfId(c, beatmap.id) >= 0) {
-            _messages.tryEmit("Already in the queue")
+            _messages.tryEmit(AppStrings.get(R.string.s_already_in_the_queue))
         } else {
             c.addMediaItem(beatmap.toMediaItem())
         }
@@ -509,7 +513,7 @@ class PlaybackController(
                 player.prepare()
                 player.play()
             }
-            _messages.tryEmit("Added ${fresh.size} similar ${if (fresh.size == 1) "song" else "songs"}")
+            _messages.tryEmit(AppStrings.plural(R.plurals.added_similar_songs, fresh.size, fresh.size))
             return AutoplayOutcome.ADDED
         }
         if (allowReplay && loopQueue(player, current)) return AutoplayOutcome.ADDED
@@ -544,7 +548,7 @@ class PlaybackController(
             player.prepare()
             player.play()
         }
-        _messages.tryEmit("No new songs found. Replaying your queue")
+        _messages.tryEmit(AppStrings.get(R.string.s_no_new_songs_found_replaying_your_queu))
         return true
     }
 
@@ -568,7 +572,7 @@ class PlaybackController(
                     pendingCommands.clear()
                 } catch (e: Exception) {
                     Log.e(TAG, "Could not connect to the playback service", e)
-                    _messages.tryEmit("Playback service unavailable")
+                    _messages.tryEmit(AppStrings.get(R.string.s_playback_service_unavailable))
                 }
             },
             ContextCompat.getMainExecutor(appContext)
@@ -578,7 +582,7 @@ class PlaybackController(
     private fun rebuildQueue() {
         val c = controller ?: return
         cachedQueue = List(c.mediaItemCount) { index ->
-            c.getMediaItemAt(index).toBeatmap() ?: Beatmap(id = 0L, title = "Unknown", artist = "")
+            c.getMediaItemAt(index).toBeatmap() ?: Beatmap(id = 0L, title = AppStrings.get(R.string.unknown), artist = "")
         }
     }
 
@@ -620,8 +624,8 @@ class PlaybackController(
         if (bitrate > 0) parts.add("${bitrate / 1000} kbps")
         if (format.sampleRate > 0) parts.add(String.format(Locale.US, "%.1f kHz", format.sampleRate / 1000f))
         when {
-            format.channelCount == 1 -> parts.add("Mono")
-            format.channelCount == 2 -> parts.add("Stereo")
+            format.channelCount == 1 -> parts.add(AppStrings.get(R.string.s_mono))
+            format.channelCount == 2 -> parts.add(AppStrings.get(R.string.s_stereo))
             format.channelCount > 2 -> parts.add("${format.channelCount} ch")
         }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" • ")

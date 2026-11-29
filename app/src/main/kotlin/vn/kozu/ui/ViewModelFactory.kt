@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import vn.kozu.di.AppContainer
 import vn.kozu.KozuApplication
+import vn.kozu.ui.container
 
 internal fun CreationExtras.container(): AppContainer = (this[APPLICATION_KEY] as KozuApplication).container
 

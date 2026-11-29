@@ -30,6 +30,8 @@ import vn.kozu.game.mania.gamestage.scoring.Judgement
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 class GameSession(
     val song: SongEntry,
@@ -68,12 +70,12 @@ class GameSession(
 
     suspend fun prepare() {
         try {
-            logPreparation("Chart: ${difficulty.title} — ${difficulty.version}")
-            logPreparation("Mode: Mania • ${chart.keys} keys • ${chart.notes.size} notes")
-            logPreparation("Audio file: ${difficulty.audioFilename}")
+            logPreparation(AppStrings.get(R.string.s_chart, difficulty.title, difficulty.version))
+            logPreparation(AppStrings.get(R.string.s_mode_mania_keys_notes, chart.keys, chart.notes.size))
+            logPreparation(AppStrings.get(R.string.s_audio_file, difficulty.audioFilename))
 
-            val audioFile = difficulty.audioFile(song.folder) ?: throw IOException("Audio file '${difficulty.audioFilename}' could not be found")
-            logPreparation("Loading background image…")
+            val audioFile = difficulty.audioFile(song.folder) ?: throw IOException(AppStrings.get(R.string.s_audio_file_could_not_be_found, difficulty.audioFilename))
+            logPreparation(AppStrings.get(R.string.s_loading_background_image))
             val backgroundFile = difficulty.backgroundFile(song.folder)
             background = withContext(Dispatchers.IO) {
                 backgroundFile?.let {
@@ -82,25 +84,25 @@ class GameSession(
                         .getOrNull()
                 }
             }
-            logPreparation(if (background != null) "Background image ready" else "No background image")
+            logPreparation(if (background != null) AppStrings.get(R.string.s_background_image_ready) else AppStrings.get(R.string.s_no_background_image))
 
-            logPreparation("Preparing hit sounds…")
+            logPreparation(AppStrings.get(R.string.s_preparing_hit_sounds))
             val loadedSounds = buildSounds()
-            logPreparation("Hit sounds ready: $loadedSounds files")
+            logPreparation(AppStrings.get(R.string.s_hit_sounds_ready_files, loadedSounds))
 
-            logPreparation("Preparing audio…")
+            logPreparation(AppStrings.get(R.string.s_preparing_audio))
             val err = suspendCancellableCoroutine<String?> { cont ->
                 audio.prepare(audioFile, settings.musicVolume / 100f) { if (cont.isActive) cont.resume(it) }
             }
             if (err != null) throw IOException(err)
-            logPreparation("Audio ready")
-            logPreparation("Preparation complete")
+            logPreparation(AppStrings.get(R.string.s_audio_ready))
+            logPreparation(AppStrings.get(R.string.s_preparation_complete))
             phase = Phase.READY
         } catch (e: CancellationException) {
             release()
             throw e
         } catch (e: Exception) {
-            logPreparation("Preparation failed: ${e.message ?: e.javaClass.simpleName}")
+            logPreparation(AppStrings.get(R.string.s_preparation_failed, e.message ?: e.javaClass.simpleName))
             error = e.message ?: e.javaClass.simpleName
             phase = Phase.FAILED
             release()

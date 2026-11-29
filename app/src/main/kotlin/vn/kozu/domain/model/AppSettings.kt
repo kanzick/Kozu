@@ -1,15 +1,20 @@
 package vn.kozu.domain.model
 
 import androidx.compose.ui.graphics.Color
+import androidx.annotation.StringRes
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 enum class ThemeMode(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    SYSTEM("system", "Follow System"),
-    LIGHT("light", "Light Theme"),
-    DARK("dark", "Dark Theme"),
+    SYSTEM("system", R.string.theme_mode_system),
+    LIGHT("light", R.string.theme_mode_light),
+    DARK("dark", R.string.theme_mode_dark),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.key == key } ?: SYSTEM
@@ -18,11 +23,13 @@ enum class ThemeMode(
 
 enum class AppStyle(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    EXPRESSIVE("expressive", "Expressive"),
-    CLASSIC("classic", "Classic"),
+    EXPRESSIVE("expressive", R.string.app_style_expressive),
+    CLASSIC("classic", R.string.app_style_classic),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): AppStyle = entries.firstOrNull { it.key == key } ?: EXPRESSIVE
@@ -31,11 +38,13 @@ enum class AppStyle(
 
 enum class NavigationStyle(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    FLOATING("floating", "Floating"),
-    CLASSIC("classic", "Classic"),
+    FLOATING("floating", R.string.navigation_style_floating),
+    CLASSIC("classic", R.string.navigation_style_classic),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): NavigationStyle = entries.firstOrNull { it.key == key } ?: FLOATING
@@ -44,13 +53,15 @@ enum class NavigationStyle(
 
 enum class StartTab(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    HOME("home", "Home"),
-    EXPLORE("explore", "Explore"),
-    LIBRARY("library", "Library"),
-    GAME("game", "Game"),
+    HOME("home", R.string.start_tab_home),
+    EXPLORE("explore", R.string.start_tab_explore),
+    LIBRARY("library", R.string.start_tab_library),
+    GAME("game", R.string.start_tab_game),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): StartTab = entries.firstOrNull { it.key == key } ?: HOME
@@ -59,18 +70,20 @@ enum class StartTab(
 
 enum class AccentColor(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
     val color: Color,
 ) {
-    PINK("pink", "Pink", Color(0xFFFF66AA)),
-    PURPLE("purple", "Purple", Color(0xFF8C66FF)),
-    BLUE("blue", "Blue", Color(0xFF3FA9F5)),
-    TEAL("teal", "Teal", Color(0xFF2BC4A8)),
-    GREEN("green", "Green", Color(0xFF7ACB3F)),
-    YELLOW("yellow", "Yellow", Color(0xFFFFB800)),
-    ORANGE("orange", "Orange", Color(0xFFFF8A4C)),
-    RED("red", "Red", Color(0xFFFF5C5C)),
+    PINK("pink", R.string.accent_color_pink, Color(0xFFFF66AA)),
+    PURPLE("purple", R.string.accent_color_purple, Color(0xFF8C66FF)),
+    BLUE("blue", R.string.accent_color_blue, Color(0xFF3FA9F5)),
+    TEAL("teal", R.string.accent_color_teal, Color(0xFF2BC4A8)),
+    GREEN("green", R.string.accent_color_green, Color(0xFF7ACB3F)),
+    YELLOW("yellow", R.string.accent_color_yellow, Color(0xFFFFB800)),
+    ORANGE("orange", R.string.accent_color_orange, Color(0xFFFF8A4C)),
+    RED("red", R.string.accent_color_red, Color(0xFFFF5C5C)),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): AccentColor = entries.firstOrNull { it.key == key } ?: PINK
@@ -79,11 +92,13 @@ enum class AccentColor(
 
 enum class StreamMode(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    FULL("full", "Full song"),
-    PREVIEW("preview", "Preview only"),
+    FULL("full", R.string.stream_mode_full),
+    PREVIEW("preview", R.string.stream_mode_preview),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): StreamMode = entries.firstOrNull { it.key == key } ?: FULL
@@ -92,15 +107,17 @@ enum class StreamMode(
 
 enum class ModeFilter(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
     val apiValue: Int?,
 ) {
-    ANY("any", "Any", null),
-    OSU("osu", "osu!", 0),
-    TAIKO("taiko", "Taiko", 1),
-    CATCH("catch", "Catch", 2),
-    MANIA("mania", "Mania", 3),
+    ANY("any", R.string.mode_filter_any, null),
+    OSU("osu", R.string.mode_filter_osu, 0),
+    TAIKO("taiko", R.string.mode_filter_taiko, 1),
+    CATCH("catch", R.string.mode_filter_catch, 2),
+    MANIA("mania", R.string.mode_filter_mania, 3),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): ModeFilter = entries.firstOrNull { it.key == key } ?: ANY
@@ -109,30 +126,108 @@ enum class ModeFilter(
 
 enum class StatusFilter(
     val key: String,
-    val label: String,
-    val apiValue: String?,
+    @param:StringRes private val labelRes: Int,
 ) {
-    DEFAULT("default", "Ranked + Loved", null),
-    RANKED("ranked", "Ranked", "ranked"),
-    LOVED("loved", "Loved", "loved"),
-    ANY("any", "Everything", "any"),
+    HAS_LEADERBOARD("has_leaderboard", R.string.status_filter_has_leaderboard),
+    RANKED("ranked", R.string.status_filter_ranked),
+    QUALIFIED("qualified", R.string.status_filter_qualified),
+    LOVED("loved", R.string.status_filter_loved),
+    PENDING("pending", R.string.status_filter_pending),
+    WIP("wip", R.string.status_filter_wip),
+    GRAVEYARD("graveyard", R.string.status_filter_graveyard),
+    ANY("any", R.string.status_filter_any),
     ;
 
+    val label: String get() = AppStrings.get(labelRes)
+
+    fun toBrowseStatus(): BrowseStatus? = when (this) {
+        HAS_LEADERBOARD -> BrowseStatus.HAS_LEADERBOARD
+        RANKED -> BrowseStatus.RANKED
+        QUALIFIED -> BrowseStatus.QUALIFIED
+        LOVED -> BrowseStatus.LOVED
+        PENDING -> BrowseStatus.PENDING
+        WIP -> BrowseStatus.WIP
+        GRAVEYARD -> BrowseStatus.GRAVEYARD
+        ANY -> BrowseStatus.ANY
+    }
+
     companion object {
-        fun fromKey(key: String?): StatusFilter = entries.firstOrNull { it.key == key } ?: DEFAULT
+        val DEFAULT_SELECTION: Set<StatusFilter> = linkedSetOf(RANKED, LOVED)
+        val OPTIONS: List<StatusFilter> = listOf(
+            HAS_LEADERBOARD,
+            RANKED,
+            QUALIFIED,
+            LOVED,
+            PENDING,
+            WIP,
+            GRAVEYARD,
+            ANY,
+        )
+
+        fun toggleSelection(
+            selection: Set<StatusFilter>,
+            option: StatusFilter,
+            checked: Boolean,
+        ): Set<StatusFilter> {
+            if (option == ANY) return if (checked) setOf(ANY) else normalizeSelection(selection - ANY)
+
+            val current = selection - ANY
+            val changed = if (checked) current + option else current - option
+            return normalizeSelection(changed)
+        }
+
+        fun normalizeSelection(selection: Set<StatusFilter>): Set<StatusFilter> {
+            val specific = selection - ANY
+            if (specific.isEmpty()) return setOf(ANY)
+
+            val normalized = if (HAS_LEADERBOARD in specific) {
+                specific - setOf(RANKED, QUALIFIED, LOVED)
+            } else {
+                specific
+            }
+            return normalized.ifEmpty { setOf(ANY) }
+        }
+
+        fun fromStored(value: String?): Set<StatusFilter> {
+            if (value.isNullOrBlank() || value == "default") return DEFAULT_SELECTION
+            val parsed = value.split(',')
+                .mapNotNull { key -> OPTIONS.firstOrNull { it.key == key.trim() } }
+                .toSet()
+            return if (parsed.isEmpty()) DEFAULT_SELECTION else normalizeSelection(parsed)
+        }
+
+        fun encode(selection: Set<StatusFilter>): String =
+            normalizeSelection(selection)
+                .sortedBy { OPTIONS.indexOf(it) }
+                .joinToString(",") { it.key }
+
+        fun fromBrowseStatus(status: BrowseStatus): StatusFilter? = when (status) {
+            BrowseStatus.HAS_LEADERBOARD -> HAS_LEADERBOARD
+            BrowseStatus.RANKED -> RANKED
+            BrowseStatus.QUALIFIED -> QUALIFIED
+            BrowseStatus.LOVED -> LOVED
+            BrowseStatus.PENDING -> PENDING
+            BrowseStatus.WIP -> WIP
+            BrowseStatus.GRAVEYARD -> GRAVEYARD
+            BrowseStatus.ANY -> ANY
+            BrowseStatus.APPROVED -> null
+            else -> null
+        }
     }
 }
 
 enum class AppFont(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    GOOGLE_SANS_FLEX("google_sans_flex", "Google Sans Flex (Rounded)"),
-    GOOGLE_SANS("google_sans", "Google Sans"),
-    KOZU("kozu", "Quicksand"),
-    ROBOTO("roboto", "Roboto / Sans Serif"),
-    SYSTEM("system", "System default"),
+    GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google_sans_flex),
+    GOOGLE_SANS("google_sans", R.string.app_font_google_sans),
+    KOZU("kozu", R.string.app_font_kozu),
+    ROBOTO("roboto", R.string.app_font_roboto),
+    SYSTEM("system", R.string.app_font_system),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
 
     val hasWidthAxis: Boolean get() = this == GOOGLE_SANS_FLEX
@@ -144,11 +239,13 @@ enum class AppFont(
 
 enum class LibraryNavigationMode(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    COMPACT("compact", "Compact swipe tabs"),
-    TAB_ROW("tab_row", "Visible tab row"),
+    COMPACT("compact", R.string.library_navigation_mode_compact),
+    TAB_ROW("tab_row", R.string.library_navigation_mode_tab_row),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): LibraryNavigationMode = entries.firstOrNull { it.key == key } ?: COMPACT
@@ -157,11 +254,13 @@ enum class LibraryNavigationMode(
 
 enum class LibraryDensity(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    COMFORTABLE("comfortable", "Comfortable"),
-    COMPACT("compact", "Compact"),
+    COMFORTABLE("comfortable", R.string.library_density_comfortable),
+    COMPACT("compact", R.string.library_density_compact),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): LibraryDensity = entries.firstOrNull { it.key == key } ?: COMPACT
@@ -170,13 +269,15 @@ enum class LibraryDensity(
 
 enum class PlaybackIcon(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    ARROW("arrow", "Play arrow"),
-    CIRCLE("circle", "Play circle"),
-    CIRCLE_FILLED("circle_filled", "Filled play circle"),
-    CIRCLE_OUTLINE("circle_outline", "Outlined play circle"),
+    ARROW("arrow", R.string.playback_icon_arrow),
+    CIRCLE("circle", R.string.playback_icon_circle),
+    CIRCLE_FILLED("circle_filled", R.string.playback_icon_circle_filled),
+    CIRCLE_OUTLINE("circle_outline", R.string.playback_icon_circle_outline),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): PlaybackIcon = entries.firstOrNull { it.key == key } ?: ARROW
@@ -185,15 +286,18 @@ enum class PlaybackIcon(
 
 enum class PaletteStyle(
     val key: String,
-    val label: String,
-    val description: String,
+    @param:StringRes private val labelRes: Int,
+    @param:StringRes private val descriptionRes: Int,
 ) {
-    TONAL_SPOT("tonal_spot", "Tonal Spot", "Balanced, calm colors"),
-    VIBRANT("vibrant", "Vibrant", "Rich and saturated colors"),
-    EXPRESSIVE("expressive", "Expressive", "Playful hues with strong contrast"),
-    NEUTRAL("neutral", "Neutral", "Muted colors with a hint of tint"),
-    MONOCHROME("monochrome", "Monochrome", "Grayscale with a single accent"),
+    TONAL_SPOT("tonal_spot", R.string.palette_style_tonal_spot, R.string.palette_style_tonal_spot_desc),
+    VIBRANT("vibrant", R.string.palette_style_vibrant, R.string.palette_style_vibrant_desc),
+    EXPRESSIVE("expressive", R.string.palette_style_expressive, R.string.palette_style_expressive_desc),
+    NEUTRAL("neutral", R.string.palette_style_neutral, R.string.palette_style_neutral_desc),
+    MONOCHROME("monochrome", R.string.palette_style_monochrome, R.string.palette_style_monochrome_desc),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
+    val description: String get() = AppStrings.get(descriptionRes)
 
     companion object {
         fun fromKey(key: String?): PaletteStyle = entries.firstOrNull { it.key == key } ?: TONAL_SPOT
@@ -202,15 +306,17 @@ enum class PaletteStyle(
 
 enum class CrossfadeDuration(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
     val millis: Int,
 ) {
-    OFF("off", "Disabled", 0),
-    SHORT("3", "3 seconds", 3_000),
-    MEDIUM("5", "5 seconds", 5_000),
-    LONG("8", "8 seconds", 8_000),
-    EXTRA_LONG("12", "12 seconds", 12_000),
+    OFF("off", R.string.crossfade_duration_off, 0),
+    SHORT("3", R.string.crossfade_duration_short, 3_000),
+    MEDIUM("5", R.string.crossfade_duration_medium, 5_000),
+    LONG("8", R.string.crossfade_duration_long, 8_000),
+    EXTRA_LONG("12", R.string.crossfade_duration_extra_long, 12_000),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): CrossfadeDuration = entries.firstOrNull { it.key == key } ?: OFF
@@ -219,12 +325,14 @@ enum class CrossfadeDuration(
 
 enum class MixSize(
     val count: Int,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    TWENTY_FIVE(25, "25 songs"),
-    FIFTY(50, "50 songs"),
-    HUNDRED(100, "100 songs"),
+    TWENTY_FIVE(25, R.string.mix_size_twenty_five),
+    FIFTY(50, R.string.mix_size_fifty),
+    HUNDRED(100, R.string.mix_size_hundred),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromCount(count: Int?): MixSize = entries.firstOrNull { it.count == count } ?: HUNDRED
@@ -233,13 +341,15 @@ enum class MixSize(
 
 enum class QuickPicksSource(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    MIX("mix", "Mixed picks"),
-    TRENDING("trending", "Trending (Most played)"),
-    NEW_RELEASES("new", "New releases"),
-    LOVED("loved", "Loved picks"),
+    MIX("mix", R.string.quick_picks_source_mix),
+    TRENDING("trending", R.string.quick_picks_source_trending),
+    NEW_RELEASES("new", R.string.quick_picks_source_new_releases),
+    LOVED("loved", R.string.quick_picks_source_loved),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): QuickPicksSource = entries.firstOrNull { it.key == key } ?: MIX
@@ -248,11 +358,13 @@ enum class QuickPicksSource(
 
 enum class QuickPicksLayout(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    CAROUSEL("carousel", "Carousel"),
-    COMPACT("compact", "Compact cards"),
+    CAROUSEL("carousel", R.string.quick_picks_layout_carousel),
+    COMPACT("compact", R.string.quick_picks_layout_compact),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): QuickPicksLayout = entries.firstOrNull { it.key == key } ?: CAROUSEL
@@ -261,13 +373,16 @@ enum class QuickPicksLayout(
 
 enum class ArtworkQuality(
     val key: String,
-    val label: String,
-    val description: String,
+    @param:StringRes private val labelRes: Int,
+    @param:StringRes private val descriptionRes: Int,
 ) {
-    LOW("low", "Low (150px)", "Saves data"),
-    MEDIUM("medium", "Medium (300px)", "Balanced"),
-    HIGH("high", "High (original)", "Sharpest covers"),
+    LOW("low", R.string.artwork_quality_low, R.string.artwork_quality_low_desc),
+    MEDIUM("medium", R.string.artwork_quality_medium, R.string.artwork_quality_medium_desc),
+    HIGH("high", R.string.artwork_quality_high, R.string.artwork_quality_high_desc),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
+    val description: String get() = AppStrings.get(descriptionRes)
 
     companion object {
         fun fromKey(key: String?): ArtworkQuality = entries.firstOrNull { it.key == key } ?: MEDIUM
@@ -276,12 +391,14 @@ enum class ArtworkQuality(
 
 enum class ProxyType(
     val key: String,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    DISABLED("disabled", "Disabled"),
-    HTTP("http", "HTTP"),
-    SOCKS5("socks5", "SOCKS5"),
+    DISABLED("disabled", R.string.proxy_type_disabled),
+    HTTP("http", R.string.proxy_type_http),
+    SOCKS5("socks5", R.string.proxy_type_socks5),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): ProxyType = entries.firstOrNull { it.key == key } ?: DISABLED
@@ -290,13 +407,15 @@ enum class ProxyType(
 
 enum class TopSize(
     val count: Int,
-    val label: String,
+    @param:StringRes private val labelRes: Int,
 ) {
-    TEN(10, "10 songs"),
-    TWENTY_FIVE(25, "25 songs"),
-    FIFTY(50, "50 songs"),
-    HUNDRED(100, "100 songs"),
+    TEN(10, R.string.top_size_ten),
+    TWENTY_FIVE(25, R.string.top_size_twenty_five),
+    FIFTY(50, R.string.top_size_fifty),
+    HUNDRED(100, R.string.top_size_hundred),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromCount(count: Int?): TopSize = entries.firstOrNull { it.count == count } ?: FIFTY
@@ -315,14 +434,17 @@ data class ProxySettings(
 
 enum class UpdateChannel(
     val key: String,
-    val label: String,
-    val description: String,
+    @param:StringRes private val labelRes: Int,
+    @param:StringRes private val descriptionRes: Int,
     val isPrerelease: Boolean,
     val branch: String,
 ) {
-    STABLE("stable", "Stable", "Public releases", false, "main"),
-    DEV("dev", "Dev", "Prerelease builds", true, "dev"),
+    STABLE("stable", R.string.update_channel_stable, R.string.update_channel_stable_desc, false, "main"),
+    DEV("dev", R.string.update_channel_dev, R.string.update_channel_dev_desc, true, "dev"),
     ;
+
+    val label: String get() = AppStrings.get(labelRes)
+    val description: String get() = AppStrings.get(descriptionRes)
 
     companion object {
         fun fromKey(key: String?): UpdateChannel = entries.firstOrNull { it.key == key } ?: STABLE
@@ -354,7 +476,7 @@ data class AppSettings(
     val autoUpdateDownloads: Boolean = true,
     val showExplicit: Boolean = false,
     val modeFilter: ModeFilter = ModeFilter.ANY,
-    val statusFilter: StatusFilter = StatusFilter.DEFAULT,
+    val statusFilters: Set<StatusFilter> = StatusFilter.DEFAULT_SELECTION,
     val lastSyncAt: Long = 0L,
     val appFont: AppFont = AppFont.GOOGLE_SANS_FLEX,
     val appearance: AppearancePrefs = AppearancePrefs(),
@@ -408,6 +530,8 @@ data class AppSettings(
     val lastUpdateCheckAt: Long = 0L,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val showQuickPicks: Boolean = true,
+    val localAutoScan: Boolean = true,
+    val localMinDurationSec: Int = 30,
     val lazerReplaceExisting: Boolean = false,
     val lazerAddToGame: Boolean = true,
 ) {

@@ -7,7 +7,6 @@ import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import vn.kozu.game.mania.previewstage.audio.PreviewPlayer
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
@@ -17,6 +16,9 @@ import vn.kozu.game.mania.previewstage.storage.KozuDatabase
 import vn.kozu.game.mania.previewstage.storage.ModulePaths
 import vn.kozu.game.mania.previewstage.storage.ScoreDatabase
 import vn.kozu.game.mania.previewstage.storage.SongImporter
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.sync.withLock
 
 data class PreviewStageConfig(
 
@@ -63,7 +65,7 @@ class PreviewStageModule private constructor(
             withContext(Dispatchers.IO) { doStart() }.also { report = it }
         }
 
-        val kozu = kozuDb ?: error("The chart database is not ready")
+        val kozu = kozuDb ?: error(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
         val t0 = System.currentTimeMillis()
         val summary = withContext(Dispatchers.IO) {
             SongImporter(
@@ -96,15 +98,15 @@ class PreviewStageModule private constructor(
     }
 
     suspend fun restoreDataFiles(source: File) = startLock.withLock {
-        if (!source.isDirectory) throw IOException("The game backup is missing its data folder")
+        if (!source.isDirectory) throw IOException(AppStrings.get(R.string.s_the_game_backup_is_missing_its_data_fo))
         val wasStarted = kozuDb != null || scoreDb != null
         stopPreview()
         closeDatabases()
 
-        val parent = paths.root.parentFile ?: throw IOException("The game data folder is unavailable")
+        val parent = paths.root.parentFile ?: throw IOException(AppStrings.get(R.string.s_the_game_data_folder_is_unavailable))
         if (!parent.exists() && !parent.mkdirs()) {
             if (wasStarted) openDatabases()
-            throw IOException("Could not prepare the game data folder")
+            throw IOException(AppStrings.get(R.string.s_could_not_prepare_the_game_data_folder))
         }
         val stamp = System.currentTimeMillis()
         val staging = File(parent, ".${paths.root.name}.restore-$stamp")
@@ -117,10 +119,10 @@ class PreviewStageModule private constructor(
             source.copyRecursively(staging, overwrite = true)
 
             if (paths.root.exists()) {
-                if (!paths.root.renameTo(previous)) throw IOException("Could not stage the current game data")
+                if (!paths.root.renameTo(previous)) throw IOException(AppStrings.get(R.string.s_could_not_stage_the_current_game_data))
                 previousMoved = true
             }
-            if (!staging.renameTo(paths.root)) throw IOException("Could not install the restored game data")
+            if (!staging.renameTo(paths.root)) throw IOException(AppStrings.get(R.string.s_could_not_install_the_restored_game_da))
             restoredInstalled = true
 
             if (wasStarted) report = doStart()
@@ -129,7 +131,7 @@ class PreviewStageModule private constructor(
             closeDatabases()
             if (restoredInstalled) paths.root.deleteRecursively()
             if (previousMoved && previous.exists() && !previous.renameTo(paths.root)) {
-                error.addSuppressed(IOException("Could not roll back the previous game data"))
+                error.addSuppressed(IOException(AppStrings.get(R.string.s_could_not_roll_back_the_previous_game)))
             }
             if (wasStarted) {
                 try {
@@ -158,12 +160,12 @@ class PreviewStageModule private constructor(
     }
 
     suspend fun collectionNames(): List<String> = startLock.withLock {
-        val kozu = kozuDb ?: throw IOException("The chart database is not ready")
+        val kozu = kozuDb ?: throw IOException(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
         withContext(Dispatchers.IO) { kozu.collectionNames() }
     }
 
     suspend fun setSongCollections(songId: Long, names: List<String>) = startLock.withLock {
-        val kozu = kozuDb ?: throw IOException("The chart database is not ready")
+        val kozu = kozuDb ?: throw IOException(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
         withContext(Dispatchers.IO) {
             kozu.setSongCollections(songId, names)
             kozu.loadSong(songId, paths.songs)?.let(catalog::upsert)
@@ -171,27 +173,27 @@ class PreviewStageModule private constructor(
     }
 
     suspend fun updateStarRatings(songId: Long, ratings: Map<Long, Double>): Int = startLock.withLock {
-        val kozu = kozuDb ?: throw IOException("The chart database is not ready")
+        val kozu = kozuDb ?: throw IOException(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
         val updated = withContext(Dispatchers.IO) { kozu.updateStarRatings(songId, ratings) }
         if (updated > 0) kozu.loadSong(songId, paths.songs)?.let(catalog::upsert)
         updated
     }
 
     suspend fun deleteSong(songId: Long) = startLock.withLock {
-        val kozu = kozuDb ?: throw IOException("The chart database is not ready")
+        val kozu = kozuDb ?: throw IOException(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
         val songDir = paths.songDir(songId)
         val stagedDir = File(paths.songs, "${ModulePaths.TMP_PREFIX}delete_${UUID.randomUUID()}")
         val staged = withContext(Dispatchers.IO) {
             if (songDir.exists() && !songDir.renameTo(stagedDir)) {
-                throw IOException("Could not stage the chart files for deletion")
+                throw IOException(AppStrings.get(R.string.s_could_not_stage_the_chart_files_for_de))
             }
             try {
                 if (!kozu.deleteSong(songId)) {
-                    throw IOException("This chart is no longer in the library")
+                    throw IOException(AppStrings.get(R.string.s_this_chart_is_no_longer_in_the_library))
                 }
             } catch (e: Exception) {
                 if (stagedDir.exists() && !stagedDir.renameTo(songDir)) {
-                    e.addSuppressed(IOException("Could not restore chart files after deletion failed"))
+                    e.addSuppressed(IOException(AppStrings.get(R.string.s_could_not_restore_chart_files_after_de)))
                 }
                 throw e
             }
@@ -234,7 +236,7 @@ class PreviewStageModule private constructor(
 
     private fun refreshCatalog(): StartupReport {
         paths.ensureLayout()
-        val kozu = kozuDb ?: error("The chart database is not ready")
+        val kozu = kozuDb ?: error(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
         val t0 = System.currentTimeMillis()
         val summary = SongImporter(
             paths = paths,
@@ -264,13 +266,13 @@ class PreviewStageModule private constructor(
     ).also { Log.i(TAG, "PreviewStage ready: $it") }
 
     fun playPreview(song: SongEntry, onError: (String) -> Unit = {}) {
-        val diff = song.defaultPreview ?: return onError("No audio file is available for chart ${song.songId}")
+        val diff = song.defaultPreview ?: return onError(AppStrings.get(R.string.s_no_audio_file_is_available_for_chart, song.songId))
         playPreview(song, diff, onError)
     }
 
     fun playPreview(song: SongEntry, difficulty: DifficultyRecord, onError: (String) -> Unit = {}) {
         val audio = difficulty.audioFile(song.folder)
-            ?: return onError("Audio file '${difficulty.audioFilename}' could not be found")
+            ?: return onError(AppStrings.get(R.string.s_audio_file_could_not_be_found, difficulty.audioFilename))
         player.play(audio, difficulty.previewTime, onError)
     }
 

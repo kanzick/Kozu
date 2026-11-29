@@ -5,20 +5,10 @@ import android.view.LayoutInflater
 import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +23,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
@@ -47,7 +36,6 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -59,6 +47,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
+import java.net.URI
 import kotlinx.coroutines.withContext
 import coil3.compose.AsyncImage
 import org.jsoup.Jsoup
@@ -66,6 +55,20 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
+import kotlinx.coroutines.flow.map
 
 private sealed interface NewsBlock {
     data class TextBlock(
@@ -102,9 +105,12 @@ internal fun NewsHtmlContent(
     html: String,
     onOpenUrl: (String) -> Unit,
     compact: Boolean = false,
+    duplicateImageUrl: String? = null,
 ) {
-    val parsedBlocks by produceState<List<NewsBlock>?>(initialValue = null, key1 = html) {
-        value = withContext(Dispatchers.Default) { parseNewsHtml(html) }
+    val parsedBlocks by produceState<List<NewsBlock>?>(initialValue = null, key1 = html to duplicateImageUrl) {
+        value = withContext(Dispatchers.Default) {
+            parseNewsHtml(html).withoutDuplicateLeadImage(duplicateImageUrl)
+        }
     }
     val blocks = parsedBlocks
     if (blocks == null) {
@@ -312,7 +318,7 @@ private fun NewsVideoPlayer(
     DisposableEffect(activePlayer) {
         val playerListener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                playbackError = error.errorCodeName.ifBlank { error.message ?: "Playback failed" }
+                playbackError = error.errorCodeName.ifBlank { error.message ?: AppStrings.get(R.string.s_playback_failed) }
                 activePlayer.pause()
             }
 
@@ -448,6 +454,24 @@ private fun NewsVideoPlayer(
             }
         }
     }
+}
+
+private fun List<NewsBlock>.withoutDuplicateLeadImage(coverUrl: String?): List<NewsBlock> {
+    val coverIdentity = coverUrl?.let(::newsImageIdentity)?.takeIf { it.isNotBlank() } ?: return this
+    var removedCover = false
+    return filterNot { block ->
+        if (removedCover || block !is NewsBlock.ImageBlock) return@filterNot false
+        val isCover = newsImageIdentity(block.url) == coverIdentity
+        if (isCover) removedCover = true
+        isCover
+    }
+}
+
+internal fun newsImageIdentity(url: String): String {
+    var path = runCatching { URI(url).rawPath.orEmpty() }.getOrDefault(url.substringBefore('?')).lowercase()
+    path = path.replace(Regex("(@2x|-2x)(?=\\.[a-z0-9]+$)"), "")
+    path = path.replace(Regex("\\.(png|jpe?g|webp|avif|gif)$"), "")
+    return path.trimEnd('/')
 }
 
 private fun parseNewsHtml(html: String): List<NewsBlock> {

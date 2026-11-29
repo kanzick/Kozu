@@ -3,10 +3,6 @@ package vn.kozu.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -25,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import vn.kozu.domain.model.AppearancePrefs
@@ -42,9 +37,16 @@ import vn.kozu.domain.model.TransportShape
 import vn.kozu.R
 import vn.kozu.ui.components.KozuSlider
 import vn.kozu.ui.components.playbackIconVector
-import vn.kozu.ui.components.toShape
 import vn.kozu.ui.components.WavySlider
 import vn.kozu.ui.player.MiniPlayer
+import vn.kozu.util.AppStrings
+import vn.kozu.ui.components.toShape
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import vn.kozu.domain.model.IconStyle
+import vn.kozu.ui.player.PlayerDesignSheet
 
 @Composable
 fun TypographyPage(
@@ -102,7 +104,7 @@ fun TypographyPage(
         SettingsSection(null) {
             action(
                 Setting.RESET_TYPOGRAPHY,
-                label = "Reset",
+                label = AppStrings.get(R.string.reset),
             ) {
                 viewModel.save { setAppFont(AppFont.GOOGLE_SANS_FLEX) }
                 viewModel.updateAppearance { copy(textScale = 100, fontWeightShift = 0, fontWidth = 100, fontRoundness = 100) }
@@ -113,9 +115,9 @@ fun TypographyPage(
 
 private fun weightLabel(shift: Int): String =
     when {
-        shift == 0 -> "Default"
-        shift < 0 -> "Lighter ${-shift / 50}"
-        else -> "Bolder +${shift / 50}"
+        shift == 0 -> AppStrings.get(R.string.game_sort_default)
+        shift < 0 -> AppStrings.get(R.string.s_lighter, -shift / 50)
+        else -> AppStrings.get(R.string.s_bolder, shift / 50)
     }
 
 @Composable
@@ -173,7 +175,7 @@ fun PlayerStylePage(
                 Setting.MINI_ART_SHAPE,
                 appearance.miniArtShape,
                 ArtworkShape.entries.toList(),
-                { if (it == ArtworkShape.DEFAULT) "Follow album art shape" else it.label },
+                { if (it == ArtworkShape.DEFAULT) AppStrings.get(R.string.s_follow_album_art_shape) else it.label },
                 leading = { value -> ShapeSwatch(value) },
             ) { value -> viewModel.updateAppearance { copy(miniArtShape = value) } }
             slider(
@@ -211,7 +213,7 @@ fun PlayerStylePage(
                 Setting.PLAYER_ART_SHAPE,
                 appearance.playerArtShape,
                 ArtworkShape.entries.toList(),
-                { if (it == ArtworkShape.DEFAULT) "Follow album art shape" else it.label },
+                { if (it == ArtworkShape.DEFAULT) AppStrings.get(R.string.s_follow_album_art_shape) else it.label },
                 leading = { value -> ShapeSwatch(value) },
             ) { value -> viewModel.updateAppearance { copy(playerArtShape = value) } }
             dropdown(
@@ -267,7 +269,7 @@ fun PlayerStylePage(
             ) { value -> viewModel.save { setBlurIntensity(value.toInt()) } }
         }
         SettingsSection(null) {
-            action(Setting.RESET_PLAYER_STYLE, label = "Reset") {
+            action(Setting.RESET_PLAYER_STYLE, label = AppStrings.get(R.string.reset)) {
                 viewModel.updateAppearance {
                     copy(
                         miniStyle = MiniPlayerStyle.FLOATING,

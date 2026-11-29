@@ -2,16 +2,11 @@ package vn.kozu.data.local
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
@@ -42,6 +37,11 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UpdateChannel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 class SettingsStore(
     context: Context,
@@ -166,6 +166,8 @@ class SettingsStore(
         val downloadLimitMb = intPreferencesKey("download_limit_mb")
         val autoCleanCache = booleanPreferencesKey("auto_clean_cache")
         val showQuickPicks = booleanPreferencesKey("show_quick_picks")
+        val localAutoScan = booleanPreferencesKey("local_auto_scan")
+        val localMinDurationSec = intPreferencesKey("local_min_duration_sec")
         val lazerReplaceExisting = booleanPreferencesKey("lazer_replace_existing")
         val lazerAddToGame = booleanPreferencesKey("lazer_add_to_game")
         val autoUpdateCheck = booleanPreferencesKey("auto_update_check")
@@ -272,7 +274,7 @@ class SettingsStore(
                     autoUpdateDownloads = prefs[Keys.autoUpdate] ?: true,
                     showExplicit = prefs[Keys.explicit] ?: false,
                     modeFilter = ModeFilter.fromKey(prefs[Keys.modeFilter]),
-                    statusFilter = StatusFilter.fromKey(prefs[Keys.statusFilter]),
+                    statusFilters = StatusFilter.fromStored(prefs[Keys.statusFilter]),
                     lastSyncAt = prefs[Keys.lastSync] ?: 0L,
                     appFont = AppFont.fromKey(prefs[Keys.appFont]),
                     appearance = AppearancePrefs.fromJson(prefs[Keys.appearance]),
@@ -333,6 +335,8 @@ class SettingsStore(
                     lastUpdateCheckAt = prefs[Keys.lastUpdateCheck] ?: 0L,
                     updateChannel = UpdateChannel.fromKey(prefs[Keys.updateChannel]),
                     showQuickPicks = prefs[Keys.showQuickPicks] ?: true,
+                    localAutoScan = prefs[Keys.localAutoScan] ?: true,
+                    localMinDurationSec = (prefs[Keys.localMinDurationSec] ?: 30).coerceIn(0, 600),
                     lazerReplaceExisting = prefs[Keys.lazerReplaceExisting] ?: false,
                     lazerAddToGame = prefs[Keys.lazerAddToGame] ?: true,
                 )
@@ -454,7 +458,10 @@ class SettingsStore(
 
     suspend fun setModeFilter(filter: ModeFilter) = store.edit { it[Keys.modeFilter] = filter.key }
 
-    suspend fun setStatusFilter(filter: StatusFilter) = store.edit { it[Keys.statusFilter] = filter.key }
+    suspend fun setStatusFilters(filters: Set<StatusFilter>) =
+        store.edit { it[Keys.statusFilter] = StatusFilter.encode(filters) }
+
+    suspend fun setStatusFilter(filter: StatusFilter) = setStatusFilters(setOf(filter))
 
     suspend fun setLastSync(timeMillis: Long) = store.edit { it[Keys.lastSync] = timeMillis }
 
@@ -594,6 +601,10 @@ class SettingsStore(
     suspend fun setDownloadLimitMb(value: Int) = store.edit { it[Keys.downloadLimitMb] = value.coerceAtLeast(0) }
 
     suspend fun setAutoCleanCache(enabled: Boolean) = store.edit { it[Keys.autoCleanCache] = enabled }
+
+    suspend fun setLocalAutoScan(enabled: Boolean) = store.edit { it[Keys.localAutoScan] = enabled }
+
+    suspend fun setLocalMinDurationSec(seconds: Int) = store.edit { it[Keys.localMinDurationSec] = seconds.coerceIn(0, 600) }
 
     suspend fun setShowQuickPicks(enabled: Boolean) = store.edit { it[Keys.showQuickPicks] = enabled }
 

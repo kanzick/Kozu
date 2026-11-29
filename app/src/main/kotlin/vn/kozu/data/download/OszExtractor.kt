@@ -9,6 +9,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import vn.kozu.game.OsuBeatmapParser
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 data class ExtractResult(
     val audioFile: String,
@@ -53,7 +55,7 @@ object OszExtractor {
                 failure = e
             }
         }
-        throw IOException("Could not read beatmap archive", failure)
+        throw IOException(AppStrings.get(R.string.s_could_not_read_beatmap_archive), failure)
     }
 
     private fun extractWith(
@@ -70,7 +72,7 @@ object OszExtractor {
                     .asSequence()
                     .filter { !it.isDirectory }
                     .toList()
-            if (entries.isEmpty()) throw IOException("Empty archive")
+            if (entries.isEmpty()) throw IOException(AppStrings.get(R.string.s_empty_archive))
 
             val osuEntries = entries.filter { it.name.lowercase().endsWith(".osu") }
             var audioName = ""
@@ -86,7 +88,7 @@ object OszExtractor {
             val audioEntry =
                 findEntry(entries, audioName)
                     ?: entries.filter { extension(it.name) in audioExtensions }.maxByOrNull { it.size }
-                    ?: throw IOException("No audio file in beatmap")
+                    ?: throw IOException(AppStrings.get(R.string.s_no_audio_file_in_beatmap))
             val backgroundEntry =
                 findEntry(entries, backgroundName)
                     ?: entries.filter { extension(it.name) in imageExtensions }.maxByOrNull { it.size }
@@ -107,7 +109,7 @@ object OszExtractor {
                 val canonicalRoot = destination.canonicalPath + File.separator
                 if (!target.canonicalPath.startsWith(canonicalRoot)) continue
                 if (entry.size > maxExtractBytes - total) {
-                    throw IOException("Beatmap archive exceeds the extraction size limit")
+                    throw IOException(AppStrings.get(R.string.s_beatmap_archive_exceeds_the_extraction))
                 }
                 target.parentFile?.mkdirs()
                 zip.getInputStream(entry).use { input ->
@@ -117,7 +119,7 @@ object OszExtractor {
                             val count = input.read(buffer)
                             if (count < 0) break
                             if (count.toLong() > maxExtractBytes - total) {
-                                throw IOException("Beatmap archive exceeds the extraction size limit")
+                                throw IOException(AppStrings.get(R.string.s_beatmap_archive_exceeds_the_extraction))
                             }
                             output.write(buffer, 0, count)
                             total += count
@@ -138,7 +140,7 @@ object OszExtractor {
             val count = input.read(buffer)
             if (count < 0) break
             total += count
-            if (total > maxBytes) throw IOException("Beatmap metadata file is too large")
+            if (total > maxBytes) throw IOException(AppStrings.get(R.string.s_beatmap_metadata_file_is_too_large))
             output.write(buffer, 0, count)
         }
         return output.toString(Charsets.UTF_8.name())

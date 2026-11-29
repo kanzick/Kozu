@@ -8,12 +8,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 private enum class DeveloperConfirm { RESET, CACHES }
 
@@ -35,16 +37,16 @@ fun DeveloperPage(
         SettingsSection(stringResource(R.string.settings_maintenance)) {
             action(
                 Setting.REFRESH_CATALOG,
-                label = if (catalog.isRefreshing) "Refreshing…" else "Force refresh",
+                label = if (catalog.isRefreshing) AppStrings.get(R.string.refreshing) else AppStrings.get(R.string.s_force_refresh),
                 enabled = !catalog.isRefreshing,
             ) {
                 container.catalog.clearMixCache()
                 viewModel.refreshCatalog()
-                status = "Catalog refresh started."
+                status = AppStrings.get(R.string.s_catalog_refresh_started)
             }
             action(
                 Setting.REBUILD_LIBRARY,
-                label = if (syncing) "Rebuilding…" else "Rebuild",
+                label = if (syncing) AppStrings.get(R.string.s_rebuilding) else AppStrings.get(R.string.s_rebuild),
                 enabled = !syncing && !working,
             ) {
                 scope.launch {
@@ -52,7 +54,7 @@ fun DeveloperPage(
                     status =
                         try {
                             val report = container.sync.run()
-                            "Library rebuilt: ${report.checked} songs checked, ${report.refreshed} refreshed, ${report.outdated} outdated downloads."
+                            AppStrings.get(R.string.s_library_rebuilt_songs_checked_refreshe, report.checked, report.refreshed, report.outdated)
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -61,16 +63,16 @@ fun DeveloperPage(
                     working = false
                 }
             }
-            action(Setting.REGENERATE_STATS, label = "Regenerate", enabled = !working) {
+            action(Setting.REGENERATE_STATS, label = AppStrings.get(R.string.regenerate), enabled = !working) {
                 scope.launch {
                     working = true
                     status =
                         try {
                             val fixed = container.history.normalize()
                             if (fixed == 0) {
-                                "Stats recomputed. Everything was already consistent."
+                                AppStrings.get(R.string.s_stats_recomputed_everything_was_alread)
                             } else {
-                                "Stats recomputed. $fixed inconsistent entries were cleaned up."
+                                AppStrings.get(R.string.s_stats_recomputed_inconsistent_entries, fixed)
                             }
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
@@ -80,14 +82,14 @@ fun DeveloperPage(
                     working = false
                 }
             }
-            action(Setting.CLEAR_ALL_CACHES, label = "Clear", enabled = !working) {
+            action(Setting.CLEAR_ALL_CACHES, label = AppStrings.get(R.string.clear), enabled = !working) {
                 confirm = DeveloperConfirm.CACHES
             }
-            action(Setting.RESET_SETTINGS, label = "Reset", destructive = true) {
+            action(Setting.RESET_SETTINGS, label = AppStrings.get(R.string.reset), destructive = true) {
                 confirm = DeveloperConfirm.RESET
             }
             status?.let { message ->
-                custom { shape -> NoteCard(shape, "Result", message) }
+                custom { shape -> NoteCard(shape, AppStrings.get(R.string.s_result), message) }
             }
         }
     }
@@ -95,13 +97,13 @@ fun DeveloperPage(
     when (confirm) {
         DeveloperConfirm.RESET -> {
             ConfirmDialog(
-                title = "Reset all settings?",
-                text = "Every preference returns to its default value. Your osu! API credentials, favourites, playlists and downloads are kept.",
-                action = "Reset",
+                title = AppStrings.get(R.string.reset_all_settings_text),
+                text = AppStrings.get(R.string.every_preference_returns_to_its_default_value_your_o),
+                action = AppStrings.get(R.string.reset),
                 onConfirm = {
                     confirm = null
                     viewModel.save { resetAll() }
-                    status = "All settings were reset to their defaults."
+                    status = AppStrings.get(R.string.s_all_settings_were_reset_to_their_defau)
                 },
                 onDismiss = { confirm = null },
             )
@@ -109,9 +111,9 @@ fun DeveloperPage(
 
         DeveloperConfirm.CACHES -> {
             ConfirmDialog(
-                title = "Clear all caches?",
-                text = "Cached streams, artwork and catalog pages will be deleted. Downloads are not affected.",
-                action = "Clear",
+                title = AppStrings.get(R.string.clear_all_caches_text),
+                text = AppStrings.get(R.string.cached_streams_artwork_and_catalog_pages_will_be_del),
+                action = AppStrings.get(R.string.clear),
                 onConfirm = {
                     confirm = null
                     scope.launch {
@@ -123,7 +125,7 @@ fun DeveloperPage(
                             loader.memoryCache?.clear()
                             loader.diskCache?.clear()
                         }
-                        status = "Stream, artwork and catalog caches were cleared."
+                        status = AppStrings.get(R.string.s_stream_artwork_and_catalog_caches_were)
                         working = false
                     }
                 },

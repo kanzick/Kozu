@@ -2,16 +2,10 @@ package vn.kozu.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -29,12 +23,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.Libs
-import com.mikepenz.aboutlibraries.util.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext as withCoroutineContext
 import vn.kozu.R
+import vn.kozu.util.AppStrings
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Info
+import com.mikepenz.aboutlibraries.util.withContext
+import kotlinx.coroutines.flow.map
 
 private data class DependencyLicense(
     val name: String,
@@ -44,7 +47,7 @@ private data class DependencyLicense(
 ) {
     val licenseLabel: String
         get() = licenses.map { it.name }.filter(String::isNotBlank).distinct().joinToString(", ")
-            .ifBlank { "License metadata not provided" }
+            .ifBlank { AppStrings.get(R.string.s_license_metadata_not_provided) }
 }
 
 private data class LicenseDetails(
@@ -61,47 +64,47 @@ private data class AttributionEntry(
     val url: String,
 )
 
-private val attributions = listOf(
+private fun attributions() = listOf(
     AttributionEntry(
-        name = "Kozu source code",
+        name = AppStrings.get(R.string.s_kozu_source_code),
         license = "GNU General Public License v3.0",
-        description = "The Kozu source code is licensed under GPL-3.0. The full license text is packaged with the application.",
+        description = AppStrings.get(R.string.the_kozu_source_code_is_licensed_under_gpl_3_0_the_f),
         url = "https://www.gnu.org/licenses/gpl-3.0.html",
     ),
     AttributionEntry(
         name = "Quicksand",
         license = "SIL Open Font License 1.1",
-        description = "Bundled font. Copyright 2011 The Quicksand Project Authors; Reserved Font Name: Quicksand. The original font and license notice are included in the app.",
+        description = AppStrings.get(R.string.bundled_font_copyright_2011_the_quicksand_project_au),
         url = "https://github.com/andrew-paglinawan/QuicksandFamily",
     ),
     AttributionEntry(
         name = "Google Sans",
         license = "SIL Open Font License 1.1",
-        description = "Bundled font. Original font software and license notice are included in the app.",
+        description = AppStrings.get(R.string.bundled_font_original_font_software_and_license_noti),
         url = "https://github.com/googlefonts/googlesans",
     ),
     AttributionEntry(
         name = "Google Sans Flex",
         license = "SIL Open Font License 1.1",
-        description = "Bundled variable font. Original font software and license notice are included in the app.",
+        description = AppStrings.get(R.string.bundled_variable_font_original_font_software_and_lic),
         url = "https://github.com/googlefonts/googlesans-flex",
     ),
     AttributionEntry(
-        name = "osu! API and assets",
-        license = "Third-party terms and creator rights",
-        description = "Kozu accesses beatmap metadata, covers and previews from osu!. Beatmap audio and artwork remain owned by their respective creators; Kozu does not claim ownership.",
+        name = AppStrings.get(R.string.s_osu_api_and_assets),
+        license = AppStrings.get(R.string.s_third_party_terms_and_creator_rights),
+        description = AppStrings.get(R.string.kozu_accesses_beatmap_metadata_covers_and_previews_f),
         url = "https://osu.ppy.sh/docs/index.html",
     ),
     AttributionEntry(
-        name = "Community beatmap mirrors",
-        license = "Terms set by each operator",
-        description = "Optional third-party sources used for streaming and downloads. Kozu does not host these beatmaps; availability and terms are controlled by each service.",
+        name = AppStrings.get(R.string.s_community_beatmap_mirrors),
+        license = AppStrings.get(R.string.s_terms_set_by_each_operator),
+        description = AppStrings.get(R.string.optional_third_party_sources_used_for_streaming_and),
         url = "https://osu.ppy.sh/wiki/en/Community/Beatmap_mirrors",
     ),
     AttributionEntry(
         name = "GitHub Releases API",
-        license = "GitHub terms and API policies",
-        description = "Used to check published Kozu releases and display recent source commits. Update checks can be disabled in Settings.",
+        license = AppStrings.get(R.string.s_github_terms_and_api_policies),
+        description = AppStrings.get(R.string.used_to_check_published_kozu_releases_and_display_re),
         url = "https://docs.github.com/en/rest/releases/releases",
     ),
 )
@@ -125,7 +128,7 @@ fun LicensesPage(onBack: () -> Unit) {
                     .map { library ->
                         DependencyLicense(
                             name = library.name.ifBlank { library.uniqueId },
-                            version = library.artifactVersion?.takeIf(String::isNotBlank) ?: "Version not provided",
+                            version = library.artifactVersion?.takeIf(String::isNotBlank) ?: AppStrings.get(R.string.s_version_not_provided),
                             licenses = library.licenses.map { license ->
                                 LicenseDetails(
                                     name = license.name,
@@ -175,14 +178,14 @@ fun LicensesPage(onBack: () -> Unit) {
                 custom { shape -> LicenseNote(shape, loadError!!) }
             } else if (dependencies.isEmpty()) {
                 custom { shape ->
-                    LicenseNote(shape, "The generated dependency list is empty. Run the Android build to generate AboutLibraries metadata.")
+                    LicenseNote(shape, AppStrings.get(R.string.s_the_generated_dependency_list_is_empty))
                 }
             } else {
                 if (unknownCount > 0) {
                     custom { shape ->
                         LicenseNote(
                             shape,
-                            "$unknownCount dependency entries have missing or unrecognized license metadata. Review their upstream license files before publishing a release.",
+                            AppStrings.get(R.string.s_dependency_entries_have_missing_or_unr, unknownCount),
                         )
                     }
                 }
@@ -192,13 +195,13 @@ fun LicensesPage(onBack: () -> Unit) {
             }
         }
         SettingsSection(stringResource(R.string.settings_project_fonts_services)) {
-            attributions.forEach { entry ->
+            attributions().forEach { entry ->
                 custom { shape -> AttributionCard(shape, entry) { context.openLink(entry.url) } }
             }
             custom { shape ->
                 LicenseNote(
                     shape,
-                    "Full license notices are bundled under app/src/main/assets/licenses. Dependency entries are generated from the resolved Android dependency graph; select an entry to inspect its available license text and upstream URL.",
+                    AppStrings.get(R.string.s_full_license_notices_are_bundled_under),
                 )
             }
         }
@@ -206,7 +209,7 @@ fun LicensesPage(onBack: () -> Unit) {
             custom { shape ->
                 LicenseNote(
                     shape,
-                    "Kozu is an unofficial fan project and is not affiliated with or endorsed by ppy Pty Ltd. osu! is a trademark of ppy Pty Ltd. Beatmap audio and artwork remain the property of their respective creators.",
+                    AppStrings.get(R.string.s_kozu_is_an_unofficial_fan_project_and),
                 )
             }
         }
@@ -272,7 +275,7 @@ private fun DependencyCard(
             Text(entry.version, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(entry.licenseLabel,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (entry.licenseLabel == "License metadata not provided" || entry.licenseLabel.contains("NOASSERTION", true)) {
+                color = if (entry.licenseLabel == AppStrings.get(R.string.s_license_metadata_not_provided) || entry.licenseLabel.contains("NOASSERTION", true)) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.primary

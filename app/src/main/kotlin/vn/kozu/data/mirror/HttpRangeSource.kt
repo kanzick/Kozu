@@ -5,6 +5,8 @@ import java.io.InputStream
 import java.io.IOException
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 class HttpRangeSource(
     private val client: OkHttpClient,
@@ -19,13 +21,13 @@ class HttpRangeSource(
         if (total >= 0L) return total
         client.newCall(build("bytes=0-0")).execute().use { response ->
             if (response.code != 206) {
-                throw IOException("Range requests not supported (HTTP ${response.code})")
+                throw IOException(AppStrings.get(R.string.s_range_requests_not_supported_http, response.code))
             }
             val header =
                 response.header("Content-Range")
-                    ?: throw IOException("Missing Content-Range")
+                    ?: throw IOException(AppStrings.get(R.string.s_missing_content_range))
             total = header.substringAfter('/').trim().toLongOrNull()
-                ?: throw IOException("Unknown archive size")
+                ?: throw IOException(AppStrings.get(R.string.s_unknown_archive_size))
         }
         return total
     }
@@ -60,7 +62,7 @@ class HttpRangeSource(
         val response = client.newCall(build("bytes=$offset-$endInclusive")).execute()
         if (response.code != 206) {
             response.close()
-            throw IOException("Range request failed (HTTP ${response.code})")
+            throw IOException(AppStrings.get(R.string.s_range_request_failed_http, response.code))
         }
         val contentRange = response.header("Content-Range")
         val actualStart =
@@ -70,7 +72,7 @@ class HttpRangeSource(
                 ?.toLongOrNull()
         if (actualStart != offset) {
             response.close()
-            throw IOException("Mirror returned an unexpected byte range")
+            throw IOException(AppStrings.get(R.string.s_mirror_returned_an_unexpected_byte_ran))
         }
         val body = response.body
         return object : FilterInputStream(body.byteStream()) {

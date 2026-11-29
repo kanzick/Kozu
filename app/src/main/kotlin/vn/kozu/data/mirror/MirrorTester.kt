@@ -8,6 +8,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.Mirrors
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 
 data class MirrorTestResult(
     val mirrorId: String,
@@ -48,21 +50,21 @@ class MirrorTester(
                         206 -> {
                             reachable = true
                             range = true
-                            note = "Download ok, partial streaming supported"
+                            note = AppStrings.get(R.string.s_download_ok_partial_streaming_supporte)
                         }
 
                         200 -> {
                             reachable = true
-                            note = "Download ok, no partial streaming"
+                            note = AppStrings.get(R.string.s_download_ok_no_partial_streaming)
                         }
 
                         else -> {
-                            note = "HTTP ${response.code}"
+                            note = AppStrings.get(R.string.s_http, response.code)
                         }
                     }
                 }
             } catch (e: IOException) {
-                note = e.message ?: "Unreachable"
+                note = e.message ?: AppStrings.get(R.string.s_unreachable)
             }
             val previewOk =
                 mirror.previewFor(Mirrors.PROBE_SET_ID)?.let {

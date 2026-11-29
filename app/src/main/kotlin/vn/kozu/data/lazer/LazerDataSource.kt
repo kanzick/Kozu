@@ -99,6 +99,8 @@ class DirectLazerSource(
         }
 
     companion object {
+        // This legacy path is only a best-effort source on Android 9 and below.
+        @Suppress("DEPRECATION")
         fun detect(): DirectLazerSource? {
             val external = android.os.Environment.getExternalStorageDirectory()
             val root = File(external, "Android/data/$LAZER_PACKAGE/files")

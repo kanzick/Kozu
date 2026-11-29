@@ -1,5 +1,8 @@
 package vn.kozu.domain.model
 
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+
 data class BeatmapDifficultyInfo(
     val id: Long,
     val version: String,
@@ -35,6 +38,6 @@ object GameModes {
             1 -> "osu!taiko"
             2 -> "osu!catch"
             3 -> "osu!mania"
-            else -> "Other"
+            else -> AppStrings.get(R.string.other)
         }
 }

@@ -1,6 +1,7 @@
 package vn.kozu.ui.components
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -109,13 +110,15 @@ fun SearchSyntaxChips(
     query: String,
     modifier: Modifier = Modifier,
 ) {
-    val recognised = androidx.compose.runtime.remember(query) { OsuSearchSyntax.parse(query).recognised }
+    val recognised = androidx.compose.runtime.remember(query) {
+        runCatching { OsuSearchSyntax.parse(query).recognised }.getOrDefault(emptyList())
+    }
     if (recognised.isEmpty()) return
     androidx.compose.foundation.layout.Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .androidx_horizontalScroll()
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 4.dp),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
     ) {
@@ -134,7 +137,3 @@ fun SearchSyntaxChips(
         }
     }
 }
-
-@Composable
-private fun Modifier.androidx_horizontalScroll(): Modifier =
-    this.horizontalScroll(androidx.compose.foundation.rememberScrollState())

@@ -4,25 +4,12 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Eco
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Piano
-import androidx.compose.material.icons.rounded.RadioButtonChecked
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -48,15 +35,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import vn.kozu.domain.model.Beatmap
-import vn.kozu.domain.model.isLocal
 import vn.kozu.domain.model.BeatmapDifficultyInfo
 import vn.kozu.domain.model.BeatmapSetInfo
 import vn.kozu.domain.model.BrowseGenre
@@ -64,6 +48,23 @@ import vn.kozu.domain.model.BrowseLanguage
 import vn.kozu.domain.model.GameModes
 import vn.kozu.R
 import vn.kozu.util.formatTime
+import vn.kozu.util.AppStrings
+import vn.kozu.domain.model.isLocal
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Piano
+import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.Star
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -158,14 +159,14 @@ fun BeatmapInfoSheet(
                 }
                 if (shown.hasVideo) {
                     InfoPill(
-                        "Video",
+                        AppStrings.get(R.string.s_video),
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
                 if (shown.hasStoryboard) {
                     InfoPill(
-                        "Storyboard",
+                        AppStrings.get(R.string.s_storyboard),
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -178,11 +179,11 @@ fun BeatmapInfoSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val tileModifier = Modifier.weight(1f)
-                StatTile("Plays", shown.playCount.takeIf { it > 0 }?.let(::formatCount) ?: "—", tileModifier)
-                StatTile("Favourites", shown.favouriteCount.takeIf { it > 0 }?.toLong()?.let(::formatCount) ?: "—", tileModifier)
+                StatTile(AppStrings.get(R.string.plays), shown.playCount.takeIf { it > 0 }?.let(::formatCount) ?: "—", tileModifier)
+                StatTile(AppStrings.get(R.string.favourites), shown.favouriteCount.takeIf { it > 0 }?.toLong()?.let(::formatCount) ?: "—", tileModifier)
                 StatTile("BPM", setBpm?.let(::compact) ?: "—", tileModifier)
                 StatTile(
-                    "Rating",
+                    AppStrings.get(R.string.rating),
                     info?.takeIf { it.ratingCount > 0 }?.let {
                         String.format(Locale.US, "%.1f / 10 · %s votes", it.ratingAverage, formatCount(it.ratingCount.toLong()))
                     } ?: "—",
@@ -191,12 +192,12 @@ fun BeatmapInfoSheet(
             }
 
             val rows = buildList {
-                if (shown.rankedAt > 0L) add("Ranked" to formatDate(shown.rankedAt))
-                if (shown.submittedAt > 0L) add("Submitted" to formatDate(shown.submittedAt))
-                if (shown.updatedAt > 0L) add("Last updated" to formatDate(shown.updatedAt))
-                BrowseGenre.labelFor(shown.genreId)?.let { add("Genre" to it) }
-                BrowseLanguage.labelFor(shown.languageId)?.let { add("Language" to it) }
-                if (shown.source.isNotBlank()) add("Source" to shown.source)
+                if (shown.rankedAt > 0L) add(AppStrings.get(R.string.ranked) to formatDate(shown.rankedAt))
+                if (shown.submittedAt > 0L) add(AppStrings.get(R.string.s_submitted) to formatDate(shown.submittedAt))
+                if (shown.updatedAt > 0L) add(AppStrings.get(R.string.s_last_updated) to formatDate(shown.updatedAt))
+                BrowseGenre.labelFor(shown.genreId)?.let { add(AppStrings.get(R.string.s_genre) to it) }
+                BrowseLanguage.labelFor(shown.languageId)?.let { add(AppStrings.get(R.string.language) to it) }
+                if (shown.source.isNotBlank()) add(AppStrings.get(R.string.lazer_filter_origin) to shown.source)
             }
             if (rows.isNotEmpty()) {
                 Surface(
@@ -243,7 +244,7 @@ fun BeatmapInfoSheet(
                 }
             }
 
-            Text(text = if (difficulties.isEmpty()) "Difficulties" else "Difficulties (${difficulties.size})",
+            Text(text = if (difficulties.isEmpty()) AppStrings.get(R.string.s_difficulties_2) else AppStrings.get(R.string.s_difficulties_4, difficulties.size),
                 style = MaterialTheme.typography.titleMedium
             )
             when {
@@ -410,7 +411,7 @@ private fun timingLine(d: BeatmapDifficultyInfo): String = buildList {
     if (d.lengthSeconds > 0) add(formatTime(d.lengthSeconds * 1000L))
     if (d.bpm > 0.0) add("${compact(d.bpm)} BPM")
     if (d.maxCombo > 0) add("${d.maxCombo}x combo")
-    if (d.isConvert) add("Convert")
+    if (d.isConvert) add(AppStrings.get(R.string.s_convert))
 }.joinToString(" · ").ifBlank { "—" }
 
 private fun statLine(d: BeatmapDifficultyInfo): String = when (d.modeInt) {

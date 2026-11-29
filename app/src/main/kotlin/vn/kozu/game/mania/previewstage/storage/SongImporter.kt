@@ -9,6 +9,10 @@ import vn.kozu.game.mania.previewstage.osu.FileResolver
 import vn.kozu.game.mania.previewstage.osu.OsuBeatmap
 import vn.kozu.game.mania.previewstage.osu.OsuParser
 import vn.kozu.game.mania.previewstage.osu.OszExtractor
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
 
 private const val MAX_CHART_FILE_BYTES = 8L * 1024L * 1024L
 
@@ -45,7 +49,7 @@ class SongImporter(
 
     fun importArchive(osz: File): ImportSummary {
         require(osz.isFile && osz.extension.equals("osz", ignoreCase = true)) {
-            "The map archive could not be found"
+            AppStrings.get(R.string.s_the_map_archive_could_not_be_found)
         }
         val imported = ArrayList<Long>()
         val skipped = ArrayList<Long>()
@@ -62,7 +66,7 @@ class SongImporter(
     ) {
         try {
             val result = if (!reimportExisting && isAlreadyImported(osz)) {
-                Outcome.Skipped(cachedSongId(osz) ?: throw IOException("Could not read the imported map record"))
+                Outcome.Skipped(cachedSongId(osz) ?: throw IOException(AppStrings.get(R.string.s_could_not_read_the_imported_map_record)))
             } else {
                 importOne(osz)
             }
@@ -77,7 +81,7 @@ class SongImporter(
                 }
             }
             if (osz.exists() && !osz.delete()) {
-                throw IOException("The map was imported, but its .osz file could not be removed from downloads")
+                throw IOException(AppStrings.get(R.string.s_the_map_was_imported_but_its_osz_file))
             }
         } catch (e: Exception) {
             failed += ImportFailure(osz.name, e.message ?: e.javaClass.simpleName)
@@ -94,18 +98,18 @@ class SongImporter(
                 .sortedBy { it.path }
                 .mapNotNull { file ->
                     val beatmap = runCatching {
-                        if (file.length() > MAX_CHART_FILE_BYTES) throw IOException("Chart file is too large")
+                        if (file.length() > MAX_CHART_FILE_BYTES) throw IOException(AppStrings.get(R.string.s_chart_file_is_too_large))
                         OsuParser.parse(file.readText(Charsets.UTF_8))
                     }.getOrNull()
                     if (beatmap == null || (onlyMania && beatmap.mode != OsuParser.MODE_MANIA)) {
-                        if (!file.delete()) throw IOException("Could not remove non-Mania chart ${file.path}")
+                        if (!file.delete()) throw IOException(AppStrings.get(R.string.s_could_not_remove_non_mania_chart, file.path))
                         null
                     } else {
                         file to beatmap
                     }
                 }
                 .toList()
-            if (parsed.isEmpty())             throw IOException("No valid Mania charts were found in the .osz archive")
+            if (parsed.isEmpty())             throw IOException(AppStrings.get(R.string.s_no_valid_mania_charts_were_found_in_th))
 
             val songId = resolveSongId(parsed.map { it.second }, osz)
             val target = paths.songDir(songId)
@@ -118,9 +122,9 @@ class SongImporter(
             val records = parsed.map { (file, beatmap) -> toRecord(songId, tmp, file, beatmap) }
 
             if (target.exists() && (!target.deleteRecursively() || target.exists())) {
-                throw IOException("Could not replace the existing chart folder ${target.path}")
+                throw IOException(AppStrings.get(R.string.s_could_not_replace_the_existing_chart_f, target.path))
             }
-            if (!tmp.renameTo(target)) throw IOException("Could not move the imported chart folder into place")
+            if (!tmp.renameTo(target)) throw IOException(AppStrings.get(R.string.s_could_not_move_the_imported_chart_fold))
             kozu.replaceSong(songId, osz.name, records)
             return Outcome.Imported(songId)
         } finally {
