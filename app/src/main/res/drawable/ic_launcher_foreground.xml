@@ -4,13 +4,25 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Artwork is authored on a 1024 grid; this group maps it so the badge fills the 72dp visible area. -->
     <group
-        android:scaleX="2.3"
-        android:scaleY="2.3"
-        android:translateX="26.4"
-        android:translateY="26.4">
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125"
+        android:translateX="18.0"
+        android:translateY="18.0">
+        <!-- Ring -->
+        <path
+            android:pathData="M51.35,511.72a460.66,460.66 0 1,0 921.32,0a460.66,460.66 0 1,0 -921.32,0"
+            android:strokeColor="#FFFFFF"
+            android:strokeAlpha="0.5"
+            android:strokeWidth="20.5331" />
+        <!-- Music note -->
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z" />
+            android:pathData="M474.9,278.76v386.93h-0.06c0,63.19-51.22,114.41-114.41,114.41s-114.41-51.22-114.41-114.41s51.22-114.42,114.41-114.42c13.14,0,25.77,2.22,37.53,6.3V278.76c0-19.55,15.87-35.42,35.43-35.42h6.01C459.03,243.34,474.9,259.21,474.9,278.76z" />
+        <!-- K -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M778,551.27c0,42.15-34.17,76.32-76.32,76.32c-21.19,0-40.37-8.64-54.2-22.59l-0.19,0.19L522.42,480.32l-23.48-23.56v-61.79l138.65-138.64c14.66-14.67,38.39-14.67,53.05,0l1.37,1.28c14.66,14.66,14.66,38.47,0,53.13L576.84,425.9l71.14,71.15c13.79-13.66,32.76-22.09,53.7-22.09C743.83,474.96,778,509.12,778,551.27z" />
     </group>
 </vector>

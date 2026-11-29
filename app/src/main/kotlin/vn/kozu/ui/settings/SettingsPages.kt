@@ -107,7 +107,7 @@ fun AppearancePage(
                         shape = CircleShape,
                         color =
                             when (icon) {
-                                AppIcon.DEFAULT -> Color(0xFFFF66AA)
+                                AppIcon.DEFAULT -> Color(0xFFE84D94)
                                 AppIcon.MIDNIGHT -> Color(0xFF3B2F6B)
                                 AppIcon.MINT -> Color(0xFF2BC4A8)
                                 AppIcon.VIOLET -> Color(0xFF8C66FF)
