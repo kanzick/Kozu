@@ -7,14 +7,15 @@
     android:viewportHeight="108">
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
+            <!-- Spans the 72dp visible circle (y 18..90) so the colours match the badge artwork -->
             <gradient
-                android:endX="108"
-                android:endY="108"
-                android:startX="0"
-                android:startY="0"
+                android:endX="54"
+                android:endY="90"
+                android:startX="54"
+                android:startY="18"
                 android:type="linear">
-                <item android:color="#FFFF66AA" android:offset="0.0" />
-                <item android:color="#FFFF8A4C" android:offset="1.0" />
+                <item android:color="#FFE84D94" android:offset="0.0" />
+                <item android:color="#FFF48388" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
