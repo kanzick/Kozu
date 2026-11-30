@@ -180,11 +180,3 @@ osu! là trò chơi và hệ sinh thái beatmap nền tảng cho dự án này. 
 ## Giấy phép
 
 Mã nguồn Kozu được phát hành theo **GNU General Public License v3.0 (GPL-3.0)**. Xem file [`LICENSE`](LICENSE) để đọc toàn văn giấy phép.
-
----
-
-<div align="center">
-  <strong>Đã tìm thấy bài hát yêu thích tiếp theo?</strong><br />
-  <a href="https://github.com/kanzick/Kozu/stargazers">Tặng Kozu một ⭐ trên GitHub</a> ·
-  <a href="https://github.com/kanzick/Kozu/releases">Tải bản mới nhất</a>
-</div>
