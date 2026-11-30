@@ -11,7 +11,6 @@ data class OsuBeatmap(
     val letterboxInBreaks: Int,
     val widescreenStoryboard: Int,
     val specialStyle: Int,
-
     val title: String,
     val titleUnicode: String,
     val artist: String,
@@ -22,14 +21,12 @@ data class OsuBeatmap(
     val tags: String,
     val beatmapId: Long,
     val beatmapSetId: Long,
-
     val hpDrainRate: Double,
     val circleSize: Double,
     val overallDifficulty: Double,
     val approachRate: Double,
     val sliderMultiplier: Double,
     val sliderTickRate: Double,
-
     val backgroundFilename: String?,
 )
 
@@ -54,13 +51,24 @@ object OsuParser {
             }
             val current = section ?: continue
             when (current) {
-                "General" -> putKeyValue(general, line)
-                "Metadata" -> putKeyValue(metadata, line)
-                "Difficulty" -> putKeyValue(difficulty, line)
-                "Events" -> if (background == null) {
-                    BACKGROUND.find(line)?.let { m ->
-                        val name = (m.groupValues[1].ifEmpty { m.groupValues[2] }).trim()
-                        if (name.isNotEmpty()) background = name
+                "General" -> {
+                    putKeyValue(general, line)
+                }
+
+                "Metadata" -> {
+                    putKeyValue(metadata, line)
+                }
+
+                "Difficulty" -> {
+                    putKeyValue(difficulty, line)
+                }
+
+                "Events" -> {
+                    if (background == null) {
+                        BACKGROUND.find(line)?.let { m ->
+                            val name = (m.groupValues[1].ifEmpty { m.groupValues[2] }).trim()
+                            if (name.isNotEmpty()) background = name
+                        }
                     }
                 }
             }
@@ -77,7 +85,6 @@ object OsuParser {
             letterboxInBreaks = general.int("LetterboxInBreaks", 0),
             widescreenStoryboard = general.int("WidescreenStoryboard", 0),
             specialStyle = general.int("SpecialStyle", 0),
-
             title = metadata["Title"].orEmpty(),
             titleUnicode = metadata["TitleUnicode"].orEmpty(),
             artist = metadata["Artist"].orEmpty(),
@@ -88,31 +95,37 @@ object OsuParser {
             tags = metadata["Tags"].orEmpty(),
             beatmapId = metadata.long("BeatmapID", 0),
             beatmapSetId = metadata.long("BeatmapSetID", 0),
-
             hpDrainRate = difficulty.dbl("HPDrainRate", 5.0),
             circleSize = difficulty.dbl("CircleSize", 5.0),
             overallDifficulty = difficulty.dbl("OverallDifficulty", 5.0),
-
             approachRate = difficulty.dbl("ApproachRate", difficulty.dbl("OverallDifficulty", 5.0)),
             sliderMultiplier = difficulty.dbl("SliderMultiplier", 1.4),
             sliderTickRate = difficulty.dbl("SliderTickRate", 1.0),
-
             backgroundFilename = background,
         )
     }
 
-    private fun putKeyValue(into: MutableMap<String, String>, line: String) {
+    private fun putKeyValue(
+        into: MutableMap<String, String>,
+        line: String,
+    ) {
         val i = line.indexOf(':')
         if (i <= 0) return
         into[line.substring(0, i).trim()] = line.substring(i + 1).trim()
     }
 
-    private fun Map<String, String>.int(key: String, def: Int): Int =
-        this[key]?.toDoubleOrNull()?.toInt() ?: def
+    private fun Map<String, String>.int(
+        key: String,
+        def: Int,
+    ): Int = this[key]?.toDoubleOrNull()?.toInt() ?: def
 
-    private fun Map<String, String>.long(key: String, def: Long): Long =
-        this[key]?.toLongOrNull() ?: def
+    private fun Map<String, String>.long(
+        key: String,
+        def: Long,
+    ): Long = this[key]?.toLongOrNull() ?: def
 
-    private fun Map<String, String>.dbl(key: String, def: Double): Double =
-        this[key]?.toDoubleOrNull() ?: def
+    private fun Map<String, String>.dbl(
+        key: String,
+        def: Double,
+    ): Double = this[key]?.toDoubleOrNull() ?: def
 }

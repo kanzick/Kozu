@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
-import java.util.Locale
 import vn.kozu.domain.model.AppLanguage
+import java.util.Locale
 
 object AppLocaleManager {
     private const val PREFERENCES_NAME = "app_locale_preferences"
@@ -29,12 +29,16 @@ object AppLocaleManager {
         }
 
         return AppLanguage.normalize(
-            context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            context
+                .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_LANGUAGE_TAG, AppLanguage.SYSTEM.tag),
         )
     }
 
-    fun applyLanguage(context: Context, languageTag: String) {
+    fun applyLanguage(
+        context: Context,
+        languageTag: String,
+    ) {
         val normalized = AppLanguage.normalize(languageTag)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val manager = context.getSystemService(android.app.LocaleManager::class.java) ?: return
@@ -44,14 +48,16 @@ object AppLocaleManager {
                 } else {
                     LocaleList.forLanguageTags(normalized)
                 }
-            context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            context
+                .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(KEY_PLATFORM_LOCALE_MIGRATED, true)
                 .apply()
             return
         }
 
-        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        context
+            .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LANGUAGE_TAG, normalized)
             .apply()
@@ -76,17 +82,20 @@ object AppLocaleManager {
 
         val languageTag = currentLanguageTag(base)
         if (languageTag.isBlank()) {
-            val systemLocale = base.resources.configuration.locales.get(0)
+            val systemLocale =
+                base.resources.configuration.locales
+                    .get(0)
             if (systemLocale != null) Locale.setDefault(systemLocale)
             return base
         }
 
         val locale = Locale.forLanguageTag(languageTag)
         Locale.setDefault(locale)
-        val configuration = Configuration(base.resources.configuration).apply {
-            setLocale(locale)
-            setLayoutDirection(locale)
-        }
+        val configuration =
+            Configuration(base.resources.configuration).apply {
+                setLocale(locale)
+                setLayoutDirection(locale)
+            }
         return base.createConfigurationContext(configuration)
     }
 }

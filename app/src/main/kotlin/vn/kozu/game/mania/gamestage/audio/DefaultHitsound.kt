@@ -4,8 +4,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.exp
 import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.sin
 
 object DefaultHitsound {
@@ -16,7 +16,10 @@ object DefaultHitsound {
         return file
     }
 
-    fun generate(sampleRate: Int = 44100, durationMs: Int = 60): ByteArray {
+    fun generate(
+        sampleRate: Int = 44100,
+        durationMs: Int = 60,
+    ): ByteArray {
         val n = sampleRate * durationMs / 1000
         val pcm = ByteBuffer.allocate(n * 2).order(ByteOrder.LITTLE_ENDIAN)
         var seed = 1234567L
@@ -33,10 +36,19 @@ object DefaultHitsound {
         val out = ByteArrayOutputStream()
         val h = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
         h.put("RIFF".toByteArray()).putInt(36 + data.size).put("WAVE".toByteArray())
-        h.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
-        h.putInt(sampleRate).putInt(sampleRate * 2).putShort(2).putShort(16)
+        h
+            .put("fmt ".toByteArray())
+            .putInt(16)
+            .putShort(1)
+            .putShort(1)
+        h
+            .putInt(sampleRate)
+            .putInt(sampleRate * 2)
+            .putShort(2)
+            .putShort(16)
         h.put("data".toByteArray()).putInt(data.size)
-        out.write(h.array()); out.write(data)
+        out.write(h.array())
+        out.write(data)
         return out.toByteArray()
     }
 }

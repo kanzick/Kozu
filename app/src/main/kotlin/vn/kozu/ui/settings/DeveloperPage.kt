@@ -8,14 +8,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.util.AppStrings
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 
 private enum class DeveloperConfirm { RESET, CACHES }
 
@@ -133,6 +133,8 @@ fun DeveloperPage(
             )
         }
 
-        null -> Unit
+        null -> {
+            Unit
+        }
     }
 }

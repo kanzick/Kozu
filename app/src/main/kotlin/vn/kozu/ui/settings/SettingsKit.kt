@@ -1,101 +1,101 @@
 package vn.kozu.ui.settings
 
-import vn.kozu.ui.components.KozuSheetHandle
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.lerp as lerpDp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import vn.kozu.R
+import vn.kozu.ui.components.AutoRefreshBox
+import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.KozuSlider
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.LocalScrollViewport
-import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.ScrollViewport
-import vn.kozu.ui.components.AutoRefreshBox
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.scrollReveal
 import vn.kozu.ui.components.softTopEdge
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.lerp as lerpDp
 
 val LocalSettingsHighlight = compositionLocalOf<String?> { null }
 
@@ -223,8 +223,6 @@ private fun CollapsingHeader(
             Modifier
                 .fillMaxWidth()
                 .height(height)
-
-
                 .background(colors.surface)
                 .drawBehind {
                     val tail = 24.dp.toPx()
@@ -236,7 +234,9 @@ private fun CollapsingHeader(
                                 endY = size.height + tail,
                             ),
                         topLeft = Offset(0f, size.height),
-                        size = androidx.compose.ui.geometry.Size(size.width, tail),
+                        size =
+                            androidx.compose.ui.geometry
+                                .Size(size.width, tail),
                     )
                 },
     ) {
@@ -253,7 +253,8 @@ private fun CollapsingHeader(
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
             }
         }
-        Text(text = title,
+        Text(
+            text = title,
             style = MaterialTheme.typography.displaySmall,
             color = colors.onSurface,
             maxLines = 1,
@@ -326,7 +327,6 @@ class SettingsGroupScope {
         steps: Int = 0,
         enabled: Boolean = true,
         description: String? = null,
-
         unit: Float = 0f,
         onChange: (Float) -> Unit,
     ) = custom { shape ->
@@ -392,7 +392,8 @@ fun SettingsSection(
 
 @Composable
 fun SettingsSectionTitle(title: String) {
-    Text(text = title,
+    Text(
+        text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 10.dp),
@@ -486,14 +487,16 @@ internal fun ItemText(
 ) {
     val alpha = if (enabled) 1f else 0.5f
     Column(modifier) {
-        Text(text = title,
+        Text(
+            text = title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
             maxLines = titleMaxLines,
             overflow = TextOverflow.Ellipsis,
         )
         if (!description.isNullOrBlank()) {
-            Text(text = description,
+            Text(
+                text = description,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
                 maxLines = descriptionMaxLines,
@@ -610,8 +613,10 @@ private fun <T> MultiChoiceDropdownItem(
     var open by rememberSaveable { mutableStateOf(false) }
     SettingCard(setting = setting, shape = shape, onClick = if (enabled) ({ open = true }) else null) {
         Row(
-            modifier = Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.5f }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier =
+                Modifier
+                    .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.Top,
         ) {
             IconBadge(setting.icon, enabled)
@@ -653,18 +658,21 @@ private fun <T> MultiChoiceOptionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { KozuSheetHandle() },
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
         ) {
             Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 8.dp))
             Spacer(Modifier.height(8.dp))
@@ -722,7 +730,8 @@ fun ValueChip(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             leading?.invoke()
-            Text(text = text,
+            Text(
+                text = text,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
@@ -763,7 +772,8 @@ fun <T> OptionSheet(
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),
         ) {
-            Text(title,
+            Text(
+                title,
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
@@ -792,7 +802,8 @@ fun <T> OptionSheet(
                             it(option)
                             Spacer(Modifier.width(12.dp))
                         }
-                        Text(label(option),
+                        Text(
+                            label(option),
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium,
                             color =
@@ -842,7 +853,6 @@ private fun SliderItem(
                 IconBadge(setting.icon, enabled)
                 Spacer(Modifier.width(14.dp))
 
-
                 ItemText(
                     title = setting.titleText(),
                     description = description ?: setting.descriptionText(),
@@ -872,8 +882,6 @@ private fun SliderItem(
                 valueRange = range,
                 steps = steps,
                 enabled = enabled,
-
-
                 contentDescription = setting.titleText(),
                 modifier = Modifier.padding(top = 10.dp),
             )
@@ -959,7 +967,8 @@ private fun InfoItem(
             Spacer(Modifier.width(14.dp))
             ItemText(title, description, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
-            Text(text = value,
+            Text(
+                text = value,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 2,

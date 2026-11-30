@@ -14,12 +14,12 @@ import io.realm.kotlin.internal.interop.ValueType
 import io.realm.kotlin.internal.interop.getterScope
 import io.realm.kotlin.internal.interop.inputScope
 import io.realm.kotlin.internal.interop.use
-import java.io.File
 import vn.kozu.data.lazer.LazerAccessException
 import vn.kozu.data.lazer.LazerAccessProblem
 import vn.kozu.data.lazer.LazerCollection
 import vn.kozu.data.lazer.LazerLibraryData
 import vn.kozu.data.lazer.LazerLibrarySet
+import java.io.File
 
 /**
  * Reads a copied osu!lazer Realm file through Realm's low-level interop API.
@@ -129,8 +129,9 @@ internal class LazerRealmReader {
     }
 
     private fun readAll(realm: RealmPointer): LazerLibraryData {
-        val sets = meta(realm, "BeatmapSet", "BeatmapSetInfo")
-            ?: throw LazerAccessException(LazerAccessProblem.NOT_LAZER, "Realm does not contain BeatmapSet")
+        val sets =
+            meta(realm, "BeatmapSet", "BeatmapSetInfo")
+                ?: throw LazerAccessException(LazerAccessProblem.NOT_LAZER, "Realm does not contain BeatmapSet")
         val beatmaps = meta(realm, "Beatmap", "BeatmapInfo")
         val metadata = meta(realm, "BeatmapMetadata")
         val rulesets = meta(realm, "Ruleset", "RulesetInfo")
@@ -149,21 +150,22 @@ internal class LazerRealmReader {
                     Log.d(TAG, "read:processing beatmapSet=${index + 1}/$count")
                 }
                 val objectLink = resultLink(results, index.toLong())
-                val parsed = RealmInterop.realm_get_object(realm, objectLink).use { set ->
-                    readSet(
-                        realm = realm,
-                        set = set,
-                        sets = sets,
-                        beatmaps = beatmaps,
-                        metadata = metadata,
-                        rulesets = rulesets,
-                        usages = usages,
-                        files = files,
-                        users = users,
-                        position = output.size,
-                        byMd5 = byMd5,
-                    )
-                }
+                val parsed =
+                    RealmInterop.realm_get_object(realm, objectLink).use { set ->
+                        readSet(
+                            realm = realm,
+                            set = set,
+                            sets = sets,
+                            beatmaps = beatmaps,
+                            metadata = metadata,
+                            rulesets = rulesets,
+                            usages = usages,
+                            files = files,
+                            users = users,
+                            position = output.size,
+                            byMd5 = byMd5,
+                        )
+                    }
                 if (parsed != null) output += parsed
             }
         }
@@ -254,7 +256,7 @@ internal class LazerRealmReader {
         }
 
         return LazerLibrarySet(
-            key = "${position}:${string(set, sets, "Hash")}",
+            key = "$position:${string(set, sets, "Hash")}",
             onlineId = long(set, sets, "OnlineID", -1L),
             title = title,
             titleUnicode = titleUnicode,
@@ -313,8 +315,7 @@ internal class LazerRealmReader {
     private fun resultLink(
         results: io.realm.kotlin.internal.interop.RealmResultsPointer,
         index: Long,
-    ): Link =
-        with(RealmInterop) { getterScope { realm_results_get(results, index).getLink() } }
+    ): Link = with(RealmInterop) { getterScope { realm_results_get(results, index).getLink() } }
 
     private fun meta(
         realm: RealmPointer,
@@ -335,13 +336,21 @@ internal class LazerRealmReader {
     ): String {
         val key = metadata.properties["Author"] ?: return ""
         return when (val value = scalar(data, key)) {
-            is String -> value
-            is Link -> if (users != null) {
-                RealmInterop.realm_get_object(realm, value).use { user -> string(user, users, "Username") }
-            } else {
+            is String -> {
+                value
+            }
+
+            is Link -> {
+                if (users != null) {
+                    RealmInterop.realm_get_object(realm, value).use { user -> string(user, users, "Username") }
+                } else {
+                    ""
+                }
+            }
+
+            else -> {
                 ""
             }
-            else -> ""
         }
     }
 
@@ -479,6 +488,7 @@ internal class LazerRealmReader {
         private const val TAG = "KozuRealm"
         private const val MAX_NATIVE_ITEMS = 500_000L
         private const val LOG_INTERVAL = 100
+
         @Volatile
         private var initialized = false
 

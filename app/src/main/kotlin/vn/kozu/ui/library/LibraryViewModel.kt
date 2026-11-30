@@ -1,35 +1,35 @@
 package vn.kozu.ui.library
 
+import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.size
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import vn.kozu.R
 import vn.kozu.data.download.DownloadStatus
 import vn.kozu.data.local.DownloadedSet
-import vn.kozu.R
+import vn.kozu.data.localmusic.LocalScanProgress
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.Playlist
-import vn.kozu.ui.containerFactory
-import vn.kozu.data.localmusic.LocalScanProgress
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.scan
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.collect
-import android.net.Uri
-import androidx.compose.foundation.layout.size
-import kotlinx.coroutines.cancel
+import vn.kozu.ui.containerFactory
 
 enum class LibraryTab(
     val key: String,
@@ -104,9 +104,10 @@ class LibraryViewModel(
     private val ascending = MutableStateFlow(false)
     private val openedId = MutableStateFlow<String?>(null)
     private val localCustomOrders = MutableStateFlow<Map<String, List<Long>>>(emptyMap())
-    private val customOrders = combine(container.settings.libraryCustomOrders, localCustomOrders) { saved, pending ->
-        saved + pending
-    }
+    private val customOrders =
+        combine(container.settings.libraryCustomOrders, localCustomOrders) { saved, pending ->
+            saved + pending
+        }
     private val libraryOrderSaveJobs = mutableMapOf<String, Job>()
     private val playlistOrderSaveJobs = mutableMapOf<String, Job>()
     private val tabOrder = MutableStateFlow<List<LibraryTab>>(LibraryTab.entries.toList())
@@ -136,7 +137,6 @@ class LibraryViewModel(
             sets to status
         }
 
-
     private val stableRecentTracks =
         container.history.history
             .map { it.recent }
@@ -145,9 +145,10 @@ class LibraryViewModel(
                     latest
                 } else {
                     val latestById = latest.associateBy { it.id }
-                    val retainedIds = previous.mapNotNull { old ->
-                        old.id.takeIf(latestById::containsKey)
-                    }
+                    val retainedIds =
+                        previous.mapNotNull { old ->
+                            old.id.takeIf(latestById::containsKey)
+                        }
                     val retainedSet = retainedIds.toHashSet()
                     val newlySeenIds = latest.map { it.id }.filterNot(retainedSet::contains)
                     (retainedIds + newlySeenIds).mapNotNull(latestById::get)
@@ -197,11 +198,12 @@ class LibraryViewModel(
             val customSongs = if (state.sort == LibrarySort.CUSTOM) applyCustomOrder(state.songs, customOrders["songs"]) { it.id } else state.songs
             val customLiked = if (state.sort == LibrarySort.CUSTOM) applyCustomOrder(state.liked, customOrders["liked"]) { it.id } else state.liked
             val customLocal = if (state.sort == LibrarySort.CUSTOM) applyCustomOrder(state.local, customOrders["local"]) { it.id } else state.local
-            val customDownloads = if (state.sort == LibrarySort.CUSTOM) {
-                applyCustomOrder(state.downloads, customOrders["downloads"]) { it.beatmap.id }
-            } else {
-                state.downloads
-            }
+            val customDownloads =
+                if (state.sort == LibrarySort.CUSTOM) {
+                    applyCustomOrder(state.downloads, customOrders["downloads"]) { it.beatmap.id }
+                } else {
+                    state.downloads
+                }
             state.copy(
                 tabOrder = orderedTabs,
                 songs = customSongs,
@@ -259,8 +261,11 @@ class LibraryViewModel(
         }
     }
 
-
-    fun reorderTracks(tab: LibraryTab, orderedIds: List<Long>, playlistId: String? = null) {
+    fun reorderTracks(
+        tab: LibraryTab,
+        orderedIds: List<Long>,
+        playlistId: String? = null,
+    ) {
         val normalized = orderedIds.filter { it > 0L }.distinct()
         if (normalized.isEmpty()) return
         if (sort.value != LibrarySort.CUSTOM) {
@@ -272,21 +277,23 @@ class LibraryViewModel(
         }
         when (tab) {
             LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.DOWNLOADS, LibraryTab.LOCAL -> {
-
                 localCustomOrders.update { it + (tab.key to normalized) }
                 libraryOrderSaveJobs[tab.key]?.cancel()
-                libraryOrderSaveJobs[tab.key] = viewModelScope.launch {
-                    delay(160L)
-                    container.settings.setLibraryCustomOrder(tab.key, normalized)
-                }
+                libraryOrderSaveJobs[tab.key] =
+                    viewModelScope.launch {
+                        delay(160L)
+                        container.settings.setLibraryCustomOrder(tab.key, normalized)
+                    }
             }
+
             LibraryTab.PLAYLISTS -> {
                 val id = playlistId ?: return
                 playlistOrderSaveJobs[id]?.cancel()
-                playlistOrderSaveJobs[id] = viewModelScope.launch {
-                    delay(160L)
-                    container.playlists.reorderTracks(id, normalized)
-                }
+                playlistOrderSaveJobs[id] =
+                    viewModelScope.launch {
+                        delay(160L)
+                        container.playlists.reorderTracks(id, normalized)
+                    }
             }
         }
     }
@@ -342,11 +349,12 @@ class LibraryViewModel(
                 LibrarySort.MAPPER -> items.sortedBy { it.mapper.lowercase() }
                 LibrarySort.CUSTOM -> items
             }
-        val reverse = when (sort) {
-            LibrarySort.RECENT -> ascending
-            LibrarySort.CUSTOM -> false
-            else -> !ascending
-        }
+        val reverse =
+            when (sort) {
+                LibrarySort.RECENT -> ascending
+                LibrarySort.CUSTOM -> false
+                else -> !ascending
+            }
         return if (reverse) sorted.reversed() else sorted
     }
 
@@ -363,11 +371,12 @@ class LibraryViewModel(
                 LibrarySort.MAPPER -> items.sortedBy { it.beatmap.mapper.lowercase() }
                 LibrarySort.CUSTOM -> items
             }
-        val reverse = when (sort) {
-            LibrarySort.RECENT -> ascending
-            LibrarySort.CUSTOM -> false
-            else -> !ascending
-        }
+        val reverse =
+            when (sort) {
+                LibrarySort.RECENT -> ascending
+                LibrarySort.CUSTOM -> false
+                else -> !ascending
+            }
         return if (reverse) sorted.reversed() else sorted
     }
 

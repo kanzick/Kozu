@@ -3,23 +3,29 @@ package vn.kozu.data.download
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import vn.kozu.R
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.local.DownloadsStore
 import vn.kozu.data.local.HistoryStore
@@ -27,29 +33,30 @@ import vn.kozu.data.local.SettingsStore
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.Mirrors
-import vn.kozu.util.NetworkInfo
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.flow.map
+import vn.kozu.util.NetworkInfo
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 sealed interface DownloadStatus {
     data object Queued : DownloadStatus
-    data class Running(val progress: Float, val source: String) : DownloadStatus
-    data class Failed(val message: String) : DownloadStatus
+
+    data class Running(
+        val progress: Float,
+        val source: String,
+    ) : DownloadStatus
+
+    data class Failed(
+        val message: String,
+    ) : DownloadStatus
 }
 
 private data class Source(
     val name: String,
     val url: String,
     val referer: String = "",
-    val authorization: String = ""
+    val authorization: String = "",
 )
 
 class DownloadManager(
@@ -58,7 +65,7 @@ class DownloadManager(
     private val settings: SettingsStore,
     private val store: DownloadsStore,
     private val auth: OsuAuth,
-    private val history: HistoryStore? = null
+    private val history: HistoryStore? = null,
 ) {
     private companion object {
         const val BYTES_PER_MB = 1024L * 1024L
@@ -79,14 +86,18 @@ class DownloadManager(
 
     fun titleOf(id: Long): String = titles[id].orEmpty()
 
-    fun enqueue(beatmap: Beatmap, force: Boolean = false) {
+    fun enqueue(
+        beatmap: Beatmap,
+        force: Boolean = false,
+    ) {
         if (jobs[beatmap.id]?.isActive == true) return
         titles[beatmap.id] = beatmap.title
         setStatus(beatmap.id, DownloadStatus.Queued)
         startService()
-        jobs[beatmap.id] = scope.launch {
-            semaphore.withPermit { execute(beatmap, force) }
-        }
+        jobs[beatmap.id] =
+            scope.launch {
+                semaphore.withPermit { execute(beatmap, force) }
+            }
     }
 
     fun enqueueAll(beatmaps: List<Beatmap>) {
@@ -96,63 +107,68 @@ class DownloadManager(
     suspend fun downloadArchive(
         beatmap: Beatmap,
         destination: File,
-        onProgress: (Float) -> Unit = {}
-    ): File = withContext(Dispatchers.IO) {
-        val current = settings.settings.first()
-        if (current.wifiOnlyDownloads && NetworkInfo.isMetered(appContext)) {
-            throw IOException(AppStrings.get(R.string.s_downloads_are_limited_to_wi_fi_in_offl))
-        }
-
-        val sources = buildSources(
-            current.activeMirrors.map { mirror ->
-                Source(name = mirror.name, url = mirror.downloadFor(beatmap.id), referer = mirror.referer)
-            },
-            beatmap.id
-        )
-        if (sources.isEmpty()) throw IOException(AppStrings.get(R.string.s_no_download_source_is_available))
-
-        val parent = destination.parentFile
-            ?: throw IOException(AppStrings.get(R.string.s_the_download_folder_is_unavailable))
-        if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {
-            throw IOException(AppStrings.get(R.string.s_could_not_create_the_download_folder))
-        }
-        val temp = File(parent, ".${destination.name}.part")
-        var lastError: Exception? = null
-
-        try {
-            for (source in sources) {
-                currentCoroutineContext().ensureActive()
-                try {
-                    fetch(source, temp, onProgress)
-                    if (!OszExtractor.isZip(temp)) {
-                        throw IOException(AppStrings.get(R.string.s_the_server_did_not_return_a_valid_osz))
-                    }
-                    if (destination.exists() && !destination.delete()) {
-                        throw IOException(AppStrings.get(R.string.s_could_not_replace_the_existing_beatmap))
-                    }
-                    if (!temp.renameTo(destination)) {
-                        throw IOException(AppStrings.get(R.string.s_could_not_save_the_beatmap_archive))
-                    }
-                    onProgress(1f)
-                    return@withContext destination
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    lastError = e
-                    temp.delete()
-                }
+        onProgress: (Float) -> Unit = {},
+    ): File =
+        withContext(Dispatchers.IO) {
+            val current = settings.settings.first()
+            if (current.wifiOnlyDownloads && NetworkInfo.isMetered(appContext)) {
+                throw IOException(AppStrings.get(R.string.s_downloads_are_limited_to_wi_fi_in_offl))
             }
-            throw IOException(
-                AppStrings.get(R.string.err_could_not_download, beatmap.title, lastError?.message ?: AppStrings.get(R.string.all_sources_failed_lc)),
-                lastError
-            )
-        } finally {
-            temp.delete()
+
+            val sources =
+                buildSources(
+                    current.activeMirrors.map { mirror ->
+                        Source(name = mirror.name, url = mirror.downloadFor(beatmap.id), referer = mirror.referer)
+                    },
+                    beatmap.id,
+                )
+            if (sources.isEmpty()) throw IOException(AppStrings.get(R.string.s_no_download_source_is_available))
+
+            val parent =
+                destination.parentFile
+                    ?: throw IOException(AppStrings.get(R.string.s_the_download_folder_is_unavailable))
+            if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {
+                throw IOException(AppStrings.get(R.string.s_could_not_create_the_download_folder))
+            }
+            val temp = File(parent, ".${destination.name}.part")
+            var lastError: Exception? = null
+
+            try {
+                for (source in sources) {
+                    currentCoroutineContext().ensureActive()
+                    try {
+                        fetch(source, temp, onProgress)
+                        if (!OszExtractor.isZip(temp)) {
+                            throw IOException(AppStrings.get(R.string.s_the_server_did_not_return_a_valid_osz))
+                        }
+                        if (destination.exists() && !destination.delete()) {
+                            throw IOException(AppStrings.get(R.string.s_could_not_replace_the_existing_beatmap))
+                        }
+                        if (!temp.renameTo(destination)) {
+                            throw IOException(AppStrings.get(R.string.s_could_not_save_the_beatmap_archive))
+                        }
+                        onProgress(1f)
+                        return@withContext destination
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        lastError = e
+                        temp.delete()
+                    }
+                }
+                throw IOException(
+                    AppStrings.get(R.string.err_could_not_download, beatmap.title, lastError?.message ?: AppStrings.get(R.string.all_sources_failed_lc)),
+                    lastError,
+                )
+            } finally {
+                temp.delete()
+            }
         }
-    }
 
-
-    private fun isEssential(set: DownloadedSet, relative: String): Boolean {
+    private fun isEssential(
+        set: DownloadedSet,
+        relative: String,
+    ): Boolean {
         val name = relative.replace('\\', '/').lowercase()
         return name == set.audioFile.replace('\\', '/').lowercase() ||
             name == set.backgroundFile.replace('\\', '/').lowercase() ||
@@ -168,12 +184,10 @@ class DownloadManager(
             .toList()
     }
 
-
     suspend fun slimmableBytes(): Long =
         withContext(Dispatchers.IO) {
             store.sets.first().sumOf { set -> extraFiles(set).sumOf { it.length() } }
         }
-
 
     suspend fun slimDownloads(): Long =
         withContext(Dispatchers.IO) {
@@ -218,7 +232,10 @@ class DownloadManager(
         ids.forEach { store.folder(it).deleteRecursively() }
     }
 
-    private suspend fun execute(beatmap: Beatmap, force: Boolean) {
+    private suspend fun execute(
+        beatmap: Beatmap,
+        force: Boolean,
+    ) {
         val id = beatmap.id
         try {
             val existing = store.find(id)
@@ -233,13 +250,17 @@ class DownloadManager(
                 return
             }
 
-            val sources = buildSources(current.activeMirrors.map { mirror ->
-                Source(
-                    name = mirror.name,
-                    url = mirror.downloadFor(id),
-                    referer = mirror.referer
+            val sources =
+                buildSources(
+                    current.activeMirrors.map { mirror ->
+                        Source(
+                            name = mirror.name,
+                            url = mirror.downloadFor(id),
+                            referer = mirror.referer,
+                        )
+                    },
+                    id,
                 )
-            }, id)
 
             if (sources.isEmpty()) {
                 fail(id, AppStrings.get(R.string.s_no_download_source_is_available))
@@ -298,7 +319,11 @@ class DownloadManager(
         }
     }
 
-    suspend fun installArchive(beatmap: Beatmap, archive: File, source: String): DownloadedSet =
+    suspend fun installArchive(
+        beatmap: Beatmap,
+        archive: File,
+        source: String,
+    ): DownloadedSet =
         withContext(Dispatchers.IO) {
             val id = beatmap.id
             val current = settings.settings.first()
@@ -306,21 +331,23 @@ class DownloadManager(
             val staging = File(destination.parentFile, "$id.tmp")
             staging.deleteRecursively()
 
-            val maxExtractBytes = if (current.downloadLimitMb > 0) {
-                current.downloadLimitMb.toLong() * BYTES_PER_MB
-            } else {
-                2L * 1024L * 1024L * 1024L
-            }
-            val result = try {
-                OszExtractor.extract(archive, staging, current.keepFullBeatmap, maxExtractBytes)
-            } catch (e: Exception) {
-                staging.deleteRecursively()
-                throw e
-            }
+            val maxExtractBytes =
+                if (current.downloadLimitMb > 0) {
+                    current.downloadLimitMb.toLong() * BYTES_PER_MB
+                } else {
+                    2L * 1024L * 1024L * 1024L
+                }
+            val result =
+                try {
+                    OszExtractor.extract(archive, staging, current.keepFullBeatmap, maxExtractBytes)
+                } catch (e: Exception) {
+                    staging.deleteRecursively()
+                    throw e
+                }
             if (!reserveSpace(id, result.sizeBytes, current.downloadLimitMb)) {
                 staging.deleteRecursively()
                 throw IOException(
-                    AppStrings.get(R.string.s_not_enough_room_under_the_download_lim, formatLimit(current.downloadLimitMb))
+                    AppStrings.get(R.string.s_not_enough_room_under_the_download_lim, formatLimit(current.downloadLimitMb)),
                 )
             }
             destination.deleteRecursively()
@@ -328,19 +355,24 @@ class DownloadManager(
                 staging.deleteRecursively()
                 throw IOException(AppStrings.get(R.string.s_could_not_store_the_beatmap_files))
             }
-            val set = DownloadedSet(
-                beatmap = beatmap,
-                audioFile = result.audioFile,
-                backgroundFile = result.backgroundFile,
-                sizeBytes = result.sizeBytes,
-                downloadedAt = System.currentTimeMillis(),
-                source = source,
-            )
+            val set =
+                DownloadedSet(
+                    beatmap = beatmap,
+                    audioFile = result.audioFile,
+                    backgroundFile = result.backgroundFile,
+                    sizeBytes = result.sizeBytes,
+                    downloadedAt = System.currentTimeMillis(),
+                    source = source,
+                )
             store.upsert(set)
             set
         }
 
-    private suspend fun reserveSpace(id: Long, needed: Long, limitMb: Int): Boolean {
+    private suspend fun reserveSpace(
+        id: Long,
+        needed: Long,
+        limitMb: Int,
+    ): Boolean {
         if (limitMb <= 0) return true
         val limit = limitMb * BYTES_PER_MB
         if (needed > limit) return false
@@ -348,9 +380,13 @@ class DownloadManager(
         var used = others.sumOf { it.sizeBytes }
         if (used + needed <= limit) return true
 
-        val lastPlayed = history?.snapshot()?.events.orEmpty()
-            .groupBy { it.beatmapId }
-            .mapValues { entry -> entry.value.maxOf { it.at } }
+        val lastPlayed =
+            history
+                ?.snapshot()
+                ?.events
+                .orEmpty()
+                .groupBy { it.beatmapId }
+                .mapValues { entry -> entry.value.maxOf { it.at } }
         var evicted = 0
         for (candidate in others.sortedBy { lastPlayed[it.beatmap.id] ?: it.downloadedAt }) {
             if (used + needed <= limit) break
@@ -365,26 +401,30 @@ class DownloadManager(
         return used + needed <= limit
     }
 
-    private fun formatLimit(limitMb: Int): String =
-        if (limitMb >= 1024 && limitMb % 1024 == 0) "${limitMb / 1024} GB" else "$limitMb MB"
+    private fun formatLimit(limitMb: Int): String = if (limitMb >= 1024 && limitMb % 1024 == 0) "${limitMb / 1024} GB" else "$limitMb MB"
 
-    private suspend fun buildSources(mirrors: List<Source>, setId: Long): List<Source> {
+    private suspend fun buildSources(
+        mirrors: List<Source>,
+        setId: Long,
+    ): List<Source> {
         val sources = ArrayList<Source>(mirrors.size + 1)
 
-        val userToken = try {
-            auth.userBearer()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
+        val userToken =
+            try {
+                auth.userBearer()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
 
         if (!userToken.isNullOrBlank()) {
-            sources += Source(
-                name = AppStrings.get(R.string.s_osu_official),
-                url = Mirrors.OFFICIAL_DOWNLOAD.replace("{id}", setId.toString()),
-                authorization = "Bearer $userToken"
-            )
+            sources +=
+                Source(
+                    name = AppStrings.get(R.string.s_osu_official),
+                    url = Mirrors.OFFICIAL_DOWNLOAD.replace("{id}", setId.toString()),
+                    authorization = "Bearer $userToken",
+                )
         }
 
         sources.addAll(mirrors)
@@ -394,18 +434,19 @@ class DownloadManager(
     private suspend fun fetch(
         source: Source,
         target: File,
-        onProgress: (Float) -> Unit
+        onProgress: (Float) -> Unit,
     ) {
-        val builder = Request.Builder()
-            .url(source.url)
-            .header("Accept", "application/octet-stream, application/zip, */*")
-            .header("User-Agent", "Kozu-Android")
+        val builder =
+            Request
+                .Builder()
+                .url(source.url)
+                .header("Accept", "application/octet-stream, application/zip, */*")
+                .header("User-Agent", "Kozu-Android")
 
         if (source.referer.isNotBlank()) {
             builder.header("Referer", source.referer)
         }
         if (source.authorization.isNotBlank()) {
-
             builder.header("Authorization", source.authorization)
         }
 
@@ -444,11 +485,12 @@ class DownloadManager(
                         val now = System.currentTimeMillis()
                         if (now - lastReport > 150L) {
                             lastReport = now
-                            val progress = if (total > 0L) {
-                                (read.toFloat() / total).coerceIn(0f, 0.97f)
-                            } else {
-                                -1f
-                            }
+                            val progress =
+                                if (total > 0L) {
+                                    (read.toFloat() / total).coerceIn(0f, 0.97f)
+                                } else {
+                                    -1f
+                                }
                             onProgress(progress)
                         }
                     }
@@ -461,12 +503,18 @@ class DownloadManager(
         }
     }
 
-    private fun fail(id: Long, message: String) {
+    private fun fail(
+        id: Long,
+        message: String,
+    ) {
         setStatus(id, DownloadStatus.Failed(message))
         _events.tryEmit(AppStrings.get(R.string.err_couldnt_download_named, titles[id].orEmpty().ifBlank { AppStrings.get(R.string.beatmap_lc) }))
     }
 
-    private fun setStatus(id: Long, status: DownloadStatus) {
+    private fun setStatus(
+        id: Long,
+        status: DownloadStatus,
+    ) {
         _status.update { it + (id to status) }
     }
 
@@ -478,10 +526,9 @@ class DownloadManager(
         try {
             ContextCompat.startForegroundService(
                 appContext,
-                Intent(appContext, DownloadService::class.java)
+                Intent(appContext, DownloadService::class.java),
             )
         } catch (_: Exception) {
-
         }
     }
 }

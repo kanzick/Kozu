@@ -3,40 +3,40 @@ package vn.kozu.data.mirror
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import androidx.core.net.toUri
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import vn.kozu.R
+import vn.kozu.data.local.DownloadsStore
+import vn.kozu.data.local.SettingsStore
+import vn.kozu.data.localmusic.LOCAL_AUDIO_ID_BASE
+import vn.kozu.domain.model.AppSettings
+import vn.kozu.domain.model.Mirror
+import vn.kozu.domain.model.Mirrors
+import vn.kozu.domain.model.StreamMode
+import vn.kozu.util.AppStrings
+import vn.kozu.util.NetworkInfo
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.Collections
-import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
-import vn.kozu.data.local.DownloadsStore
-import vn.kozu.data.local.SettingsStore
-import vn.kozu.domain.model.AppSettings
-import vn.kozu.domain.model.Mirror
-import vn.kozu.domain.model.Mirrors
-import vn.kozu.domain.model.StreamMode
-import vn.kozu.util.NetworkInfo
-import vn.kozu.data.localmusic.LOCAL_AUDIO_ID_BASE
-import vn.kozu.R
-import vn.kozu.util.AppStrings
-import kotlinx.coroutines.launch
-import androidx.core.net.toUri
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.CancellationException
-import java.io.InputStream
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.cancel
+import java.util.concurrent.atomic.AtomicReference
 
 class FullSongUnavailableException(
     message: String,
@@ -170,7 +170,6 @@ class StreamResolver(
     fun cacheBytes(): Long =
         (streamDir.listFiles()?.sumOf { it.length() } ?: 0L) +
             (backgroundDir.listFiles()?.sumOf { it.length() } ?: 0L)
-
 
     fun trimTo(limitMb: Int) = prune(limitMb * STREAM_FILES_SHARE_PERCENT / 100)
 
@@ -697,7 +696,6 @@ class StreamResolver(
         }
     }
 
-
     suspend fun resolveBackground(
         id: Long,
         allowRemote: Boolean,
@@ -729,12 +727,10 @@ class StreamResolver(
             }
         }
 
-
     private fun fetchBackground(
         id: Long,
         target: File,
     ): File? {
-
         val known =
             archiveCandidates.entries
                 .filter { it.key.startsWith("$id:") }
@@ -758,7 +754,6 @@ class StreamResolver(
                             if (image.compressedSize <= 0L || image.uncompressedSize > BACKGROUND_MAX_BYTES) {
                                 return@Callable null
                             }
-
 
                             synchronized(lock) {
                                 winner.get()?.let { return@Callable it }
@@ -825,7 +820,6 @@ class StreamResolver(
         return target.takeIf { it.isFile && it.length() > 0L }
     }
 
-
     private fun pickBackgroundEntry(
         entries: List<ZipEntryInfo>,
         source: RangeSource,
@@ -840,7 +834,13 @@ class StreamResolver(
         if (!declared.isNullOrBlank()) {
             val fileName = declared.substringAfterLast('/')
             images.firstOrNull { it.name.replace('\\', '/').lowercase() == declared }?.let { return it }
-            images.firstOrNull { it.name.replace('\\', '/').lowercase().substringAfterLast('/') == fileName }?.let { return it }
+            images
+                .firstOrNull {
+                    it.name
+                        .replace('\\', '/')
+                        .lowercase()
+                        .substringAfterLast('/') == fileName
+                }?.let { return it }
         }
         return images.maxByOrNull { it.uncompressedSize }
     }
@@ -854,19 +854,20 @@ class StreamResolver(
                 it.name.endsWith(".osu", ignoreCase = true) && it.uncompressedSize in 1L..BACKGROUND_OSU_MAX_BYTES
             } ?: return null
         return try {
-            val text = RemoteZip.openEntryStream(source, osu).use { input ->
-                val output = ByteArrayOutputStream(minOf(BACKGROUND_OSU_MAX_BYTES.toInt(), 64 * 1024))
-                val buffer = ByteArray(8 * 1024)
-                var total = 0
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    if (total > BACKGROUND_OSU_MAX_BYTES) throw IOException(AppStrings.get(R.string.s_beatmap_metadata_entry_is_too_large))
-                    output.write(buffer, 0, count)
+            val text =
+                RemoteZip.openEntryStream(source, osu).use { input ->
+                    val output = ByteArrayOutputStream(minOf(BACKGROUND_OSU_MAX_BYTES.toInt(), 64 * 1024))
+                    val buffer = ByteArray(8 * 1024)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > BACKGROUND_OSU_MAX_BYTES) throw IOException(AppStrings.get(R.string.s_beatmap_metadata_entry_is_too_large))
+                        output.write(buffer, 0, count)
+                    }
+                    String(output.toByteArray(), Charsets.UTF_8)
                 }
-                String(output.toByteArray(), Charsets.UTF_8)
-            }
             BACKGROUND_EVENT.find(text)?.groupValues?.get(1)
         } catch (e: Exception) {
             null

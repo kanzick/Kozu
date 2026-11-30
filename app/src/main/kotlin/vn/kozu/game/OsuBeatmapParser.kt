@@ -23,17 +23,20 @@ data class OsuDifficulty(
     val tags: String = "",
 ) {
     val modeName: String
-        get() = when (mode) {
-            1 -> "taiko"
-            2 -> "catch"
-            3 -> "mania"
-            else -> "osu!"
-        }
+        get() =
+            when (mode) {
+                1 -> "taiko"
+                2 -> "catch"
+                3 -> "mania"
+                else -> "osu!"
+            }
 }
 
 object OsuBeatmapParser {
-
-    fun parse(fileName: String, text: String): OsuDifficulty {
+    fun parse(
+        fileName: String,
+        text: String,
+    ): OsuDifficulty {
         var section = ""
         var audio = ""
         var preview = -1
@@ -63,41 +66,55 @@ object OsuBeatmapParser {
                 continue
             }
             when (section) {
-                "General" -> keyValue(line)?.let { (k, v) ->
-                    when (k) {
-                        "AudioFilename" -> audio = v
-                        "PreviewTime" -> preview = v.toIntOrNull() ?: -1
-                        "Mode" -> mode = v.toIntOrNull() ?: 0
+                "General" -> {
+                    keyValue(line)?.let { (k, v) ->
+                        when (k) {
+                            "AudioFilename" -> audio = v
+                            "PreviewTime" -> preview = v.toIntOrNull() ?: -1
+                            "Mode" -> mode = v.toIntOrNull() ?: 0
+                        }
                     }
                 }
-                "Metadata" -> keyValue(line)?.let { (k, v) ->
-                    when (k) {
-                        "Version" -> version = v
-                        "BeatmapID" -> beatmapId = v.toLongOrNull() ?: 0L
-                        "BeatmapSetID" -> setId = v.toLongOrNull() ?: 0L
-                        "Title" -> title = v
-                        "TitleUnicode" -> titleUnicode = v
-                        "Artist" -> artist = v
-                        "ArtistUnicode" -> artistUnicode = v
-                        "Creator" -> creator = v
-                        "Source" -> source = v
-                        "Tags" -> tags = v
+
+                "Metadata" -> {
+                    keyValue(line)?.let { (k, v) ->
+                        when (k) {
+                            "Version" -> version = v
+                            "BeatmapID" -> beatmapId = v.toLongOrNull() ?: 0L
+                            "BeatmapSetID" -> setId = v.toLongOrNull() ?: 0L
+                            "Title" -> title = v
+                            "TitleUnicode" -> titleUnicode = v
+                            "Artist" -> artist = v
+                            "ArtistUnicode" -> artistUnicode = v
+                            "Creator" -> creator = v
+                            "Source" -> source = v
+                            "Tags" -> tags = v
+                        }
                     }
                 }
-                "Difficulty" -> keyValue(line)?.let { (k, v) ->
-                    val number = v.toFloatOrNull() ?: return@let
-                    when (k) {
-                        "CircleSize" -> cs = number
-                        "ApproachRate" -> ar = number
-                        "OverallDifficulty" -> od = number
-                        "HPDrainRate" -> hp = number
+
+                "Difficulty" -> {
+                    keyValue(line)?.let { (k, v) ->
+                        val number = v.toFloatOrNull() ?: return@let
+                        when (k) {
+                            "CircleSize" -> cs = number
+                            "ApproachRate" -> ar = number
+                            "OverallDifficulty" -> od = number
+                            "HPDrainRate" -> hp = number
+                        }
                     }
                 }
-                "Events" -> if (background == null && line.startsWith("0,0,")) {
-                    val parts = line.split(',')
-                    if (parts.size >= 3) background = parts[2].trim().trim('"').takeIf { it.isNotEmpty() }
+
+                "Events" -> {
+                    if (background == null && line.startsWith("0,0,")) {
+                        val parts = line.split(',')
+                        if (parts.size >= 3) background = parts[2].trim().trim('"').takeIf { it.isNotEmpty() }
+                    }
                 }
-                "HitObjects" -> objects++
+
+                "HitObjects" -> {
+                    objects++
+                }
             }
         }
 

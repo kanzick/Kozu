@@ -27,7 +27,6 @@ enum class BrowseStatus(
     fun toStatusFilter(): StatusFilter? = StatusFilter.fromBrowseStatus(this)
 }
 
-
 enum class BrowseGenre(
     val id: Int?,
     @param:StringRes private val labelRes: Int,
@@ -218,13 +217,15 @@ data class BrowseFilters(
             if (mode != ModeFilter.ANY) add(ActiveBrowseFilter("Mode: ${mode.label}") { it.copy(mode = ModeFilter.ANY) })
             if (statusFilters.isNotEmpty()) {
                 statusFilters.sortedBy { it.ordinal }.filterNot { it == BrowseStatus.ANY }.forEach { selected ->
-                    add(ActiveBrowseFilter("Status: ${selected.label}") { current ->
-                        val remaining = current.statusFilters - selected
-                        current.copy(
-                            status = BrowseStatus.ANY,
-                            statusFilters = remaining.ifEmpty { setOf(BrowseStatus.ANY) },
-                        )
-                    })
+                    add(
+                        ActiveBrowseFilter("Status: ${selected.label}") { current ->
+                            val remaining = current.statusFilters - selected
+                            current.copy(
+                                status = BrowseStatus.ANY,
+                                statusFilters = remaining.ifEmpty { setOf(BrowseStatus.ANY) },
+                            )
+                        },
+                    )
                 }
             } else if (status != defaultStatus) {
                 add(ActiveBrowseFilter("Status: ${status.label}") { it.copy(status = defaultStatus) })
@@ -260,15 +261,15 @@ data class BrowseFilters(
             statusFilters = statusFilters,
         )
 
-    fun withNormalizedSort(): BrowseFilters =
-        if (sortField != null && sortField == defaultSortField() && !ascending) copy(sortField = null) else this
+    fun withNormalizedSort(): BrowseFilters = if (sortField != null && sortField == defaultSortField() && !ascending) copy(sortField = null) else this
 
     fun withoutUserScoped(): BrowseFilters =
         copy(
             status = if (status.requiresLogin) BrowseStatus.HAS_LEADERBOARD else status,
-            statusFilters = statusFilters.filterNot { it.requiresLogin }.toSet().ifEmpty {
-                if (statusFilters.isNotEmpty()) setOf(BrowseStatus.ANY) else emptySet()
-            },
+            statusFilters =
+                statusFilters.filterNot { it.requiresLogin }.toSet().ifEmpty {
+                    if (statusFilters.isNotEmpty()) setOf(BrowseStatus.ANY) else emptySet()
+                },
             general = general.filterNot { it.requiresLogin }.toSet(),
             played = BrowsePlayed.ANY,
             ranks = emptySet(),
@@ -277,12 +278,9 @@ data class BrowseFilters(
     private fun defaultSortField(): BrowseSortField =
         when {
             trimmedQuery.isNotEmpty() -> BrowseSortField.RELEVANCE
-
             effectiveStatuses.any { it in setOf(BrowseStatus.PENDING, BrowseStatus.WIP, BrowseStatus.GRAVEYARD, BrowseStatus.MINE) } -> BrowseSortField.UPDATED
-
             else -> BrowseSortField.RANKED
         }
 
-    private inline fun <T : Enum<T>> Set<T>.joinParam(crossinline value: (T) -> String): String? =
-        if (isEmpty()) null else sortedBy { it.ordinal }.joinToString(".") { value(it) }
+    private inline fun <T : Enum<T>> Set<T>.joinParam(crossinline value: (T) -> String): String? = if (isEmpty()) null else sortedBy { it.ordinal }.joinToString(".") { value(it) }
 }

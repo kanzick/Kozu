@@ -2,22 +2,21 @@ package vn.kozu.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
-import vn.kozu.domain.model.AppearancePrefs
-import vn.kozu.domain.model.AppFont
 import vn.kozu.R
+import vn.kozu.domain.model.AppFont
+import vn.kozu.domain.model.AppearancePrefs
 
 private class ResolvedFont(
     val family: FontFamily,
     val minWeight: Int,
     val maxWeight: Int,
-
     val bodyBias: Int,
 )
 
@@ -50,7 +49,7 @@ private fun resolveFont(
     prefs: AppearancePrefs,
 ): ResolvedFont =
     when (font) {
-        AppFont.GOOGLE_SANS_FLEX ->
+        AppFont.GOOGLE_SANS_FLEX -> {
             variableFont(R.font.google_sans_flex, 100, 1000, 0) { weight ->
                 FontVariation.Settings(
                     FontVariation.weight(weight),
@@ -58,19 +57,27 @@ private fun resolveFont(
                     FontVariation.Setting("ROND", prefs.fontRoundness.toFloat()),
                 )
             }
+        }
 
-        AppFont.GOOGLE_SANS ->
+        AppFont.GOOGLE_SANS -> {
             variableFont(R.font.google_sans, 400, 700, 0) { weight ->
                 FontVariation.Settings(FontVariation.weight(weight))
             }
+        }
 
-        AppFont.KOZU ->
+        AppFont.KOZU -> {
             variableFont(R.font.quicksand, 300, 700, 100) { weight ->
                 FontVariation.Settings(FontVariation.weight(weight))
             }
+        }
 
-        AppFont.ROBOTO -> ResolvedFont(FontFamily.SansSerif, 100, 900, 0)
-        AppFont.SYSTEM -> ResolvedFont(FontFamily.Default, 100, 900, 0)
+        AppFont.ROBOTO -> {
+            ResolvedFont(FontFamily.SansSerif, 100, 900, 0)
+        }
+
+        AppFont.SYSTEM -> {
+            ResolvedFont(FontFamily.Default, 100, 900, 0)
+        }
     }
 
 private fun style(
@@ -94,7 +101,6 @@ private fun style(
         platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
 }
-
 
 fun typographyFor(
     font: AppFont,

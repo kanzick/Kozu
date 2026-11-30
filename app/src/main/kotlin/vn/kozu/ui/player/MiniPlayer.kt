@@ -1,24 +1,28 @@
 package vn.kozu.ui.player
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,8 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,57 +40,53 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import kotlin.math.abs
-import kotlin.math.PI
-import kotlin.math.sin
-import kotlinx.coroutines.flow.StateFlow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import vn.kozu.R
+import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkShape
 import vn.kozu.domain.model.Beatmap
-import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.IconStyle
 import vn.kozu.domain.model.MiniPlayerColors
 import vn.kozu.domain.model.MiniPlayerProgress
 import vn.kozu.domain.model.MiniPlayerStyle
+import vn.kozu.domain.model.displayArtist
+import vn.kozu.domain.model.displayTitle
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.KozuIcons
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalPerformanceMode
+import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.resolveArtworkShape
-import vn.kozu.R
-import vn.kozu.util.AppStrings
-import vn.kozu.domain.model.displayArtist
-import vn.kozu.domain.model.displayTitle
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.cancel
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.input.pointer.pointerInput
-import vn.kozu.ui.components.bounceClick
-import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.toShape
-import androidx.compose.ui.graphics.vector.ImageVector
+import vn.kozu.util.AppStrings
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
 private class MiniPalette(
     val brush: Brush?,
@@ -105,7 +105,7 @@ private class MiniPalette(
 private fun miniPalette(mode: MiniPlayerColors): MiniPalette {
     val c = MaterialTheme.colorScheme
     return when (mode) {
-        MiniPlayerColors.GRADIENT ->
+        MiniPlayerColors.GRADIENT -> {
             MiniPalette(
                 brush = Brush.horizontalGradient(listOf(c.primaryContainer, c.tertiaryContainer)),
                 container = c.primaryContainer,
@@ -118,8 +118,9 @@ private fun miniPalette(mode: MiniPlayerColors): MiniPalette {
                 progress = c.primary,
                 track = c.onPrimaryContainer.copy(alpha = 0.15f),
             )
+        }
 
-        MiniPlayerColors.TONAL ->
+        MiniPlayerColors.TONAL -> {
             MiniPalette(
                 brush = null,
                 container = c.secondaryContainer,
@@ -132,8 +133,9 @@ private fun miniPalette(mode: MiniPlayerColors): MiniPalette {
                 progress = c.secondary,
                 track = c.onSecondaryContainer.copy(alpha = 0.15f),
             )
+        }
 
-        MiniPlayerColors.ACCENT ->
+        MiniPlayerColors.ACCENT -> {
             MiniPalette(
                 brush = null,
                 container = c.primary,
@@ -146,8 +148,9 @@ private fun miniPalette(mode: MiniPlayerColors): MiniPalette {
                 progress = c.onPrimary,
                 track = c.onPrimary.copy(alpha = 0.25f),
             )
+        }
 
-        MiniPlayerColors.NEUTRAL ->
+        MiniPlayerColors.NEUTRAL -> {
             MiniPalette(
                 brush = null,
                 container = c.surfaceContainerHigh,
@@ -160,6 +163,7 @@ private fun miniPalette(mode: MiniPlayerColors): MiniPalette {
                 progress = c.primary,
                 track = c.onSurface.copy(alpha = 0.12f),
             )
+        }
     }
 }
 
@@ -221,10 +225,8 @@ fun MiniPlayer(
         }
     }
 
-
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
-
 
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnNext by rememberUpdatedState(onNext)
@@ -269,7 +271,6 @@ fun MiniPlayer(
                     var dy = 0f
                     val skipThreshold = 96.dp.toPx()
 
-
                     val dismissThreshold = 36.dp.toPx()
                     val flingThreshold = 650.dp.toPx()
                     val tracker = VelocityTracker()
@@ -293,9 +294,12 @@ fun MiniPlayer(
                                     change.consume()
                                     offsetX = dx
                                 }
-                                2 -> if (dy > 0f) {
-                                    change.consume()
-                                    offsetY = dy
+
+                                2 -> {
+                                    if (dy > 0f) {
+                                        change.consume()
+                                        offsetY = dy
+                                    }
                                 }
                             }
                         },
@@ -303,46 +307,53 @@ fun MiniPlayer(
                             val width = size.width.toFloat().coerceAtLeast(1f)
                             val height = size.height.toFloat().coerceAtLeast(1f)
                             val flingY = tracker.calculateVelocity().y
-                            gestureAnimation = scope.launch {
-                                val settle = spring<Float>(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                )
-                                when {
-                                    axis == 1 && dx > skipThreshold -> {
-                                        haptics.tick()
-                                        animate(initialValue = offsetX, targetValue = width * 0.42f, animationSpec = tween(120)) { value, _ -> offsetX = value }
-                                        currentOnPrevious()
-                                        offsetX = -width * 0.36f
-                                        animate(initialValue = offsetX, targetValue = 0f, animationSpec = settle) { value, _ -> offsetX = value }
-                                    }
-                                    axis == 1 && dx < -skipThreshold -> {
-                                        haptics.tick()
-                                        animate(initialValue = offsetX, targetValue = -width * 0.42f, animationSpec = tween(120)) { value, _ -> offsetX = value }
-                                        currentOnNext()
-                                        offsetX = width * 0.36f
-                                        animate(initialValue = offsetX, targetValue = 0f, animationSpec = settle) { value, _ -> offsetX = value }
-                                    }
-                                    axis == 2 && (dy > dismissThreshold || (dy > 12.dp.toPx() && flingY > flingThreshold)) -> {
-                                        animate(initialValue = offsetY, targetValue = height, animationSpec = tween(190)) { value, _ -> offsetY = value }
-                                        currentOnDismiss()
-                                    }
-                                    else -> {
-                                        launch { animate(initialValue = offsetX, targetValue = 0f, animationSpec = settle) { value, _ -> offsetX = value } }
-                                        animate(initialValue = offsetY, targetValue = 0f, animationSpec = settle) { value, _ -> offsetY = value }
+                            gestureAnimation =
+                                scope.launch {
+                                    val settle =
+                                        spring<Float>(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        )
+                                    when {
+                                        axis == 1 && dx > skipThreshold -> {
+                                            haptics.tick()
+                                            animate(initialValue = offsetX, targetValue = width * 0.42f, animationSpec = tween(120)) { value, _ -> offsetX = value }
+                                            currentOnPrevious()
+                                            offsetX = -width * 0.36f
+                                            animate(initialValue = offsetX, targetValue = 0f, animationSpec = settle) { value, _ -> offsetX = value }
+                                        }
+
+                                        axis == 1 && dx < -skipThreshold -> {
+                                            haptics.tick()
+                                            animate(initialValue = offsetX, targetValue = -width * 0.42f, animationSpec = tween(120)) { value, _ -> offsetX = value }
+                                            currentOnNext()
+                                            offsetX = width * 0.36f
+                                            animate(initialValue = offsetX, targetValue = 0f, animationSpec = settle) { value, _ -> offsetX = value }
+                                        }
+
+                                        axis == 2 && (dy > dismissThreshold || (dy > 12.dp.toPx() && flingY > flingThreshold)) -> {
+                                            animate(initialValue = offsetY, targetValue = height, animationSpec = tween(190)) { value, _ -> offsetY = value }
+                                            currentOnDismiss()
+                                        }
+
+                                        else -> {
+                                            launch { animate(initialValue = offsetX, targetValue = 0f, animationSpec = settle) { value, _ -> offsetX = value } }
+                                            animate(initialValue = offsetY, targetValue = 0f, animationSpec = settle) { value, _ -> offsetY = value }
+                                        }
                                     }
                                 }
-                            }
                         },
                         onDragCancel = {
-                            gestureAnimation = scope.launch {
-                                val settle = spring<Float>(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                )
-                                launch { animate(initialValue = offsetX, targetValue = 0f, animationSpec = settle) { value, _ -> offsetX = value } }
-                                animate(initialValue = offsetY, targetValue = 0f, animationSpec = settle) { value, _ -> offsetY = value }
-                            }
+                            gestureAnimation =
+                                scope.launch {
+                                    val settle =
+                                        spring<Float>(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        )
+                                    launch { animate(initialValue = offsetX, targetValue = 0f, animationSpec = settle) { value, _ -> offsetX = value } }
+                                    animate(initialValue = offsetY, targetValue = 0f, animationSpec = settle) { value, _ -> offsetY = value }
+                                }
                         },
                     )
                 },
@@ -352,37 +363,93 @@ fun MiniPlayer(
     ) {
         Box(Modifier.then(if (palette.brush != null) Modifier.background(palette.brush) else Modifier)) {
             when (style) {
-                MiniPlayerStyle.FLOATING ->
+                MiniPlayerStyle.FLOATING -> {
                     FloatingBody(
-                        beatmap, title, artist, isPlaying, progress, progressMode, palette, artShape, spin.value, canSpin,
-                        prefs.miniShowControls, prefs.miniShowArtist, prefs.iconStyle, performanceMode,
-                        onPlayPause, onPrevious, onNext,
+                        beatmap,
+                        title,
+                        artist,
+                        isPlaying,
+                        progress,
+                        progressMode,
+                        palette,
+                        artShape,
+                        spin.value,
+                        canSpin,
+                        prefs.miniShowControls,
+                        prefs.miniShowArtist,
+                        prefs.iconStyle,
+                        performanceMode,
+                        onPlayPause,
+                        onPrevious,
+                        onNext,
                     )
+                }
 
-                MiniPlayerStyle.DOCKED ->
+                MiniPlayerStyle.DOCKED -> {
                     DockedBody(
-                        beatmap, title, artist, isPlaying, progress, progressMode, palette, artShape, spin.value, canSpin,
-                        prefs.miniShowControls, prefs.miniShowArtist, prefs.iconStyle, performanceMode,
-                        onPlayPause, onPrevious, onNext,
+                        beatmap,
+                        title,
+                        artist,
+                        isPlaying,
+                        progress,
+                        progressMode,
+                        palette,
+                        artShape,
+                        spin.value,
+                        canSpin,
+                        prefs.miniShowControls,
+                        prefs.miniShowArtist,
+                        prefs.iconStyle,
+                        performanceMode,
+                        onPlayPause,
+                        onPrevious,
+                        onNext,
                     )
+                }
 
-                MiniPlayerStyle.CARD ->
+                MiniPlayerStyle.CARD -> {
                     CardBody(
-                        beatmap, title, artist, isPlaying, progress, progressMode, palette, artShape, spin.value, canSpin,
-                        prefs.miniShowControls, prefs.miniShowArtist, prefs.iconStyle, performanceMode,
-                        onPlayPause, onPrevious, onNext,
+                        beatmap,
+                        title,
+                        artist,
+                        isPlaying,
+                        progress,
+                        progressMode,
+                        palette,
+                        artShape,
+                        spin.value,
+                        canSpin,
+                        prefs.miniShowControls,
+                        prefs.miniShowArtist,
+                        prefs.iconStyle,
+                        performanceMode,
+                        onPlayPause,
+                        onPrevious,
+                        onNext,
                     )
+                }
 
-                MiniPlayerStyle.MINIMAL ->
+                MiniPlayerStyle.MINIMAL -> {
                     MinimalBody(
-                        beatmap, title, artist, isPlaying, progress, progressMode, palette, artShape, spin.value, canSpin,
-                        prefs.miniShowArtist, performanceMode, onPlayPause,
+                        beatmap,
+                        title,
+                        artist,
+                        isPlaying,
+                        progress,
+                        progressMode,
+                        palette,
+                        artShape,
+                        spin.value,
+                        canSpin,
+                        prefs.miniShowArtist,
+                        performanceMode,
+                        onPlayPause,
                     )
+                }
             }
         }
     }
 }
-
 
 @Composable
 private fun FloatingBody(
@@ -497,7 +564,8 @@ private fun CardBody(
             MiniArtwork(beatmap, 64.dp, artShape, progress, mode == MiniPlayerProgress.RING, palette, spinDegrees, spinning)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(text = title,
+                Text(
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.content,
                     maxLines = 1,
@@ -506,7 +574,8 @@ private fun CardBody(
                     modifier = Modifier.loopingMarquee(),
                 )
                 if (showArtist) {
-                    Text(text = artist,
+                    Text(
+                        text = artist,
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.secondary,
                         maxLines = 1,
@@ -583,7 +652,6 @@ private fun MinimalBody(
     }
 }
 
-
 @Composable
 private fun MiniArtwork(
     beatmap: Beatmap,
@@ -623,7 +691,6 @@ private fun MiniArtwork(
             }
         }
 
-
         val appearance = LocalAppSettings.current.appearance
         val effectiveShape =
             if (appearance.miniArtShape == ArtworkShape.DEFAULT) appearance.artworkShape else appearance.miniArtShape
@@ -659,7 +726,8 @@ private fun MiniTexts(
     compact: Boolean = false,
 ) {
     Column(modifier) {
-        Text(text = title,
+        Text(
+            text = title,
             style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
             color = palette.content,
             maxLines = 1,
@@ -668,7 +736,8 @@ private fun MiniTexts(
             modifier = Modifier.loopingMarquee(),
         )
         if (showArtist) {
-            Text(text = artist,
+            Text(
+                text = artist,
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.secondary,
                 maxLines = 1,
@@ -735,7 +804,6 @@ private fun MiniButton(
         }
     }
 }
-
 
 @Composable
 private fun MiniProgressLine(

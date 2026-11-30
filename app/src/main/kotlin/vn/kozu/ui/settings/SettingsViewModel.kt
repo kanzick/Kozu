@@ -2,18 +2,29 @@ package vn.kozu.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import vn.kozu.R
 import vn.kozu.data.local.DownloadedSet
+import vn.kozu.data.local.SettingsStore
 import vn.kozu.data.mirror.MirrorTestResult
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.AppStyle
+import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.Mirrors
@@ -26,20 +37,9 @@ import vn.kozu.domain.model.StreamMode
 import vn.kozu.domain.model.ThemeMode
 import vn.kozu.player.PlaybackService
 import vn.kozu.ui.containerFactory
-import vn.kozu.util.dayKey
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import vn.kozu.data.local.SettingsStore
-import kotlinx.coroutines.CancellationException
-import vn.kozu.domain.model.AppearancePrefs
-import kotlinx.coroutines.flow.merge
+import vn.kozu.util.dayKey
+import java.util.UUID
 
 sealed interface VerifyState {
     data object Idle : VerifyState
@@ -192,15 +192,13 @@ class SettingsViewModel(
 
     fun setModeFilter(filter: ModeFilter) = viewModelScope.launch { container.settings.setModeFilter(filter) }
 
-    fun setStatusFilters(filters: Set<StatusFilter>) =
-        viewModelScope.launch { container.settings.setStatusFilters(filters) }
+    fun setStatusFilters(filters: Set<StatusFilter>) = viewModelScope.launch { container.settings.setStatusFilters(filters) }
 
     fun setStatusFilter(filter: StatusFilter) = setStatusFilters(setOf(filter))
 
     fun refreshCatalog() = container.discover.refresh()
 
-    fun updateAppearance(transform: vn.kozu.domain.model.AppearancePrefs.() -> vn.kozu.domain.model.AppearancePrefs) =
-        viewModelScope.launch { container.settings.updateAppearance(transform) }
+    fun updateAppearance(transform: vn.kozu.domain.model.AppearancePrefs.() -> vn.kozu.domain.model.AppearancePrefs) = viewModelScope.launch { container.settings.updateAppearance(transform) }
 
     fun save(block: suspend vn.kozu.data.local.SettingsStore.() -> Unit) = viewModelScope.launch { container.settings.block() }
 

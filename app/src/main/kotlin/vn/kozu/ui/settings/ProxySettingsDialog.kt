@@ -1,12 +1,20 @@
 package vn.kozu.ui.settings
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -35,23 +43,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import vn.kozu.KozuApplication
+import vn.kozu.R
 import vn.kozu.data.remote.ProxyController
 import vn.kozu.data.remote.ProxyTestResult
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.ProxyType
-import vn.kozu.KozuApplication
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import kotlinx.coroutines.launch
-import android.net.Uri
 
 private val hostPattern = Regex("^[A-Za-z0-9._\\-]+$|^\\[[0-9A-Fa-f:.]+]$|^[0-9A-Fa-f:]+:[0-9A-Fa-f:]*$")
 
@@ -219,14 +219,16 @@ fun ProxySettingsDialog(
                     }
                     when (val result = testResult) {
                         is ProxyTestResult.Success -> {
-                            Text(stringResource(R.string.connected_in_ms, result.latencyMs),
+                            Text(
+                                stringResource(R.string.connected_in_ms, result.latencyMs),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
 
                         is ProxyTestResult.Failure -> {
-                            Text(result.message,
+                            Text(
+                                result.message,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.weight(1f),
@@ -236,7 +238,8 @@ fun ProxySettingsDialog(
                         null -> {}
                     }
                 }
-                Text(if (enabled) {
+                Text(
+                    if (enabled) {
                         AppStrings.get(R.string.s_credentials_are_stored_on_this_device)
                     } else {
                         AppStrings.get(R.string.s_kozu_connects_directly_to_the_internet)

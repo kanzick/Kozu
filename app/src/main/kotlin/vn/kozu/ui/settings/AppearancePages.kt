@@ -4,29 +4,35 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import vn.kozu.domain.model.AppearancePrefs
+import vn.kozu.R
 import vn.kozu.domain.model.AppFont
+import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkShape
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.domain.model.IconStyle
 import vn.kozu.domain.model.MiniPlayerColors
 import vn.kozu.domain.model.MiniPlayerProgress
 import vn.kozu.domain.model.MiniPlayerStyle
@@ -34,19 +40,13 @@ import vn.kozu.domain.model.PlaybackIcon
 import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.domain.model.SliderStyle
 import vn.kozu.domain.model.TransportShape
-import vn.kozu.R
 import vn.kozu.ui.components.KozuSlider
-import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.WavySlider
-import vn.kozu.ui.player.MiniPlayer
-import vn.kozu.util.AppStrings
+import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.toShape
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import vn.kozu.domain.model.IconStyle
+import vn.kozu.ui.player.MiniPlayer
 import vn.kozu.ui.player.PlayerDesignSheet
+import vn.kozu.util.AppStrings
 
 @Composable
 fun TypographyPage(
@@ -126,17 +126,18 @@ private fun TypographyPreview(shape: Shape) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.headline_sample), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.title_dracula_feat_jennie), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.typography_preview_description),
+            Text(
+                stringResource(R.string.typography_preview_description),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text("LABEL \u00b7 0123456789 \u00b7 Aa Bb Cc",
+            Text(
+                "LABEL \u00b7 0123456789 \u00b7 Aa Bb Cc",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
     }
 }
-
 
 @Composable
 fun PlayerStylePage(
@@ -225,7 +226,8 @@ fun PlayerStylePage(
             dropdown(
                 Setting.ICON_STYLE,
                 appearance.iconStyle,
-                vn.kozu.domain.model.IconStyle.entries.toList(),
+                vn.kozu.domain.model.IconStyle.entries
+                    .toList(),
                 { it.label },
             ) { value -> viewModel.updateAppearance { copy(iconStyle = value) } }
             dropdown(
@@ -305,7 +307,6 @@ fun PlayerStylePage(
     }
 }
 
-
 @Composable
 private fun PlayerPreviewCard(
     shape: Shape,
@@ -351,7 +352,6 @@ private fun PlayerPreviewCard(
     }
 }
 
-
 @Composable
 internal fun ShapeSwatch(shape: ArtworkShape) {
     Surface(
@@ -360,7 +360,6 @@ internal fun ShapeSwatch(shape: ArtworkShape) {
         color = MaterialTheme.colorScheme.primary,
     ) {}
 }
-
 
 @Composable
 internal fun SliderPreviewCard(
@@ -371,7 +370,8 @@ internal fun SliderPreviewCard(
     var stepped by remember { mutableFloatStateOf(4f) }
     SettingCard(setting = null, shape = shape, onClick = null) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(stringResource(R.string.try_it),
+            Text(
+                stringResource(R.string.try_it),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,

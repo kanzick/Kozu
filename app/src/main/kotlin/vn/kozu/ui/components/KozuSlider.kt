@@ -1,13 +1,13 @@
 package vn.kozu.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -26,8 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,37 +36,37 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.PI
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import vn.kozu.domain.model.SliderStyle
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private val SliderCrossSize = 48.dp
 private val ExpressiveTrack = 16.dp
@@ -74,7 +74,6 @@ private val ExpressiveHandleLength = 44.dp
 private val ExpressiveHandleWidth = 4.dp
 private val ExpressiveGap = 6.dp
 private val InnerCorner = 3.dp
-
 
 private val TravelSpring = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
 
@@ -97,7 +96,6 @@ private class SliderMath(
         }
 }
 
-
 @Composable
 fun KozuSlider(
     value: Float,
@@ -113,9 +111,10 @@ fun KozuSlider(
     bubbleLabel: ((Float) -> String)? = null,
     contentDescription: String? = null,
 ) {
-    val math = remember(valueRange.start, valueRange.endInclusive, steps) {
-        SliderMath(valueRange.start, valueRange.endInclusive, steps)
-    }
+    val math =
+        remember(valueRange.start, valueRange.endInclusive, steps) {
+            SliderMath(valueRange.start, valueRange.endInclusive, steps)
+        }
     val scope = rememberCoroutineScope()
     val haptics = rememberKozuHaptics()
     val performance = LocalPerformanceMode.current
@@ -131,7 +130,6 @@ fun KozuSlider(
     val latestChange by rememberUpdatedState(onValueChange)
     val latestFinished by rememberUpdatedState(onValueChangeFinished)
 
-
     LaunchedEffect(value, math) {
         if (!dragging) {
             lastEmitted = value
@@ -141,7 +139,6 @@ fun KozuSlider(
 
     val effectiveStyle = style
 
-
     val insetPx =
         with(density) {
             when (effectiveStyle) {
@@ -150,12 +147,14 @@ fun KozuSlider(
             }
         }
 
-    fun fractionAt(pointer: Offset, length: Float): Float {
+    fun fractionAt(
+        pointer: Offset,
+        length: Float,
+    ): Float {
         val usable = (length - 2f * insetPx).coerceAtLeast(1f)
         val along = if (vertical) length - pointer.y else pointer.x
         return ((along - insetPx) / usable).coerceIn(0f, 1f)
     }
-
 
     fun finish() {
         scope.launch {
@@ -231,8 +230,7 @@ fun KozuSlider(
                             true
                         }
                     }
-                }
-                .pointerInput(enabled, math, vertical, insetPx) {
+                }.pointerInput(enabled, math, vertical, insetPx) {
                     if (!enabled) return@pointerInput
                     detectTapGestures(
                         onPress = {
@@ -248,8 +246,7 @@ fun KozuSlider(
                             finish()
                         },
                     )
-                }
-                .pointerInput(enabled, math, vertical, insetPx) {
+                }.pointerInput(enabled, math, vertical, insetPx) {
                     if (!enabled) return@pointerInput
                     val length = { if (vertical) size.height.toFloat() else size.width.toFloat() }
                     val onStart: (Offset) -> Unit = { offset ->
@@ -311,7 +308,6 @@ fun KozuSlider(
             val usable = (length - 2f * insetPx).coerceAtLeast(1f)
             val handleAlong = insetPx + shownFraction * usable
 
-
             val originFraction = origin?.let { math.fraction(it) } ?: 0f
             val originAlong =
                 when {
@@ -347,10 +343,19 @@ fun KozuSlider(
                     segment(vertical, length, hi, length, c0, c1, radius, radius, inactive)
                     segment(vertical, length, lo, hi, c0, c1, radius, radius, active)
                     drawTicks(
-                        vertical, length, cross, insetPx, usable, math.steps,
-                        lo, hi,
+                        vertical,
+                        length,
+                        cross,
+                        insetPx,
+                        usable,
+                        math.steps,
+                        lo,
+                        hi,
                         1.5.dp.toPx(),
-                        activeTick, inactiveTick, handleAlong, 10.dp.toPx(),
+                        activeTick,
+                        inactiveTick,
+                        handleAlong,
+                        10.dp.toPx(),
                     )
 
                     val handleW = 5.dp.toPx()
@@ -358,13 +363,17 @@ fun KozuSlider(
                     val handleRect =
                         if (vertical) {
                             Rect(
-                                cross / 2f - handleLen / 2f, length - handleAlong - handleW / 2f,
-                                cross / 2f + handleLen / 2f, length - handleAlong + handleW / 2f,
+                                cross / 2f - handleLen / 2f,
+                                length - handleAlong - handleW / 2f,
+                                cross / 2f + handleLen / 2f,
+                                length - handleAlong + handleW / 2f,
                             )
                         } else {
                             Rect(
-                                handleAlong - handleW / 2f, cross / 2f - handleLen / 2f,
-                                handleAlong + handleW / 2f, cross / 2f + handleLen / 2f,
+                                handleAlong - handleW / 2f,
+                                cross / 2f - handleLen / 2f,
+                                handleAlong + handleW / 2f,
+                                cross / 2f + handleLen / 2f,
                             )
                         }
                     drawRoundRect(
@@ -386,8 +395,19 @@ fun KozuSlider(
                     segment(vertical, length, hi, length, c0, c1, radius, radius, inactive)
                     segment(vertical, length, lo, hi, c0, c1, radius, radius, active)
                     drawTicks(
-                        vertical, length, cross, insetPx, usable, math.steps,
-                        lo, hi, 1.5.dp.toPx(), activeTick, inactiveTick, handleAlong, 10.dp.toPx(),
+                        vertical,
+                        length,
+                        cross,
+                        insetPx,
+                        usable,
+                        math.steps,
+                        lo,
+                        hi,
+                        1.5.dp.toPx(),
+                        activeTick,
+                        inactiveTick,
+                        handleAlong,
+                        10.dp.toPx(),
                     )
                     val thumbRadius = 8.dp.toPx()
                     drawCircle(active, thumbRadius, if (vertical) Offset(cross / 2f, length - handleAlong) else Offset(handleAlong, cross / 2f))
@@ -406,7 +426,10 @@ fun KozuSlider(
                     val waveLength = 26.dp.toPx()
                     val phase = if (performance) 0f else wavePhase
 
-                    fun line(a: Float, b: Float) {
+                    fun line(
+                        a: Float,
+                        b: Float,
+                    ) {
                         if (b - a > 0.5f) {
                             val start = if (vertical) Offset(center, length - a) else Offset(a, center)
                             val finish = if (vertical) Offset(center, length - b) else Offset(b, center)
@@ -421,6 +444,7 @@ fun KozuSlider(
                     if (a1 - a0 > 0.5f) {
                         val path = Path()
                         var along = a0
+
                         fun waveOffset(position: Float): Float = amp * sin(position / waveLength * 2f * PI.toFloat() + phase)
                         path.moveTo(
                             if (vertical) center + waveOffset(along) else along,
@@ -446,9 +470,11 @@ fun KozuSlider(
                         }
                     val handleSize =
                         if (vertical) {
-                            androidx.compose.ui.geometry.Size(handleLen, handleW)
+                            androidx.compose.ui.geometry
+                                .Size(handleLen, handleW)
                         } else {
-                            androidx.compose.ui.geometry.Size(handleW, handleLen)
+                            androidx.compose.ui.geometry
+                                .Size(handleW, handleLen)
                         }
                     drawRoundRect(
                         color = active,
@@ -476,31 +502,39 @@ fun KozuSlider(
                     val lowInactiveEnd = if (handleIsHi) lo else lo - endGap
                     val highInactiveStart = if (handleIsHi) hi + endGap else hi
 
-
                     segment(vertical, length, 0f, lowInactiveEnd, c0, c1, outer, inner, inactive)
                     segment(vertical, length, highInactiveStart, length, c0, c1, inner, outer, inactive)
 
                     val startsAtEdge = origin == null || math.fraction(origin) <= 0.001f
                     segment(
-                        vertical, length, activeStart, activeEnd, c0, c1,
+                        vertical,
+                        length,
+                        activeStart,
+                        activeEnd,
+                        c0,
+                        c1,
                         if (handleIsHi && startsAtEdge) outer else inner,
-                        inner, active,
+                        inner,
+                        active,
                     )
                     drawTicks(vertical, length, cross, insetPx, usable, math.steps, activeStart, activeEnd, 2.dp.toPx(), activeTick, inactiveTick, handleAlong, endGap + 4.dp.toPx())
-
 
                     val handleW = ExpressiveHandleWidth.toPx()
                     val handleLen = ExpressiveHandleLength.toPx().coerceAtMost(cross)
                     val handleRect =
                         if (vertical) {
                             Rect(
-                                cross / 2f - handleLen / 2f, length - handleAlong - handleW / 2f,
-                                cross / 2f + handleLen / 2f, length - handleAlong + handleW / 2f,
+                                cross / 2f - handleLen / 2f,
+                                length - handleAlong - handleW / 2f,
+                                cross / 2f + handleLen / 2f,
+                                length - handleAlong + handleW / 2f,
                             )
                         } else {
                             Rect(
-                                handleAlong - handleW / 2f, cross / 2f - handleLen / 2f,
-                                handleAlong + handleW / 2f, cross / 2f + handleLen / 2f,
+                                handleAlong - handleW / 2f,
+                                cross / 2f - handleLen / 2f,
+                                handleAlong + handleW / 2f,
+                                cross / 2f + handleLen / 2f,
                             )
                         }
                     drawRoundRect(
@@ -523,8 +557,7 @@ fun KozuSlider(
                             val usable = (trackLength - 2f * insetPx).coerceAtLeast(1f)
                             val x = insetPx + shownFraction * usable
                             IntOffset((x - 44.dp.toPx()).roundToInt(), (-30).dp.roundToPx())
-                        }
-                        .graphicsLayer {
+                        }.graphicsLayer {
                             this.alpha = bubbleAlpha
                             scaleX = 0.8f + 0.2f * bubbleAlpha
                             scaleY = 0.8f + 0.2f * bubbleAlpha
@@ -533,7 +566,8 @@ fun KozuSlider(
                 color = MaterialTheme.colorScheme.inverseSurface,
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface,
             ) {
-                Text(text = bubbleLabel(math.value(math.snap(shownFraction))),
+                Text(
+                    text = bubbleLabel(math.value(math.snap(shownFraction))),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelMedium,
                     textAlign = TextAlign.Center,
@@ -549,7 +583,6 @@ private fun lerpPx(
     b: Float,
     t: Float,
 ): Float = a + (b - a) * t
-
 
 private fun DrawScope.segment(
     vertical: Boolean,
@@ -585,7 +618,6 @@ private fun DrawScope.segment(
         }
     drawPath(Path().apply { addRoundRect(round) }, color)
 }
-
 
 private fun DrawScope.drawTicks(
     vertical: Boolean,

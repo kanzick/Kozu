@@ -6,53 +6,57 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
-import vn.kozu.game.mania.gamestage.chart.ManiaChart
+import kotlinx.coroutines.launch
+import vn.kozu.R
 import vn.kozu.game.mania.gamestage.GameStageModule
+import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.playtype.Portrait
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.session.GameSession
 import vn.kozu.game.mania.gamestage.settings.GameSettings
+import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
-import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.ui.PreviewStageScreen
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
-import kotlinx.coroutines.launch
 
-private class Selection(val song: SongEntry, val difficulty: DifficultyRecord, val chart: ManiaChart? = null)
+private class Selection(
+    val song: SongEntry,
+    val difficulty: DifficultyRecord,
+    val chart: ManiaChart? = null,
+)
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
 
 @Composable
 fun GameStageHost(
@@ -110,7 +114,10 @@ fun GameStageHost(
     var result by remember { mutableStateOf<ResultData?>(null) }
     var scoreRefresh by remember { mutableIntStateOf(0) }
 
-    fun startPlay(sel: Selection, chart: ManiaChart) {
+    fun startPlay(
+        sel: Selection,
+        chart: ManiaChart,
+    ) {
         preview.stopPreview()
         playing = Selection(sel.song, sel.difficulty, chart)
         result = null
@@ -144,11 +151,12 @@ fun GameStageHost(
             onDispose { }
         } else {
             val previousOrientation = activity.requestedOrientation
-            activity.requestedOrientation = if (settings.playType == Portrait) {
-                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            }
+            activity.requestedOrientation =
+                if (settings.playType == Portrait) {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }
             onDispose { activity.requestedOrientation = previousOrientation }
         }
     }
@@ -159,12 +167,13 @@ fun GameStageHost(
         }
     }
     DisposableEffect(lifecycleOwner, isActive, currentSession) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) {
-                preview.stopPreview()
-                if (isActive) stopGameplay()
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_PAUSE) {
+                    preview.stopPreview()
+                    if (isActive) stopGameplay()
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -177,96 +186,104 @@ fun GameStageHost(
     }
 
     when {
-        currentResult != null && currentPlaying != null -> ResultScreen(
-            difficulty = currentPlaying.difficulty,
-            data = currentResult,
-            onRetry = { currentPlaying.chart?.let { startPlay(currentPlaying, it) } },
-            onBack = ::backToPopup,
-        )
+        currentResult != null && currentPlaying != null -> {
+            ResultScreen(
+                difficulty = currentPlaying.difficulty,
+                data = currentResult,
+                onRetry = { currentPlaying.chart?.let { startPlay(currentPlaying, it) } },
+                onBack = ::backToPopup,
+            )
+        }
 
-        currentSession != null && currentPlaying != null -> PlayScreen(
-            session = currentSession,
-            onQuit = ::backToPopup,
-            onRestart = { currentPlaying.chart?.let { startPlay(currentPlaying, it) } },
-            onFinished = { r: GameResult ->
-                result = ResultData(r)
-                scope.launch {
-                    result = try {
-                        ResultData(r, outcome = game.submitResult(currentPlaying.song, currentPlaying.difficulty, r))
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        ResultData(r, saveError = e.message ?: e.javaClass.simpleName)
+        currentSession != null && currentPlaying != null -> {
+            PlayScreen(
+                session = currentSession,
+                onQuit = ::backToPopup,
+                onRestart = { currentPlaying.chart?.let { startPlay(currentPlaying, it) } },
+                onFinished = { r: GameResult ->
+                    result = ResultData(r)
+                    scope.launch {
+                        result =
+                            try {
+                                ResultData(r, outcome = game.submitResult(currentPlaying.song, currentPlaying.difficulty, r))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                ResultData(r, saveError = e.message ?: e.javaClass.simpleName)
+                            }
+                    }
+                },
+            )
+        }
+
+        else -> {
+            Box(modifier.fillMaxSize()) {
+                PreviewStageScreen(
+                    module = preview,
+                    onAddMaps = onAddMaps,
+                    customOrderIds = customOrderIds,
+                    onReorderCharts = onReorderCharts,
+                    contentPadding = contentPadding,
+                    onDifficultyClick = { song, diff -> popup = Selection(song, diff) },
+                    loadBestScores = game::bestScores,
+                    loadLatestPlayedAt = game::latestPlayedAt,
+                    loadRankedAt = loadRankedAt,
+                    scoresRefreshKey = scoreRefresh,
+                    osuUsername = osuUsername,
+                    scorePlayerKey = playerName,
+                    openSongId = requestedMapId,
+                    onOpenSongHandled = onMapOpenHandled,
+                )
+                initializationError?.let { message ->
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        Text(
+                            stringResource(R.string.game_setup_failed, message),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
                     }
                 }
-            },
-        )
-
-        else -> Box(modifier.fillMaxSize()) {
-            PreviewStageScreen(
-                module = preview,
-                onAddMaps = onAddMaps,
-                customOrderIds = customOrderIds,
-                onReorderCharts = onReorderCharts,
-                contentPadding = contentPadding,
-                onDifficultyClick = { song, diff -> popup = Selection(song, diff) },
-                loadBestScores = game::bestScores,
-                loadLatestPlayedAt = game::latestPlayedAt,
-                loadRankedAt = loadRankedAt,
-                scoresRefreshKey = scoreRefresh,
-                osuUsername = osuUsername,
-                scorePlayerKey = playerName,
-                openSongId = requestedMapId,
-                onOpenSongHandled = onMapOpenHandled,
-            )
-            initializationError?.let { message ->
-                Surface(
-                    modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    shape = MaterialTheme.shapes.large
-                ) {
-                    Text(stringResource(R.string.game_setup_failed, message),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                popup?.let { sel ->
+                    SongInfoDialog(
+                        game = game,
+                        song = sel.song,
+                        difficulty = sel.difficulty,
+                        settings = settings,
+                        settingsError = settingsError,
+                        refreshKey = scoreRefresh,
+                        onSettingsChange = { settings = it },
+                        onSettingsCommit = { s ->
+                            scope.launch {
+                                try {
+                                    game.updateSettings(s)
+                                    settingsError = null
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    settingsError = e.message ?: AppStrings.get(R.string.s_could_not_save_game_settings)
+                                }
+                            }
+                        },
+                        onPlay = { chart ->
+                            scope.launch {
+                                try {
+                                    game.start()
+                                    initializationError = null
+                                    startPlay(sel, chart)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    initializationError = e.message ?: AppStrings.get(R.string.s_could_not_initialize_the_game)
+                                }
+                            }
+                        },
+                        onDismiss = { popup = null },
                     )
                 }
-            }
-            popup?.let { sel ->
-                SongInfoDialog(
-                    game = game,
-                    song = sel.song,
-                    difficulty = sel.difficulty,
-                    settings = settings,
-                    settingsError = settingsError,
-                    refreshKey = scoreRefresh,
-                    onSettingsChange = { settings = it },
-                    onSettingsCommit = { s ->
-                        scope.launch {
-                            try {
-                                game.updateSettings(s)
-                                settingsError = null
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                settingsError = e.message ?: AppStrings.get(R.string.s_could_not_save_game_settings)
-                            }
-                        }
-                    },
-                    onPlay = { chart ->
-                        scope.launch {
-                            try {
-                                game.start()
-                                initializationError = null
-                                startPlay(sel, chart)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                initializationError = e.message ?: AppStrings.get(R.string.s_could_not_initialize_the_game)
-                            }
-                        }
-                    },
-                    onDismiss = { popup = null },
-                )
             }
         }
     }

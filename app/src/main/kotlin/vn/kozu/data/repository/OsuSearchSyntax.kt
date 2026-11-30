@@ -1,23 +1,25 @@
 package vn.kozu.data.repository
 
-import java.time.LocalDate
-import java.time.Year
-import java.time.YearMonth
-import java.time.ZoneOffset
-import java.util.Locale
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.BrowseFilters
 import vn.kozu.domain.model.BrowseGenre
 import vn.kozu.domain.model.BrowseLanguage
 import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.domain.model.ModeFilter
+import java.time.LocalDate
+import java.time.Year
+import java.time.YearMonth
+import java.time.ZoneOffset
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 
 object OsuSearchSyntax {
-    enum class Op(val symbol: String) {
+    enum class Op(
+        val symbol: String,
+    ) {
         EQ("="),
         NE("!="),
         LT("<"),
@@ -34,25 +36,19 @@ object OsuSearchSyntax {
     )
 
     data class Parsed(
-
         val text: String,
         val conditions: List<Condition>,
         val statuses: Set<String>,
         val mode: ModeFilter?,
         val language: BrowseLanguage?,
         val genre: BrowseGenre?,
-
         val recognised: List<String>,
     ) {
         val hasSyntax: Boolean get() = recognised.isNotEmpty()
 
-
         val needsClientFilter: Boolean get() = conditions.any { it.key in CLIENT_KEYS } || statuses.size > 1
 
-
-        fun passthroughQuery(): String =
-            (conditions.map { it.raw } + text).filter { it.isNotBlank() }.joinToString(" ")
-
+        fun passthroughQuery(): String = (conditions.map { it.raw } + text).filter { it.isNotBlank() }.joinToString(" ")
 
         fun applyTo(filters: BrowseFilters): BrowseFilters {
             var next = filters.copy(query = text)
@@ -62,17 +58,16 @@ object OsuSearchSyntax {
             if (statuses.size == 1) {
                 statusOf(statuses.first())?.let { next = next.copy(status = it, statusFilters = emptySet()) }
             } else if (statuses.size > 1) {
-                next = next.copy(
-                    status = BrowseStatus.ANY,
-                    statusFilters = statuses.mapNotNull(::statusOf).toSet(),
-                )
+                next =
+                    next.copy(
+                        status = BrowseStatus.ANY,
+                        statusFilters = statuses.mapNotNull(::statusOf).toSet(),
+                    )
             }
             return next
         }
 
-
-        fun unsupportedLabels(): List<String> =
-            conditions.filter { it.key in UNSUPPORTED_ON_MIRROR }.map { it.raw }.distinct()
+        fun unsupportedLabels(): List<String> = conditions.filter { it.key in UNSUPPORTED_ON_MIRROR }.map { it.raw }.distinct()
 
         fun matches(beatmap: Beatmap): Boolean {
             if (statuses.size > 1 && statuses.none { matchesStatus(it, beatmap.status) }) return false
@@ -82,17 +77,38 @@ object OsuSearchSyntax {
 
     private val KEYS =
         mapOf(
-            "artist" to "artist", "title" to "title",
-            "creator" to "creator", "author" to "creator", "mapper" to "creator",
-            "diff" to "diff", "difficulty" to "diff",
-            "source" to "source", "tag" to "tag", "tags" to "tag",
-            "ar" to "ar", "cs" to "cs", "od" to "od", "hp" to "hp", "dr" to "hp",
-            "star" to "stars", "stars" to "stars", "sr" to "stars",
-            "bpm" to "bpm", "length" to "length", "drain" to "drain",
-            "key" to "keys", "keys" to "keys",
-            "status" to "status", "mode" to "mode",
-            "language" to "language", "lang" to "language", "genre" to "genre",
-            "ranked" to "ranked", "created" to "created", "submitted" to "created", "updated" to "updated",
+            "artist" to "artist",
+            "title" to "title",
+            "creator" to "creator",
+            "author" to "creator",
+            "mapper" to "creator",
+            "diff" to "diff",
+            "difficulty" to "diff",
+            "source" to "source",
+            "tag" to "tag",
+            "tags" to "tag",
+            "ar" to "ar",
+            "cs" to "cs",
+            "od" to "od",
+            "hp" to "hp",
+            "dr" to "hp",
+            "star" to "stars",
+            "stars" to "stars",
+            "sr" to "stars",
+            "bpm" to "bpm",
+            "length" to "length",
+            "drain" to "drain",
+            "key" to "keys",
+            "keys" to "keys",
+            "status" to "status",
+            "mode" to "mode",
+            "language" to "language",
+            "lang" to "language",
+            "genre" to "genre",
+            "ranked" to "ranked",
+            "created" to "created",
+            "submitted" to "created",
+            "updated" to "updated",
         )
 
     private val CLIENT_KEYS = setOf("artist", "title", "creator", "source", "tag", "stars", "bpm", "ranked", "created", "updated")
@@ -110,8 +126,19 @@ object OsuSearchSyntax {
 
         for (token in tokenize(query)) {
             val match = tokenRegex.find(token)
-            val key = match?.groupValues?.get(1)?.lowercase(Locale.US)?.let { KEYS[it] }
-            val value = match?.groupValues?.get(3)?.trim()?.trim('"').orEmpty()
+            val key =
+                match
+                    ?.groupValues
+                    ?.get(1)
+                    ?.lowercase(Locale.US)
+                    ?.let { KEYS[it] }
+            val value =
+                match
+                    ?.groupValues
+                    ?.get(3)
+                    ?.trim()
+                    ?.trim('"')
+                    .orEmpty()
             if (match == null || key == null || value.isEmpty()) {
                 text += token
                 continue
@@ -128,18 +155,37 @@ object OsuSearchSyntax {
                         recognised += token
                     }
                 }
+
                 "mode" -> {
                     val parsed = modeOf(value)
-                    if (parsed == null) text += token else { mode = parsed; recognised += token }
+                    if (parsed == null) {
+                        text += token
+                    } else {
+                        mode = parsed
+                        recognised += token
+                    }
                 }
+
                 "language" -> {
                     val parsed = languageOf(value)
-                    if (parsed == null) text += token else { language = parsed; recognised += token }
+                    if (parsed == null) {
+                        text += token
+                    } else {
+                        language = parsed
+                        recognised += token
+                    }
                 }
+
                 "genre" -> {
                     val parsed = genreOf(value)
-                    if (parsed == null) text += token else { genre = parsed; recognised += token }
+                    if (parsed == null) {
+                        text += token
+                    } else {
+                        genre = parsed
+                        recognised += token
+                    }
                 }
+
                 else -> {
                     conditions += Condition(key, op, value, token)
                     recognised += token
@@ -157,7 +203,6 @@ object OsuSearchSyntax {
         )
     }
 
-
     private fun tokenize(query: String): List<String> {
         val out = mutableListOf<String>()
         val current = StringBuilder()
@@ -168,11 +213,15 @@ object OsuSearchSyntax {
                     quoted = !quoted
                     current.append(ch)
                 }
+
                 ch.isWhitespace() && !quoted -> {
                     if (current.isNotEmpty()) out += current.toString()
                     current.clear()
                 }
-                else -> current.append(ch)
+
+                else -> {
+                    current.append(ch)
+                }
             }
         }
         if (current.isNotEmpty()) out += current.toString()
@@ -215,7 +264,10 @@ object OsuSearchSyntax {
             else -> null
         }
 
-    private fun matchesStatus(name: String, status: String): Boolean {
+    private fun matchesStatus(
+        name: String,
+        status: String,
+    ): Boolean {
         val s = status.lowercase(Locale.US)
         return when (name) {
             "ranked" -> s == "ranked" || s == "approved"
@@ -233,7 +285,6 @@ object OsuSearchSyntax {
             else -> null
         }
 
-
     private fun languageOf(value: String): BrowseLanguage? {
         val v = value.lowercase(Locale.US)
         val all = BrowseLanguage.entries.filter { it.id != null }
@@ -249,8 +300,10 @@ object OsuSearchSyntax {
             ?: all.firstOrNull { it.englishLabel.lowercase(Locale.US).startsWith(v) && v.length >= 2 }
     }
 
-
-    private fun matchesCondition(c: Condition, b: Beatmap): Boolean =
+    private fun matchesCondition(
+        c: Condition,
+        b: Beatmap,
+    ): Boolean =
         when (c.key) {
             "artist" -> text(c, b.artist, b.artistUnicode)
             "title" -> text(c, b.title, b.titleUnicode)
@@ -265,13 +318,21 @@ object OsuSearchSyntax {
             else -> true
         }
 
-    private fun text(c: Condition, vararg haystack: String): Boolean {
+    private fun text(
+        c: Condition,
+        vararg haystack: String,
+    ): Boolean {
         val needle = c.value.lowercase(Locale.US)
         val hit = haystack.any { it.lowercase(Locale.US).contains(needle) }
         return if (c.op == Op.NE) !hit else hit
     }
 
-    private fun numeric(c: Condition, min: Double, max: Double, tolerance: Double): Boolean {
+    private fun numeric(
+        c: Condition,
+        min: Double,
+        max: Double,
+        tolerance: Double,
+    ): Boolean {
         val v = c.value.toDoubleOrNull() ?: return true
         if (max <= 0.0 && min <= 0.0) return true
         return when (c.op) {
@@ -284,7 +345,10 @@ object OsuSearchSyntax {
         }
     }
 
-    private fun date(c: Condition, millis: Long): Boolean {
+    private fun date(
+        c: Condition,
+        millis: Long,
+    ): Boolean {
         val range = dateRange(c.value) ?: return true
         if (millis <= 0L) return true
         val (start, end) = range
@@ -298,22 +362,51 @@ object OsuSearchSyntax {
         }
     }
 
-
     private fun dateRange(value: String): Pair<Long, Long>? =
         runCatching {
             val parts = value.trim().split('-')
             when (parts.size) {
-                1 -> Year.of(parts[0].toInt()).let { y ->
-                    y.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() to
-                        y.plusYears(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                1 -> {
+                    Year.of(parts[0].toInt()).let { y ->
+                        y
+                            .atDay(1)
+                            .atStartOfDay(ZoneOffset.UTC)
+                            .toInstant()
+                            .toEpochMilli() to
+                            y
+                                .plusYears(1)
+                                .atDay(1)
+                                .atStartOfDay(ZoneOffset.UTC)
+                                .toInstant()
+                                .toEpochMilli()
+                    }
                 }
-                2 -> YearMonth.of(parts[0].toInt(), parts[1].toInt()).let { m ->
-                    m.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() to
-                        m.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+                2 -> {
+                    YearMonth.of(parts[0].toInt(), parts[1].toInt()).let { m ->
+                        m
+                            .atDay(1)
+                            .atStartOfDay(ZoneOffset.UTC)
+                            .toInstant()
+                            .toEpochMilli() to
+                            m
+                                .plusMonths(1)
+                                .atDay(1)
+                                .atStartOfDay(ZoneOffset.UTC)
+                                .toInstant()
+                                .toEpochMilli()
+                    }
                 }
-                else -> LocalDate.of(parts[0].toInt(), parts[1].toInt(), parts[2].toInt()).let { d ->
-                    d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() to
-                        d.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+                else -> {
+                    LocalDate.of(parts[0].toInt(), parts[1].toInt(), parts[2].toInt()).let { d ->
+                        d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() to
+                            d
+                                .plusDays(1)
+                                .atStartOfDay(ZoneOffset.UTC)
+                                .toInstant()
+                                .toEpochMilli()
+                    }
                 }
             }
         }.getOrNull()

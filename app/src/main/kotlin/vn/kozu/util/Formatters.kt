@@ -1,10 +1,10 @@
 package vn.kozu.util
 
 import android.content.Context
+import vn.kozu.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import vn.kozu.R
 
 fun formatTime(milliseconds: Long): String {
     val totalSeconds = (milliseconds / 1000).coerceAtLeast(0)
@@ -18,7 +18,6 @@ fun formatDuration(milliseconds: Long): String {
     return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 }
 
-/** Localized "1h 5m" style text; the plain overload above stays for callers that have no Context. */
 fun formatDuration(
     context: Context,
     milliseconds: Long,
@@ -33,5 +32,4 @@ fun formatDuration(
     }
 }
 
-fun dayKey(timeMillis: Long): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timeMillis))
+fun dayKey(timeMillis: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timeMillis))

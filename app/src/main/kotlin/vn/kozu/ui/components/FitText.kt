@@ -8,11 +8,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.isSpecified
 
 @Composable
@@ -26,7 +26,8 @@ fun FitText(
     textAlign: TextAlign? = null,
 ) {
     var scale by remember(text, style.fontSize, style.fontFamily, style.fontWeight) { mutableFloatStateOf(1f) }
-    Text(text = text,
+    Text(
+        text = text,
         modifier = modifier,
         color = if (color == Color.Unspecified) LocalContentColor.current else color,
         style =

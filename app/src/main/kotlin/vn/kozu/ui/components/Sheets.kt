@@ -1,37 +1,9 @@
 package vn.kozu.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import vn.kozu.domain.model.Beatmap
-import vn.kozu.domain.model.Playlist
-import vn.kozu.R
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -39,6 +11,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -51,17 +27,46 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import vn.kozu.R
 import vn.kozu.data.localmusic.isLocalAudio
+import vn.kozu.domain.model.Beatmap
+import vn.kozu.domain.model.Playlist
 import vn.kozu.domain.model.isLocal
 
 @Composable
-private fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun SheetAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(18.dp))
@@ -72,24 +77,27 @@ private fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) {
 @Composable
 private fun SheetTrackHeader(beatmap: Beatmap) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         BeatmapArt(beatmap, Modifier.size(56.dp), shape = RoundedCornerShape(18.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(beatmap.title,
+            Text(
+                beatmap.title,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
-            Text(beatmap.artist,
+            Text(
+                beatmap.artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -118,7 +126,7 @@ fun TrackMenuSheet(
         onDismissRequest = onDismiss,
         dragHandle = { KozuSheetHandle() },
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(Modifier.navigationBarsPadding()) {
             SheetTrackHeader(beatmap)
@@ -128,7 +136,7 @@ fun TrackMenuSheet(
             SheetAction(
                 if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 stringResource(if (isFavorite) R.string.remove_from_liked_songs else R.string.add_to_liked_songs),
-                onToggleFavorite
+                onToggleFavorite,
             )
             SheetAction(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.add_to_playlist), onAddToPlaylist)
             if (isDownloaded) {
@@ -157,7 +165,7 @@ fun PlaylistPickerSheet(
     playlists: List<Playlist>,
     onDismiss: () -> Unit,
     onPick: (Playlist) -> Unit,
-    onCreate: (String) -> Unit
+    onCreate: (String) -> Unit,
 ) {
     var showCreate by remember { mutableStateOf(false) }
 
@@ -165,12 +173,13 @@ fun PlaylistPickerSheet(
         onDismissRequest = onDismiss,
         dragHandle = { KozuSheetHandle() },
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(Modifier.navigationBarsPadding()) {
-            Text(stringResource(R.string.add_to_playlist),
+            Text(
+                stringResource(R.string.add_to_playlist),
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
             )
             SheetTrackHeader(beatmap)
             Spacer(Modifier.height(8.dp))
@@ -182,7 +191,7 @@ fun PlaylistPickerSheet(
                     SheetAction(
                         icon = Icons.AutoMirrored.Rounded.QueueMusic,
                         label = if (already) "${playlist.name} · $addedLabel" else playlist.name,
-                        onClick = { if (!already) onPick(playlist) }
+                        onClick = { if (!already) onPick(playlist) },
                     )
                 }
             }
@@ -198,7 +207,7 @@ fun PlaylistPickerSheet(
             onConfirm = {
                 showCreate = false
                 onCreate(it)
-            }
+            },
         )
     }
 }
@@ -209,7 +218,7 @@ fun NamePlaylistDialog(
     confirmLabel: String,
     initial: String = "",
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
+    onConfirm: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf(initial) }
     AlertDialog(
@@ -222,12 +231,12 @@ fun NamePlaylistDialog(
                 onValueChange = { name = it.take(40) },
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.playlist_name)) },
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(20.dp),
             )
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

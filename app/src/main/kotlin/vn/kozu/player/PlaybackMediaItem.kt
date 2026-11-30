@@ -1,34 +1,38 @@
 package vn.kozu.player
 
+import android.net.Uri
 import android.os.Bundle
+import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import vn.kozu.domain.model.Beatmap
-import androidx.core.net.toUri
-import android.net.Uri
 import vn.kozu.data.localmusic.isLocalAudio
+import vn.kozu.domain.model.Beatmap
 
 private const val KEY_TITLE_UNICODE = "title_unicode"
 private const val KEY_ARTIST_UNICODE = "artist_unicode"
 
 internal fun Beatmap.toMediaItem(): MediaItem {
-    val extras = Bundle().apply {
-        putLong(PlaybackController.KEY_ID, id)
-        putString(PlaybackController.KEY_MAPPER, mapper)
-        putString(PlaybackController.KEY_STATUS, status)
-        putLong(PlaybackController.KEY_UPDATED, updatedAt)
-        putIntArray(PlaybackController.KEY_MODES, modes.toIntArray())
-        putString(KEY_TITLE_UNICODE, titleUnicode)
-        putString(KEY_ARTIST_UNICODE, artistUnicode)
-    }
-    val metadata = MediaMetadata.Builder()
-        .setTitle(title)
-        .setArtist(artist)
-        .setArtworkUri(artworkUri())
-        .setExtras(extras)
-        .build()
+    val extras =
+        Bundle().apply {
+            putLong(PlaybackController.KEY_ID, id)
+            putString(PlaybackController.KEY_MAPPER, mapper)
+            putString(PlaybackController.KEY_STATUS, status)
+            putLong(PlaybackController.KEY_UPDATED, updatedAt)
+            putIntArray(PlaybackController.KEY_MODES, modes.toIntArray())
+            putString(KEY_TITLE_UNICODE, titleUnicode)
+            putString(KEY_ARTIST_UNICODE, artistUnicode)
+        }
+    val metadata =
+        MediaMetadata
+            .Builder()
+            .setTitle(title)
+            .setArtist(artist)
+            .setArtworkUri(artworkUri())
+            .setExtras(extras)
+            .build()
 
-    return MediaItem.Builder()
+    return MediaItem
+        .Builder()
         .setMediaId(id.toString())
         .setUri("${PlaybackController.SET_SCHEME}://$id")
         .setMediaMetadata(metadata)

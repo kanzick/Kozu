@@ -3,11 +3,15 @@ package vn.kozu.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,40 +22,39 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
-import java.util.Locale
-import kotlin.math.abs
-import vn.kozu.player.EqualizerProfile
-import vn.kozu.R
-import vn.kozu.ui.components.KozuSlider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.RestartAlt
+import vn.kozu.R
+import vn.kozu.player.EqualizerProfile
+import vn.kozu.ui.components.KozuSlider
+import java.util.Locale
+import kotlin.math.abs
 
 private const val CUSTOM_PRESET = "Custom"
 
 @Composable
-fun EqualizerPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun EqualizerPage(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val bandCount = EqualizerProfile.centerFrequenciesHz.size
     val stored = List(bandCount) { settings.equalizerGains.getOrElse(it) { 0f }.coerceIn(-1f, 1f) }
     var draft by remember(stored) { mutableStateOf(stored) }
     val enabled = settings.equalizerEnabled
-    val activePreset = EqualizerProfile.presets.entries
-        .firstOrNull { preset -> preset.value.zip(draft).all { (a, b) -> abs(a - b) < 0.02f } }
-        ?.key ?: CUSTOM_PRESET
+    val activePreset =
+        EqualizerProfile.presets.entries
+            .firstOrNull { preset -> preset.value.zip(draft).all { (a, b) -> abs(a - b) < 0.02f } }
+            ?.key ?: CUSTOM_PRESET
 
     SettingsScaffold(title = stringResource(R.string.equalizer), onBack = onBack) {
         SettingsSection(null) {
             switch(Setting.EQUALIZER_BANDS, enabled) { viewModel.setEqualizerEnabled(it) }
         }
         SettingsSection(stringResource(R.string.settings_presets)) {
-
             dropdown(
                 Setting.EQUALIZER_PRESET,
                 activePreset,
@@ -75,7 +78,7 @@ fun EqualizerPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     onReset = {
                         draft = EqualizerProfile.flat
                         viewModel.setEqualizerGains(EqualizerProfile.flat)
-                    }
+                    },
                 )
             }
         }
@@ -85,21 +88,21 @@ fun EqualizerPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 settings.bassBoost.toFloat(),
                 0f..1000f,
                 valueLabel = { percent(it) },
-                enabled = enabled
+                enabled = enabled,
             ) { value -> viewModel.save { setBassBoost(value.toInt()) } }
             slider(
                 Setting.VIRTUALIZER,
                 settings.virtualizer.toFloat(),
                 0f..1000f,
                 valueLabel = { percent(it) },
-                enabled = enabled
+                enabled = enabled,
             ) { value -> viewModel.save { setVirtualizer(value.toInt()) } }
             slider(
                 Setting.LOUDNESS,
                 settings.loudness.toFloat(),
                 0f..1000f,
                 valueLabel = { percent(it) },
-                enabled = enabled
+                enabled = enabled,
             ) { value -> viewModel.save { setLoudness(value.toInt()) } }
         }
     }
@@ -114,13 +117,13 @@ private fun BandsCard(
     enabled: Boolean,
     onChange: (Int, Float) -> Unit,
     onCommit: () -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
 ) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 EqualizerProfile.centerFrequenciesHz.forEachIndexed { index, frequency ->
                     Band(
@@ -128,7 +131,7 @@ private fun BandsCard(
                         gain = gains[index],
                         enabled = enabled,
                         onChange = { onChange(index, it) },
-                        onCommit = onCommit
+                        onCommit = onCommit,
                     )
                 }
             }
@@ -136,7 +139,7 @@ private fun BandsCard(
             FilledTonalButton(
                 onClick = onReset,
                 enabled = enabled,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             ) {
                 Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -152,13 +155,14 @@ private fun Band(
     gain: Float,
     enabled: Boolean,
     onChange: (Float) -> Unit,
-    onCommit: () -> Unit
+    onCommit: () -> Unit,
 ) {
     val alpha = if (enabled) 1f else 0.5f
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(56.dp)) {
-        Text(text = String.format(Locale.US, "%+.1f", gain * EqualizerProfile.MAX_GAIN_DB),
+        Text(
+            text = String.format(Locale.US, "%+.1f", gain * EqualizerProfile.MAX_GAIN_DB),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = alpha)
+            color = MaterialTheme.colorScheme.primary.copy(alpha = alpha),
         )
         Spacer(Modifier.height(4.dp))
         Box(Modifier.size(width = 48.dp, height = 200.dp)) {
@@ -171,16 +175,16 @@ private fun Band(
                 vertical = true,
                 enabled = enabled,
                 contentDescription = frequencyLabel(frequency),
-                modifier = Modifier.height(200.dp)
+                modifier = Modifier.height(200.dp),
             )
         }
         Spacer(Modifier.height(4.dp))
-        Text(text = frequencyLabel(frequency),
+        Text(
+            text = frequencyLabel(frequency),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
         )
     }
 }
 
-private fun frequencyLabel(hz: Float): String =
-    if (hz >= 1000f) String.format(Locale.US, "%.1f kHz", hz / 1000f).replace(".0 kHz", " kHz") else "${hz.toInt()} Hz"
+private fun frequencyLabel(hz: Float): String = if (hz >= 1000f) String.format(Locale.US, "%.1f kHz", hz / 1000f).replace(".0 kHz", " kHz") else "${hz.toInt()} Hz"

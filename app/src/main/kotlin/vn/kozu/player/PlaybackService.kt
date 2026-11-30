@@ -1,11 +1,13 @@
 package vn.kozu.player
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
-import android.media.audiofx.Equalizer
 import android.media.AudioManager
+import android.media.audiofx.Equalizer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -15,54 +17,52 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.common.Tracks
 import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.ContentDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.FileDataSource
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheEvictor
 import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.SimpleCache
-import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.datasource.ResolvingDataSource
-import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import vn.kozu.KozuApplication
+import vn.kozu.MainActivity
+import vn.kozu.R
 import vn.kozu.data.mirror.StreamResolver
 import vn.kozu.data.mirror.ZipAudioDataSource
 import vn.kozu.data.remote.osu.OsuApiFactory
 import vn.kozu.domain.model.AppSettings
-import vn.kozu.KozuApplication
-import vn.kozu.MainActivity
-import androidx.media3.datasource.ContentDataSource
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collect
-import android.content.Context
-import android.net.Uri
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
@@ -172,7 +172,6 @@ class PlaybackService : MediaSessionService() {
         hiFiAtBuild = initialSettings.hiFiMode
         val configuredCacheMb = initialSettings.streamCacheMb.coerceIn(MIN_CACHE_MB, MAX_CACHE_MB)
 
-
         val cacheLimitBytes = configuredCacheMb.toLong() * BYTES_PER_MEGABYTE * MEDIA_CACHE_SHARE_PERCENT / 100L
 
         val evictor = DynamicLruEvictor(cacheLimitBytes)
@@ -211,7 +210,6 @@ class PlaybackService : MediaSessionService() {
                 .setCache(cache)
                 .setUpstreamDataSourceFactory(routedUpstream)
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-
 
         val localFiles = FileDataSource.Factory()
         val localAware =
@@ -571,7 +569,6 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-
     private fun updateCacheLimit(settings: AppSettings) {
         val evictor = mediaEvictor ?: return
         val cache = mediaCache ?: return
@@ -680,7 +677,6 @@ class PlaybackService : MediaSessionService() {
                 .sumOf { it.length() }
         }
 
-
         fun clearMediaCache(context: android.content.Context) {
             val cache = liveCache
             if (cache == null) {
@@ -755,7 +751,6 @@ private class KozuRoutingDataSource(
     }
 }
 
-
 @OptIn(UnstableApi::class)
 private class LocalAwareDataSource(
     private val local: DataSource,
@@ -799,7 +794,6 @@ private class LocalAwareDataSource(
     }
 }
 
-
 @OptIn(UnstableApi::class)
 private class DynamicLruEvictor(
     @Volatile var maxBytes: Long,
@@ -808,7 +802,13 @@ private class DynamicLruEvictor(
         java.util.TreeSet<CacheSpan>(
             Comparator { a, b ->
                 val difference = a.lastTouchTimestamp - b.lastTouchTimestamp
-                if (difference == 0L) a.compareTo(b) else if (difference < 0L) -1 else 1
+                if (difference == 0L) {
+                    a.compareTo(b)
+                } else if (difference < 0L) {
+                    -1
+                } else {
+                    1
+                }
             },
         )
     private var currentSize = 0L

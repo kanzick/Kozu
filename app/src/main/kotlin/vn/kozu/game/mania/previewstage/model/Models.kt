@@ -5,7 +5,6 @@ import java.io.File
 data class DifficultyRecord(
     val songId: Long,
     val osuFile: String,
-
     val audioFilename: String,
     val audioLeadIn: Int,
     val previewTime: Int,
@@ -16,7 +15,6 @@ data class DifficultyRecord(
     val letterboxInBreaks: Int,
     val widescreenStoryboard: Int,
     val specialStyle: Int,
-
     val title: String,
     val titleUnicode: String,
     val artist: String,
@@ -27,7 +25,6 @@ data class DifficultyRecord(
     val tags: String,
     val beatmapId: Long,
     val beatmapSetId: Long,
-
     val hpDrainRate: Double,
     val circleSize: Double,
     val overallDifficulty: Double,
@@ -35,19 +32,15 @@ data class DifficultyRecord(
     val sliderMultiplier: Double,
     val sliderTickRate: Double,
     val starRating: Double = 0.0,
-
     val backgroundFilename: String?,
     val audioPath: String?,
     val audioExists: Boolean,
     val backgroundPath: String?,
     val backgroundExists: Boolean,
 ) {
+    fun audioFile(songDir: File): File? = audioPath?.takeIf { audioExists }?.let { File(songDir, it) }
 
-    fun audioFile(songDir: File): File? =
-        audioPath?.takeIf { audioExists }?.let { File(songDir, it) }
-
-    fun backgroundFile(songDir: File): File? =
-        backgroundPath?.takeIf { backgroundExists }?.let { File(songDir, it) }
+    fun backgroundFile(songDir: File): File? = backgroundPath?.takeIf { backgroundExists }?.let { File(songDir, it) }
 }
 
 data class SongEntry(
@@ -57,7 +50,6 @@ data class SongEntry(
     val importedAt: Long = 0L,
     val collections: List<String> = emptyList(),
 ) {
-
     val defaultPreview: DifficultyRecord?
         get() = difficulties.firstOrNull { it.audioFile(folder) != null }
 
@@ -77,7 +69,10 @@ data class ScoreRecord(
     val playedAt: Long = 0L,
 )
 
-data class ImportFailure(val fileName: String, val reason: String)
+data class ImportFailure(
+    val fileName: String,
+    val reason: String,
+)
 
 data class StartupReport(
     val rootDir: File,

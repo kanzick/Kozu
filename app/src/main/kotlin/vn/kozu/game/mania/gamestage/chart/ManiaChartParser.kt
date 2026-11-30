@@ -1,6 +1,8 @@
 package vn.kozu.game.mania.gamestage.chart
 
-class ChartParseException(message: String) : Exception(message)
+class ChartParseException(
+    message: String,
+) : Exception(message)
 
 object ManiaChartParser {
     const val MAX_KEYS = 20
@@ -41,11 +43,12 @@ object ManiaChartParser {
         val keys = (difficulty["CircleSize"]?.toDoubleOrNull() ?: 4.0).toInt().coerceIn(1, MAX_KEYS)
         val od = (difficulty["OverallDifficulty"]?.toDoubleOrNull() ?: 5.0).coerceIn(0.0, 10.0)
         val hp = (difficulty["HPDrainRate"]?.toDoubleOrNull() ?: 5.0).coerceIn(0.0, 10.0)
-        val defaultSet = when (general["SampleSet"]?.trim()?.lowercase()) {
-            "soft" -> 2
-            "drum" -> 3
-            else -> 1
-        }
+        val defaultSet =
+            when (general["SampleSet"]?.trim()?.lowercase()) {
+                "soft" -> 2
+                "drum" -> 3
+                else -> 1
+            }
 
         val timings = parseTimings(timingLines, defaultSet)
         val notes = parseObjects(objectLines, keys, timings, defaultSet)
@@ -62,15 +65,28 @@ object ManiaChartParser {
         )
     }
 
-    private fun parseTimings(lines: List<String>, defaultSet: Int): List<Timing> {
+    private fun parseTimings(
+        lines: List<String>,
+        defaultSet: Int,
+    ): List<Timing> {
         val out = ArrayList<Timing>()
         for (line in lines) {
             val p = line.split(',')
             val time = p.getOrNull(0)?.trim()?.toDoubleOrNull() ?: continue
             val beat = p.getOrNull(1)?.trim()?.toDoubleOrNull() ?: continue
-            val set = p.getOrNull(3)?.trim()?.toIntOrNull()?.takeIf { it in 1..3 } ?: defaultSet
+            val set =
+                p
+                    .getOrNull(3)
+                    ?.trim()
+                    ?.toIntOrNull()
+                    ?.takeIf { it in 1..3 } ?: defaultSet
             val index = p.getOrNull(4)?.trim()?.toIntOrNull() ?: 0
-            val volume = p.getOrNull(5)?.trim()?.toIntOrNull()?.coerceIn(0, 100) ?: 100
+            val volume =
+                p
+                    .getOrNull(5)
+                    ?.trim()
+                    ?.toIntOrNull()
+                    ?.coerceIn(0, 100) ?: 100
             val uninherited = p.getOrNull(6)?.trim()?.let { it != "0" } ?: (beat > 0)
             out += Timing(time, beat, set, index, volume, uninherited)
         }
@@ -78,7 +94,10 @@ object ManiaChartParser {
         return out.sortedBy { it.time }
     }
 
-    private fun timingAt(timings: List<Timing>, time: Double): Timing? {
+    private fun timingAt(
+        timings: List<Timing>,
+        time: Double,
+    ): Timing? {
         if (timings.isEmpty()) return null
         var lo = 0
         var hi = timings.size - 1
@@ -95,7 +114,12 @@ object ManiaChartParser {
         return timings[ans]
     }
 
-    private class RawNote(val column: Int, val time: Int, val end: Int, val sample: NoteSample)
+    private class RawNote(
+        val column: Int,
+        val time: Int,
+        val end: Int,
+        val sample: NoteSample,
+    )
 
     private fun parseObjects(
         lines: List<String>,
@@ -119,7 +143,11 @@ object ManiaChartParser {
             val end: Int
             val fields: List<String>
             if (isHold) {
-                end = extras.getOrNull(0)?.trim()?.toDoubleOrNull()?.toInt() ?: time
+                end = extras
+                    .getOrNull(0)
+                    ?.trim()
+                    ?.toDoubleOrNull()
+                    ?.toInt() ?: time
                 fields = extras.drop(1)
             } else {
                 end = time
@@ -133,19 +161,21 @@ object ManiaChartParser {
             val index = fields.intAt(2)?.takeIf { it != 0 } ?: t?.sampleIndex ?: 0
             val volume = fields.intAt(3)?.takeIf { it != 0 } ?: t?.volume ?: 100
             val custom = fields.getOrNull(4)?.trim()?.takeIf { it.isNotEmpty() }
-            raws += RawNote(
-                column = column,
-                time = time,
-                end = if (end > time) end else time,
-                sample = NoteSample(
-                    normalSet = normalSet.coerceIn(1, 3),
-                    additionSet = additionSet.coerceIn(1, 3),
-                    index = index,
-                    volume = volume.coerceIn(0, 100),
-                    hitSound = hitSound,
-                    customFile = custom,
-                ),
-            )
+            raws +=
+                RawNote(
+                    column = column,
+                    time = time,
+                    end = if (end > time) end else time,
+                    sample =
+                        NoteSample(
+                            normalSet = normalSet.coerceIn(1, 3),
+                            additionSet = additionSet.coerceIn(1, 3),
+                            index = index,
+                            volume = volume.coerceIn(0, 100),
+                            hitSound = hitSound,
+                            customFile = custom,
+                        ),
+                )
         }
 
         raws.sortWith(compareBy<RawNote>({ it.time }, { it.column }))
@@ -154,7 +184,10 @@ object ManiaChartParser {
 
     private fun List<String>.intAt(i: Int): Int? = getOrNull(i)?.trim()?.toIntOrNull()
 
-    private fun putKeyValue(into: MutableMap<String, String>, line: String) {
+    private fun putKeyValue(
+        into: MutableMap<String, String>,
+        line: String,
+    ) {
         val i = line.indexOf(':')
         if (i <= 0) return
         into[line.substring(0, i).trim()] = line.substring(i + 1).trim()

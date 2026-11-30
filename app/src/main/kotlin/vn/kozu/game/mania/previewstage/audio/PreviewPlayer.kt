@@ -6,12 +6,14 @@ import android.media.MediaPlayer
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
-import java.io.File
+import androidx.core.net.toUri
 import vn.kozu.R
 import vn.kozu.util.AppStrings
-import androidx.core.net.toUri
+import java.io.File
 
-class PreviewPlayer(context: Context) {
+class PreviewPlayer(
+    context: Context,
+) {
     private val appContext = context.applicationContext
     private val audioThread = HandlerThread("PreviewPlayer").apply { start() }
     private val audioHandler = Handler(audioThread.looper)
@@ -20,18 +22,25 @@ class PreviewPlayer(context: Context) {
     private var player: MediaPlayer? = null
 
     companion object {
-
         @Volatile
         var onAudible: (() -> Unit)? = null
     }
 
-    fun play(audio: File, previewTimeMs: Int, onError: (String) -> Unit = {}) {
+    fun play(
+        audio: File,
+        previewTimeMs: Int,
+        onError: (String) -> Unit = {},
+    ) {
         playSource(audio.name, previewTimeMs, onError) { player ->
             player.setDataSource(audio.absolutePath)
         }
     }
 
-    fun playUrl(url: String, headers: Map<String, String> = emptyMap(), onError: (String) -> Unit = {}) {
+    fun playUrl(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+        onError: (String) -> Unit = {},
+    ) {
         playSource(url, 0, onError) { player ->
             player.setDataSource(appContext, url.toUri(), headers)
         }
@@ -49,10 +58,11 @@ class PreviewPlayer(context: Context) {
             player = mp
             try {
                 mp.setAudioAttributes(
-                    AudioAttributes.Builder()
+                    AudioAttributes
+                        .Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
+                        .build(),
                 )
                 setDataSource(mp)
                 mp.setOnPreparedListener { p ->
@@ -94,8 +104,14 @@ class PreviewPlayer(context: Context) {
     private fun releaseCurrent() {
         val mp = player ?: return
         player = null
-        runCatching { mp.setOnPreparedListener(null); mp.setOnSeekCompleteListener(null) }
-        runCatching { mp.setOnCompletionListener(null); mp.setOnErrorListener(null) }
+        runCatching {
+            mp.setOnPreparedListener(null)
+            mp.setOnSeekCompleteListener(null)
+        }
+        runCatching {
+            mp.setOnCompletionListener(null)
+            mp.setOnErrorListener(null)
+        }
         runCatching { mp.release() }
     }
 }

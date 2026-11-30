@@ -2,9 +2,9 @@ package vn.kozu.ui.theme
 
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -14,14 +14,12 @@ import vn.kozu.domain.model.UiDensity
 
 val LocalUiDensity = compositionLocalOf { UiDensity.COMFORTABLE }
 
-
 val isCompactLayout: Boolean
     @Composable
     @ReadOnlyComposable
     get() = LocalUiDensity.current.compactRows
 
 private const val MAX_TOTAL_FONT_SCALE = 1.85f
-
 
 @Composable
 fun ProvideKozuDensity(

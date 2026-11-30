@@ -1,14 +1,14 @@
 package vn.kozu.data.remote.osu
 
+import okhttp3.ResponseBody
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Headers
-import retrofit2.http.Path
 import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
-import okhttp3.ResponseBody
 import vn.kozu.data.news.NewsListingDto
 import vn.kozu.data.news.NewsPostDto
 
@@ -40,7 +40,6 @@ interface OsuApi {
         @Field("refresh_token") refreshToken: String,
         @Field("grant_type") grantType: String = "refresh_token",
     ): TokenDto
-
 
     @Headers(
         "Accept: application/json",
@@ -92,9 +91,6 @@ interface OsuApi {
         @Query("content_formats[]") contentFormats: List<String> = listOf("html"),
         @Header("Authorization") authorization: String? = null,
     ): NewsPostDto
-
-
-
 
     @GET("me")
     suspend fun me(

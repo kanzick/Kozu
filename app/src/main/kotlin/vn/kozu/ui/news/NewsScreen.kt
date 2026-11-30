@@ -1,6 +1,5 @@
 package vn.kozu.ui.news
 
-import vn.kozu.ui.components.KozuSheetHandle
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
@@ -14,14 +13,14 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,13 +43,13 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,13 +74,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import java.net.UnknownHostException
-import java.time.Instant
-import java.time.Month
-import java.time.YearMonth
-import java.time.ZoneId
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -91,18 +83,32 @@ import vn.kozu.data.news.NewsFeed
 import vn.kozu.data.news.NewsFeedPage
 import vn.kozu.data.news.NewsPost
 import vn.kozu.data.news.NewsReadState
-import vn.kozu.ui.explore.FilterAction
 import vn.kozu.di.AppContainer
 import vn.kozu.ui.components.KozuSearchField
+import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.softTopEdge
+import vn.kozu.ui.explore.FilterAction
+import java.net.UnknownHostException
+import java.time.Instant
+import java.time.Month
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
 
 private sealed interface NewsState {
     data object Loading : NewsState
-    data class Ready(val page: NewsFeedPage) : NewsState
-    data class Failed(val message: String) : NewsState
+
+    data class Ready(
+        val page: NewsFeedPage,
+    ) : NewsState
+
+    data class Failed(
+        val message: String,
+    ) : NewsState
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -161,7 +167,14 @@ fun NewsScreen(
 
     val page = (state as? NewsState.Ready)?.page
     // Use the exact archive years returned by osu!, not a locally fabricated range.
-    val years = remember(page?.years) { page?.years.orEmpty().distinct().sortedDescending() }
+    val years =
+        remember(page?.years) {
+            page
+                ?.years
+                .orEmpty()
+                .distinct()
+                .sortedDescending()
+        }
     val effectiveYear = selectedYear.takeIf { it > 0 }
 
     LaunchedEffect(years, selectedYear) {
@@ -196,17 +209,19 @@ fun NewsScreen(
 
     val posts = if (effectiveYear == null) page?.posts.orEmpty() else archivePosts.orEmpty()
     val nextCursor = if (effectiveYear == null) page?.cursorString else archiveCursor
-    val visible = remember(posts, query, selectedMonth) {
-        val searchTerm = query.trim()
-        posts.filter { post ->
-            val matchesSearch = searchTerm.isBlank() ||
-                post.title.contains(searchTerm, ignoreCase = true) ||
-                post.author.contains(searchTerm, ignoreCase = true) ||
-                post.summary.contains(searchTerm, ignoreCase = true)
-            val matchesMonth = selectedMonth == 0 || post.yearMonth()?.monthValue == selectedMonth
-            matchesSearch && matchesMonth
+    val visible =
+        remember(posts, query, selectedMonth) {
+            val searchTerm = query.trim()
+            posts.filter { post ->
+                val matchesSearch =
+                    searchTerm.isBlank() ||
+                        post.title.contains(searchTerm, ignoreCase = true) ||
+                        post.author.contains(searchTerm, ignoreCase = true) ||
+                        post.summary.contains(searchTerm, ignoreCase = true)
+                val matchesMonth = selectedMonth == 0 || post.yearMonth()?.monthValue == selectedMonth
+                matchesSearch && matchesMonth
+            }
         }
-    }
 
     val opened = posts.firstOrNull { it.id == openId }
 
@@ -241,9 +256,10 @@ fun NewsScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface),
     ) {
         Column(
             Modifier
@@ -256,13 +272,13 @@ fun NewsScreen(
                             MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
                         ),
                     ),
-                )
-                .statusBarsPadding(),
+                ).statusBarsPadding(),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TopIcon(R.drawable.at_arrow_back, stringResource(R.string.back)) {
@@ -330,15 +346,21 @@ fun NewsScreen(
                 }
             } else {
                 when (val current = state) {
-                    NewsState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                    NewsState.Loading -> {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
                     }
-                    is NewsState.Failed -> NewsMessage(
-                        title = stringResource(R.string.news_load_failed),
-                        message = current.message,
-                        onRetry = { reload++ },
-                        onOpenSite = { openExternal(NewsFeed.SITE_URL) },
-                    )
+
+                    is NewsState.Failed -> {
+                        NewsMessage(
+                            title = stringResource(R.string.news_load_failed),
+                            message = current.message,
+                            onRetry = { reload++ },
+                            onOpenSite = { openExternal(NewsFeed.SITE_URL) },
+                        )
+                    }
+
                     is NewsState.Ready -> {
                         val listState = rememberLazyListState()
                         val pullState = rememberPullToRefreshState()
@@ -356,28 +378,32 @@ fun NewsScreen(
                                         val waitForRateLimit = 1_000L - elapsed
                                         if (waitForRateLimit > 0L) delay(waitForRateLimit)
                                         lastPageRequestAt = SystemClock.elapsedRealtime()
-                                        val batch = if (effectiveYear == null) {
-                                            feed.loadNextPage(year = null, cursorString = nextCursor)
-                                        } else {
-                                            feed.loadYear(year = effectiveYear, cursorString = nextCursor)
-                                        }
+                                        val batch =
+                                            if (effectiveYear == null) {
+                                                feed.loadNextPage(year = null, cursorString = nextCursor)
+                                            } else {
+                                                feed.loadYear(year = effectiveYear, cursorString = nextCursor)
+                                            }
                                         if (effectiveYear == null) {
                                             val currentPage = (state as? NewsState.Ready)?.page
                                             if (currentPage != null) {
-                                                val merged = (currentPage.posts + batch.posts)
-                                                    .distinctBy { it.id }
-                                                    .sortedByDescending { it.dateMillis }
-                                                val updated = currentPage.copy(
-                                                    posts = merged,
-                                                    cursorString = batch.cursorString?.takeIf { it != nextCursor },
-                                                )
+                                                val merged =
+                                                    (currentPage.posts + batch.posts)
+                                                        .distinctBy { it.id }
+                                                        .sortedByDescending { it.dateMillis }
+                                                val updated =
+                                                    currentPage.copy(
+                                                        posts = merged,
+                                                        cursorString = batch.cursorString?.takeIf { it != nextCursor },
+                                                    )
                                                 state = NewsState.Ready(updated)
                                                 NewsReadState.updateLatest(context, merged)
                                             }
                                         } else {
-                                            archivePosts = (archivePosts.orEmpty() + batch.posts)
-                                                .distinctBy { it.id }
-                                                .sortedByDescending { it.dateMillis }
+                                            archivePosts =
+                                                (archivePosts.orEmpty() + batch.posts)
+                                                    .distinctBy { it.id }
+                                                    .sortedByDescending { it.dateMillis }
                                             archiveCursor = batch.cursorString?.takeIf { it != nextCursor }
                                         }
                                     } catch (cancelled: CancellationException) {
@@ -406,12 +432,13 @@ fun NewsScreen(
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize().softTopEdge(listState),
-                                contentPadding = PaddingValues(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    top = 8.dp,
-                                    bottom = 24.dp + LocalOverlayBottomInset.current,
-                                ),
+                                contentPadding =
+                                    PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 8.dp,
+                                        bottom = 24.dp + LocalOverlayBottomInset.current,
+                                    ),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 if (archiveLoading) {
@@ -437,9 +464,10 @@ fun NewsScreen(
                                 if (!archiveLoading && visible.isEmpty() && archiveError == null) {
                                     item(key = "news-empty") {
                                         Text(
-                                            text = stringResource(
-                                                if (query.isBlank()) R.string.no_news_yet else R.string.nothing_matches_search,
-                                            ),
+                                            text =
+                                                stringResource(
+                                                    if (query.isBlank()) R.string.no_news_yet else R.string.nothing_matches_search,
+                                                ),
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(24.dp),
@@ -529,10 +557,11 @@ private fun NewsYearFilterSheet(
 ) {
     var draftYear by remember(selectedYear) { mutableIntStateOf(selectedYear) }
     var draftMonth by remember(selectedMonth) { mutableIntStateOf(selectedMonth) }
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { KozuSheetHandle() },
@@ -598,9 +627,10 @@ private fun NewsYearFilterSheet(
                 Spacer(Modifier.height(4.dp))
             }
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -677,9 +707,10 @@ private fun NewsCard(
                         model = url,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
                     )
                     if (post.dateLabel.isNotBlank()) {
                         NewsDateBadge(
@@ -758,12 +789,13 @@ private fun NewsDetail(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().softTopEdge(listState),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 8.dp,
-            bottom = 24.dp + LocalOverlayBottomInset.current,
-        ),
+        contentPadding =
+            PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = 24.dp + LocalOverlayBottomInset.current,
+            ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "article-title") {
@@ -814,13 +846,17 @@ private fun NewsDetail(
     }
 }
 
-private fun newsErrorMessage(context: android.content.Context, error: Throwable): String {
+private fun newsErrorMessage(
+    context: android.content.Context,
+    error: Throwable,
+): String {
     val causes = generateSequence(error) { it.cause }.toList()
     val isDnsFailure = causes.any { it is UnknownHostException }
-    val isForbidden = causes.any { cause ->
-        (cause as? HttpException)?.code() == 403 ||
-            cause.message?.contains("HTTP 403", ignoreCase = true) == true
-    }
+    val isForbidden =
+        causes.any { cause ->
+            (cause as? HttpException)?.code() == 403 ||
+                cause.message?.contains("HTTP 403", ignoreCase = true) == true
+        }
     return when {
         isDnsFailure -> context.getString(R.string.news_connection_error)
         isForbidden -> context.getString(R.string.news_forbidden_error)

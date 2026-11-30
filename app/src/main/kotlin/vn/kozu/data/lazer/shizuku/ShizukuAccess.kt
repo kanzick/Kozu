@@ -11,8 +11,6 @@ import android.os.Process
 import android.os.RemoteException
 import android.util.Log
 import androidx.core.content.pm.PackageInfoCompat
-import java.io.File
-import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -27,6 +25,8 @@ import vn.kozu.data.lazer.LazerAccessProblem
 import vn.kozu.data.lazer.LazerDataSource
 import vn.kozu.data.lazer.copyStreamTo
 import vn.kozu.data.lazer.lazerFilePath
+import java.io.File
+import java.io.InputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -116,8 +116,7 @@ object ShizukuAccess {
             false
         }
 
-    fun hasPermission(context: Context): Boolean =
-        declaresApiPermission(context) && isRunning() && isSupported() && hasRemotePermission()
+    fun hasPermission(context: Context): Boolean = declaresApiPermission(context) && isRunning() && isSupported() && hasRemotePermission()
 
     private fun declaresApiPermission(context: Context): Boolean =
         try {
@@ -214,7 +213,8 @@ object ShizukuAccess {
             val appPackageInfo = packageInfo(appContext, appContext.packageName)
             val versionCode = PackageInfoCompat.getLongVersionCode(appPackageInfo).toInt()
             val args =
-                Shizuku.UserServiceArgs(ComponentName(appContext.packageName, LazerFileService::class.java.name))
+                Shizuku
+                    .UserServiceArgs(ComponentName(appContext.packageName, LazerFileService::class.java.name))
                     .processNameSuffix("lazer")
                     .daemon(false)
                     .tag("kozu-lazer-files")
@@ -233,13 +233,18 @@ object ShizukuAccess {
                                 if (continuation.isActive) continuation.resumeWithException(error)
                             }
 
-                            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                            override fun onServiceConnected(
+                                name: ComponentName?,
+                                binder: IBinder?,
+                            ) {
                                 if (!continuation.isActive) return
                                 try {
-                                    val liveBinder = binder?.takeIf { it.pingBinder() }
-                                        ?: throw IllegalStateException("Shizuku returned an invalid UserService binder")
-                                    val service = ILazerFileService.Stub.asInterface(liveBinder)
-                                        ?: throw IllegalStateException("Could not create the Kozu file-service interface")
+                                    val liveBinder =
+                                        binder?.takeIf { it.pingBinder() }
+                                            ?: throw IllegalStateException("Shizuku returned an invalid UserService binder")
+                                    val service =
+                                        ILazerFileService.Stub.asInterface(liveBinder)
+                                            ?: throw IllegalStateException("Could not create the Kozu file-service interface")
                                     Log.i(TAG, "UserService connected component=$name")
                                     if (continuation.isActive) {
                                         continuation.resume(ShizukuConnection(service, args, this))
@@ -319,9 +324,18 @@ object ShizukuAccess {
 
     suspend fun open(context: Context): LazerDataSource {
         when (state(context)) {
-            ShizukuState.MISSING -> throw LazerAccessException(LazerAccessProblem.SHIZUKU_MISSING)
-            ShizukuState.STOPPED -> throw LazerAccessException(LazerAccessProblem.SHIZUKU_STOPPED)
-            ShizukuState.UNSUPPORTED -> throw LazerAccessException(LazerAccessProblem.SHIZUKU_UNSUPPORTED)
+            ShizukuState.MISSING -> {
+                throw LazerAccessException(LazerAccessProblem.SHIZUKU_MISSING)
+            }
+
+            ShizukuState.STOPPED -> {
+                throw LazerAccessException(LazerAccessProblem.SHIZUKU_STOPPED)
+            }
+
+            ShizukuState.UNSUPPORTED -> {
+                throw LazerAccessException(LazerAccessProblem.SHIZUKU_UNSUPPORTED)
+            }
+
             ShizukuState.NEEDS_PERMISSION -> {
                 if (!requestPermission(context) || !hasPermission(context)) {
                     throw LazerAccessException(
@@ -330,7 +344,10 @@ object ShizukuAccess {
                     )
                 }
             }
-            ShizukuState.READY -> Unit
+
+            ShizukuState.READY -> {
+                Unit
+            }
         }
 
         // UserService is the supported Shizuku mechanism for this task. Avoid

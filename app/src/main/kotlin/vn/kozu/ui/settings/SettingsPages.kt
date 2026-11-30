@@ -1,13 +1,18 @@
 package vn.kozu.ui.settings
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -18,14 +23,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import java.text.DateFormat
-import java.util.Date
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import vn.kozu.R
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.AppStyle
@@ -49,17 +56,10 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UiDensity
-import vn.kozu.R
 import vn.kozu.util.AppIcon
 import vn.kozu.util.AppStrings
-import androidx.compose.ui.graphics.Shape
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.focus.onFocusChanged
-import android.content.Context
-import androidx.compose.foundation.shape.RoundedCornerShape
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun AppearancePage(
@@ -78,8 +78,11 @@ fun AppearancePage(
     // The settings DSL lambdas are not composable, so resolve these strings here first.
     val amoledDescription =
         stringResource(
-            if (settings.amoled) R.string.on_true_black_background_with_darker_cards_applies_i
-            else R.string.off_standard_dark_surfaces_turn_on_for_a_true_black,
+            if (settings.amoled) {
+                R.string.on_true_black_background_with_darker_cards_applies_i
+            } else {
+                R.string.off_standard_dark_surfaces_turn_on_for_a_true_black
+            },
         )
     val accentDescription = stringResource(R.string.accent_switches_to_custom)
 

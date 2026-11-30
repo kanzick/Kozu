@@ -1,19 +1,13 @@
 package vn.kozu.data.backup
 
 import android.content.Context
-import java.io.BufferedOutputStream
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.OutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import vn.kozu.R
 import vn.kozu.data.local.BeatmapJson
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.local.DownloadsStore
@@ -27,11 +21,17 @@ import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.Playlist
 import vn.kozu.game.mania.previewstage.PreviewStageConfig
 import vn.kozu.game.mania.previewstage.PreviewStageModule
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.flow.first
+import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 const val MAX_BACKUP_ARCHIVE_BYTES = 8L * 1024L * 1024L * 1024L
 
@@ -86,11 +86,12 @@ class BackupManager(
     ) {
         if (sections.isEmpty()) throw BackupException(AppStrings.get(R.string.s_select_at_least_one_section))
 
-        val downloadedSets = if (BackupSection.MUSIC_DOWNLOADS in sections) {
-            downloads.sets.first().filter { downloads.folder(it.beatmap.id).isDirectory }
-        } else {
-            emptyList()
-        }
+        val downloadedSets =
+            if (BackupSection.MUSIC_DOWNLOADS in sections) {
+                downloads.sets.first().filter { downloads.folder(it.beatmap.id).isDirectory }
+            } else {
+                emptyList()
+            }
         val body = JSONObject()
         if (BackupSection.SETTINGS in sections) body.put(BackupSection.SETTINGS.key, encodeSettings(settings.exportPreferences()))
         if (BackupSection.FAVORITES in sections) {
@@ -102,15 +103,19 @@ class BackupManager(
             body.put(BackupSection.MUSIC_DOWNLOADS.key, encodeDownloadedSets(downloadedSets))
         }
         if (BackupSection.GAME_DATA in sections) {
-            val songCount = game.paths.songs.listFiles { file -> file.isDirectory && !file.name.startsWith(".tmp_") }?.size ?: 0
+            val songCount =
+                game.paths.songs
+                    .listFiles { file -> file.isDirectory && !file.name.startsWith(".tmp_") }
+                    ?.size ?: 0
             body.put(BackupSection.GAME_DATA.key, JSONObject().put("songs", songCount))
         }
 
-        val manifest = JSONObject()
-            .put("app", "kozu")
-            .put("version", FORMAT_VERSION)
-            .put("createdAt", System.currentTimeMillis())
-            .put("sections", body)
+        val manifest =
+            JSONObject()
+                .put("app", "kozu")
+                .put("version", FORMAT_VERSION)
+                .put("createdAt", System.currentTimeMillis())
+                .put("sections", body)
 
         try {
             ZipOutputStream(BufferedOutputStream(output)).use { archive ->
@@ -158,54 +163,59 @@ class BackupManager(
     suspend fun restore(
         file: File,
         sections: Set<BackupSection>,
-    ): String = withContext(Dispatchers.IO) {
-        if (!file.isFile) throw BackupException(AppStrings.get(R.string.s_the_backup_file_could_not_be_read))
-        if (!isZip(file)) {
-            if (file.length() > MAX_LEGACY_CHARS.toLong()) throw BackupException(AppStrings.get(R.string.s_this_legacy_backup_file_is_too_large))
-            return@withContext restoreJson(file.readText(Charsets.UTF_8), sections)
-        }
-
-        val stagingRoot = File(appContext.cacheDir, "kozu-restore-${System.currentTimeMillis()}")
-        try {
-            ZipFile(file).use { zip ->
-                val root = readManifest(zip)
-                val body = root.optJSONObject("sections") ?: throw BackupException("This file has no backup data")
-                val available = inspectRoot(root).sections
-                val selected = sections.intersect(available)
-                val lines = restoreJsonSections(body, selected)
-                var extractedBytes = 0L
-
-                if (BackupSection.MUSIC_DOWNLOADS in selected) {
-                    val sets = decodeDownloadedSets(body.optJSONArray(BackupSection.MUSIC_DOWNLOADS.key) ?: JSONArray())
-                    val extracted = File(stagingRoot, "music")
-                    extractedBytes += extractPrefix(zip, "music/", extracted, MAX_BACKUP_ARCHIVE_BYTES - extractedBytes)
-                    val restored = sets.filter { set ->
-                        val source = File(extracted, set.beatmap.id.toString())
-                        if (!source.isDirectory) return@filter false
-                        replaceDirectory(source, downloads.folder(set.beatmap.id))
-                        true
-                    }
-                    val changed = downloads.importAll(restored)
-                    lines += AppStrings.get(R.string.s_downloaded_music_restored_library_entr, restored.size, changed)
-                }
-
-                if (BackupSection.GAME_DATA in selected) {
-                    val gameFolder = File(stagingRoot, "game")
-                    extractedBytes += extractPrefix(zip, "game/", gameFolder, MAX_BACKUP_ARCHIVE_BYTES - extractedBytes)
-                    game.restoreDataFiles(gameFolder)
-                    val count = gameFolder.listFiles()?.size ?: 0
-                    lines += AppStrings.get(R.string.s_game_data_top_level_items_restored, count)
-                }
-
-                if (lines.isEmpty()) throw BackupException(AppStrings.get(R.string.s_the_selected_sections_are_not_in_this))
-                lines.joinToString("\n")
+    ): String =
+        withContext(Dispatchers.IO) {
+            if (!file.isFile) throw BackupException(AppStrings.get(R.string.s_the_backup_file_could_not_be_read))
+            if (!isZip(file)) {
+                if (file.length() > MAX_LEGACY_CHARS.toLong()) throw BackupException(AppStrings.get(R.string.s_this_legacy_backup_file_is_too_large))
+                return@withContext restoreJson(file.readText(Charsets.UTF_8), sections)
             }
-        } finally {
-            stagingRoot.deleteRecursively()
-        }
-    }
 
-    private suspend fun restoreJson(json: String, sections: Set<BackupSection>): String {
+            val stagingRoot = File(appContext.cacheDir, "kozu-restore-${System.currentTimeMillis()}")
+            try {
+                ZipFile(file).use { zip ->
+                    val root = readManifest(zip)
+                    val body = root.optJSONObject("sections") ?: throw BackupException("This file has no backup data")
+                    val available = inspectRoot(root).sections
+                    val selected = sections.intersect(available)
+                    val lines = restoreJsonSections(body, selected)
+                    var extractedBytes = 0L
+
+                    if (BackupSection.MUSIC_DOWNLOADS in selected) {
+                        val sets = decodeDownloadedSets(body.optJSONArray(BackupSection.MUSIC_DOWNLOADS.key) ?: JSONArray())
+                        val extracted = File(stagingRoot, "music")
+                        extractedBytes += extractPrefix(zip, "music/", extracted, MAX_BACKUP_ARCHIVE_BYTES - extractedBytes)
+                        val restored =
+                            sets.filter { set ->
+                                val source = File(extracted, set.beatmap.id.toString())
+                                if (!source.isDirectory) return@filter false
+                                replaceDirectory(source, downloads.folder(set.beatmap.id))
+                                true
+                            }
+                        val changed = downloads.importAll(restored)
+                        lines += AppStrings.get(R.string.s_downloaded_music_restored_library_entr, restored.size, changed)
+                    }
+
+                    if (BackupSection.GAME_DATA in selected) {
+                        val gameFolder = File(stagingRoot, "game")
+                        extractedBytes += extractPrefix(zip, "game/", gameFolder, MAX_BACKUP_ARCHIVE_BYTES - extractedBytes)
+                        game.restoreDataFiles(gameFolder)
+                        val count = gameFolder.listFiles()?.size ?: 0
+                        lines += AppStrings.get(R.string.s_game_data_top_level_items_restored, count)
+                    }
+
+                    if (lines.isEmpty()) throw BackupException(AppStrings.get(R.string.s_the_selected_sections_are_not_in_this))
+                    lines.joinToString("\n")
+                }
+            } finally {
+                stagingRoot.deleteRecursively()
+            }
+        }
+
+    private suspend fun restoreJson(
+        json: String,
+        sections: Set<BackupSection>,
+    ): String {
         val root = parseRoot(json)
         val body = root.optJSONObject("sections") ?: throw BackupException("This file has no backup data")
         val lines = restoreJsonSections(body, sections)
@@ -253,7 +263,10 @@ class BackupManager(
                 }
 
                 BackupSection.MUSIC_DOWNLOADS,
-                BackupSection.GAME_DATA -> Unit
+                BackupSection.GAME_DATA,
+                -> {
+                    Unit
+                }
             }
         }
         return lines
@@ -281,11 +294,12 @@ class BackupManager(
 
     private fun parseRoot(json: String): JSONObject {
         if (json.length > MAX_LEGACY_CHARS) throw BackupException(AppStrings.get(R.string.s_this_file_is_too_large_to_be_a_kozu_ba))
-        val root = try {
-            JSONObject(json)
-        } catch (error: JSONException) {
-            throw BackupException(AppStrings.get(R.string.s_this_is_not_a_valid_kozu_backup_file))
-        }
+        val root =
+            try {
+                JSONObject(json)
+            } catch (error: JSONException) {
+                throw BackupException(AppStrings.get(R.string.s_this_is_not_a_valid_kozu_backup_file))
+            }
         validateRoot(root)
         return root
     }
@@ -299,13 +313,14 @@ class BackupManager(
     private fun encodeSettings(values: Map<String, Any>): JSONObject {
         val result = JSONObject()
         values.toSortedMap().forEach { (name, value) ->
-            val tag = when (value) {
-                is Boolean -> "b"
-                is Int -> "i"
-                is Long -> "l"
-                is String -> "s"
-                else -> return@forEach
-            }
+            val tag =
+                when (value) {
+                    is Boolean -> "b"
+                    is Int -> "i"
+                    is Long -> "l"
+                    is String -> "s"
+                    else -> return@forEach
+                }
             result.put(name, JSONObject().put("t", tag).put("v", value))
         }
         return result
@@ -319,16 +334,17 @@ class BackupManager(
             val tag = entry.optString("t")
             val expected = TYPED_KEYS[name] ?: "s"
             if (tag != expected || !entry.has("v")) return@forEach
-            val value: Any = try {
-                when (tag) {
-                    "b" -> entry.getBoolean("v")
-                    "i" -> entry.getInt("v")
-                    "l" -> entry.getLong("v")
-                    else -> entry.getString("v").take(MAX_STRING)
+            val value: Any =
+                try {
+                    when (tag) {
+                        "b" -> entry.getBoolean("v")
+                        "i" -> entry.getInt("v")
+                        "l" -> entry.getLong("v")
+                        else -> entry.getString("v").take(MAX_STRING)
+                    }
+                } catch (error: JSONException) {
+                    return@forEach
                 }
-            } catch (error: JSONException) {
-                return@forEach
-            }
             result[name] = value
         }
         return result
@@ -338,11 +354,12 @@ class BackupManager(
         val result = ArrayList<Beatmap>()
         for (index in 0 until array.length()) {
             val obj = array.optJSONObject(index) ?: continue
-            val beatmap = try {
-                BeatmapJson.decode(obj)
-            } catch (error: JSONException) {
-                continue
-            }
+            val beatmap =
+                try {
+                    BeatmapJson.decode(obj)
+                } catch (error: JSONException) {
+                    continue
+                }
             if (beatmap.id > 0L) result += beatmap
             if (result.size >= MAX_ITEMS) break
         }
@@ -369,12 +386,13 @@ class BackupManager(
             val obj = array.optJSONObject(index) ?: continue
             val id = obj.optString("id").trim()
             if (id.isEmpty() || id.length > MAX_STRING) continue
-            result += Playlist(
-                id = id,
-                name = obj.optString("name").take(MAX_STRING),
-                tracks = decodeBeatmaps(obj.optJSONArray("tracks") ?: JSONArray()),
-                createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
-            )
+            result +=
+                Playlist(
+                    id = id,
+                    name = obj.optString("name").take(MAX_STRING),
+                    tracks = decodeBeatmaps(obj.optJSONArray("tracks") ?: JSONArray()),
+                    createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                )
             if (result.size >= MAX_ITEMS) break
         }
         return result
@@ -429,29 +447,31 @@ class BackupManager(
         return array
     }
 
-    private fun decodeDownloadedSets(array: JSONArray): List<DownloadedSet> = buildList {
-        for (index in 0 until minOf(array.length(), MAX_ITEMS)) {
-            val obj = array.optJSONObject(index) ?: continue
-            val beatmapObj = obj.optJSONObject("beatmap") ?: continue
-            val beatmap = try {
-                BeatmapJson.decode(beatmapObj)
-            } catch (error: JSONException) {
-                continue
+    private fun decodeDownloadedSets(array: JSONArray): List<DownloadedSet> =
+        buildList {
+            for (index in 0 until minOf(array.length(), MAX_ITEMS)) {
+                val obj = array.optJSONObject(index) ?: continue
+                val beatmapObj = obj.optJSONObject("beatmap") ?: continue
+                val beatmap =
+                    try {
+                        BeatmapJson.decode(beatmapObj)
+                    } catch (error: JSONException) {
+                        continue
+                    }
+                if (beatmap.id <= 0L) continue
+                add(
+                    DownloadedSet(
+                        beatmap = beatmap,
+                        audioFile = safeFileName(obj.optString("audio")),
+                        backgroundFile = safeFileName(obj.optString("bg")),
+                        sizeBytes = obj.optLong("size").coerceAtLeast(0L),
+                        downloadedAt = obj.optLong("at").coerceAtLeast(0L),
+                        source = obj.optString("source").take(MAX_STRING),
+                        outdated = obj.optBoolean("outdated"),
+                    ),
+                )
             }
-            if (beatmap.id <= 0L) continue
-            add(
-                DownloadedSet(
-                    beatmap = beatmap,
-                    audioFile = safeFileName(obj.optString("audio")),
-                    backgroundFile = safeFileName(obj.optString("bg")),
-                    sizeBytes = obj.optLong("size").coerceAtLeast(0L),
-                    downloadedAt = obj.optLong("at").coerceAtLeast(0L),
-                    source = obj.optString("source").take(MAX_STRING),
-                    outdated = obj.optBoolean("outdated"),
-                ),
-            )
         }
-    }
 
     private fun safeFileName(value: String): String {
         val normalized = value.replace('\\', '/').trim()
@@ -467,7 +487,8 @@ class BackupManager(
         if (!directory.isDirectory) return
         val cleanPrefix = prefix.trimEnd('/')
         putBytes(archive, "$cleanPrefix/", ByteArray(0))
-        directory.walkTopDown()
+        directory
+            .walkTopDown()
             .filter { it.isFile }
             .sortedBy { it.relativeTo(directory).invariantSeparatorsPath }
             .forEach { file ->
@@ -480,7 +501,11 @@ class BackupManager(
             }
     }
 
-    private fun putBytes(archive: ZipOutputStream, name: String, bytes: ByteArray) {
+    private fun putBytes(
+        archive: ZipOutputStream,
+        name: String,
+        bytes: ByteArray,
+    ) {
         archive.putNextEntry(ZipEntry(name))
         archive.write(bytes)
         archive.closeEntry()
@@ -600,23 +625,65 @@ class BackupManager(
         val NAME_PATTERN = Regex("[a-z0-9_]{1,64}")
         val DAY_PATTERN = Regex("\\d{4}-\\d{2}-\\d{2}")
 
-        val TYPED_KEYS: Map<String, String> = buildMap {
-            listOf(
-                "amoled", "artwork_colors", "wifi_only_streaming", "skip_silence", "equalizer_enabled",
-                "keep_full_beatmap", "wifi_only_downloads", "auto_update_downloads", "show_explicit",
-                "high_refresh_rate", "performance_mode", "blur_player", "show_file_info", "compact_navigation",
-                "show_mix_card", "keep_playing_after_close", "resume_on_headset", "pause_on_headset_disconnect",
-                "hifi_mode", "hardware_offload", "remember_shuffle", "show_queue_history", "autoplay",
-                "avoid_repeats", "dedupe_queue", "preload_next", "haptic_feedback", "auto_open_player",
-                "artwork_swipe", "keep_screen_on", "double_tap_search", "prefer_unicode", "show_mapper",
-                "auto_sync_library", "auto_clean_cache", "auto_update_check",
-                "lazer_replace_existing", "lazer_add_to_game", "show_quick_picks", "local_auto_scan",
-            ).forEach { put(it, "b") }
-            listOf(
-                "stream_cache_mb", "blur_intensity", "nav_corner_radius", "image_cache_mb", "bass_boost",
-                "virtualizer", "loudness", "top_size", "mix_size", "proxy_port", "download_limit_mb", "local_min_duration_sec",
-            ).forEach { put(it, "i") }
-            listOf("last_sync_at", "last_update_check").forEach { put(it, "l") }
-        }
+        val TYPED_KEYS: Map<String, String> =
+            buildMap {
+                listOf(
+                    "amoled",
+                    "artwork_colors",
+                    "wifi_only_streaming",
+                    "skip_silence",
+                    "equalizer_enabled",
+                    "keep_full_beatmap",
+                    "wifi_only_downloads",
+                    "auto_update_downloads",
+                    "show_explicit",
+                    "high_refresh_rate",
+                    "performance_mode",
+                    "blur_player",
+                    "show_file_info",
+                    "compact_navigation",
+                    "show_mix_card",
+                    "keep_playing_after_close",
+                    "resume_on_headset",
+                    "pause_on_headset_disconnect",
+                    "hifi_mode",
+                    "hardware_offload",
+                    "remember_shuffle",
+                    "show_queue_history",
+                    "autoplay",
+                    "avoid_repeats",
+                    "dedupe_queue",
+                    "preload_next",
+                    "haptic_feedback",
+                    "auto_open_player",
+                    "artwork_swipe",
+                    "keep_screen_on",
+                    "double_tap_search",
+                    "prefer_unicode",
+                    "show_mapper",
+                    "auto_sync_library",
+                    "auto_clean_cache",
+                    "auto_update_check",
+                    "lazer_replace_existing",
+                    "lazer_add_to_game",
+                    "show_quick_picks",
+                    "local_auto_scan",
+                ).forEach { put(it, "b") }
+                listOf(
+                    "stream_cache_mb",
+                    "blur_intensity",
+                    "nav_corner_radius",
+                    "image_cache_mb",
+                    "bass_boost",
+                    "virtualizer",
+                    "loudness",
+                    "top_size",
+                    "mix_size",
+                    "proxy_port",
+                    "download_limit_mb",
+                    "local_min_duration_sec",
+                ).forEach { put(it, "i") }
+                listOf("last_sync_at", "last_update_check").forEach { put(it, "l") }
+            }
     }
 }

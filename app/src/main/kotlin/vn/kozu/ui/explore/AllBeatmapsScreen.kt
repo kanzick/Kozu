@@ -1,10 +1,13 @@
 package vn.kozu.ui.explore
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,43 +16,66 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import vn.kozu.R
 import vn.kozu.data.repository.BeatmapRepository
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.Beatmap
@@ -57,7 +83,6 @@ import vn.kozu.domain.model.BeatmapDifficultyInfo
 import vn.kozu.domain.model.BeatmapSetInfo
 import vn.kozu.game.ui.game.GameMapDownloadState
 import vn.kozu.game.ui.game.GameViewModel
-import vn.kozu.R
 import vn.kozu.ui.components.CenteredHeader
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderAction
@@ -68,37 +93,12 @@ import vn.kozu.ui.components.LocalFavoriteIds
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
-import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.TrackRow
-import vn.kozu.util.formatTime
-import vn.kozu.util.AppStrings
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.DownloadDone
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.ui.semantics.semantics
+import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.drop
+import vn.kozu.util.AppStrings
+import vn.kozu.util.formatTime
+import java.util.Locale
 
 private const val BEATMAPS_PER_PAGE = 30
 
@@ -120,12 +120,14 @@ fun AllBeatmapsScreen(
     val focus = LocalFocusManager.current
     val pullState = rememberPullToRefreshState()
     val listState = rememberLazyListState()
-    val gameDownloadsFlow = remember(gameViewModel) {
-        gameViewModel?.downloads ?: MutableStateFlow(emptyMap<Long, GameMapDownloadState>())
-    }
-    val gameLocalMapIdsFlow = remember(gameViewModel) {
-        gameViewModel?.localMapIds ?: MutableStateFlow(emptySet<Long>())
-    }
+    val gameDownloadsFlow =
+        remember(gameViewModel) {
+            gameViewModel?.downloads ?: MutableStateFlow(emptyMap<Long, GameMapDownloadState>())
+        }
+    val gameLocalMapIdsFlow =
+        remember(gameViewModel) {
+            gameViewModel?.localMapIds ?: MutableStateFlow(emptySet<Long>())
+        }
     val gameDownloads by gameDownloadsFlow.collectAsStateWithLifecycle()
     val gameLocalMapIds by gameLocalMapIdsFlow.collectAsStateWithLifecycle()
     var showFilters by rememberSaveable { mutableStateOf(false) }
@@ -142,11 +144,12 @@ fun AllBeatmapsScreen(
     val reachableTotal =
         ui.total?.let { if (ui.source == CatalogSource.PUBLIC_MIRROR) minOf(it, BeatmapRepository.MIRROR_RESULT_WINDOW) else it }
     val estimatedPages = reachableTotal?.let { ((it + BEATMAPS_PER_PAGE - 1) / BEATMAPS_PER_PAGE).coerceAtLeast(1) }
-    val pageCount = when {
-        ui.hasMore && ui.source == CatalogSource.PUBLIC_MIRROR && estimatedPages != null -> maxOf(estimatedPages, loadedPages)
-        ui.hasMore -> maxOf(loadedPages + 1, estimatedPages ?: 0)
-        else -> loadedPages
-    }
+    val pageCount =
+        when {
+            ui.hasMore && ui.source == CatalogSource.PUBLIC_MIRROR && estimatedPages != null -> maxOf(estimatedPages, loadedPages)
+            ui.hasMore -> maxOf(loadedPages + 1, estimatedPages ?: 0)
+            else -> loadedPages
+        }
 
     LaunchedEffect(viewModel, formgamepage) { viewModel.onEnter(formgamepage) }
     LaunchedEffect(gameViewModel, formgamepage) {
@@ -174,20 +177,27 @@ fun AllBeatmapsScreen(
         val loadedEndNow = ui.baseOffset + ui.items.size
         val outsideWindow = start < ui.baseOffset || start > loadedEndNow + BEATMAPS_PER_PAGE * 2
         when {
+            outsideWindow && ui.source == CatalogSource.PUBLIC_MIRROR && !ui.isLoadingMore -> {
+                viewModel.jumpToIndex(start)
+            }
 
-            outsideWindow && ui.source == CatalogSource.PUBLIC_MIRROR && !ui.isLoadingMore -> viewModel.jumpToIndex(start)
-            loadedEndNow < requiredEnd && ui.hasMore && !ui.isLoadingMore && ui.loadMoreError == null -> viewModel.loadMore()
-            loadedEndNow < requiredEnd && !ui.hasMore && !ui.isLoadingMore && currentPage > 0 && ui.items.isNotEmpty() ->
+            loadedEndNow < requiredEnd && ui.hasMore && !ui.isLoadingMore && ui.loadMoreError == null -> {
+                viewModel.loadMore()
+            }
+
+            loadedEndNow < requiredEnd && !ui.hasMore && !ui.isLoadingMore && currentPage > 0 && ui.items.isNotEmpty() -> {
                 currentPage = ((loadedEndNow - 1).coerceAtLeast(0) / BEATMAPS_PER_PAGE)
+            }
         }
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .imePadding()
-            .navigationBarsPadding(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .imePadding()
+                .navigationBarsPadding(),
     ) {
         CenteredHeader(
             title = AppStrings.get(R.string.all_beatmaps),
@@ -223,7 +233,8 @@ fun AllBeatmapsScreen(
         )
         Spacer(Modifier.height(10.dp))
         BrowseSummary(ui, Modifier.padding(horizontal = 24.dp))
-        vn.kozu.ui.components.SearchSyntaxChips(ui.filters.query)
+        vn.kozu.ui.components
+            .SearchSyntaxChips(ui.filters.query)
         if (ui.filters.hasActiveFilters) {
             Spacer(Modifier.height(4.dp))
             ActiveFilterChips(
@@ -257,18 +268,20 @@ fun AllBeatmapsScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().softTopEdge(listState),
-                contentPadding = PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = 4.dp,
-                    bottom = listBottom + 18.dp,
-                ),
+                contentPadding =
+                    PaddingValues(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 4.dp,
+                        bottom = listBottom + 18.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (formgamepage) {
                     gameCatalogError?.let { message ->
                         item(key = "game-catalog-error") {
-                            Text(stringResource(R.string.local_mania_load_failed, message),
+                            Text(
+                                stringResource(R.string.local_mania_load_failed, message),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
@@ -277,30 +290,37 @@ fun AllBeatmapsScreen(
                     }
                 }
                 when {
-                    ui.isLoading && ui.items.isEmpty() -> item(key = "browse-loading") {
-                        KozuLoading()
+                    ui.isLoading && ui.items.isEmpty() -> {
+                        item(key = "browse-loading") {
+                            KozuLoading()
+                        }
                     }
 
-                    ui.error != null && ui.items.isEmpty() -> item(key = "browse-error") {
-                        EmptyState(
-                            icon = Icons.Rounded.CloudOff,
-                            title = AppStrings.get(R.string.catalog_unavailable),
-                            message = ui.error.orEmpty(),
-                            action = { TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) } },
-                        )
+                    ui.error != null && ui.items.isEmpty() -> {
+                        item(key = "browse-error") {
+                            EmptyState(
+                                icon = Icons.Rounded.CloudOff,
+                                title = AppStrings.get(R.string.catalog_unavailable),
+                                message = ui.error.orEmpty(),
+                                action = { TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) } },
+                            )
+                        }
                     }
 
-                    ui.items.isEmpty() -> item(key = "browse-empty") {
-                        EmptyState(
-                            icon = Icons.Rounded.SearchOff,
-                            title = AppStrings.get(R.string.no_beatmaps_found),
-                            message = AppStrings.get(R.string.try_another_search_or_filter),
-                            action = if (ui.filters.hasActiveFilters) {
-                                { TextButton(onClick = viewModel::resetFilters) { Text(stringResource(R.string.reset_filters)) } }
-                            } else {
-                                null
-                            },
-                        )
+                    ui.items.isEmpty() -> {
+                        item(key = "browse-empty") {
+                            EmptyState(
+                                icon = Icons.Rounded.SearchOff,
+                                title = AppStrings.get(R.string.no_beatmaps_found),
+                                message = AppStrings.get(R.string.try_another_search_or_filter),
+                                action =
+                                    if (ui.filters.hasActiveFilters) {
+                                        { TextButton(onClick = viewModel::resetFilters) { Text(stringResource(R.string.reset_filters)) } }
+                                    } else {
+                                        null
+                                    },
+                            )
+                        }
                     }
 
                     else -> {
@@ -315,7 +335,8 @@ fun AllBeatmapsScreen(
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Text(text = ui.error.orEmpty(),
+                                        Text(
+                                            text = ui.error.orEmpty(),
                                             modifier = Modifier.weight(1f),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.onErrorContainer,
@@ -363,7 +384,6 @@ fun AllBeatmapsScreen(
                 }
             }
         }
-
     }
 
     if (showFilters) {
@@ -403,11 +423,17 @@ private fun BrowseRow(
     var difficultyInfo by remember(beatmap.id) { mutableStateOf<BeatmapSetInfo?>(null) }
     var loadingDifficulties by remember(beatmap.id) { mutableStateOf(false) }
     var difficultyError by remember(beatmap.id) { mutableStateOf<String?>(null) }
-    val difficultyStars = remember(beatmap.difficultyStars, difficultyInfo) {
-        beatmap.difficultyStars.ifEmpty {
-            difficultyInfo?.difficulties.orEmpty().map { it.stars }.filter { it > 0.0 }.sorted()
+    val difficultyStars =
+        remember(beatmap.difficultyStars, difficultyInfo) {
+            beatmap.difficultyStars.ifEmpty {
+                difficultyInfo
+                    ?.difficulties
+                    .orEmpty()
+                    .map { it.stars }
+                    .filter { it > 0.0 }
+                    .sorted()
+            }
         }
-    }
     val isDownloaded = beatmap.id in downloads.downloaded
     val isOutdated = beatmap.id in downloads.outdated
     val isDownloading = beatmap.id in downloads.active
@@ -443,11 +469,12 @@ private fun BrowseRow(
                 modifier = Modifier.weight(1f),
                 onClick = { expanded = !expanded },
                 onArtworkClick = if (formgamepage) null else onPlay,
-                subtitleSuffix = if (showMapper && beatmap.mapper.isNotBlank()) {
-                    " · " + AppStrings.get(R.string.mapped_by, beatmap.mapper)
-                } else {
-                    null
-                },
+                subtitleSuffix =
+                    if (showMapper && beatmap.mapper.isNotBlank()) {
+                        " · " + AppStrings.get(R.string.mapped_by, beatmap.mapper)
+                    } else {
+                        null
+                    },
                 compact = true,
                 showDownloadBadge = false,
                 trailing = {
@@ -456,8 +483,12 @@ private fun BrowseRow(
                             Icon(
                                 imageVector = if (beatmap.id in favorites) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                 contentDescription = if (beatmap.id in favorites) AppStrings.get(R.string.s_remove_from_liked) else AppStrings.get(R.string.s_add_to_liked),
-                                tint = if (beatmap.id in favorites) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint =
+                                    if (beatmap.id in favorites) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                             )
                         }
                         IconButton(onClick = { actions.openMenu(beatmap) }) {
@@ -475,8 +506,11 @@ private fun BrowseRow(
                             gameDownload = gameDownload,
                             isGameMapAdded = isGameMapAdded,
                             onDownload = {
-                                if (formgamepage) onGameDownload()
-                                else actions.download(beatmap, force = isOutdated)
+                                if (formgamepage) {
+                                    onGameDownload()
+                                } else {
+                                    actions.download(beatmap, force = isOutdated)
+                                }
                             },
                             onPlayGameMap = { onPlayGameMap(beatmap.id) },
                         )
@@ -488,7 +522,8 @@ private fun BrowseRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(text = beatmap.status.ifBlank { AppStrings.get(R.string.s_map) }.replaceFirstChar { it.uppercase() },
+                            Text(
+                                text = beatmap.status.ifBlank { AppStrings.get(R.string.s_map) }.replaceFirstChar { it.uppercase() },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -537,10 +572,11 @@ private fun BrowseDownloadButton(
 ) {
     val gameDownloadInProgress = formgamepage && gameDownload != null && gameDownload.error == null && !isGameMapAdded
     val downloading = isDownloading || gameDownloadInProgress
-    val enabled = when {
-        formgamepage -> !isGameMapAdded && !gameDownloadInProgress
-        else -> !isDownloading && (!isDownloaded || isOutdated)
-    }
+    val enabled =
+        when {
+            formgamepage -> !isGameMapAdded && !gameDownloadInProgress
+            else -> !isDownloading && (!isDownloaded || isOutdated)
+        }
 
     IconButton(
         onClick = if (formgamepage && isGameMapAdded) onPlayGameMap else onDownload,
@@ -559,26 +595,36 @@ private fun BrowseDownloadButton(
                     )
                 }
             }
-            formgamepage && isGameMapAdded -> Icon(
-                Icons.Rounded.PlayArrow,
-                contentDescription = AppStrings.get(R.string.s_go_to_map),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            !formgamepage && isDownloaded && !isOutdated -> Icon(
-                Icons.Rounded.DownloadDone,
-                contentDescription = AppStrings.get(R.string.s_downloaded),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            else -> Icon(
-                Icons.Rounded.Download,
-                contentDescription = when {
-                    formgamepage && gameDownload?.error != null -> AppStrings.get(R.string.s_retry_map_download)
-                    formgamepage -> AppStrings.get(R.string.s_download_and_import_mania_map)
-                    isOutdated -> AppStrings.get(R.string.update_offline_copy)
-                    else -> AppStrings.get(R.string.download_for_offline)
-                },
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+
+            formgamepage && isGameMapAdded -> {
+                Icon(
+                    Icons.Rounded.PlayArrow,
+                    contentDescription = AppStrings.get(R.string.s_go_to_map),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            !formgamepage && isDownloaded && !isOutdated -> {
+                Icon(
+                    Icons.Rounded.DownloadDone,
+                    contentDescription = AppStrings.get(R.string.s_downloaded),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            else -> {
+                Icon(
+                    Icons.Rounded.Download,
+                    contentDescription =
+                        when {
+                            formgamepage && gameDownload?.error != null -> AppStrings.get(R.string.s_retry_map_download)
+                            formgamepage -> AppStrings.get(R.string.s_download_and_import_mania_map)
+                            isOutdated -> AppStrings.get(R.string.update_offline_copy)
+                            else -> AppStrings.get(R.string.download_for_offline)
+                        },
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -593,22 +639,24 @@ private fun DifficultyDots(stars: List<Double>) {
     ) {
         stars.forEach { rating ->
             Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .background(osuDifficultyColor(rating), CircleShape),
+                modifier =
+                    Modifier
+                        .size(7.dp)
+                        .background(osuDifficultyColor(rating), CircleShape),
             )
         }
     }
 }
 
-private fun osuDifficultyColor(stars: Double): Color = when {
-    stars < 1.5 -> Color(0xFF66CCFF)
-    stars < 2.5 -> Color(0xFF66FF66)
-    stars < 3.5 -> Color(0xFFFFCC22)
-    stars < 4.5 -> Color(0xFFFF8844)
-    stars < 5.5 -> Color(0xFFFF6688)
-    else -> Color(0xFFCC66FF)
-}
+private fun osuDifficultyColor(stars: Double): Color =
+    when {
+        stars < 1.5 -> Color(0xFF66CCFF)
+        stars < 2.5 -> Color(0xFF66FF66)
+        stars < 3.5 -> Color(0xFFFFCC22)
+        stars < 4.5 -> Color(0xFFFF8844)
+        stars < 5.5 -> Color(0xFFFF6688)
+        else -> Color(0xFFCC66FF)
+    }
 
 @Composable
 private fun DifficultyExpansion(
@@ -626,29 +674,43 @@ private fun DifficultyExpansion(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(text = if (info == null) AppStrings.get(R.string.s_difficulties_2) else AppStrings.get(R.string.s_difficulties_3, info.difficulties.size),
+            Text(
+                text = if (info == null) AppStrings.get(R.string.s_difficulties_2) else AppStrings.get(R.string.s_difficulties_3, info.difficulties.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             when {
-                loading -> CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(8.dp),
-                )
-                error != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = error,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                loading -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(8.dp),
                     )
-                    TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
-                info?.difficulties.isNullOrEmpty() -> Text(stringResource(R.string.no_difficulty_details),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    info.difficulties.forEach { difficulty ->
-                        DifficultyDetail(difficulty)
+
+                error != null -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = error,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                    }
+                }
+
+                info?.difficulties.isNullOrEmpty() -> {
+                    Text(
+                        stringResource(R.string.no_difficulty_details),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                else -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        info.difficulties.forEach { difficulty ->
+                            DifficultyDetail(difficulty)
+                        }
                     }
                 }
             }
@@ -668,17 +730,20 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = difficulty.version,
+                Text(
+                    text = difficulty.version,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(text = if (difficulty.lengthSeconds > 0) {
-                        formatTime(difficulty.lengthSeconds * 1000L)
-                    } else {
-                        "—"
-                    },
+                Text(
+                    text =
+                        if (difficulty.lengthSeconds > 0) {
+                            formatTime(difficulty.lengthSeconds * 1000L)
+                        } else {
+                            "—"
+                        },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -687,15 +752,18 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = "CS ${compact(difficulty.circleSize)} · AR ${compact(difficulty.approachRate)} · " +
-                        "OD ${compact(difficulty.overallDifficulty)} · HP ${compact(difficulty.hpDrain)}",
+                Text(
+                    text =
+                        "CS ${compact(difficulty.circleSize)} · AR ${compact(difficulty.approachRate)} · " +
+                            "OD ${compact(difficulty.overallDifficulty)} · HP ${compact(difficulty.hpDrain)}",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(text = "★ ${String.format(Locale.US, "%.2f", difficulty.stars)}",
+                Text(
+                    text = "★ ${String.format(Locale.US, "%.2f", difficulty.stars)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -760,7 +828,8 @@ private fun BrowsePagination(
                                     color = if (page == currentPage) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                                     contentColor = if (page == currentPage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                 ) {
-                                    Text(text = (page + 1).toString(),
+                                    Text(
+                                        text = (page + 1).toString(),
                                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
                                         style = MaterialTheme.typography.labelLarge,
                                     )
@@ -783,7 +852,10 @@ private fun BrowsePagination(
     }
 }
 
-private fun visiblePages(current: Int, total: Int): List<Int?> {
+private fun visiblePages(
+    current: Int,
+    total: Int,
+): List<Int?> {
     if (total <= 7) return (1..total).map { it }
     val pages = linkedSetOf<Int?>()
     pages.add(1)
@@ -796,5 +868,4 @@ private fun visiblePages(current: Int, total: Int): List<Int?> {
     return pages.toList()
 }
 
-private fun compact(value: Double): String =
-    String.format(Locale.US, "%.1f", value).removeSuffix(".0")
+private fun compact(value: Double): String = String.format(Locale.US, "%.1f", value).removeSuffix(".0")

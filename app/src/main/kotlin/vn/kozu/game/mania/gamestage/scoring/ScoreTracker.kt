@@ -6,12 +6,9 @@ import kotlin.math.sqrt
 
 data class GameResult(
     val score: Long,
-
     val accuracy: Double,
     val rank: String,
-
     val trueCombo: Int,
-
     val maxCombo: Int,
     val totalNotes: Int,
     val perfect: Int,
@@ -24,7 +21,9 @@ data class GameResult(
     val accuracyPercent: Double get() = accuracy * 100.0
 }
 
-class ScoreTracker(val totalNotes: Int) {
+class ScoreTracker(
+    val totalNotes: Int,
+) {
     private val counts = IntArray(Judgement.entries.size)
     private var bonus = 100.0
     private var exactScore = 0.0
@@ -46,8 +45,12 @@ class ScoreTracker(val totalNotes: Int) {
         counts[j.ordinal]++
         judged++
 
-        bonus = if (j == Judgement.MISS) 0.0
-        else (bonus + j.hitBonus - j.hitPunishment).coerceIn(0.0, 100.0)
+        bonus =
+            if (j == Judgement.MISS) {
+                0.0
+            } else {
+                (bonus + j.hitBonus - j.hitPunishment).coerceIn(0.0, 100.0)
+            }
 
         if (j.breaksCombo) {
             combo = 0
@@ -67,20 +70,21 @@ class ScoreTracker(val totalNotes: Int) {
 
     val rank: String get() = rankFor(weightedSixths(), judged)
 
-    fun result(): GameResult = GameResult(
-        score = score,
-        accuracy = accuracy,
-        rank = rank,
-        trueCombo = maxCombo,
-        maxCombo = totalNotes,
-        totalNotes = totalNotes,
-        perfect = count(Judgement.PERFECT),
-        great = count(Judgement.GREAT),
-        good = count(Judgement.GOOD),
-        ok = count(Judgement.OK),
-        meh = count(Judgement.MEH),
-        miss = count(Judgement.MISS),
-    )
+    fun result(): GameResult =
+        GameResult(
+            score = score,
+            accuracy = accuracy,
+            rank = rank,
+            trueCombo = maxCombo,
+            maxCombo = totalNotes,
+            totalNotes = totalNotes,
+            perfect = count(Judgement.PERFECT),
+            great = count(Judgement.GREAT),
+            good = count(Judgement.GOOD),
+            ok = count(Judgement.OK),
+            meh = count(Judgement.MEH),
+            miss = count(Judgement.MISS),
+        )
 
     private fun weightedSixths(): Long {
         var sum = 0L
@@ -91,7 +95,10 @@ class ScoreTracker(val totalNotes: Int) {
     companion object {
         const val MAX_SCORE = 1_000_000.0
 
-        fun rankFor(weightedSixths: Long, judged: Int): String {
+        fun rankFor(
+            weightedSixths: Long,
+            judged: Int,
+        ): String {
             if (judged <= 0) return "D"
             val full = 6L * judged
             val v = weightedSixths * 100

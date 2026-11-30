@@ -20,7 +20,8 @@ fun ArtworkShape.toShape(fallback: Shape): Shape =
         ArtworkShape.SQUARE -> RoundedCornerShape(6.dp)
     }
 
-
 @Composable
 @ReadOnlyComposable
-fun resolveArtworkShape(fallback: Shape): Shape = LocalAppSettings.current.appearance.artworkShape.toShape(fallback)
+fun resolveArtworkShape(fallback: Shape): Shape =
+    LocalAppSettings.current.appearance.artworkShape
+        .toShape(fallback)

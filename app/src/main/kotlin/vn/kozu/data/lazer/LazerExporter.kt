@@ -7,23 +7,23 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.content.FileProvider
-import java.io.File
-import java.io.IOException
-import java.util.zip.Deflater
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import vn.kozu.data.local.DownloadsStore
 import vn.kozu.domain.model.LOCAL_BEATMAP_ID_BASE
 import vn.kozu.game.mania.previewstage.PreviewStageConfig
 import vn.kozu.game.mania.previewstage.PreviewStageModule
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.drop
+import java.io.File
+import java.io.IOException
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 const val LAZER_PACKAGE = "sh.ppy.osulazer"
 
@@ -89,7 +89,11 @@ class LazerExporter(
                                 artist = first?.artist.orEmpty().ifBlank { song.displayArtist },
                                 mapper = first?.creator.orEmpty(),
                                 folder = song.folder,
-                                sizeBytes = song.folder.walkTopDown().filter { it.isFile }.sumOf { it.length() },
+                                sizeBytes =
+                                    song.folder
+                                        .walkTopDown()
+                                        .filter { it.isFile }
+                                        .sumOf { it.length() },
                                 fromGame = true,
                             )
                     }

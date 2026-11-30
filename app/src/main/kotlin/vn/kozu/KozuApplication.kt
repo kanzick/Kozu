@@ -1,26 +1,26 @@
 package vn.kozu
 
 import android.app.Application
-import coil3.annotation.DelicateCoilApi
-import coil3.disk.DiskCache
 import coil3.ImageLoader
-import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.disk.DiskCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import okio.Path.Companion.toOkioPath
 import vn.kozu.di.AppContainer
 import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import okio.Path.Companion.toOkioPath
-import kotlinx.coroutines.flow.collect
 
 class KozuApplication :
     Application(),
@@ -37,9 +37,10 @@ class KozuApplication :
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
-        val limitMb = getSharedPreferences(IMAGE_CACHE_PREFS, MODE_PRIVATE)
-            .getInt(IMAGE_CACHE_KEY, DEFAULT_IMAGE_CACHE_MB)
-            .coerceIn(MIN_IMAGE_CACHE_MB, MAX_IMAGE_CACHE_MB)
+        val limitMb =
+            getSharedPreferences(IMAGE_CACHE_PREFS, MODE_PRIVATE)
+                .getInt(IMAGE_CACHE_KEY, DEFAULT_IMAGE_CACHE_MB)
+                .coerceIn(MIN_IMAGE_CACHE_MB, MAX_IMAGE_CACHE_MB)
         return buildImageLoader(context, limitMb)
     }
 

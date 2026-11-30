@@ -9,9 +9,15 @@ internal class TouchInputRouter(
     private val pointers = HashMap<Long, IntArray>()
     private val activePointersByColumn = IntArray(keys)
 
-    data class Changes(val pressed: IntArray = intArrayOf(), val released: IntArray = intArrayOf())
+    data class Changes(
+        val pressed: IntArray = intArrayOf(),
+        val released: IntArray = intArrayOf(),
+    )
 
-    fun press(pointerId: Long, x: Float): Changes? {
+    fun press(
+        pointerId: Long,
+        x: Float,
+    ): Changes? {
         if (pointerId in pointers || pointers.size >= MAX_SIMULTANEOUS_TOUCHES) return null
 
         val columns = columnsAt(x)
@@ -19,7 +25,10 @@ internal class TouchInputRouter(
         return Changes(pressed = columns.filter { activePointersByColumn[it]++ == 0 }.toIntArray())
     }
 
-    fun move(pointerId: Long, x: Float): Changes {
+    fun move(
+        pointerId: Long,
+        x: Float,
+    ): Changes {
         val previous = pointers[pointerId] ?: return Changes()
         val current = columnsAt(x)
         if (previous.contentEquals(current)) return Changes()
@@ -43,15 +52,16 @@ internal class TouchInputRouter(
         return Changes(released = released.indices.filter { released[it] }.toIntArray())
     }
 
-    private fun columnsAt(x: Float): IntArray {
-        return if (keys > WIDE_CHART_THRESHOLD) {
+    private fun columnsAt(x: Float): IntArray =
+        if (keys > WIDE_CHART_THRESHOLD) {
             val touchLeft = x - touchRadius
             val touchRight = x + touchRadius
-            val overlappingColumns = (0 until keys).filter { column ->
-                val columnLeft = left + column * columnWidth
-                val columnRight = columnLeft + columnWidth
-                columnRight > touchLeft && columnLeft < touchRight
-            }
+            val overlappingColumns =
+                (0 until keys).filter { column ->
+                    val columnLeft = left + column * columnWidth
+                    val columnRight = columnLeft + columnWidth
+                    columnRight > touchLeft && columnLeft < touchRight
+                }
             if (overlappingColumns.isEmpty()) {
                 intArrayOf(((x - left) / columnWidth).toInt().coerceIn(0, keys - 1))
             } else {
@@ -60,7 +70,6 @@ internal class TouchInputRouter(
         } else {
             intArrayOf(((x - left) / columnWidth).toInt().coerceIn(0, keys - 1))
         }
-    }
 
     companion object {
         const val MAX_SIMULTANEOUS_TOUCHES = 10

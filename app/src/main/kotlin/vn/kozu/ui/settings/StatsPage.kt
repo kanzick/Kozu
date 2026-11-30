@@ -1,11 +1,17 @@
 package vn.kozu.ui.settings
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,23 +25,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import vn.kozu.R
-import vn.kozu.ui.components.LocalTrackActions
-import vn.kozu.ui.components.segmentedShape
-import vn.kozu.ui.components.TrackRow
-import vn.kozu.ui.theme.KozuMotion
-import vn.kozu.util.formatDuration
-import vn.kozu.util.AppStrings
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import vn.kozu.R
+import vn.kozu.ui.components.LocalTrackActions
+import vn.kozu.ui.components.TrackRow
+import vn.kozu.ui.components.segmentedShape
+import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.util.AppStrings
+import vn.kozu.util.formatDuration
 
 @Composable
 fun StatsPage(
@@ -89,7 +89,8 @@ fun StatsPage(
                 title = null,
                 items =
                     listOf({
-                        Text(stringResource(R.string.nothing_to_show_yet_listen_to_a_few_songs_and_your_t),
+                        Text(
+                            stringResource(R.string.nothing_to_show_yet_listen_to_a_few_songs_and_your_t),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -98,7 +99,8 @@ fun StatsPage(
             return@SettingsScaffold
         }
 
-        Text(stringResource(R.string.top_songs),
+        Text(
+            stringResource(R.string.top_songs),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 8.dp, bottom = 10.dp),
@@ -111,7 +113,8 @@ fun StatsPage(
                     shape = segmentedShape(index, stats.topTracks.size),
                     onClick = { actions.play(queue, index) },
                     trailing = {
-                        Text("$count×",
+                        Text(
+                            "$count×",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(end = 16.dp),
@@ -173,14 +176,16 @@ private fun RankedList(
                 @Composable {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(name,
+                            Text(
+                                name,
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
                             Spacer(Modifier.width(12.dp))
-                            Text(pluralStringResource(R.plurals.play_count, count, count),
+                            Text(
+                                pluralStringResource(R.plurals.play_count, count, count),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

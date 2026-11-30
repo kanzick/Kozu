@@ -1,11 +1,11 @@
 package vn.kozu.player
 
-import kotlin.math.ln
-import vn.kozu.R
-import vn.kozu.util.AppStrings
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+import kotlin.math.ln
+import kotlin.math.roundToInt
 
 object EqualizerProfile {
     const val MAX_GAIN_DB = 12f

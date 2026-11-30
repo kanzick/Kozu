@@ -13,37 +13,37 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.SupervisorJob
+import vn.kozu.R
 import vn.kozu.data.local.DownloadsStore
 import vn.kozu.data.local.FavoritesStore
 import vn.kozu.data.local.HistoryStore
+import vn.kozu.data.mirror.FullSongUnavailableException
 import vn.kozu.data.mirror.StreamResolver
 import vn.kozu.data.repository.BeatmapRepository
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.util.AppStrings
 import vn.kozu.util.dayKey
-import vn.kozu.R
-import vn.kozu.util.AppStrings
-import vn.kozu.data.mirror.FullSongUnavailableException
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.cancel
+import java.util.Locale
 
 class PlaybackController(
     context: Context,
@@ -64,7 +64,6 @@ class PlaybackController(
     private var settings = AppSettings()
     private val autoplay = AutoplayQueue(catalog, history, favorites, downloads)
     private var autoplayJob: Job? = null
-
 
     private var autoplayKey: Pair<Long, Int>? = null
     private var autoplayRetryAt = 0L
@@ -92,69 +91,80 @@ class PlaybackController(
     private var retryTrackId: Long? = null
     private var currentTrackRetryCount = 0
 
-    private val listener = object : Player.Listener {
-        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-            rebuildQueue()
-        }
-
-        override fun onEvents(player: Player, events: Player.Events) {
-            syncState()
-            maybeAutoplay()
-        }
-
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            val id = mediaItem?.mediaId?.toLongOrNull()
-            if (id != retryTrackId) {
-                retryTrackId = id
-                currentTrackRetryCount = 0
-            }
-
-            val beatmap = mediaItem?.toBeatmap() ?: return
-            if (controller?.playWhenReady == true) {
-                scope.launch { history.recordPlay(beatmap) }
-            }
-        }
-
-        override fun onPlayerError(error: PlaybackException) {
-            val c = controller
-            val id = c?.currentMediaItem?.mediaId?.toLongOrNull()
-
-            if (
-                c != null &&
-                id != null &&
-                currentTrackRetryCount < MAX_SOURCE_RETRIES &&
-                streams.markCurrentSourceFailed(id)
+    private val listener =
+        object : Player.Listener {
+            override fun onTimelineChanged(
+                timeline: Timeline,
+                reason: Int,
             ) {
-                if (retryTrackId != id) {
+                rebuildQueue()
+            }
+
+            override fun onEvents(
+                player: Player,
+                events: Player.Events,
+            ) {
+                syncState()
+                maybeAutoplay()
+            }
+
+            override fun onMediaItemTransition(
+                mediaItem: MediaItem?,
+                reason: Int,
+            ) {
+                val id = mediaItem?.mediaId?.toLongOrNull()
+                if (id != retryTrackId) {
                     retryTrackId = id
                     currentTrackRetryCount = 0
                 }
-                currentTrackRetryCount++
-                _messages.tryEmit(AppStrings.get(R.string.s_audio_source_unavailable_trying_anothe))
-                c.seekToDefaultPosition()
-                c.prepare()
-                c.play()
-                return
+
+                val beatmap = mediaItem?.toBeatmap() ?: return
+                if (controller?.playWhenReady == true) {
+                    scope.launch { history.recordPlay(beatmap) }
+                }
             }
 
-            val details = generateSequence(error as Throwable?) { it.cause }
-                .firstOrNull { it is FullSongUnavailableException }
+            override fun onPlayerError(error: PlaybackException) {
+                val c = controller
+                val id = c?.currentMediaItem?.mediaId?.toLongOrNull()
 
-            _messages.tryEmit(
-                if (details != null || id != null) {
-                    AppStrings.get(R.string.s_full_song_unavailable_for_this_track)
-                } else {
-                    AppStrings.get(R.string.s_couldn_t_play_that_track)
+                if (
+                    c != null &&
+                    id != null &&
+                    currentTrackRetryCount < MAX_SOURCE_RETRIES &&
+                    streams.markCurrentSourceFailed(id)
+                ) {
+                    if (retryTrackId != id) {
+                        retryTrackId = id
+                        currentTrackRetryCount = 0
+                    }
+                    currentTrackRetryCount++
+                    _messages.tryEmit(AppStrings.get(R.string.s_audio_source_unavailable_trying_anothe))
+                    c.seekToDefaultPosition()
+                    c.prepare()
+                    c.play()
+                    return
                 }
-            )
 
-            if (c != null && c.hasNextMediaItem()) {
-                c.seekToNextMediaItem()
-                c.prepare()
-                c.play()
+                val details =
+                    generateSequence(error as Throwable?) { it.cause }
+                        .firstOrNull { it is FullSongUnavailableException }
+
+                _messages.tryEmit(
+                    if (details != null || id != null) {
+                        AppStrings.get(R.string.s_full_song_unavailable_for_this_track)
+                    } else {
+                        AppStrings.get(R.string.s_couldn_t_play_that_track)
+                    },
+                )
+
+                if (c != null && c.hasNextMediaItem()) {
+                    c.seekToNextMediaItem()
+                    c.prepare()
+                    c.play()
+                }
             }
         }
-    }
 
     init {
         connect()
@@ -196,13 +206,17 @@ class PlaybackController(
         }
     }
 
-    fun playQueue(queue: List<Beatmap>, startIndex: Int = 0) {
+    fun playQueue(
+        queue: List<Beatmap>,
+        startIndex: Int = 0,
+    ) {
         if (queue.isEmpty()) return
-        val (items, index) = if (settings.dedupeQueue) {
-            QueueDedupe.dedupe(queue, startIndex)
-        } else {
-            queue to startIndex.coerceIn(0, queue.lastIndex)
-        }
+        val (items, index) =
+            if (settings.dedupeQueue) {
+                QueueDedupe.dedupe(queue, startIndex)
+            } else {
+                queue to startIndex.coerceIn(0, queue.lastIndex)
+            }
         retryTrackId = null
         currentTrackRetryCount = 0
         withController { c ->
@@ -212,11 +226,9 @@ class PlaybackController(
         }
     }
 
-
     fun playShuffled(queue: List<Beatmap>) {
         playShuffledWithOrder(queue)
     }
-
 
     fun playShuffledWithOrder(queue: List<Beatmap>): List<Beatmap> {
         if (queue.isEmpty()) return emptyList()
@@ -227,7 +239,6 @@ class PlaybackController(
         val shuffled =
             SmartShuffle.order(
                 items = candidates,
-
                 deprioritized = recentPlayedIds + lastShuffledPreviewIds,
             )
         lastShuffledPreviewIds = shuffled.take(SHUFFLE_HEAD).map { it.id }
@@ -245,102 +256,116 @@ class PlaybackController(
         return shuffled
     }
 
-    fun togglePlayPause() = withController { c ->
-        if (c.mediaItemCount == 0) return@withController
-        if (c.isPlaying) {
-            c.pause()
-        } else {
-            if (c.playbackState == Player.STATE_ENDED) c.seekTo(0)
-            c.play()
+    fun togglePlayPause() =
+        withController { c ->
+            if (c.mediaItemCount == 0) return@withController
+            if (c.isPlaying) {
+                c.pause()
+            } else {
+                if (c.playbackState == Player.STATE_ENDED) c.seekTo(0)
+                c.play()
+            }
         }
-    }
 
-
-    fun pause() = withController { controller ->
-        if (controller.mediaItemCount > 0 && controller.isPlaying) {
-            controller.pause()
+    fun pause() =
+        withController { controller ->
+            if (controller.mediaItemCount > 0 && controller.isPlaying) {
+                controller.pause()
+            }
         }
-    }
 
-    fun next() = withController { c ->
-        when {
-            c.hasNextMediaItem() -> c.seekToNextMediaItem()
-            c.mediaItemCount > 0 -> c.seekTo(0, 0L)
+    fun next() =
+        withController { c ->
+            when {
+                c.hasNextMediaItem() -> c.seekToNextMediaItem()
+                c.mediaItemCount > 0 -> c.seekTo(0, 0L)
+            }
         }
-    }
 
-    fun previous() = withController { c ->
-        if (c.currentPosition > 3_000L || !c.hasPreviousMediaItem()) c.seekTo(0L) else c.seekToPreviousMediaItem()
-    }
+    fun previous() =
+        withController { c ->
+            if (c.currentPosition > 3_000L || !c.hasPreviousMediaItem()) c.seekTo(0L) else c.seekToPreviousMediaItem()
+        }
 
-    fun seekTo(positionMs: Long) = withController { c ->
-        c.seekTo(positionMs.coerceAtLeast(0L))
-        _position.value = positionMs.coerceAtLeast(0L)
-    }
+    fun seekTo(positionMs: Long) =
+        withController { c ->
+            c.seekTo(positionMs.coerceAtLeast(0L))
+            _position.value = positionMs.coerceAtLeast(0L)
+        }
 
     fun toggleShuffle() = withController { c -> c.shuffleModeEnabled = !c.shuffleModeEnabled }
 
-    fun cycleRepeat() = withController { c ->
-        c.repeatMode = when (c.repeatMode) {
-            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-            else -> Player.REPEAT_MODE_OFF
+    fun cycleRepeat() =
+        withController { c ->
+            c.repeatMode =
+                when (c.repeatMode) {
+                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
         }
-    }
 
-    fun skipToQueueItem(index: Int) = withController { c ->
-        if (index in 0 until c.mediaItemCount) {
-            c.seekTo(index, 0L)
-            c.play()
+    fun skipToQueueItem(index: Int) =
+        withController { c ->
+            if (index in 0 until c.mediaItemCount) {
+                c.seekTo(index, 0L)
+                c.play()
+            }
         }
-    }
 
-    fun removeFromQueue(index: Int) = withController { c ->
-        if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
-    }
+    fun removeFromQueue(index: Int) =
+        withController { c ->
+            if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
+        }
 
-    fun clearQueue() = withController { c ->
-        c.pause()
-        c.clearMediaItems()
-        autoplayKey = null
-        autoplayRetryAt = 0L
-        _position.value = 0L
-        _duration.value = 0L
-    }
+    fun clearQueue() =
+        withController { c ->
+            c.pause()
+            c.clearMediaItems()
+            autoplayKey = null
+            autoplayRetryAt = 0L
+            _position.value = 0L
+            _duration.value = 0L
+        }
 
-    fun moveQueueItem(from: Int, to: Int) = withController { c ->
+    fun moveQueueItem(
+        from: Int,
+        to: Int,
+    ) = withController { c ->
         val last = c.mediaItemCount - 1
         if (from in 0..last && to in 0..last && from != to) c.moveMediaItem(from, to)
     }
 
-    fun playNext(beatmap: Beatmap) = withController { c ->
-        if (c.mediaItemCount == 0) {
-            c.setMediaItems(listOf(beatmap.toMediaItem()), 0, 0L)
-            c.prepare()
-            c.play()
-            return@withController
+    fun playNext(beatmap: Beatmap) =
+        withController { c ->
+            if (c.mediaItemCount == 0) {
+                c.setMediaItems(listOf(beatmap.toMediaItem()), 0, 0L)
+                c.prepare()
+                c.play()
+                return@withController
+            }
+            val existing = if (settings.dedupeQueue) indexOfId(c, beatmap.id) else -1
+            val current = c.currentMediaItemIndex
+            when {
+                existing == current -> Unit
+                existing > current -> c.moveMediaItem(existing, current + 1)
+                existing in 0 until current -> c.moveMediaItem(existing, current)
+                else -> c.addMediaItem(current + 1, beatmap.toMediaItem())
+            }
         }
-        val existing = if (settings.dedupeQueue) indexOfId(c, beatmap.id) else -1
-        val current = c.currentMediaItemIndex
-        when {
-            existing == current -> Unit
-            existing > current -> c.moveMediaItem(existing, current + 1)
-            existing in 0 until current -> c.moveMediaItem(existing, current)
-            else -> c.addMediaItem(current + 1, beatmap.toMediaItem())
-        }
-    }
 
-    fun addToQueue(beatmap: Beatmap) = withController { c ->
-        if (c.mediaItemCount == 0) {
-            c.setMediaItems(listOf(beatmap.toMediaItem()), 0, 0L)
-            c.prepare()
-            c.play()
-        } else if (settings.dedupeQueue && indexOfId(c, beatmap.id) >= 0) {
-            _messages.tryEmit(AppStrings.get(R.string.s_already_in_the_queue))
-        } else {
-            c.addMediaItem(beatmap.toMediaItem())
+    fun addToQueue(beatmap: Beatmap) =
+        withController { c ->
+            if (c.mediaItemCount == 0) {
+                c.setMediaItems(listOf(beatmap.toMediaItem()), 0, 0L)
+                c.prepare()
+                c.play()
+            } else if (settings.dedupeQueue && indexOfId(c, beatmap.id) >= 0) {
+                _messages.tryEmit(AppStrings.get(R.string.s_already_in_the_queue))
+            } else {
+                c.addMediaItem(beatmap.toMediaItem())
+            }
         }
-    }
 
     fun setSleepTimer(minutes: Int) {
         if (minutes <= 0) {
@@ -365,13 +390,14 @@ class PlaybackController(
     private fun startSleepTimer(timer: SleepTimer) {
         sleepJob?.cancel()
         _sleepTimer.value = timer
-        sleepJob = scope.launch {
-            try {
-                runSleepTimer(timer)
-            } finally {
-                SleepFade.gain = 1f
+        sleepJob =
+            scope.launch {
+                try {
+                    runSleepTimer(timer)
+                } finally {
+                    SleepFade.gain = 1f
+                }
             }
-        }
     }
 
     private suspend fun runSleepTimer(timer: SleepTimer) {
@@ -390,11 +416,12 @@ class PlaybackController(
                 }
                 val changed = c.currentMediaItem?.mediaId != anchorId || c.currentMediaItemIndex != anchorIndex
                 val duration = c.duration
-                val remaining = if (duration == C.TIME_UNSET || duration <= 0L) {
-                    Long.MAX_VALUE
-                } else {
-                    duration - c.currentPosition
-                }
+                val remaining =
+                    if (duration == C.TIME_UNSET || duration <= 0L) {
+                        Long.MAX_VALUE
+                    } else {
+                        duration - c.currentPosition
+                    }
                 if (changed || remaining <= SLEEP_END_MARGIN_MS) {
                     finishSleep(c, skipToNext = !changed)
                     return
@@ -411,17 +438,22 @@ class PlaybackController(
                 SleepFade.gain = fadeFor(remaining)
                 val untilFade = remaining - SLEEP_FADE_MS
                 delay(
-                    if (untilFade <= 0L) SLEEP_FAST_TICK_MS
-                    else untilFade.coerceIn(SLEEP_FAST_TICK_MS, SLEEP_IDLE_TICK_MS)
+                    if (untilFade <= 0L) {
+                        SLEEP_FAST_TICK_MS
+                    } else {
+                        untilFade.coerceIn(SLEEP_FAST_TICK_MS, SLEEP_IDLE_TICK_MS)
+                    },
                 )
             }
         }
     }
 
-    private fun fadeFor(remainingMs: Long): Float =
-        if (remainingMs >= SLEEP_FADE_MS) 1f else (remainingMs.toFloat() / SLEEP_FADE_MS).coerceIn(0f, 1f)
+    private fun fadeFor(remainingMs: Long): Float = if (remainingMs >= SLEEP_FADE_MS) 1f else (remainingMs.toFloat() / SLEEP_FADE_MS).coerceIn(0f, 1f)
 
-    private suspend fun finishSleep(c: MediaController, skipToNext: Boolean) {
+    private suspend fun finishSleep(
+        c: MediaController,
+        skipToNext: Boolean,
+    ) {
         SleepFade.gain = 0f
         _sleepTimer.value = null
         c.pause()
@@ -438,7 +470,10 @@ class PlaybackController(
         }
     }
 
-    private fun indexOfId(c: MediaController, id: Long): Int {
+    private fun indexOfId(
+        c: MediaController,
+        id: Long,
+    ): Int {
         val key = id.toString()
         for (index in 0 until c.mediaItemCount) {
             if (c.getMediaItemAt(index).mediaId == key) return index
@@ -456,49 +491,51 @@ class PlaybackController(
         val current = cachedQueue.getOrNull(c.currentMediaItemIndex) ?: return
         if (current.id <= 0L) return
 
-
         val key = current.id to c.mediaItemCount
         if (autoplayKey == key && SystemClock.elapsedRealtime() < autoplayRetryAt) return
         autoplayKey = key
         autoplayRetryAt = 0L
 
-        autoplayJob = scope.launch {
-            var attempt = 0
-            while (true) {
+        autoplayJob =
+            scope.launch {
+                var attempt = 0
+                while (true) {
+                    val allowReplay = attempt >= AUTOPLAY_RETRY_DELAYS_MS.size
+                    when (runAutoplayRound(current, allowReplay)) {
+                        AutoplayOutcome.ADDED, AutoplayOutcome.STALE -> {
+                            autoplayKey = null
+                            autoplayRetryAt = 0L
+                            return@launch
+                        }
 
-                val allowReplay = attempt >= AUTOPLAY_RETRY_DELAYS_MS.size
-                when (runAutoplayRound(current, allowReplay)) {
-                    AutoplayOutcome.ADDED, AutoplayOutcome.STALE -> {
-                        autoplayKey = null
-                        autoplayRetryAt = 0L
+                        AutoplayOutcome.NOTHING_NEW -> {
+                            Unit
+                        }
+                    }
+                    val wait = AUTOPLAY_RETRY_DELAYS_MS.getOrNull(attempt)
+                    if (wait == null) {
+                        autoplayRetryAt = SystemClock.elapsedRealtime() + AUTOPLAY_COOLDOWN_MS
                         return@launch
                     }
-                    AutoplayOutcome.NOTHING_NEW -> Unit
+                    attempt++
+                    delay(wait)
                 }
-                val wait = AUTOPLAY_RETRY_DELAYS_MS.getOrNull(attempt)
-                if (wait == null) {
-
-                    autoplayRetryAt = SystemClock.elapsedRealtime() + AUTOPLAY_COOLDOWN_MS
-                    return@launch
-                }
-                attempt++
-                delay(wait)
             }
-        }
     }
 
     private suspend fun runAutoplayRound(
         current: Beatmap,
         allowReplay: Boolean,
     ): AutoplayOutcome {
-        val related = try {
-            autoplay.fetch(current, cachedQueue, settings.avoidRepeats)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Log.w(TAG, "Autoplay lookup failed", error)
-            emptyList()
-        }
+        val related =
+            try {
+                autoplay.fetch(current, cachedQueue, settings.avoidRepeats)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(TAG, "Autoplay lookup failed", error)
+                emptyList()
+            }
         val player = controller ?: return AutoplayOutcome.STALE
         if (!settings.autoplay || !isStillLast(player, current)) return AutoplayOutcome.STALE
 
@@ -527,7 +564,6 @@ class PlaybackController(
         player.currentMediaItem?.mediaId == current.id.toString() &&
             player.repeatMode == Player.REPEAT_MODE_OFF &&
             !player.hasNextMediaItem()
-
 
     private fun loopQueue(
         player: MediaController,
@@ -575,41 +611,45 @@ class PlaybackController(
                     _messages.tryEmit(AppStrings.get(R.string.s_playback_service_unavailable))
                 }
             },
-            ContextCompat.getMainExecutor(appContext)
+            ContextCompat.getMainExecutor(appContext),
         )
     }
 
     private fun rebuildQueue() {
         val c = controller ?: return
-        cachedQueue = List(c.mediaItemCount) { index ->
-            c.getMediaItemAt(index).toBeatmap() ?: Beatmap(id = 0L, title = AppStrings.get(R.string.unknown), artist = "")
-        }
+        cachedQueue =
+            List(c.mediaItemCount) { index ->
+                c.getMediaItemAt(index).toBeatmap() ?: Beatmap(id = 0L, title = AppStrings.get(R.string.unknown), artist = "")
+            }
     }
 
     private fun syncState() {
         val c = controller ?: return
         val index = if (c.mediaItemCount == 0) -1 else c.currentMediaItemIndex
-        _state.value = PlaybackState(
-            current = cachedQueue.getOrNull(index),
-            isPlaying = c.isPlaying,
-            isBuffering = c.playbackState == Player.STATE_BUFFERING && c.playWhenReady,
-            shuffle = c.shuffleModeEnabled,
-            repeat = when (c.repeatMode) {
-                Player.REPEAT_MODE_ALL -> RepeatState.ALL
-                Player.REPEAT_MODE_ONE -> RepeatState.ONE
-                else -> RepeatState.OFF
-            },
-            queue = cachedQueue,
-            queueIndex = index,
-            audioInfo = describeAudio(c)
-        )
+        _state.value =
+            PlaybackState(
+                current = cachedQueue.getOrNull(index),
+                isPlaying = c.isPlaying,
+                isBuffering = c.playbackState == Player.STATE_BUFFERING && c.playWhenReady,
+                shuffle = c.shuffleModeEnabled,
+                repeat =
+                    when (c.repeatMode) {
+                        Player.REPEAT_MODE_ALL -> RepeatState.ALL
+                        Player.REPEAT_MODE_ONE -> RepeatState.ONE
+                        else -> RepeatState.OFF
+                    },
+                queue = cachedQueue,
+                queueIndex = index,
+                audioInfo = describeAudio(c),
+            )
         _audioInfo.value = describeFormat(c)
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
     private fun describeFormat(c: Player): String? {
-        val group = c.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
-            ?: return null
+        val group =
+            c.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+                ?: return null
         var index = 0
         for (i in 0 until group.length) {
             if (group.isTrackSelected(i)) {
@@ -660,8 +700,9 @@ class PlaybackController(
 
     @androidx.annotation.OptIn(UnstableApi::class)
     private fun describeAudio(c: Player): String? {
-        val group = c.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
-            ?: return null
+        val group =
+            c.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+                ?: return null
         var format = group.getTrackFormat(0)
         for (i in 0 until group.length) {
             if (group.isTrackSelected(i)) {
@@ -678,15 +719,16 @@ class PlaybackController(
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" • ")
     }
 
-    private fun codecName(mime: String?): String? = when (mime) {
-        null -> null
-        "audio/mpeg" -> "MP3"
-        "audio/mp4a-latm" -> "AAC"
-        "audio/opus" -> "OPUS"
-        "audio/vorbis" -> "OGG"
-        "audio/flac" -> "FLAC"
-        else -> mime.substringAfter('/').uppercase(Locale.US)
-    }
+    private fun codecName(mime: String?): String? =
+        when (mime) {
+            null -> null
+            "audio/mpeg" -> "MP3"
+            "audio/mp4a-latm" -> "AAC"
+            "audio/opus" -> "OPUS"
+            "audio/vorbis" -> "OGG"
+            "audio/flac" -> "FLAC"
+            else -> mime.substringAfter('/').uppercase(Locale.US)
+        }
 
     companion object {
         private const val MAX_SOURCE_RETRIES = 10

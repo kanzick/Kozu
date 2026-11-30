@@ -1,17 +1,17 @@
 package vn.kozu.ui.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import java.io.File
 import vn.kozu.data.download.DownloadStatus
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.Beatmap
+import java.io.File
 
 interface TrackActions {
     fun play(
@@ -20,7 +20,6 @@ interface TrackActions {
     )
 
     fun playShuffled(queue: List<Beatmap>)
-
 
     fun playShuffledWithOrder(queue: List<Beatmap>): List<Beatmap>
 
@@ -96,6 +95,5 @@ fun rememberKozuHaptics(): KozuHaptics {
 val LocalPerformanceMode = staticCompositionLocalOf { false }
 
 val LocalMetered = compositionLocalOf { false }
-
 
 val LocalBackgroundResolver = staticCompositionLocalOf<(suspend (Long, Boolean) -> File?)?> { null }

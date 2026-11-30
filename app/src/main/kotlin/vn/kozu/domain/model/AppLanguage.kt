@@ -1,8 +1,8 @@
 package vn.kozu.domain.model
 
 import androidx.annotation.StringRes
-import java.util.Locale
 import vn.kozu.R
+import java.util.Locale
 
 enum class AppLanguage(
     val tag: String,
@@ -14,7 +14,6 @@ enum class AppLanguage(
     ;
 
     companion object {
-
         fun normalize(tag: String?): String {
             val value = tag?.trim().orEmpty()
             if (value.isEmpty()) return SYSTEM.tag

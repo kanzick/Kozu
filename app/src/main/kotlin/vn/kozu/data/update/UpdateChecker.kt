@@ -3,25 +3,25 @@ package vn.kozu.data.update
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import org.json.JSONObject
+import vn.kozu.R
 import vn.kozu.data.local.SettingsStore
 import vn.kozu.domain.model.UpdateChannel
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.net.URL
-import org.json.JSONObject
-import kotlinx.coroutines.flow.map
 
 data class RecentCommit(
     val sha: String,
@@ -91,7 +91,9 @@ class UpdateChecker(
                         UpdateResult.Failed(AppStrings.get(R.string.s_github_returned_http, response.code))
                     }
 
-                    else -> parseReleases(response.body.string())
+                    else -> {
+                        parseReleases(response.body.string())
+                    }
                 }
             }
         } catch (e: CancellationException) {
@@ -105,20 +107,36 @@ class UpdateChecker(
 
     private fun checkViaFeed(): UpdateResult? =
         try {
-            val request = Request.Builder().url(RELEASES_FEED_URL).header("Accept", "application/atom+xml").build()
+            val request =
+                Request
+                    .Builder()
+                    .url(RELEASES_FEED_URL)
+                    .header("Accept", "application/atom+xml")
+                    .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use null
                 val body = response.body.string()
                 val entries = Regex("<entry>([\\s\\S]*?)</entry>").findAll(body).map { it.groupValues[1] }.toList()
-                val candidates = entries.mapNotNull { entry ->
-                    val title = Regex("<title>([^<]*)</title>").find(entry)?.groupValues?.get(1)?.trim()
-                    val link = Regex("<link[^>]*href=\"([^\"]*/releases/tag/[^\"]+)\"").find(entry)?.groupValues?.get(1)
-                    if (title.isNullOrBlank()) null else Triple(title, entry, link ?: RELEASES_URL)
-                }
+                val candidates =
+                    entries.mapNotNull { entry ->
+                        val title =
+                            Regex("<title>([^<]*)</title>")
+                                .find(entry)
+                                ?.groupValues
+                                ?.get(1)
+                                ?.trim()
+                        val link = Regex("<link[^>]*href=\"([^\"]*/releases/tag/[^\"]+)\"").find(entry)?.groupValues?.get(1)
+                        if (title.isNullOrBlank()) null else Triple(title, entry, link ?: RELEASES_URL)
+                    }
                 val best = candidates.maxWithOrNull { x, y -> compareVersions(x.first, y.first) } ?: return@use null
                 val latest = best.first.trim()
                 if (compareVersions(latest, currentVersion) > 0) {
-                    val notes = Regex("<content[^>]*>([\\s\\S]*?)</content>").find(best.second)?.groupValues?.get(1).orEmpty()
+                    val notes =
+                        Regex("<content[^>]*>([\\s\\S]*?)</content>")
+                            .find(best.second)
+                            ?.groupValues
+                            ?.get(1)
+                            .orEmpty()
                     val assetUrl = findFallbackAssetUrl(latest)
                     UpdateResult.Available(latest, best.third, cleanReleaseNotes(htmlToText(notes)), assetUrl)
                 } else {
@@ -133,8 +151,11 @@ class UpdateChecker(
 
     private fun htmlToText(escaped: String): String =
         escaped
-            .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
-            .replace("&#39;", "'").replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .replace("&amp;", "&")
             .replace(Regex("<li[^>]*>"), "• ")
             .replace(Regex("</(p|h[1-6]|li|ul|ol)>"), "\n")
             .replace(Regex("<[^>]+>"), "")
@@ -146,8 +167,8 @@ class UpdateChecker(
         page: Int = 1,
     ): RecentCommitsResult =
         withContext(Dispatchers.IO) {
-
-            @Suppress("UNUSED_VARIABLE") val ignored = channel
+            @Suppress("UNUSED_VARIABLE")
+            val ignored = channel
             val requestedBranch = DEFAULT_BRANCH
             loadRecentPage(requestedBranch, page)?.let { return@withContext it }
 
@@ -169,7 +190,6 @@ class UpdateChecker(
                 page = page,
             )
         }
-
 
     private fun loadRecentPage(
         branch: String,
@@ -208,31 +228,34 @@ class UpdateChecker(
                 if (!response.isSuccessful) return null
                 val items = JSONArray(response.body.string())
                 val totalPages = parseLastPage(response.header("Link"), apiPage)
-                val commits = buildList {
-                    for (index in 0 until items.length()) {
-                        val item = items.optJSONObject(index) ?: continue
-                        val commit = item.optJSONObject("commit") ?: continue
-                        val metadata = commit.optJSONObject("author")
-                        val account = item.optJSONObject("author")
-                        val committer = item.optJSONObject("committer")
-                        val title = commit.optString("message").substringBefore('\n').trim()
-                        val sha = item.optString("sha").trim()
-                        if (title.isBlank() || sha.isBlank()) continue
-                        add(
-                            RecentCommit(
-                                sha = sha,
-                                title = title,
-                                author = account?.optString("login")?.takeIf(String::isNotBlank)
-                                    ?: metadata?.optString("name")?.takeIf(String::isNotBlank)
-                                    ?: AppStrings.get(R.string.s_unknown_author),
-                                date = metadata?.optString("date").orEmpty(),
-                                url = item.optString("html_url").ifBlank { REPOSITORY_URL },
-                                avatarUrl = account?.optString("avatar_url")?.takeIf(String::isNotBlank)
-                                    ?: committer?.optString("avatar_url")?.takeIf(String::isNotBlank),
-                            ),
-                        )
+                val commits =
+                    buildList {
+                        for (index in 0 until items.length()) {
+                            val item = items.optJSONObject(index) ?: continue
+                            val commit = item.optJSONObject("commit") ?: continue
+                            val metadata = commit.optJSONObject("author")
+                            val account = item.optJSONObject("author")
+                            val committer = item.optJSONObject("committer")
+                            val title = commit.optString("message").substringBefore('\n').trim()
+                            val sha = item.optString("sha").trim()
+                            if (title.isBlank() || sha.isBlank()) continue
+                            add(
+                                RecentCommit(
+                                    sha = sha,
+                                    title = title,
+                                    author =
+                                        account?.optString("login")?.takeIf(String::isNotBlank)
+                                            ?: metadata?.optString("name")?.takeIf(String::isNotBlank)
+                                            ?: AppStrings.get(R.string.s_unknown_author),
+                                    date = metadata?.optString("date").orEmpty(),
+                                    url = item.optString("html_url").ifBlank { REPOSITORY_URL },
+                                    avatarUrl =
+                                        account?.optString("avatar_url")?.takeIf(String::isNotBlank)
+                                            ?: committer?.optString("avatar_url")?.takeIf(String::isNotBlank),
+                                ),
+                            )
+                        }
                     }
-                }
                 CommitPage(commits = commits, totalPages = totalPages)
             }
         } catch (e: CancellationException) {
@@ -247,16 +270,18 @@ class UpdateChecker(
         fallbackPage: Int,
     ): Int {
         val links = linkHeader.orEmpty()
-        val lastLink = Regex("<[^>]*[?&]page=(\\d+)[^>]*>;\\s*rel=\"last\"")
-            .find(links)
-            ?.groupValues
-            ?.getOrNull(1)
-            ?.toIntOrNull()
-        val nextLink = Regex("<[^>]*[?&]page=(\\d+)[^>]*>;\\s*rel=\"next\"")
-            .find(links)
-            ?.groupValues
-            ?.getOrNull(1)
-            ?.toIntOrNull()
+        val lastLink =
+            Regex("<[^>]*[?&]page=(\\d+)[^>]*>;\\s*rel=\"last\"")
+                .find(links)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.toIntOrNull()
+        val nextLink =
+            Regex("<[^>]*[?&]page=(\\d+)[^>]*>;\\s*rel=\"next\"")
+                .find(links)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.toIntOrNull()
         return (lastLink ?: if (nextLink != null) maxOf(fallbackPage, nextLink) else fallbackPage)
             .coerceIn(1, MAX_COMMIT_PAGES)
     }
@@ -266,17 +291,23 @@ class UpdateChecker(
             .distinct()
             .map { "kozu-$it.apk" } + "kozu-universal.apk"
 
-    private fun isTrustedReleaseAsset(url: String): Boolean = runCatching {
-        val parsed = java.net.URL(url)
-        parsed.protocol == "https" &&
-            parsed.host.equals("github.com", ignoreCase = true) &&
-            parsed.path.startsWith("/kanzick/Kozu/releases/download/")
-    }.getOrDefault(false)
+    private fun isTrustedReleaseAsset(url: String): Boolean =
+        runCatching {
+            val parsed = java.net.URL(url)
+            parsed.protocol == "https" &&
+                parsed.host.equals("github.com", ignoreCase = true) &&
+                parsed.path.startsWith("/kanzick/Kozu/releases/download/")
+        }.getOrDefault(false)
 
     private fun findFallbackAssetUrl(tag: String): String? {
         for (name in preferredApkNames()) {
             val candidate = "$RELEASE_DOWNLOAD_URL/$tag/$name"
-            val request = Request.Builder().url(candidate).head().build()
+            val request =
+                Request
+                    .Builder()
+                    .url(candidate)
+                    .head()
+                    .build()
             try {
                 client.newCall(request).execute().use { response ->
                     if (response.isSuccessful || response.code in 300..399) return candidate
@@ -301,8 +332,7 @@ class UpdateChecker(
                 .mapNotNull { releases.optJSONObject(it) }
                 .filter {
                     !it.optBoolean("draft") && it.optString("tag_name").isNotBlank()
-                }
-                .maxWithOrNull { x, y -> compareVersions(x.optString("tag_name"), y.optString("tag_name")) }
+                }.maxWithOrNull { x, y -> compareVersions(x.optString("tag_name"), y.optString("tag_name")) }
                 ?: return UpdateResult.UpToDate(currentVersion)
 
         val tag = release.optString("tag_name").trim()
@@ -317,26 +347,29 @@ class UpdateChecker(
 
     private fun findApkDownloadUrl(release: org.json.JSONObject): String? {
         val assets = release.optJSONArray("assets") ?: return null
-        val urlsByName = buildMap {
-            for (index in 0 until assets.length()) {
-                val asset = assets.optJSONObject(index) ?: continue
-                val name = asset.optString("name").trim()
-                val url = asset.optString("browser_download_url").trim()
-                if (name.isNotBlank() && url.isNotBlank()) put(name, url)
+        val urlsByName =
+            buildMap {
+                for (index in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(index) ?: continue
+                    val name = asset.optString("name").trim()
+                    val url = asset.optString("browser_download_url").trim()
+                    if (name.isNotBlank() && url.isNotBlank()) put(name, url)
+                }
             }
-        }
         return preferredApkNames().firstNotNullOfOrNull { name ->
             urlsByName[name]?.takeIf(::isTrustedReleaseAsset)
         }
     }
 
     private fun cleanReleaseNotes(body: String): String {
-        val fullChangelog = Regex(
-            "(?im)^\\s*(?:#{1,6}\\s*)?(?:📝\\s*)?(?:\\*\\*)?Full Changelog(?:\\*\\*)?(?:\\s*:.*)?$",
-        ).find(body)?.range?.first
-        val downloads = Regex(
-            "(?im)^\\s*(?:#{1,6}\\s*)?(?:📥\\s*)?(?:\\*\\*)?(?:Downloads|Assets)(?:\\*\\*)?(?:\\s*(?:⬇️|↓))?(?:\\s*:.*)?$",
-        ).find(body)?.range?.first
+        val fullChangelog =
+            Regex(
+                "(?im)^\\s*(?:#{1,6}\\s*)?(?:📝\\s*)?(?:\\*\\*)?Full Changelog(?:\\*\\*)?(?:\\s*:.*)?$",
+            ).find(body)?.range?.first
+        val downloads =
+            Regex(
+                "(?im)^\\s*(?:#{1,6}\\s*)?(?:📥\\s*)?(?:\\*\\*)?(?:Downloads|Assets)(?:\\*\\*)?(?:\\s*(?:⬇️|↓))?(?:\\s*:.*)?$",
+            ).find(body)?.range?.first
         val end = listOfNotNull(fullChangelog, downloads).minOrNull() ?: body.length
         return body.substring(0, end).trim()
     }
@@ -345,58 +378,65 @@ class UpdateChecker(
         url: String,
         destination: File,
         onProgress: (downloaded: Long, total: Long) -> Unit,
-    ): File = withContext(Dispatchers.IO) {
-        val parsedUrl = runCatching { java.net.URL(url) }.getOrElse {
-            throw IOException(AppStrings.get(R.string.s_the_download_url_is_invalid), it)
-        }
-        if (parsedUrl.protocol != "https" || parsedUrl.host != "github.com" || !isTrustedReleaseAsset(url)) {
-            throw IOException(AppStrings.get(R.string.s_the_update_download_url_is_not_trusted))
-        }
-
-        val request = Request.Builder().url(url).header("Accept", "application/octet-stream").build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException(AppStrings.get(R.string.s_github_returned_http_while_downloading, response.code))
-            val body = response.body
-            val total = body.contentLength()
-            if (total > MAX_UPDATE_SIZE_BYTES) throw IOException(AppStrings.get(R.string.s_the_update_apk_is_larger_than_expected))
-            destination.parentFile?.let { parent ->
-                if (!parent.exists() && !parent.mkdirs()) throw IOException(AppStrings.get(R.string.s_could_not_create_the_update_folder))
-            }
-
-            try {
-                body.byteStream().use { input ->
-                    FileOutputStream(destination).use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        var downloaded = 0L
-                        var lastReported = 0L
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            output.write(buffer, 0, count)
-                            downloaded += count
-                            if (downloaded > MAX_UPDATE_SIZE_BYTES) {
-                                throw IOException(AppStrings.get(R.string.s_the_update_apk_is_larger_than_expected))
-                            }
-                            if (downloaded - lastReported >= PROGRESS_INTERVAL_BYTES || downloaded == total) {
-                                onProgress(downloaded, total)
-                                lastReported = downloaded
-                            }
-                        }
-                        output.fd.sync()
-                        if (downloaded <= 0L || (total > 0L && downloaded != total)) {
-                            throw IOException(AppStrings.get(R.string.s_the_update_download_was_incomplete))
-                        }
-                        onProgress(downloaded, total)
-                    }
+    ): File =
+        withContext(Dispatchers.IO) {
+            val parsedUrl =
+                runCatching { java.net.URL(url) }.getOrElse {
+                    throw IOException(AppStrings.get(R.string.s_the_download_url_is_invalid), it)
                 }
-            } catch (error: Exception) {
-                destination.delete()
-                throw error
+            if (parsedUrl.protocol != "https" || parsedUrl.host != "github.com" || !isTrustedReleaseAsset(url)) {
+                throw IOException(AppStrings.get(R.string.s_the_update_download_url_is_not_trusted))
             }
+
+            val request =
+                Request
+                    .Builder()
+                    .url(url)
+                    .header("Accept", "application/octet-stream")
+                    .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw IOException(AppStrings.get(R.string.s_github_returned_http_while_downloading, response.code))
+                val body = response.body
+                val total = body.contentLength()
+                if (total > MAX_UPDATE_SIZE_BYTES) throw IOException(AppStrings.get(R.string.s_the_update_apk_is_larger_than_expected))
+                destination.parentFile?.let { parent ->
+                    if (!parent.exists() && !parent.mkdirs()) throw IOException(AppStrings.get(R.string.s_could_not_create_the_update_folder))
+                }
+
+                try {
+                    body.byteStream().use { input ->
+                        FileOutputStream(destination).use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            var downloaded = 0L
+                            var lastReported = 0L
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                output.write(buffer, 0, count)
+                                downloaded += count
+                                if (downloaded > MAX_UPDATE_SIZE_BYTES) {
+                                    throw IOException(AppStrings.get(R.string.s_the_update_apk_is_larger_than_expected))
+                                }
+                                if (downloaded - lastReported >= PROGRESS_INTERVAL_BYTES || downloaded == total) {
+                                    onProgress(downloaded, total)
+                                    lastReported = downloaded
+                                }
+                            }
+                            output.fd.sync()
+                            if (downloaded <= 0L || (total > 0L && downloaded != total)) {
+                                throw IOException(AppStrings.get(R.string.s_the_update_download_was_incomplete))
+                            }
+                            onProgress(downloaded, total)
+                        }
+                    }
+                } catch (error: Exception) {
+                    destination.delete()
+                    throw error
+                }
+            }
+            destination
         }
-        destination
-    }
 
     companion object {
         const val MAX_UPDATE_SIZE_BYTES = 200L * 1024L * 1024L

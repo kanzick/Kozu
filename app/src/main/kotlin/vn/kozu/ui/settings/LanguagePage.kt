@@ -3,10 +3,10 @@ package vn.kozu.ui.settings
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -24,8 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import vn.kozu.domain.model.AppLanguage
 import vn.kozu.R
+import vn.kozu.domain.model.AppLanguage
 import vn.kozu.util.AppLocaleManager
 
 @Composable
@@ -57,11 +57,12 @@ fun LanguagePage(onBack: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     shape = groupShape(index, languageOptions.size),
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 13.dp),
@@ -71,11 +72,12 @@ fun LanguagePage(onBack: () -> Unit) {
                             text = stringResource(language.labelRes),
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
+                            color =
+                                if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
                         )
                         if (selected) {
                             Icon(

@@ -9,6 +9,10 @@ object NoteScroll {
 
     fun travelTimeMs(speed: Double): Double = BASE_TRAVEL_MS / clampSpeed(speed)
 
-    fun yAt(eventTimeMs: Double, nowMs: Double, travelMs: Double, judgeY: Float): Float =
-        judgeY - ((eventTimeMs - nowMs) / travelMs * judgeY).toFloat()
+    fun yAt(
+        eventTimeMs: Double,
+        nowMs: Double,
+        travelMs: Double,
+        judgeY: Float,
+    ): Float = judgeY - ((eventTimeMs - nowMs) / travelMs * judgeY).toFloat()
 }

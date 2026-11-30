@@ -1,6 +1,5 @@
 package vn.kozu.ui.player
 
-import vn.kozu.ui.components.KozuSheetHandle
 import android.os.SystemClock
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -9,8 +8,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -21,52 +27,46 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import sh.calvin.reorderable.rememberReorderableLazyListState
+import kotlinx.coroutines.flow.map
 import sh.calvin.reorderable.ReorderableItem
-import vn.kozu.domain.model.Beatmap
-import vn.kozu.player.RepeatState
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import vn.kozu.R
-import vn.kozu.ui.components.BeatmapArt
-import vn.kozu.ui.components.EqualizerBars
-import vn.kozu.ui.components.LocalAppSettings
-import vn.kozu.ui.components.rememberKozuHaptics
-import vn.kozu.util.AppStrings
+import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.res.vectorResource
+import vn.kozu.player.RepeatState
+import vn.kozu.ui.components.BeatmapArt
+import vn.kozu.ui.components.EqualizerBars
+import vn.kozu.ui.components.KozuSheetHandle
+import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.loopingMarquee
-import kotlinx.coroutines.flow.map
+import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.util.AppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +95,6 @@ fun QueueSheet(
     val colors = MaterialTheme.colorScheme
     var locked by rememberSaveable { mutableStateOf(true) }
     var menuOpen by remember { mutableStateOf(false) }
-
 
     val uidCounter = remember { LongArray(1) { queue.size.toLong() } }
     var entries by remember { mutableStateOf(queue.mapIndexed { i, b -> QueueEntry(i.toLong(), b) }) }
@@ -136,7 +135,6 @@ fun QueueSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { KozuSheetHandle() },
-
         sheetGesturesEnabled = locked,
         sheetState =
             rememberBottomSheetState(
@@ -146,10 +144,8 @@ fun QueueSheet(
         containerColor = colors.surface,
     ) {
         Box(Modifier.fillMaxSize()) {
-
             val listState =
                 rememberLazyListState(
-
                     initialFirstVisibleItemIndex =
                         (currentIndex - firstShown).let { if (it <= 3) 0 else 3 + it - 1 },
                 )
@@ -174,152 +170,153 @@ fun QueueSheet(
             ) {
                 item(key = "queue-head-0") {
                     Column {
-
-                    if (current != null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            BeatmapArt(current, Modifier.size(96.dp), shape = RoundedCornerShape(24.dp))
-                            Spacer(Modifier.width(20.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(text = current.displayTitle(settings.preferUnicode),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Clip,
-                                    modifier = Modifier.loopingMarquee(),
-                                )
-                                Text(text = current.displayArtist(settings.preferUnicode),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = colors.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Clip,
-                                    modifier = Modifier.loopingMarquee(),
-                                )
+                        if (current != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                BeatmapArt(current, Modifier.size(96.dp), shape = RoundedCornerShape(24.dp))
+                                Spacer(Modifier.width(20.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = current.displayTitle(settings.preferUnicode),
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Clip,
+                                        modifier = Modifier.loopingMarquee(),
+                                    )
+                                    Text(
+                                        text = current.displayArtist(settings.preferUnicode),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = colors.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Clip,
+                                        modifier = Modifier.loopingMarquee(),
+                                    )
+                                }
+                                IconButton(onClick = onFavorite) {
+                                    Icon(
+                                        at(if (isFavorite) R.drawable.at_favorite else R.drawable.at_favorite_border),
+                                        contentDescription = AppStrings.get(R.string.s_favorite),
+                                        tint = if (isFavorite) colors.error else colors.onSurface,
+                                        modifier = Modifier.size(32.dp),
+                                    )
+                                }
                             }
-                            IconButton(onClick = onFavorite) {
-                                Icon(
-                                    at(if (isFavorite) R.drawable.at_favorite else R.drawable.at_favorite_border),
-                                    contentDescription = AppStrings.get(R.string.s_favorite),
-                                    tint = if (isFavorite) colors.error else colors.onSurface,
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            }
+                            Spacer(Modifier.height(12.dp))
                         }
-                        Spacer(Modifier.height(12.dp))
-                    }
                     }
                 }
                 item(key = "queue-head-1") {
                     Column {
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(32.dp),
-                        color = colors.surfaceContainerHigh,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            shape = RoundedCornerShape(32.dp),
+                            color = colors.surfaceContainerHigh,
                         ) {
-                            IconButton(
-                                onClick = {
-                                    haptics.tick()
-                                    locked = !locked
-                                },
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(
-                                    at(if (locked) R.drawable.at_lock else R.drawable.at_lock_open),
-                                    contentDescription = if (locked) AppStrings.get(R.string.s_unlock_queue) else AppStrings.get(R.string.s_lock_queue),
-                                    tint = if (locked) colors.onSurface else colors.primary,
-                                )
-                            }
-                            Box {
-                                IconButton(onClick = { menuOpen = true }) {
-                                    Icon(at(R.drawable.at_more_vert), contentDescription = stringResource(R.string.more_options))
-                                }
-                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.save_as_playlist)) },
-                                        enabled = queue.isNotEmpty(),
-                                        leadingIcon = { Icon(at(R.drawable.at_playlist_play), contentDescription = null) },
-                                        onClick = {
-                                            menuOpen = false
-                                            onSaveAsPlaylist(queue)
-                                        },
+                                IconButton(
+                                    onClick = {
+                                        haptics.tick()
+                                        locked = !locked
+                                    },
+                                ) {
+                                    Icon(
+                                        at(if (locked) R.drawable.at_lock else R.drawable.at_lock_open),
+                                        contentDescription = if (locked) AppStrings.get(R.string.s_unlock_queue) else AppStrings.get(R.string.s_lock_queue),
+                                        tint = if (locked) colors.onSurface else colors.primary,
                                     )
                                 }
-                            }
-                            IconButton(
-                                onClick = {
-                                    haptics.press()
-                                    onClear()
-                                    onDismiss()
-                                },
-                                enabled = queue.isNotEmpty(),
-                            ) {
-                                Icon(
-                                    at(R.drawable.at_delete),
-                                    contentDescription = stringResource(R.string.clear_queue),
-                                    tint = colors.error,
+                                Box {
+                                    IconButton(onClick = { menuOpen = true }) {
+                                        Icon(at(R.drawable.at_more_vert), contentDescription = stringResource(R.string.more_options))
+                                    }
+                                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.save_as_playlist)) },
+                                            enabled = queue.isNotEmpty(),
+                                            leadingIcon = { Icon(at(R.drawable.at_playlist_play), contentDescription = null) },
+                                            onClick = {
+                                                menuOpen = false
+                                                onSaveAsPlaylist(queue)
+                                            },
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = {
+                                        haptics.press()
+                                        onClear()
+                                        onDismiss()
+                                    },
+                                    enabled = queue.isNotEmpty(),
+                                ) {
+                                    Icon(
+                                        at(R.drawable.at_delete),
+                                        contentDescription = stringResource(R.string.clear_queue),
+                                        tint = colors.error,
+                                    )
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    text = pluralStringResource(R.plurals.song_count, queue.size, queue.size),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = colors.onSurfaceVariant,
+                                    modifier = Modifier.padding(end = 16.dp),
                                 )
                             }
-                            Spacer(Modifier.weight(1f))
-                            Text(text = pluralStringResource(R.plurals.song_count, queue.size, queue.size),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colors.onSurfaceVariant,
-                                modifier = Modifier.padding(end = 16.dp),
-                            )
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(10.dp))
                     }
                 }
                 item(key = "queue-head-2") {
                     Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            QueueKey(
+                                icon = at(R.drawable.at_shuffle),
+                                description = AppStrings.get(R.string.shuffle),
+                                active = shuffle,
+                                shape = RoundedCornerShape(topStart = 36.dp, bottomStart = 36.dp, topEnd = 10.dp, bottomEnd = 10.dp),
+                                onClick = onShuffle,
+                                modifier = Modifier.weight(1f),
+                            )
+                            QueueKey(
+                                icon = at(if (repeat == RepeatState.ONE) R.drawable.at_repeat_one else R.drawable.at_repeat),
+                                description = AppStrings.get(R.string.repeat),
+                                active = repeat != RepeatState.OFF,
+                                shape = RoundedCornerShape(10.dp),
+                                onClick = onRepeat,
+                                modifier = Modifier.weight(1f),
+                            )
+                            QueueKey(
+                                icon = at(R.drawable.at_all_inclusive),
+                                description = AppStrings.get(R.string.s_autoplay),
+                                active = autoplay,
+                                shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 36.dp, bottomEnd = 36.dp),
+                                onClick = onToggleAutoplay,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Spacer(Modifier.height(18.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        QueueKey(
-                            icon = at(R.drawable.at_shuffle),
-                            description = AppStrings.get(R.string.shuffle),
-                            active = shuffle,
-                            shape = RoundedCornerShape(topStart = 36.dp, bottomStart = 36.dp, topEnd = 10.dp, bottomEnd = 10.dp),
-                            onClick = onShuffle,
-                            modifier = Modifier.weight(1f),
-                        )
-                        QueueKey(
-                            icon = at(if (repeat == RepeatState.ONE) R.drawable.at_repeat_one else R.drawable.at_repeat),
-                            description = AppStrings.get(R.string.repeat),
-                            active = repeat != RepeatState.OFF,
-                            shape = RoundedCornerShape(10.dp),
-                            onClick = onRepeat,
-                            modifier = Modifier.weight(1f),
-                        )
-                        QueueKey(
-                            icon = at(R.drawable.at_all_inclusive),
-                            description = AppStrings.get(R.string.s_autoplay),
-                            active = autoplay,
-                            shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 36.dp, bottomEnd = 36.dp),
-                            onClick = onToggleAutoplay,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Spacer(Modifier.height(18.dp))
-
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        Text(stringResource(R.string.continue_playing), style = MaterialTheme.typography.headlineSmall)
-                        Text(text = if (autoplay) stringResource(R.string.autoplaying_similar_music) else stringResource(R.string.playing_from_your_queue),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        HorizontalDivider(color = colors.outlineVariant)
-                    }
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                            Text(stringResource(R.string.continue_playing), style = MaterialTheme.typography.headlineSmall)
+                            Text(
+                                text = if (autoplay) stringResource(R.string.autoplaying_similar_music) else stringResource(R.string.playing_from_your_queue),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            HorizontalDivider(color = colors.outlineVariant)
+                        }
                     }
                 }
                 items(
@@ -360,7 +357,8 @@ fun QueueSheet(
                                     }
                                     Spacer(Modifier.width(16.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(beatmap.displayTitle(settings.preferUnicode),
+                                        Text(
+                                            beatmap.displayTitle(settings.preferUnicode),
                                             style = MaterialTheme.typography.titleLarge,
                                             color = if (isCurrent) colors.onPrimaryContainer else colors.onSurface,
                                             maxLines = 1,
@@ -368,7 +366,8 @@ fun QueueSheet(
                                             overflow = TextOverflow.Clip,
                                             modifier = Modifier.loopingMarquee(),
                                         )
-                                        Text(beatmap.displayArtist(settings.preferUnicode) +
+                                        Text(
+                                            beatmap.displayArtist(settings.preferUnicode) +
                                                 if (beatmap.mapper.isNotBlank()) " • ${beatmap.mapper}" else "",
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = if (isCurrent) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,

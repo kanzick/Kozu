@@ -1,8 +1,8 @@
 package vn.kozu.game.mania.previewstage
 
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import vn.kozu.game.mania.previewstage.model.SongEntry
 
 class KozuCatalog {
@@ -22,11 +22,12 @@ class KozuCatalog {
     }
 
     internal fun upsert(song: SongEntry) {
-        val updated = if (index.containsKey(song.songId)) {
-            songs.map { if (it.songId == song.songId) song else it }
-        } else {
-            (songs + song).sortedBy { it.songId }
-        }
+        val updated =
+            if (index.containsKey(song.songId)) {
+                songs.map { if (it.songId == song.songId) song else it }
+            } else {
+                (songs + song).sortedBy { it.songId }
+            }
         songs = updated
         index = updated.associateBy { it.songId }
         _entries.value = updated
@@ -40,5 +41,6 @@ class KozuCatalog {
     }
 
     fun all(): List<SongEntry> = songs
+
     fun find(songId: Long): SongEntry? = index[songId]
 }

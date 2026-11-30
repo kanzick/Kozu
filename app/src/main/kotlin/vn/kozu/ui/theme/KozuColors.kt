@@ -14,7 +14,6 @@ fun kozuColorScheme(
     dark: Boolean,
     amoled: Boolean = false,
     style: PaletteStyle = PaletteStyle.TONAL_SPOT,
-
     secondarySeed: Color? = null,
     tertiarySeed: Color? = null,
 ): ColorScheme {
@@ -23,41 +22,47 @@ fun kozuColorScheme(
     val hue = lch.h
 
     val baseChroma = if (isGray) 0.02 else (lch.c * 1.15).coerceIn(0.12, 0.24)
-    val primaryChroma = when (style) {
-        PaletteStyle.TONAL_SPOT -> baseChroma
-        PaletteStyle.VIBRANT -> (baseChroma * 1.35).coerceIn(0.16, 0.3)
-        PaletteStyle.EXPRESSIVE -> (baseChroma * 1.2).coerceIn(0.14, 0.28)
-        PaletteStyle.NEUTRAL -> if (isGray) 0.02 else (baseChroma * 0.38).coerceIn(0.03, 0.08)
-        PaletteStyle.MONOCHROME -> 0.0
-    }
-    val secondaryHue = when (style) {
-        PaletteStyle.EXPRESSIVE -> (hue + 65.0) % 360.0
-        PaletteStyle.VIBRANT -> (hue + 25.0) % 360.0
-        else -> (hue + 12.0) % 360.0
-    }
-    val tertiaryHue = when (style) {
-        PaletteStyle.EXPRESSIVE -> (hue + 135.0) % 360.0
-        PaletteStyle.VIBRANT -> (hue + 60.0) % 360.0
-        else -> (hue + 305.0) % 360.0
-    }
-    val secondaryFactor = when (style) {
-        PaletteStyle.VIBRANT -> 0.6
-        PaletteStyle.EXPRESSIVE -> 0.55
-        PaletteStyle.NEUTRAL -> 0.5
-        else -> 0.32
-    }
-    val tertiaryFactor = when (style) {
-        PaletteStyle.VIBRANT -> 0.85
-        PaletteStyle.EXPRESSIVE -> 0.8
-        PaletteStyle.NEUTRAL -> 0.7
-        else -> 0.62
-    }
-    val neutralChroma = when {
-        isGray -> 0.004
-        style == PaletteStyle.VIBRANT || style == PaletteStyle.EXPRESSIVE -> 0.02
-        style == PaletteStyle.NEUTRAL -> 0.006
-        else -> 0.012
-    }
+    val primaryChroma =
+        when (style) {
+            PaletteStyle.TONAL_SPOT -> baseChroma
+            PaletteStyle.VIBRANT -> (baseChroma * 1.35).coerceIn(0.16, 0.3)
+            PaletteStyle.EXPRESSIVE -> (baseChroma * 1.2).coerceIn(0.14, 0.28)
+            PaletteStyle.NEUTRAL -> if (isGray) 0.02 else (baseChroma * 0.38).coerceIn(0.03, 0.08)
+            PaletteStyle.MONOCHROME -> 0.0
+        }
+    val secondaryHue =
+        when (style) {
+            PaletteStyle.EXPRESSIVE -> (hue + 65.0) % 360.0
+            PaletteStyle.VIBRANT -> (hue + 25.0) % 360.0
+            else -> (hue + 12.0) % 360.0
+        }
+    val tertiaryHue =
+        when (style) {
+            PaletteStyle.EXPRESSIVE -> (hue + 135.0) % 360.0
+            PaletteStyle.VIBRANT -> (hue + 60.0) % 360.0
+            else -> (hue + 305.0) % 360.0
+        }
+    val secondaryFactor =
+        when (style) {
+            PaletteStyle.VIBRANT -> 0.6
+            PaletteStyle.EXPRESSIVE -> 0.55
+            PaletteStyle.NEUTRAL -> 0.5
+            else -> 0.32
+        }
+    val tertiaryFactor =
+        when (style) {
+            PaletteStyle.VIBRANT -> 0.85
+            PaletteStyle.EXPRESSIVE -> 0.8
+            PaletteStyle.NEUTRAL -> 0.7
+            else -> 0.62
+        }
+    val neutralChroma =
+        when {
+            isGray -> 0.004
+            style == PaletteStyle.VIBRANT || style == PaletteStyle.EXPRESSIVE -> 0.02
+            style == PaletteStyle.NEUTRAL -> 0.006
+            else -> 0.012
+        }
     val primary = TonalPalette(hue, primaryChroma)
     val secondaryLch = secondarySeed?.let { Oklch.fromColor(it) }
     val tertiaryLch = tertiarySeed?.let { Oklch.fromColor(it) }
@@ -115,7 +120,7 @@ fun kozuColorScheme(
             surfaceContainerLow = neutral.tone(if (amoled) 4 else 12),
             surfaceContainer = neutral.tone(if (amoled) 8 else 16),
             surfaceContainerHigh = neutral.tone(if (amoled) 12 else 22),
-            surfaceContainerHighest = neutral.tone(if (amoled) 16 else 28)
+            surfaceContainerHighest = neutral.tone(if (amoled) 16 else 28),
         )
     } else {
         lightColorScheme(
@@ -154,46 +159,51 @@ fun kozuColorScheme(
             surfaceContainerLow = neutral.tone(96),
             surfaceContainer = neutral.tone(94),
             surfaceContainerHigh = neutral.tone(92),
-            surfaceContainerHighest = neutral.tone(90)
+            surfaceContainerHighest = neutral.tone(90),
         )
     }
 }
 
-internal fun lerpColorScheme(a: ColorScheme, b: ColorScheme, fraction: Float): ColorScheme = a.copy(
-    primary = lerp(a.primary, b.primary, fraction),
-    onPrimary = lerp(a.onPrimary, b.onPrimary, fraction),
-    primaryContainer = lerp(a.primaryContainer, b.primaryContainer, fraction),
-    onPrimaryContainer = lerp(a.onPrimaryContainer, b.onPrimaryContainer, fraction),
-    inversePrimary = lerp(a.inversePrimary, b.inversePrimary, fraction),
-    secondary = lerp(a.secondary, b.secondary, fraction),
-    onSecondary = lerp(a.onSecondary, b.onSecondary, fraction),
-    secondaryContainer = lerp(a.secondaryContainer, b.secondaryContainer, fraction),
-    onSecondaryContainer = lerp(a.onSecondaryContainer, b.onSecondaryContainer, fraction),
-    tertiary = lerp(a.tertiary, b.tertiary, fraction),
-    onTertiary = lerp(a.onTertiary, b.onTertiary, fraction),
-    tertiaryContainer = lerp(a.tertiaryContainer, b.tertiaryContainer, fraction),
-    onTertiaryContainer = lerp(a.onTertiaryContainer, b.onTertiaryContainer, fraction),
-    background = lerp(a.background, b.background, fraction),
-    onBackground = lerp(a.onBackground, b.onBackground, fraction),
-    surface = lerp(a.surface, b.surface, fraction),
-    onSurface = lerp(a.onSurface, b.onSurface, fraction),
-    surfaceVariant = lerp(a.surfaceVariant, b.surfaceVariant, fraction),
-    onSurfaceVariant = lerp(a.onSurfaceVariant, b.onSurfaceVariant, fraction),
-    surfaceTint = lerp(a.surfaceTint, b.surfaceTint, fraction),
-    inverseSurface = lerp(a.inverseSurface, b.inverseSurface, fraction),
-    inverseOnSurface = lerp(a.inverseOnSurface, b.inverseOnSurface, fraction),
-    error = lerp(a.error, b.error, fraction),
-    onError = lerp(a.onError, b.onError, fraction),
-    errorContainer = lerp(a.errorContainer, b.errorContainer, fraction),
-    onErrorContainer = lerp(a.onErrorContainer, b.onErrorContainer, fraction),
-    outline = lerp(a.outline, b.outline, fraction),
-    outlineVariant = lerp(a.outlineVariant, b.outlineVariant, fraction),
-    scrim = lerp(a.scrim, b.scrim, fraction),
-    surfaceBright = lerp(a.surfaceBright, b.surfaceBright, fraction),
-    surfaceDim = lerp(a.surfaceDim, b.surfaceDim, fraction),
-    surfaceContainer = lerp(a.surfaceContainer, b.surfaceContainer, fraction),
-    surfaceContainerHigh = lerp(a.surfaceContainerHigh, b.surfaceContainerHigh, fraction),
-    surfaceContainerHighest = lerp(a.surfaceContainerHighest, b.surfaceContainerHighest, fraction),
-    surfaceContainerLow = lerp(a.surfaceContainerLow, b.surfaceContainerLow, fraction),
-    surfaceContainerLowest = lerp(a.surfaceContainerLowest, b.surfaceContainerLowest, fraction)
-)
+internal fun lerpColorScheme(
+    a: ColorScheme,
+    b: ColorScheme,
+    fraction: Float,
+): ColorScheme =
+    a.copy(
+        primary = lerp(a.primary, b.primary, fraction),
+        onPrimary = lerp(a.onPrimary, b.onPrimary, fraction),
+        primaryContainer = lerp(a.primaryContainer, b.primaryContainer, fraction),
+        onPrimaryContainer = lerp(a.onPrimaryContainer, b.onPrimaryContainer, fraction),
+        inversePrimary = lerp(a.inversePrimary, b.inversePrimary, fraction),
+        secondary = lerp(a.secondary, b.secondary, fraction),
+        onSecondary = lerp(a.onSecondary, b.onSecondary, fraction),
+        secondaryContainer = lerp(a.secondaryContainer, b.secondaryContainer, fraction),
+        onSecondaryContainer = lerp(a.onSecondaryContainer, b.onSecondaryContainer, fraction),
+        tertiary = lerp(a.tertiary, b.tertiary, fraction),
+        onTertiary = lerp(a.onTertiary, b.onTertiary, fraction),
+        tertiaryContainer = lerp(a.tertiaryContainer, b.tertiaryContainer, fraction),
+        onTertiaryContainer = lerp(a.onTertiaryContainer, b.onTertiaryContainer, fraction),
+        background = lerp(a.background, b.background, fraction),
+        onBackground = lerp(a.onBackground, b.onBackground, fraction),
+        surface = lerp(a.surface, b.surface, fraction),
+        onSurface = lerp(a.onSurface, b.onSurface, fraction),
+        surfaceVariant = lerp(a.surfaceVariant, b.surfaceVariant, fraction),
+        onSurfaceVariant = lerp(a.onSurfaceVariant, b.onSurfaceVariant, fraction),
+        surfaceTint = lerp(a.surfaceTint, b.surfaceTint, fraction),
+        inverseSurface = lerp(a.inverseSurface, b.inverseSurface, fraction),
+        inverseOnSurface = lerp(a.inverseOnSurface, b.inverseOnSurface, fraction),
+        error = lerp(a.error, b.error, fraction),
+        onError = lerp(a.onError, b.onError, fraction),
+        errorContainer = lerp(a.errorContainer, b.errorContainer, fraction),
+        onErrorContainer = lerp(a.onErrorContainer, b.onErrorContainer, fraction),
+        outline = lerp(a.outline, b.outline, fraction),
+        outlineVariant = lerp(a.outlineVariant, b.outlineVariant, fraction),
+        scrim = lerp(a.scrim, b.scrim, fraction),
+        surfaceBright = lerp(a.surfaceBright, b.surfaceBright, fraction),
+        surfaceDim = lerp(a.surfaceDim, b.surfaceDim, fraction),
+        surfaceContainer = lerp(a.surfaceContainer, b.surfaceContainer, fraction),
+        surfaceContainerHigh = lerp(a.surfaceContainerHigh, b.surfaceContainerHigh, fraction),
+        surfaceContainerHighest = lerp(a.surfaceContainerHighest, b.surfaceContainerHighest, fraction),
+        surfaceContainerLow = lerp(a.surfaceContainerLow, b.surfaceContainerLow, fraction),
+        surfaceContainerLowest = lerp(a.surfaceContainerLowest, b.surfaceContainerLowest, fraction),
+    )
