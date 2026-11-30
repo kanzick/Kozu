@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.ui.settings
 
 import android.net.Uri
@@ -27,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,8 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import vn.kozu.KozuApplication
@@ -52,6 +53,10 @@ import vn.kozu.data.remote.ProxyTestResult
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.ProxyType
 import vn.kozu.util.AppStrings
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import vn.kozu.ui.components.rememberSyncedTextFieldState
+import vn.kozu.ui.components.transformTextInput
 
 private val hostPattern = Regex("^[A-Za-z0-9._\\-]+$|^\\[[0-9A-Fa-f:.]+]$|^[0-9A-Fa-f:]+:[0-9A-Fa-f:]*$")
 
@@ -75,6 +80,23 @@ fun ProxySettingsDialog(
     var menuOpen by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<ProxyTestResult?>(null) }
+    val typeState = rememberSyncedTextFieldState(type.label) {}
+    val hostState = rememberSyncedTextFieldState(host) {
+        host = it.replace("\n", "").take(253)
+        testResult = null
+    }
+    val portState = rememberSyncedTextFieldState(port) {
+        port = it.filter(Char::isDigit).take(5)
+        testResult = null
+    }
+    val userState = rememberSyncedTextFieldState(user) {
+        user = it.replace("\n", "").take(128)
+        testResult = null
+    }
+    val passwordState = rememberSyncedTextFieldState(password) {
+        password = it.replace("\n", "").take(128)
+        testResult = null
+    }
 
     val enabled = type != ProxyType.DISABLED
     val trimmedHost = host.trim()
@@ -102,9 +124,9 @@ fun ProxySettingsDialog(
             ) {
                 ExposedDropdownMenuBox(expanded = menuOpen, onExpandedChange = { menuOpen = it }) {
                     OutlinedTextField(
-                        value = type.label,
-                        onValueChange = {},
+                        state = typeState,
                         readOnly = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         label = { Text(stringResource(R.string.type)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
                         modifier =
@@ -126,15 +148,10 @@ fun ProxySettingsDialog(
                     }
                 }
                 OutlinedTextField(
-                    value = host,
-                    onValueChange = {
-                        host = it.replace("\n", "").take(253)
-                        testResult = null
-                    },
+                    state = hostState,
+                    inputTransformation = transformTextInput { it.replace("\n", "").take(253) },
                     enabled = enabled,
-                    singleLine = false,
-                    minLines = 1,
-                    maxLines = 2,
+                    lineLimits = TextFieldLineLimits.MultiLine(1, 2),
                     label = { Text(stringResource(R.string.host)) },
                     isError = hostError,
                     supportingText =
@@ -147,13 +164,10 @@ fun ProxySettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = port,
-                    onValueChange = {
-                        port = it.filter(Char::isDigit).take(5)
-                        testResult = null
-                    },
+                    state = portState,
+                    inputTransformation = transformTextInput { it.filter(Char::isDigit).take(5) },
                     enabled = enabled,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     label = { Text(stringResource(R.string.port)) },
                     isError = portError,
                     supportingText =
@@ -166,31 +180,22 @@ fun ProxySettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = user,
-                    onValueChange = {
-                        user = it.replace("\n", "").take(128)
-                        testResult = null
-                    },
+                    state = userState,
+                    inputTransformation = transformTextInput { it.replace("\n", "").take(128) },
                     enabled = enabled,
-                    singleLine = false,
-                    minLines = 1,
-                    maxLines = 2,
+                    lineLimits = TextFieldLineLimits.MultiLine(1, 2),
                     label = { Text(stringResource(R.string.username_optional)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = {
-                        password = it.replace("\n", "").take(128)
-                        testResult = null
-                    },
+                OutlinedSecureTextField(
+                    state = passwordState,
+                    inputTransformation = transformTextInput { it.replace("\n", "").take(128) },
                     enabled = enabled,
-                    singleLine = false,
-                    minLines = 1,
-                    maxLines = 2,
+                    textObfuscationMode = if (showPassword) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     label = { Text(stringResource(R.string.password_optional)) },
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (showPassword) KeyboardType.PasswordVisible else KeyboardType.Password,
+                    ),
                     trailingIcon = {
                         IconButton(onClick = { showPassword = !showPassword }, enabled = enabled) {
                             Icon(

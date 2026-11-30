@@ -278,9 +278,7 @@ fun StoragePage(
             )
         }
 
-        null -> {
-            Unit
-        }
+        null -> {}
     }
 }
 

@@ -381,9 +381,7 @@ fun PlayScreen(
                 }
             }
 
-            else -> {
-                Unit
-            }
+            else -> {}
         }
     }
 }

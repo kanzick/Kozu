@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,6 +62,7 @@ import vn.kozu.data.lazer.LazerImportState
 import vn.kozu.ui.components.KozuSheetHandle
 import java.io.File
 import java.text.NumberFormat
+import vn.kozu.ui.components.rememberSyncedTextFieldState
 
 private const val EXPORT_BATCH_SIZE = 20
 
@@ -224,6 +227,7 @@ private fun LazerExportSheet(
     var candidates by remember { mutableStateOf<List<ExportCandidate>?>(null) }
     var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var query by remember { mutableStateOf("") }
+    val queryState = rememberSyncedTextFieldState(query) { query = it }
     var working by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var plan by remember { mutableStateOf<List<List<ExportCandidate>>>(emptyList()) }
@@ -349,9 +353,8 @@ private fun LazerExportSheet(
 
                 else -> {
                     OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
+                        state = queryState,
+                        lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                         label = { Text(stringResource(R.string.lazer_export_search)) },
                         modifier = Modifier.fillMaxWidth(),
                     )

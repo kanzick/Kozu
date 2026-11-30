@@ -133,8 +133,6 @@ fun DeveloperPage(
             )
         }
 
-        null -> {
-            Unit
-        }
+        null -> {}
     }
 }

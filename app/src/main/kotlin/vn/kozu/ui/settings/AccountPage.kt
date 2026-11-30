@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.ui.settings
 
 import android.content.ClipData
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,7 +53,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +63,10 @@ import vn.kozu.R
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.util.AppStrings
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import vn.kozu.ui.components.rememberSyncedTextFieldState
+import vn.kozu.ui.components.transformTextInput
 
 @Composable
 fun AccountPage(
@@ -91,9 +96,7 @@ fun AccountPage(
                     showCredentialsDialog = true
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
         }
     }
@@ -209,6 +212,8 @@ private fun OAuthCredentialsDialog(
     val context = LocalContext.current
     var clientId by rememberSaveable { mutableStateOf(initialClientId) }
     var clientSecret by rememberSaveable { mutableStateOf(initialClientSecret) }
+    val clientIdState = rememberSyncedTextFieldState(clientId) { clientId = it }
+    val clientSecretState = rememberSyncedTextFieldState(clientSecret) { clientSecret = it }
     val canSave = clientId.isNotBlank() && clientSecret.isNotBlank() && verify != VerifyState.Checking
 
     AlertDialog(
@@ -239,24 +244,23 @@ private fun OAuthCredentialsDialog(
                     }
                 }
                 OutlinedTextField(
-                    value = clientId,
-                    onValueChange = { clientId = it.filter(Char::isDigit).take(10) },
+                    state = clientIdState,
+                    inputTransformation = transformTextInput { it.filter(Char::isDigit).take(10) },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     shape = RoundedCornerShape(20.dp),
                     label = { Text(text = stringResource(R.string.client_id)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                 )
-                OutlinedTextField(
-                    value = clientSecret,
-                    onValueChange = { clientSecret = it.trim() },
+                OutlinedSecureTextField(
+                    state = clientSecretState,
+                    inputTransformation = transformTextInput { it.trim() },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    textObfuscationMode = TextObfuscationMode.Hidden,
                     shape = RoundedCornerShape(20.dp),
                     label = { Text(text = stringResource(R.string.client_secret)) },
-                    visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (canSave) onSave(clientId, clientSecret) }),
+                    onKeyboardAction = { if (canSave) onSave(clientId, clientSecret) },
                 )
                 when (val current = verify) {
                     VerifyState.Checking -> {
@@ -283,9 +287,7 @@ private fun OAuthCredentialsDialog(
                         )
                     }
 
-                    VerifyState.Idle -> {
-                        Unit
-                    }
+                    VerifyState.Idle -> {}
                 }
             }
         },

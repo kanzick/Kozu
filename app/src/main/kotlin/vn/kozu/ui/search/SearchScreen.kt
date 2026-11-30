@@ -240,9 +240,7 @@ fun SearchScreen(
                     if (nearEnd && ui.hasMore && !ui.isLoadingMore && ui.loadMoreError == null) viewModel.loadMore()
                 }
                 when (ui.phase) {
-                    SearchPhase.IDLE -> {
-                        Unit
-                    }
+                    SearchPhase.IDLE -> {}
 
                     SearchPhase.LOADING -> {
                         KozuLoading()

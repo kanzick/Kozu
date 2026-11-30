@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.ui.components
 
 import androidx.compose.foundation.clickable
@@ -221,15 +223,16 @@ fun NamePlaylistDialog(
     onConfirm: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf(initial) }
+    val nameState = rememberSyncedTextFieldState(name) { name = it }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
         title = { Text(title) },
         text = {
             OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(40) },
-                singleLine = true,
+                state = nameState,
+                inputTransformation = transformTextInput { it.take(40) },
+                lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                 placeholder = { Text(stringResource(R.string.playlist_name)) },
                 shape = RoundedCornerShape(20.dp),
             )

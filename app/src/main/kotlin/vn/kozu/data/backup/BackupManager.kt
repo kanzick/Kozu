@@ -264,9 +264,7 @@ class BackupManager(
 
                 BackupSection.MUSIC_DOWNLOADS,
                 BackupSection.GAME_DATA,
-                -> {
-                    Unit
-                }
+                -> {}
             }
         }
         return lines

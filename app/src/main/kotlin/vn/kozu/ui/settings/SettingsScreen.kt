@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.ui.settings
 
 import androidx.activity.compose.BackHandler
@@ -33,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -80,6 +81,7 @@ import vn.kozu.domain.model.UpdateChannel
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.scrollReveal
+import vn.kozu.ui.components.rememberSyncedTextFieldState
 
 private val rootPageGroups =
     listOf(
@@ -425,6 +427,7 @@ private fun SettingsSearchOverlay(
     onPick: (Setting) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    val queryState = rememberSyncedTextFieldState(query) { query = it }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -459,19 +462,16 @@ private fun SettingsSearchOverlay(
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
                 TextField(
-                    value = query,
-                    onValueChange = { query = it },
+                    state = queryState,
                     modifier =
                         Modifier
                             .weight(1f)
                             .focusRequester(focus),
-                    singleLine = false,
-                    minLines = 1,
-                    maxLines = 2,
+                    lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(1, 2),
                     placeholder = { Text(stringResource(R.string.search_settings)) },
                     textStyle = MaterialTheme.typography.bodyLarge,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                    onKeyboardAction = { keyboard?.hide() },
                     colors =
                         TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,

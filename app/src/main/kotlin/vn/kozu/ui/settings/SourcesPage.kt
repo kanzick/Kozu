@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +36,8 @@ import vn.kozu.R
 import vn.kozu.data.mirror.MirrorTestResult
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.Mirrors
+import vn.kozu.ui.components.rememberSyncedTextFieldState
+import vn.kozu.ui.components.transformTextInput
 
 @Composable
 fun SourcesPage(
@@ -181,6 +185,9 @@ private fun AddMirrorDialog(
     var name by remember { mutableStateOf("") }
     var download by remember { mutableStateOf("https://") }
     var preview by remember { mutableStateOf("") }
+    val nameState = rememberSyncedTextFieldState(name) { name = it }
+    val downloadState = rememberSyncedTextFieldState(download) { download = it }
+    val previewState = rememberSyncedTextFieldState(preview) { preview = it }
     val valid = name.isNotBlank() && download.startsWith("http") && download.contains("{id}")
 
     AlertDialog(
@@ -193,30 +200,26 @@ private fun AddMirrorDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(30) },
-                    singleLine = true,
+                    state = nameState,
+                    inputTransformation = transformTextInput { it.take(30) },
+                    lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                     label = { Text(stringResource(R.string.name)) },
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = download,
-                    onValueChange = { download = it.replace("\n", "").trim() },
-                    singleLine = false,
-                    minLines = 1,
-                    maxLines = 3,
+                    state = downloadState,
+                    inputTransformation = transformTextInput { it.replace("\n", "").trim() },
+                    lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(1, 3),
                     label = { Text(stringResource(R.string.download_url)) },
                     placeholder = { Text("https://example.com/d/{id}") },
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = preview,
-                    onValueChange = { preview = it.replace("\n", "").trim() },
-                    singleLine = false,
-                    minLines = 1,
-                    maxLines = 3,
+                    state = previewState,
+                    inputTransformation = transformTextInput { it.replace("\n", "").trim() },
+                    lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(1, 3),
                     label = { Text(stringResource(R.string.preview_url_optional)) },
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth(),
