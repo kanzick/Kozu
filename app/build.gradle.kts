@@ -65,7 +65,7 @@ android {
         applicationId = "vn.kozu"
         minSdk = 28
         targetSdk = 37
-        versionCode = appVersionCode.toInt()
+        versionCode = appVersionCode
         versionName = appVersionName
     }
 
