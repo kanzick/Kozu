@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.ui.components
 
 import androidx.compose.foundation.horizontalScroll
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -65,19 +66,18 @@ fun KozuSearchField(
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(12.dp))
+            val textState = rememberSyncedTextFieldState(query, onQueryChange)
             BasicTextField(
-                value = query,
-                onValueChange = { onQueryChange(it.replace('\n', ' ')) },
+                state = textState,
                 modifier = Modifier.weight(1f),
-                singleLine = true,
-                maxLines = 1,
+                lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-                decorationBox = { inner ->
+                onKeyboardAction = { onSearch() },
+                decorator = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
+                        if (textState.text.toString().isEmpty()) {
                             Text(
                                 text = placeholder,
                                 style = MaterialTheme.typography.bodyLarge,
@@ -86,7 +86,7 @@ fun KozuSearchField(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        inner()
+                        innerTextField()
                     }
                 },
             )

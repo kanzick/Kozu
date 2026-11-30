@@ -508,9 +508,7 @@ class PlaybackController(
                             return@launch
                         }
 
-                        AutoplayOutcome.NOTHING_NEW -> {
-                            Unit
-                        }
+                        AutoplayOutcome.NOTHING_NEW -> {}
                     }
                     val wait = AUTOPLAY_RETRY_DELAYS_MS.getOrNull(attempt)
                     if (wait == null) {

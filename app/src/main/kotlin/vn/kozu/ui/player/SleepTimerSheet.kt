@@ -49,6 +49,8 @@ import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.util.AppStrings
+import vn.kozu.ui.components.rememberSyncedTextFieldState
+import vn.kozu.ui.components.transformTextInput
 
 private val Presets = listOf(5, 10, 15, 30, 45, 60)
 
@@ -64,6 +66,7 @@ fun SleepTimerSheet(
     val haptics = rememberKozuHaptics()
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var custom by remember { mutableStateOf("") }
+    val customState = rememberSyncedTextFieldState(custom) { custom = it }
 
     LaunchedEffect(timer) {
         while (timer != null && !timer.atEndOfTrack) {
@@ -166,10 +169,10 @@ fun SleepTimerSheet(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
-                    value = custom,
-                    onValueChange = { value -> custom = value.filter(Char::isDigit).take(4) },
+                    state = customState,
+                    inputTransformation = transformTextInput { it.filter(Char::isDigit).take(4) },
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
+                    lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                     label = { Text(stringResource(R.string.custom_minutes)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = MaterialTheme.shapes.large,

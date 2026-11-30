@@ -345,9 +345,7 @@ object ShizukuAccess {
                 }
             }
 
-            ShizukuState.READY -> {
-                Unit
-            }
+            ShizukuState.READY -> {}
         }
 
         // UserService is the supported Shizuku mechanism for this task. Avoid

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.ui.settings
 
 import android.content.Context
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -60,6 +61,8 @@ import vn.kozu.util.AppIcon
 import vn.kozu.util.AppStrings
 import java.text.DateFormat
 import java.util.Date
+import vn.kozu.ui.components.rememberSyncedTextFieldState
+import vn.kozu.ui.components.transformTextInput
 
 @Composable
 fun AppearancePage(
@@ -573,26 +576,27 @@ private fun DisplayNameItem(
     onCommit: (String) -> Unit,
 ) {
     var draft by remember(name) { mutableStateOf(name) }
+    val draftState = rememberSyncedTextFieldState(draft) { draft = it }
     SettingCard(setting = Setting.DISPLAY_NAME, shape = shape, onClick = null) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             ItemText(Setting.DISPLAY_NAME.titleText(), Setting.DISPLAY_NAME.descriptionText())
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it.take(24) },
+                state = draftState,
+                inputTransformation = transformTextInput { it.take(24) },
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .onFocusChanged { focus ->
                             if (!focus.isFocused && draft != name) onCommit(draft)
                         },
-                singleLine = true,
+                lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                 shape =
                     androidx.compose.foundation.shape
                         .RoundedCornerShape(20.dp),
                 placeholder = { Text(stringResource(R.string.leave_blank_to_use_your_osu_username)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onCommit(draft) }),
+                onKeyboardAction = { onCommit(draft) },
             )
         }
     }

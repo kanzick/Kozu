@@ -635,9 +635,7 @@ private fun parseNewsHtml(html: String): List<NewsBlock> {
                         }
                     }
 
-                    "source", "script", "style", "noscript" -> {
-                        Unit
-                    }
+                    "source", "script", "style", "noscript" -> {}
 
                     "table" -> {
                         parseTable(node)?.let(result::add)

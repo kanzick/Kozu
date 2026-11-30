@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package vn.kozu.game.mania.previewstage.ui
 
 import android.content.res.Resources
@@ -82,6 +84,8 @@ import vn.kozu.ui.components.bounceClick
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import vn.kozu.ui.components.rememberSyncedTextFieldState
+import vn.kozu.ui.components.transformTextInput
 
 private data class DifficultyEntry(
     val song: SongEntry,
@@ -162,6 +166,7 @@ fun PreviewStageScreen(
     var collectionOptions by remember { mutableStateOf<List<String>>(emptyList()) }
     var collectionDraft by remember { mutableStateOf<Set<String>>(emptySet()) }
     var newCollection by remember { mutableStateOf("") }
+    val newCollectionState = rememberSyncedTextFieldState(newCollection) { newCollection = it }
     var collectionError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val playPreview: (SongEntry, DifficultyRecord) -> Unit = { song, difficulty ->
@@ -889,10 +894,10 @@ fun PreviewStageScreen(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
-                            value = newCollection,
-                            onValueChange = { newCollection = it.take(40) },
+                            state = newCollectionState,
+                            inputTransformation = transformTextInput { it.take(40) },
                             modifier = Modifier.weight(1f),
-                            singleLine = true,
+                            lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                             label = { Text(stringResource(R.string.new_collection)) },
                         )
                         TextButton(
