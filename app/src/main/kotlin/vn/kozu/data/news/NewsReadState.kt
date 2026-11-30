@@ -32,16 +32,22 @@ object NewsReadState {
     }
 
     @Synchronized
-    fun updateLatest(context: Context, posts: List<NewsPost>) {
+    fun updateLatest(
+        context: Context,
+        posts: List<NewsPost>,
+    ) {
         initialize(context)
         val newest = posts.maxWithOrNull(compareBy<NewsPost> { it.dateMillis }.thenBy { it.id }) ?: return
 
-
         if (
             latestPostId != 0L &&
-            (newest.dateMillis < latestPostDate ||
-                (newest.dateMillis == latestPostDate && newest.id < latestPostId))
-        ) return
+            (
+                newest.dateMillis < latestPostDate ||
+                    (newest.dateMillis == latestPostDate && newest.id < latestPostId)
+            )
+        ) {
+            return
+        }
 
         latestPostId = newest.id
         latestPostDate = newest.dateMillis
@@ -55,7 +61,10 @@ object NewsReadState {
     }
 
     @Synchronized
-    fun markSeen(context: Context, postId: Long) {
+    fun markSeen(
+        context: Context,
+        postId: Long,
+    ) {
         initialize(context)
 
         if (postId <= 0L || postId != latestPostId) return

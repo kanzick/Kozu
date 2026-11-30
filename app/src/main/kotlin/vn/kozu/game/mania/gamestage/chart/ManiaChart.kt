@@ -1,19 +1,13 @@
 package vn.kozu.game.mania.gamestage.chart
 
 class NoteSample(
-
     val normalSet: Int,
     val additionSet: Int,
-
     val index: Int,
-
     val volume: Int,
-
     val hitSound: Int,
-
     val customFile: String?,
 ) {
-
     fun sampleNames(): List<String> {
         val out = ArrayList<String>(3)
         val suffix = if (index > 1) index.toString() else ""
@@ -29,11 +23,12 @@ class NoteSample(
         return out
     }
 
-    private fun setName(set: Int) = when (set) {
-        2 -> "soft"
-        3 -> "drum"
-        else -> "normal"
-    }
+    private fun setName(set: Int) =
+        when (set) {
+            2 -> "soft"
+            3 -> "drum"
+            else -> "normal"
+        }
 }
 
 class ChartNote(
@@ -52,12 +47,9 @@ class ManiaChart(
     val hpDrain: Double,
     val audioFilename: String,
     val audioLeadInMs: Int,
-
     val bpm: Double,
-
     val notes: List<ChartNote>,
 ) {
-
     val columns: Array<IntArray>
 
     val lastEventTimeMs: Int

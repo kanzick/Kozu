@@ -1,23 +1,28 @@
 package vn.kozu.ui.settings
 
-import vn.kozu.ui.components.KozuSheetHandle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,31 +30,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import vn.kozu.R
+import vn.kozu.data.backup.BackupException
+import vn.kozu.data.backup.BackupInfo
+import vn.kozu.data.backup.BackupSection
+import vn.kozu.data.backup.MAX_BACKUP_ARCHIVE_BYTES
+import vn.kozu.ui.components.KozuSheetHandle
+import vn.kozu.util.AppStrings
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import vn.kozu.data.backup.BackupException
-import vn.kozu.data.backup.MAX_BACKUP_ARCHIVE_BYTES
-import vn.kozu.data.backup.BackupInfo
-import vn.kozu.data.backup.BackupSection
-import vn.kozu.R
-import vn.kozu.util.AppStrings
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.verticalScroll
-import kotlinx.coroutines.launch
+
 private sealed interface BackupPicker {
     data object Create : BackupPicker
 
@@ -87,8 +88,9 @@ fun BackupPage(
                 outcome =
                     try {
                         withContext(Dispatchers.IO) {
-                            val stream = context.contentResolver.openOutputStream(uri, "wt")
-                                ?: throw IOException(AppStrings.get(R.string.s_could_not_open_the_selected_file))
+                            val stream =
+                                context.contentResolver.openOutputStream(uri, "wt")
+                                    ?: throw IOException(AppStrings.get(R.string.s_could_not_open_the_selected_file))
                             stream.use { backup.create(pending, it) }
                         }
                         BackupOutcome(true, AppStrings.get(R.string.s_backup_saved_with, pending.joinToString { it.label.lowercase() }))
@@ -112,8 +114,9 @@ fun BackupPage(
                     val temp = File(context.cacheDir, "kozu-restore-${System.currentTimeMillis()}.backup")
                     try {
                         withContext(Dispatchers.IO) {
-                            val stream = context.contentResolver.openInputStream(uri)
-                                ?: throw IOException(AppStrings.get(R.string.s_could_not_open_the_selected_file))
+                            val stream =
+                                context.contentResolver.openInputStream(uri)
+                                    ?: throw IOException(AppStrings.get(R.string.s_could_not_open_the_selected_file))
                             stream.use { input ->
                                 temp.outputStream().buffered().use { output ->
                                     val buffer = ByteArray(64 * 1024)
@@ -224,7 +227,8 @@ private fun OutcomeCard(
 ) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-            Text(if (outcome.success) stringResource(R.string.done) else stringResource(R.string.err_something_wrong),
+            Text(
+                if (outcome.success) stringResource(R.string.done) else stringResource(R.string.err_something_wrong),
                 style = MaterialTheme.typography.titleMedium,
                 color = if (outcome.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             )
@@ -286,7 +290,8 @@ private fun SectionSheet(
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(section.label, style = MaterialTheme.typography.titleMedium)
-                            Text(section.description,
+                            Text(
+                                section.description,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

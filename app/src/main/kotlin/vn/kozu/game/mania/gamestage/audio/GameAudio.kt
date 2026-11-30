@@ -6,8 +6,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
-import java.io.File
 import vn.kozu.game.mania.gamestage.engine.AudioAnchor
+import java.io.File
 
 class GameAudio {
     private val thread = HandlerThread("GameAudio").apply { start() }
@@ -18,25 +18,33 @@ class GameAudio {
     private var startedNano = 0L
     private var gotTimestamp = false
     private var polling = false
+
     @Volatile private var pauseRequested = false
     private var resumeAfterPause = false
 
     @Volatile var anchor: AudioAnchor? = null
         private set
+
     @Volatile var failure: String? = null
         private set
+
     @Volatile var completed: Boolean = false
         private set
 
-    fun prepare(file: File, volume: Float, onDone: (String?) -> Unit) {
+    fun prepare(
+        file: File,
+        volume: Float,
+        onDone: (String?) -> Unit,
+    ) {
         handler.post {
             try {
                 val mp = MediaPlayer()
                 mp.setAudioAttributes(
-                    AudioAttributes.Builder()
+                    AudioAttributes
+                        .Builder()
                         .setUsage(AudioAttributes.USAGE_GAME)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
+                        .build(),
                 )
                 mp.setDataSource(file.absolutePath)
                 mp.prepare()
@@ -62,7 +70,10 @@ class GameAudio {
                 mp.seekTo(0)
                 startedNano = System.nanoTime()
                 mp.start()
-                if (!polling) { polling = true; handler.post(poll) }
+                if (!polling) {
+                    polling = true
+                    handler.post(poll)
+                }
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             }
@@ -95,46 +106,55 @@ class GameAudio {
         }
     }
 
-    private val poll = object : Runnable {
-        override fun run() {
-            val mp = player
-            if (mp == null) { polling = false; return }
-            if (pauseRequested) {
-                handler.postDelayed(this, POLL_MS)
-                return
-            }
-            try {
-                val ts = mp.timestamp
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                    ts != null &&
-                    ts.mediaClockRate > 0f
-                ) {
-                    gotTimestamp = true
-                    anchor = AudioAnchor(
-                        mediaTimeMs = ts.anchorMediaTimeUs / 1000.0,
-                        systemNano = ts.anchorSystemNanoTime,
-                        rate = ts.mediaClockRate.toDouble(),
-                        precise = true,
-                    )
-                } else if (!gotTimestamp &&
-                    System.nanoTime() - startedNano > COARSE_FALLBACK_DELAY_MS * 1_000_000L &&
-                    mp.isPlaying
-                ) {
-
-                    anchor = AudioAnchor(mp.currentPosition.toDouble(), System.nanoTime(), 1.0, precise = false)
+    private val poll =
+        object : Runnable {
+            override fun run() {
+                val mp = player
+                if (mp == null) {
+                    polling = false
+                    return
                 }
-            } catch (e: Exception) {
-
+                if (pauseRequested) {
+                    handler.postDelayed(this, POLL_MS)
+                    return
+                }
+                try {
+                    val ts = mp.timestamp
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                        ts != null &&
+                        ts.mediaClockRate > 0f
+                    ) {
+                        gotTimestamp = true
+                        anchor =
+                            AudioAnchor(
+                                mediaTimeMs = ts.anchorMediaTimeUs / 1000.0,
+                                systemNano = ts.anchorSystemNanoTime,
+                                rate = ts.mediaClockRate.toDouble(),
+                                precise = true,
+                            )
+                    } else if (!gotTimestamp &&
+                        System.nanoTime() - startedNano > COARSE_FALLBACK_DELAY_MS * 1_000_000L &&
+                        mp.isPlaying
+                    ) {
+                        anchor = AudioAnchor(mp.currentPosition.toDouble(), System.nanoTime(), 1.0, precise = false)
+                    }
+                } catch (e: Exception) {
+                }
+                handler.postDelayed(this, POLL_MS)
             }
-            handler.postDelayed(this, POLL_MS)
         }
-    }
 
     fun release() {
         handler.post {
             polling = false
             handler.removeCallbacksAndMessages(null)
-            player?.let { runCatching { it.setOnCompletionListener(null); it.setOnErrorListener(null); it.release() } }
+            player?.let {
+                runCatching {
+                    it.setOnCompletionListener(null)
+                    it.setOnErrorListener(null)
+                    it.release()
+                }
+            }
             player = null
             thread.quitSafely()
         }

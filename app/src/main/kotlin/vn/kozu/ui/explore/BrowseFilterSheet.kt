@@ -3,6 +3,7 @@ package vn.kozu.ui.explore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import vn.kozu.R
 import vn.kozu.domain.model.BrowseExtra
 import vn.kozu.domain.model.BrowseFilters
 import vn.kozu.domain.model.BrowseGeneral
@@ -20,17 +23,14 @@ import vn.kozu.domain.model.BrowseRank
 import vn.kozu.domain.model.BrowseSortField
 import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.domain.model.ModeFilter
-import vn.kozu.R
 import vn.kozu.ui.components.DirectionChip
 import vn.kozu.ui.components.FilterSection
 import vn.kozu.ui.components.KozuFilterSheet
+import vn.kozu.ui.components.LocalIsSupporter
 import vn.kozu.ui.components.MultiChoiceChips
 import vn.kozu.ui.components.SingleChoiceChips
-import vn.kozu.ui.components.LocalIsSupporter
-import vn.kozu.util.AppStrings
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.height
 import vn.kozu.ui.components.toggled
+import vn.kozu.util.AppStrings
 
 @Composable
 fun BrowseFilterSheet(
@@ -59,37 +59,40 @@ fun BrowseFilterSheet(
             }
         }
         FilterSection(AppStrings.get(R.string.lazer_filter_status)) {
-            val statusOptions = buildList {
-                addAll(
-                    listOf(
-                        BrowseStatus.HAS_LEADERBOARD,
-                        BrowseStatus.RANKED,
-                        BrowseStatus.QUALIFIED,
-                        BrowseStatus.LOVED,
-                        BrowseStatus.PENDING,
-                        BrowseStatus.WIP,
-                        BrowseStatus.GRAVEYARD,
-                        BrowseStatus.ANY,
-                    ),
-                )
-                if (isLoggedIn) addAll(listOf(BrowseStatus.FAVOURITES, BrowseStatus.MINE))
-            }
+            val statusOptions =
+                buildList {
+                    addAll(
+                        listOf(
+                            BrowseStatus.HAS_LEADERBOARD,
+                            BrowseStatus.RANKED,
+                            BrowseStatus.QUALIFIED,
+                            BrowseStatus.LOVED,
+                            BrowseStatus.PENDING,
+                            BrowseStatus.WIP,
+                            BrowseStatus.GRAVEYARD,
+                            BrowseStatus.ANY,
+                        ),
+                    )
+                    if (isLoggedIn) addAll(listOf(BrowseStatus.FAVOURITES, BrowseStatus.MINE))
+                }
             MultiChoiceChips(
                 options = statusOptions,
                 selected = draft.effectiveStatuses,
                 label = { it.label },
             ) { option ->
                 val selected = draft.effectiveStatuses
-                val changed = when {
-                    option == BrowseStatus.ANY -> setOf(BrowseStatus.ANY)
-                    BrowseStatus.ANY in selected -> setOf(option)
-                    option in selected -> selected - option
-                    else -> selected + option
-                }
-                draft = draft.copy(
-                    status = BrowseStatus.ANY,
-                    statusFilters = normalizeBrowseStatusSelection(changed),
-                )
+                val changed =
+                    when {
+                        option == BrowseStatus.ANY -> setOf(BrowseStatus.ANY)
+                        BrowseStatus.ANY in selected -> setOf(option)
+                        option in selected -> selected - option
+                        else -> selected + option
+                    }
+                draft =
+                    draft.copy(
+                        status = BrowseStatus.ANY,
+                        statusFilters = normalizeBrowseStatusSelection(changed),
+                    )
             }
         }
         FilterSection(AppStrings.get(R.string.s_genre)) {
@@ -158,14 +161,14 @@ fun BrowseFilterSheet(
     }
 }
 
-
 private fun normalizeBrowseStatusSelection(selection: Set<BrowseStatus>): Set<BrowseStatus> {
     val specific = selection - BrowseStatus.ANY
     if (specific.isEmpty()) return setOf(BrowseStatus.ANY)
-    val normalized = if (BrowseStatus.HAS_LEADERBOARD in specific) {
-        specific - setOf(BrowseStatus.RANKED, BrowseStatus.QUALIFIED, BrowseStatus.LOVED, BrowseStatus.APPROVED)
-    } else {
-        specific
-    }
+    val normalized =
+        if (BrowseStatus.HAS_LEADERBOARD in specific) {
+            specific - setOf(BrowseStatus.RANKED, BrowseStatus.QUALIFIED, BrowseStatus.LOVED, BrowseStatus.APPROVED)
+        } else {
+            specific
+        }
     return normalized.ifEmpty { setOf(BrowseStatus.ANY) }
 }

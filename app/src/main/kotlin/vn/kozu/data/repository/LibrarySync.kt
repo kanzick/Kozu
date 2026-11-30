@@ -1,11 +1,17 @@
 package vn.kozu.data.repository
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import vn.kozu.data.download.DownloadManager
 import vn.kozu.data.local.DownloadsStore
 import vn.kozu.data.local.FavoritesStore
@@ -14,12 +20,6 @@ import vn.kozu.data.local.PlaylistStore
 import vn.kozu.data.local.SettingsStore
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.LOCAL_BEATMAP_ID_BASE
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.flow.map
 
 data class SyncReport(
     val checked: Int,

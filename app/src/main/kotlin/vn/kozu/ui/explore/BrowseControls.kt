@@ -1,10 +1,17 @@
 package vn.kozu.ui.explore
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,22 +24,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import java.text.NumberFormat
+import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.ActiveBrowseFilter
 import vn.kozu.ui.components.HeaderAction
+import vn.kozu.ui.components.KozuSearchField
 import vn.kozu.ui.components.headerIndicatorColor
 import vn.kozu.util.AppStrings
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Tune
-import vn.kozu.ui.components.KozuSearchField
+import java.text.NumberFormat
 
 @Composable
 fun FilterAction(
@@ -83,12 +83,14 @@ internal fun BrowseSummary(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = count,
+        Text(
+            text = count,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
         )
-        Text(text = stringResource(R.string.sorted_by, ui.filters.sort.label),
+        Text(
+            text = stringResource(R.string.sorted_by, ui.filters.sort.label),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -127,7 +129,8 @@ internal fun BrowseSourceNote(
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(18.dp),
             )
-            Text(text = text,
+            Text(
+                text = text,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )

@@ -2,20 +2,25 @@ package vn.kozu.data.local
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import vn.kozu.domain.model.AccentColor
-import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.AppFont
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.AppStyle
+import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkQuality
 import vn.kozu.domain.model.CrossfadeDuration
 import vn.kozu.domain.model.LibraryDensity
@@ -37,11 +42,6 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UpdateChannel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOn
-import androidx.datastore.preferences.core.edit
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.first
 
 class SettingsStore(
     context: Context,
@@ -54,18 +54,18 @@ class SettingsStore(
     private var latestSnapshot = AppSettings()
 
     val cachedSettings: AppSettings
-        get() = latestSnapshot.copy(
-            streamCacheMb = prefsCache.getInt("startup_stream_cache_mb", latestSnapshot.streamCacheMb).coerceIn(128, 2048),
-            hiFiMode = prefsCache.getBoolean("startup_hifi_mode", latestSnapshot.hiFiMode),
-            rememberShuffle = prefsCache.getBoolean("startup_remember_shuffle", latestSnapshot.rememberShuffle),
-        )
+        get() =
+            latestSnapshot.copy(
+                streamCacheMb = prefsCache.getInt("startup_stream_cache_mb", latestSnapshot.streamCacheMb).coerceIn(128, 2048),
+                hiFiMode = prefsCache.getBoolean("startup_hifi_mode", latestSnapshot.hiFiMode),
+                rememberShuffle = prefsCache.getBoolean("startup_remember_shuffle", latestSnapshot.rememberShuffle),
+            )
 
     val cachedThemeMode: ThemeMode get() = initialThemeMode(appContext)
 
     val cachedThemePreset: ThemePreset get() =
         prefsCache.getString("theme_preset", null)?.let(ThemePreset::fromKey)
             ?: if (prefsCache.contains("accent")) ThemePreset.CUSTOM else ThemePreset.OSU
-
 
     private val onboardingPrefs = appContext.getSharedPreferences("kozu_onboarding", Context.MODE_PRIVATE)
     var onboardingCompleted: Boolean
@@ -198,11 +198,15 @@ class SettingsStore(
     }
 
     val librarySortPreferences: Flow<Pair<String, Boolean>> =
-        store.data.map { prefs ->
-            (prefs[Keys.librarySortMode] ?: "recent") to (prefs[Keys.librarySortAscending] ?: false)
-        }.distinctUntilChanged()
+        store.data
+            .map { prefs ->
+                (prefs[Keys.librarySortMode] ?: "recent") to (prefs[Keys.librarySortAscending] ?: false)
+            }.distinctUntilChanged()
 
-    suspend fun setLibrarySortPreferences(mode: String, ascending: Boolean) {
+    suspend fun setLibrarySortPreferences(
+        mode: String,
+        ascending: Boolean,
+    ) {
         val allowed = setOf("recent", "title", "artist", "mapper", "custom")
         store.edit { prefs ->
             prefs[Keys.librarySortMode] = mode.takeIf { it in allowed } ?: "recent"
@@ -210,16 +214,24 @@ class SettingsStore(
         }
     }
 
-
     val libraryCustomOrders: Flow<Map<String, List<Long>>> =
         store.data.map { prefs -> decodeLibraryCustomOrders(prefs[Keys.libraryCustomOrder]) }.distinctUntilChanged()
 
-    suspend fun setLibraryCustomOrder(collection: String, beatmapIds: List<Long>) {
+    suspend fun setLibraryCustomOrder(
+        collection: String,
+        beatmapIds: List<Long>,
+    ) {
         val allowed = setOf("songs", "liked", "downloads", "game")
         if (collection !in allowed) return
         store.edit { prefs ->
             val current = decodeLibraryCustomOrders(prefs[Keys.libraryCustomOrder]).toMutableMap()
-            current[collection] = beatmapIds.asSequence().filter { it > 0L }.distinct().take(20_000).toList()
+            current[collection] =
+                beatmapIds
+                    .asSequence()
+                    .filter { it > 0L }
+                    .distinct()
+                    .take(20_000)
+                    .toList()
             val json = JSONObject()
             current.forEach { (key, ids) ->
                 if (key in allowed) json.put(key, JSONArray(ids))
@@ -231,10 +243,11 @@ class SettingsStore(
     private fun decodeLibraryCustomOrders(raw: String?): Map<String, List<Long>> =
         try {
             val root = JSONObject(raw.orEmpty())
-            listOf("songs", "liked", "downloads", "game").associateWith { key ->
-                val array = root.optJSONArray(key) ?: JSONArray()
-                List(minOf(array.length(), 20_000)) { index -> array.optLong(index) }.filter { it > 0L }.distinct()
-            }.filterValues { it.isNotEmpty() }
+            listOf("songs", "liked", "downloads", "game")
+                .associateWith { key ->
+                    val array = root.optJSONArray(key) ?: JSONArray()
+                    List(minOf(array.length(), 20_000)) { index -> array.optLong(index) }.filter { it > 0L }.distinct()
+                }.filterValues { it.isNotEmpty() }
         } catch (_: JSONException) {
             emptyMap()
         }
@@ -242,104 +255,105 @@ class SettingsStore(
     val settings: Flow<AppSettings> =
         store.data
             .map { prefs ->
-                val snapshot = AppSettings(
-                    themeMode = ThemeMode.fromKey(prefs[Keys.theme]),
-                    appStyle = AppStyle.fromKey(prefs[Keys.appStyle]),
-                    navigationStyle = NavigationStyle.fromKey(prefs[Keys.navigationStyle]),
-                    startTab = StartTab.fromKey(prefs[Keys.startTab]),
-                    amoled = prefs[Keys.amoled] ?: false,
-                    artworkColors = prefs[Keys.artworkColors] ?: true,
-                    accent = AccentColor.fromKey(prefs[Keys.accent]),
-                    themePreset =
-                        prefs[Keys.themePreset]?.let(ThemePreset::fromKey)
-                            ?: if (prefs[Keys.accent] != null) ThemePreset.CUSTOM else ThemePreset.OSU,
-                    displayName = prefs[Keys.displayName].orEmpty(),
-                    osuClientId = prefs[Keys.clientId].orEmpty(),
-                    osuClientSecret = prefs[Keys.clientSecret].orEmpty(),
-                    streamMode = StreamMode.fromKey(prefs[Keys.streamMode]),
-                    wifiOnlyStreaming = prefs[Keys.wifiOnlyStreaming] ?: false,
-                    streamCacheMb = prefs[Keys.streamCacheMb] ?: 256,
-                    skipSilence = prefs[Keys.skipSilence] ?: false,
-                    equalizerEnabled = prefs[Keys.equalizerEnabled] ?: false,
-                    equalizerGains = decodeEqualizerGains(prefs[Keys.equalizerGains]),
-                    disabledMirrors =
-                        prefs[Keys.disabledMirrors]
-                            .orEmpty()
-                            .split(',')
-                            .filter { it.isNotBlank() }
-                            .toSet(),
-                    customMirrors = decodeMirrors(prefs[Keys.customMirrors]),
-                    keepFullBeatmap = prefs[Keys.keepFull] ?: false,
-                    wifiOnlyDownloads = prefs[Keys.wifiOnlyDownloads] ?: false,
-                    autoUpdateDownloads = prefs[Keys.autoUpdate] ?: true,
-                    showExplicit = prefs[Keys.explicit] ?: false,
-                    modeFilter = ModeFilter.fromKey(prefs[Keys.modeFilter]),
-                    statusFilters = StatusFilter.fromStored(prefs[Keys.statusFilter]),
-                    lastSyncAt = prefs[Keys.lastSync] ?: 0L,
-                    appFont = AppFont.fromKey(prefs[Keys.appFont]),
-                    appearance = AppearancePrefs.fromJson(prefs[Keys.appearance]),
-                    libraryNavigationMode = LibraryNavigationMode.fromKey(prefs[Keys.libraryNavigationMode]),
-                    libraryDensity = LibraryDensity.fromKey(prefs[Keys.libraryDensity]),
-                    libraryGrid = prefs[Keys.libraryGrid] ?: false,
-                    playbackIcon = PlaybackIcon.fromKey(prefs[Keys.playbackIcon]),
-                    paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
-                    highRefreshRate = prefs[Keys.highRefreshRate] ?: true,
-                    performanceMode = prefs[Keys.performanceMode] ?: false,
-                    blurPlayer = prefs[Keys.blurPlayer] ?: true,
-                    blurIntensity = (prefs[Keys.blurIntensity] ?: 72).coerceIn(0, 120),
-                    showFileInfo = prefs[Keys.showFileInfo] ?: false,
-                    compactNavigation = prefs[Keys.compactNavigation] ?: false,
-                    navCornerRadius = (prefs[Keys.navCornerRadius] ?: 32).coerceIn(0, 32),
-                    showMixCard = prefs[Keys.showMixCard] ?: true,
-                    mixSize = MixSize.fromCount(prefs[Keys.mixSize]),
-                    artworkQualityWifi = ArtworkQuality.fromKey(prefs[Keys.artworkQualityWifi] ?: ArtworkQuality.HIGH.key),
-                    artworkQualityMobile = ArtworkQuality.fromKey(prefs[Keys.artworkQualityMobile]),
-                    imageCacheMb = (prefs[Keys.imageCacheMb] ?: 128).coerceIn(32, 1024),
-                    keepPlayingAfterClose = prefs[Keys.keepPlayingAfterClose] ?: true,
-                    resumeOnHeadset = prefs[Keys.resumeOnHeadset] ?: false,
-                    pauseOnHeadsetDisconnect = prefs[Keys.pauseOnHeadsetDisconnect] ?: true,
-                    crossfade = CrossfadeDuration.fromKey(prefs[Keys.crossfade]),
-                    hiFiMode = prefs[Keys.hiFiMode] ?: false,
-                    hardwareOffload = prefs[Keys.hardwareOffload] ?: false,
-                    rememberShuffle = prefs[Keys.rememberShuffle] ?: true,
-                    showQueueHistory = prefs[Keys.showQueueHistory] ?: false,
-                    autoplay = prefs[Keys.autoplay] ?: true,
-                    avoidRepeats = prefs[Keys.avoidRepeats] ?: true,
-                    dedupeQueue = prefs[Keys.dedupeQueue] ?: true,
-                    preloadNext = prefs[Keys.preloadNext] ?: true,
-                    bassBoost = (prefs[Keys.bassBoost] ?: 0).coerceIn(0, 1000),
-                    virtualizer = (prefs[Keys.virtualizer] ?: 0).coerceIn(0, 1000),
-                    loudness = (prefs[Keys.loudness] ?: 0).coerceIn(0, 1000),
-                    hapticFeedback = prefs[Keys.hapticFeedback] ?: true,
-                    autoOpenPlayer = prefs[Keys.autoOpenPlayer] ?: false,
-                    artworkSwipe = prefs[Keys.artworkSwipe] ?: true,
-                    keepScreenOn = prefs[Keys.keepScreenOn] ?: false,
-                    doubleTapSearch = prefs[Keys.doubleTapSearch] ?: true,
-                    preferUnicode = prefs[Keys.preferUnicode] ?: false,
-                    showMapper = prefs[Keys.showMapper] ?: true,
-                    quickPicksSource = QuickPicksSource.fromKey(prefs[Keys.quickPicksSource]),
-                    quickPicksLayout = QuickPicksLayout.fromKey(prefs[Keys.quickPicksLayout]),
-                    topSize = TopSize.fromCount(prefs[Keys.topSize]),
-                    proxy =
-                        ProxySettings(
-                            type = ProxyType.fromKey(prefs[Keys.proxyType]),
-                            host = prefs[Keys.proxyHost].orEmpty(),
-                            port = prefs[Keys.proxyPort] ?: 0,
-                            username = prefs[Keys.proxyUser].orEmpty(),
-                            password = prefs[Keys.proxyPass].orEmpty(),
-                        ),
-                    autoSyncLibrary = prefs[Keys.autoSyncLibrary] ?: true,
-                    downloadLimitMb = prefs[Keys.downloadLimitMb] ?: 0,
-                    autoCleanCache = prefs[Keys.autoCleanCache] ?: false,
-                    autoUpdateCheck = prefs[Keys.autoUpdateCheck] ?: true,
-                    lastUpdateCheckAt = prefs[Keys.lastUpdateCheck] ?: 0L,
-                    updateChannel = UpdateChannel.fromKey(prefs[Keys.updateChannel]),
-                    showQuickPicks = prefs[Keys.showQuickPicks] ?: true,
-                    localAutoScan = prefs[Keys.localAutoScan] ?: true,
-                    localMinDurationSec = (prefs[Keys.localMinDurationSec] ?: 30).coerceIn(0, 600),
-                    lazerReplaceExisting = prefs[Keys.lazerReplaceExisting] ?: false,
-                    lazerAddToGame = prefs[Keys.lazerAddToGame] ?: true,
-                )
+                val snapshot =
+                    AppSettings(
+                        themeMode = ThemeMode.fromKey(prefs[Keys.theme]),
+                        appStyle = AppStyle.fromKey(prefs[Keys.appStyle]),
+                        navigationStyle = NavigationStyle.fromKey(prefs[Keys.navigationStyle]),
+                        startTab = StartTab.fromKey(prefs[Keys.startTab]),
+                        amoled = prefs[Keys.amoled] ?: false,
+                        artworkColors = prefs[Keys.artworkColors] ?: true,
+                        accent = AccentColor.fromKey(prefs[Keys.accent]),
+                        themePreset =
+                            prefs[Keys.themePreset]?.let(ThemePreset::fromKey)
+                                ?: if (prefs[Keys.accent] != null) ThemePreset.CUSTOM else ThemePreset.OSU,
+                        displayName = prefs[Keys.displayName].orEmpty(),
+                        osuClientId = prefs[Keys.clientId].orEmpty(),
+                        osuClientSecret = prefs[Keys.clientSecret].orEmpty(),
+                        streamMode = StreamMode.fromKey(prefs[Keys.streamMode]),
+                        wifiOnlyStreaming = prefs[Keys.wifiOnlyStreaming] ?: false,
+                        streamCacheMb = prefs[Keys.streamCacheMb] ?: 256,
+                        skipSilence = prefs[Keys.skipSilence] ?: false,
+                        equalizerEnabled = prefs[Keys.equalizerEnabled] ?: false,
+                        equalizerGains = decodeEqualizerGains(prefs[Keys.equalizerGains]),
+                        disabledMirrors =
+                            prefs[Keys.disabledMirrors]
+                                .orEmpty()
+                                .split(',')
+                                .filter { it.isNotBlank() }
+                                .toSet(),
+                        customMirrors = decodeMirrors(prefs[Keys.customMirrors]),
+                        keepFullBeatmap = prefs[Keys.keepFull] ?: false,
+                        wifiOnlyDownloads = prefs[Keys.wifiOnlyDownloads] ?: false,
+                        autoUpdateDownloads = prefs[Keys.autoUpdate] ?: true,
+                        showExplicit = prefs[Keys.explicit] ?: false,
+                        modeFilter = ModeFilter.fromKey(prefs[Keys.modeFilter]),
+                        statusFilters = StatusFilter.fromStored(prefs[Keys.statusFilter]),
+                        lastSyncAt = prefs[Keys.lastSync] ?: 0L,
+                        appFont = AppFont.fromKey(prefs[Keys.appFont]),
+                        appearance = AppearancePrefs.fromJson(prefs[Keys.appearance]),
+                        libraryNavigationMode = LibraryNavigationMode.fromKey(prefs[Keys.libraryNavigationMode]),
+                        libraryDensity = LibraryDensity.fromKey(prefs[Keys.libraryDensity]),
+                        libraryGrid = prefs[Keys.libraryGrid] ?: false,
+                        playbackIcon = PlaybackIcon.fromKey(prefs[Keys.playbackIcon]),
+                        paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
+                        highRefreshRate = prefs[Keys.highRefreshRate] ?: true,
+                        performanceMode = prefs[Keys.performanceMode] ?: false,
+                        blurPlayer = prefs[Keys.blurPlayer] ?: true,
+                        blurIntensity = (prefs[Keys.blurIntensity] ?: 72).coerceIn(0, 120),
+                        showFileInfo = prefs[Keys.showFileInfo] ?: false,
+                        compactNavigation = prefs[Keys.compactNavigation] ?: false,
+                        navCornerRadius = (prefs[Keys.navCornerRadius] ?: 32).coerceIn(0, 32),
+                        showMixCard = prefs[Keys.showMixCard] ?: true,
+                        mixSize = MixSize.fromCount(prefs[Keys.mixSize]),
+                        artworkQualityWifi = ArtworkQuality.fromKey(prefs[Keys.artworkQualityWifi] ?: ArtworkQuality.HIGH.key),
+                        artworkQualityMobile = ArtworkQuality.fromKey(prefs[Keys.artworkQualityMobile]),
+                        imageCacheMb = (prefs[Keys.imageCacheMb] ?: 128).coerceIn(32, 1024),
+                        keepPlayingAfterClose = prefs[Keys.keepPlayingAfterClose] ?: true,
+                        resumeOnHeadset = prefs[Keys.resumeOnHeadset] ?: false,
+                        pauseOnHeadsetDisconnect = prefs[Keys.pauseOnHeadsetDisconnect] ?: true,
+                        crossfade = CrossfadeDuration.fromKey(prefs[Keys.crossfade]),
+                        hiFiMode = prefs[Keys.hiFiMode] ?: false,
+                        hardwareOffload = prefs[Keys.hardwareOffload] ?: false,
+                        rememberShuffle = prefs[Keys.rememberShuffle] ?: true,
+                        showQueueHistory = prefs[Keys.showQueueHistory] ?: false,
+                        autoplay = prefs[Keys.autoplay] ?: true,
+                        avoidRepeats = prefs[Keys.avoidRepeats] ?: true,
+                        dedupeQueue = prefs[Keys.dedupeQueue] ?: true,
+                        preloadNext = prefs[Keys.preloadNext] ?: true,
+                        bassBoost = (prefs[Keys.bassBoost] ?: 0).coerceIn(0, 1000),
+                        virtualizer = (prefs[Keys.virtualizer] ?: 0).coerceIn(0, 1000),
+                        loudness = (prefs[Keys.loudness] ?: 0).coerceIn(0, 1000),
+                        hapticFeedback = prefs[Keys.hapticFeedback] ?: true,
+                        autoOpenPlayer = prefs[Keys.autoOpenPlayer] ?: false,
+                        artworkSwipe = prefs[Keys.artworkSwipe] ?: true,
+                        keepScreenOn = prefs[Keys.keepScreenOn] ?: false,
+                        doubleTapSearch = prefs[Keys.doubleTapSearch] ?: true,
+                        preferUnicode = prefs[Keys.preferUnicode] ?: false,
+                        showMapper = prefs[Keys.showMapper] ?: true,
+                        quickPicksSource = QuickPicksSource.fromKey(prefs[Keys.quickPicksSource]),
+                        quickPicksLayout = QuickPicksLayout.fromKey(prefs[Keys.quickPicksLayout]),
+                        topSize = TopSize.fromCount(prefs[Keys.topSize]),
+                        proxy =
+                            ProxySettings(
+                                type = ProxyType.fromKey(prefs[Keys.proxyType]),
+                                host = prefs[Keys.proxyHost].orEmpty(),
+                                port = prefs[Keys.proxyPort] ?: 0,
+                                username = prefs[Keys.proxyUser].orEmpty(),
+                                password = prefs[Keys.proxyPass].orEmpty(),
+                            ),
+                        autoSyncLibrary = prefs[Keys.autoSyncLibrary] ?: true,
+                        downloadLimitMb = prefs[Keys.downloadLimitMb] ?: 0,
+                        autoCleanCache = prefs[Keys.autoCleanCache] ?: false,
+                        autoUpdateCheck = prefs[Keys.autoUpdateCheck] ?: true,
+                        lastUpdateCheckAt = prefs[Keys.lastUpdateCheck] ?: 0L,
+                        updateChannel = UpdateChannel.fromKey(prefs[Keys.updateChannel]),
+                        showQuickPicks = prefs[Keys.showQuickPicks] ?: true,
+                        localAutoScan = prefs[Keys.localAutoScan] ?: true,
+                        localMinDurationSec = (prefs[Keys.localMinDurationSec] ?: 30).coerceIn(0, 600),
+                        lazerReplaceExisting = prefs[Keys.lazerReplaceExisting] ?: false,
+                        lazerAddToGame = prefs[Keys.lazerAddToGame] ?: true,
+                    )
                 latestSnapshot = snapshot
                 val cachedImageLimit = snapshot.imageCacheMb
                 val cacheEditor = prefsCache.edit()
@@ -358,7 +372,7 @@ class SettingsStore(
                 cacheEditor.apply()
                 snapshot
             }.flowOn(Dispatchers.Default)
-                .distinctUntilChanged()
+            .distinctUntilChanged()
 
     val recentSearches: Flow<List<String>> =
         store.data
@@ -458,8 +472,7 @@ class SettingsStore(
 
     suspend fun setModeFilter(filter: ModeFilter) = store.edit { it[Keys.modeFilter] = filter.key }
 
-    suspend fun setStatusFilters(filters: Set<StatusFilter>) =
-        store.edit { it[Keys.statusFilter] = StatusFilter.encode(filters) }
+    suspend fun setStatusFilters(filters: Set<StatusFilter>) = store.edit { it[Keys.statusFilter] = StatusFilter.encode(filters) }
 
     suspend fun setStatusFilter(filter: StatusFilter) = setStatusFilters(setOf(filter))
 
@@ -469,7 +482,6 @@ class SettingsStore(
         withContext(Dispatchers.IO) { prefsCache.edit().putString("app_font", font.key).commit() }
         store.edit { it[Keys.appFont] = font.key }
     }
-
 
     suspend fun updateAppearance(transform: AppearancePrefs.() -> AppearancePrefs) {
         var json = ""
@@ -616,12 +628,13 @@ class SettingsStore(
 
     suspend fun setLastUpdateCheck(timeMillis: Long) = store.edit { it[Keys.lastUpdateCheck] = timeMillis }
 
-    suspend fun setUpdateChannel(channel: UpdateChannel) = store.edit {
-        if (it[Keys.updateChannel] != channel.key) {
-            it[Keys.updateChannel] = channel.key
-            it[Keys.lastUpdateCheck] = 0L
+    suspend fun setUpdateChannel(channel: UpdateChannel) =
+        store.edit {
+            if (it[Keys.updateChannel] != channel.key) {
+                it[Keys.updateChannel] = channel.key
+                it[Keys.lastUpdateCheck] = 0L
+            }
         }
-    }
 
     suspend fun setProxy(proxy: ProxySettings) =
         store.edit {

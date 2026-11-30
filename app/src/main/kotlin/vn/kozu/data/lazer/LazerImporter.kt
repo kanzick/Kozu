@@ -5,13 +5,6 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.IOException
-import java.nio.charset.Charset
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.zip.CRC32
-import java.util.zip.ZipFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +14,13 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.data.download.DownloadManager
 import vn.kozu.data.download.OszExtractor
@@ -34,15 +34,15 @@ import vn.kozu.game.OsuBeatmapParser
 import vn.kozu.game.mania.previewstage.PreviewStageConfig
 import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.util.AppLocaleManager
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.updateAndGet
-import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
 import java.io.InputStream
+import java.nio.charset.Charset
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.flow.map
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.zip.CRC32
+import java.util.zip.ZipFile
 
 data class LazerImportState(
     val running: Boolean = false,
@@ -93,7 +93,9 @@ class LazerImporter(
     )
 
     private sealed interface Outcome {
-        data class Imported(val replaced: Boolean) : Outcome
+        data class Imported(
+            val replaced: Boolean,
+        ) : Outcome
 
         data object Skipped : Outcome
     }
@@ -233,20 +235,24 @@ class LazerImporter(
             _state.update { current ->
                 val next = current.copy(processed = current.processed + 1)
                 when {
-                    failure != null ->
+                    failure != null -> {
                         next.copy(
                             failed = next.failed + 1,
                             problems = (next.problems + failure).takeLast(MAX_PROBLEMS),
                         )
+                    }
 
-                    outcome is Outcome.Imported ->
+                    outcome is Outcome.Imported -> {
                         if (outcome.replaced) {
                             next.copy(replaced = next.replaced + 1)
                         } else {
                             next.copy(imported = next.imported + 1)
                         }
+                    }
 
-                    else -> next.copy(skipped = next.skipped + 1)
+                    else -> {
+                        next.copy(skipped = next.skipped + 1)
+                    }
                 }
             }
         }
@@ -286,7 +292,12 @@ class LazerImporter(
                 if (beatmaps.isEmpty()) continue
                 val match = current.firstOrNull { it.name.trim().equals(collection.name.trim(), ignoreCase = true) }
                 val playlistId = match?.id ?: playlists.create(collection.name)
-                val have = match?.tracks?.map { it.id }?.toSet().orEmpty()
+                val have =
+                    match
+                        ?.tracks
+                        ?.map { it.id }
+                        ?.toSet()
+                        .orEmpty()
                 beatmaps.filter { it.id !in have }.forEach { playlists.addTrack(playlistId, it) }
                 touched++
             }
@@ -421,8 +432,8 @@ class LazerImporter(
                     runCatching { OsuBeatmapParser.parse(entry.name, text) }.getOrNull()
                 }
             if (parsed.isEmpty()) throw IOException("No readable beatmap difficulties were found")
-            fun pick(selector: (vn.kozu.game.OsuDifficulty) -> String) =
-                parsed.map(selector).firstOrNull { it.isNotBlank() }.orEmpty()
+
+            fun pick(selector: (vn.kozu.game.OsuDifficulty) -> String) = parsed.map(selector).firstOrNull { it.isNotBlank() }.orEmpty()
             return ArchiveInfo(
                 setId = parsed.map { it.beatmapSetId }.firstOrNull { it > 0L } ?: 0L,
                 title = pick { it.title },
@@ -498,9 +509,13 @@ class LazerImporter(
                         val name = cursor.getString(1) ?: continue
                         val mime = cursor.getString(2).orEmpty()
                         when {
-                            mime == DocumentsContract.Document.MIME_TYPE_DIR -> folders += id
-                            name.endsWith(".osz", ignoreCase = true) ->
+                            mime == DocumentsContract.Document.MIME_TYPE_DIR -> {
+                                folders += id
+                            }
+
+                            name.endsWith(".osz", ignoreCase = true) -> {
                                 found += Entry(DocumentsContract.buildDocumentUriUsingTree(tree, id), name)
+                            }
                         }
                     }
                 }

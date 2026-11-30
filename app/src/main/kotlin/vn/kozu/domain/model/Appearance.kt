@@ -1,7 +1,7 @@
 package vn.kozu.domain.model
 
-import org.json.JSONObject
 import androidx.annotation.StringRes
+import org.json.JSONObject
 import vn.kozu.R
 import vn.kozu.util.AppStrings
 
@@ -108,7 +108,6 @@ enum class ArtworkShape(
     }
 }
 
-
 enum class SliderStyle(
     override val key: String,
     @param:StringRes private val labelRes: Int,
@@ -125,7 +124,9 @@ enum class SliderStyle(
     companion object {
         fun fromKey(key: String?): SliderStyle =
             when (key) {
-                "thin" -> LINE // Legacy key used by earlier releases.
+                "thin" -> LINE
+
+                // Legacy key used by earlier releases.
                 else -> entries.byKey(key, EXPRESSIVE)
             }
     }
@@ -163,7 +164,6 @@ enum class IconStyle(
     }
 }
 
-
 enum class PlayerLayoutStyle(
     override val key: String,
     @param:StringRes private val labelRes: Int,
@@ -184,12 +184,10 @@ enum class PlayerLayoutStyle(
     override val label: String get() = AppStrings.get(labelRes)
     val description: String get() = AppStrings.get(descriptionRes)
 
-
     val supportsVolumeBar: Boolean
         get() = this == IMMERSIVE || this == IMMERSIVE_EXTENDED || this == MATERIAL_EXTENDED
 
     companion object {
-
         fun fromKey(key: String?): PlayerLayoutStyle =
             when (key) {
                 "balanced" -> CLASSIC
@@ -263,7 +261,10 @@ data class AppearancePrefs(
          * Keep the global style when it was customized; otherwise preserve a non-default
          * legacy seek-bar choice so existing users do not lose their previous selection.
          */
-        private fun parseSliderStyle(o: JSONObject, defaults: AppearancePrefs): SliderStyle {
+        private fun parseSliderStyle(
+            o: JSONObject,
+            defaults: AppearancePrefs,
+        ): SliderStyle {
             val globalKey = o.optString("sliderStyle").takeIf { it.isNotBlank() }
             val legacySeekKey = o.optString("seekStyle").takeIf { it.isNotBlank() }
             val globalStyle = globalKey?.let(SliderStyle::fromKey)
@@ -271,9 +272,11 @@ data class AppearancePrefs(
 
             return when {
                 globalKey == null -> legacySeekStyle ?: defaults.sliderStyle
+
                 globalStyle == SliderStyle.EXPRESSIVE &&
                     legacySeekStyle != null &&
                     legacySeekStyle != SliderStyle.WAVY -> legacySeekStyle
+
                 else -> globalStyle ?: defaults.sliderStyle
             }
         }

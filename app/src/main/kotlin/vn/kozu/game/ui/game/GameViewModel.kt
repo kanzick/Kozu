@@ -2,88 +2,110 @@ package vn.kozu.game.ui.game
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import vn.kozu.R
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.BeatmapDifficulty
 import vn.kozu.game.mania.gamestage.GameStageModule
 import vn.kozu.game.mania.previewstage.PreviewStageConfig
 import vn.kozu.game.mania.previewstage.PreviewStageModule
-import vn.kozu.ui.containerFactory
-import vn.kozu.R
-import vn.kozu.util.AppStrings
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collect
 import vn.kozu.game.mania.previewstage.model.SongEntry
-import kotlinx.coroutines.cancel
+import vn.kozu.ui.containerFactory
+import vn.kozu.util.AppStrings
+import java.io.File
 
 data class GameMapDownloadState(
     val progress: Float? = null,
     val error: String? = null,
-    val ratingWarning: String? = null
+    val ratingWarning: String? = null,
 )
 
-class GameViewModel(private val container: AppContainer) : ViewModel() {
-
-    val previewModule: PreviewStageModule = PreviewStageModule.get(
-        context = container.appContext,
-        config = PreviewStageConfig(
-            rootDir = PreviewStageModule.defaultRootDir(container.appContext),
-            onlyMania = true
+class GameViewModel(
+    private val container: AppContainer,
+) : ViewModel() {
+    val previewModule: PreviewStageModule =
+        PreviewStageModule.get(
+            context = container.appContext,
+            config =
+                PreviewStageConfig(
+                    rootDir = PreviewStageModule.defaultRootDir(container.appContext),
+                    onlyMania = true,
+                ),
         )
-    )
     val gameModule: GameStageModule = GameStageModule.get(container.appContext, previewModule)
 
-    val playerName: StateFlow<String> = combine(
-        container.settings.settings,
-        container.accounts.profile,
-        container.accounts.loggedIn,
-    ) { settings, profile, loggedIn ->
-        settings.displayName.trim().ifBlank { if (loggedIn) profile?.username.orEmpty() else "" }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
+    val playerName: StateFlow<String> =
+        combine(
+            container.settings.settings,
+            container.accounts.profile,
+            container.accounts.loggedIn,
+        ) { settings, profile, loggedIn ->
+            settings.displayName.trim().ifBlank { if (loggedIn) profile?.username.orEmpty() else "" }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
-    val osuUsername: StateFlow<String> = combine(
-        container.accounts.profile,
-        container.accounts.loggedIn,
-    ) { profile, loggedIn ->
-        if (loggedIn) profile?.username.orEmpty() else ""
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
+    val osuUsername: StateFlow<String> =
+        combine(
+            container.accounts.profile,
+            container.accounts.loggedIn,
+        ) { profile, loggedIn ->
+            if (loggedIn) profile?.username.orEmpty() else ""
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
-    val customOrderIds: StateFlow<List<Long>> = container.settings.libraryCustomOrders
-        .map { it[GAME_ORDER_KEY].orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val customOrderIds: StateFlow<List<Long>> =
+        container.settings.libraryCustomOrders
+            .map { it[GAME_ORDER_KEY].orEmpty() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun saveCustomOrder(ids: List<Long>) {
-        val normalized = ids.asSequence().filter { it > 0L }.distinct().take(MAX_CUSTOM_ORDER_SIZE).toList()
+        val normalized =
+            ids
+                .asSequence()
+                .filter { it > 0L }
+                .distinct()
+                .take(MAX_CUSTOM_ORDER_SIZE)
+                .toList()
         if (normalized == lastRequestedCustomOrder) return
         lastRequestedCustomOrder = normalized
         customOrderSaveJob?.cancel()
-        customOrderSaveJob = viewModelScope.launch {
-            delay(CUSTOM_ORDER_SAVE_DEBOUNCE_MS)
-            container.settings.setLibraryCustomOrder(GAME_ORDER_KEY, normalized)
-        }
+        customOrderSaveJob =
+            viewModelScope.launch {
+                delay(CUSTOM_ORDER_SAVE_DEBOUNCE_MS)
+                container.settings.setLibraryCustomOrder(GAME_ORDER_KEY, normalized)
+            }
     }
 
     suspend fun rankedAt(song: vn.kozu.game.mania.previewstage.model.SongEntry): Long =
-        container.catalog.setInfo(song.songId)?.beatmap?.rankedAt ?: 0L
+        container.catalog
+            .setInfo(song.songId)
+            ?.beatmap
+            ?.rankedAt ?: 0L
 
     private val _downloads = MutableStateFlow<Map<Long, GameMapDownloadState>>(emptyMap())
     val downloads: StateFlow<Map<Long, GameMapDownloadState>> = _downloads.asStateFlow()
 
-    private val _localMapIds = MutableStateFlow(previewModule.catalog.all().map { it.songId }.toSet())
+    private val _localMapIds =
+        MutableStateFlow(
+            previewModule.catalog
+                .all()
+                .map { it.songId }
+                .toSet(),
+        )
     val localMapIds: StateFlow<Set<Long>> = _localMapIds.asStateFlow()
     private val _requestedMapId = MutableStateFlow<Long?>(null)
     val requestedMapId: StateFlow<Long?> = _requestedMapId.asStateFlow()
@@ -110,11 +132,14 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    suspend fun searchMania(query: String, page: Int, status: String? = null, explicit: Boolean = false) =
-        withContext(Dispatchers.IO) { container.catalog.searchMania(query, page, status, explicit) }
+    suspend fun searchMania(
+        query: String,
+        page: Int,
+        status: String? = null,
+        explicit: Boolean = false,
+    ) = withContext(Dispatchers.IO) { container.catalog.searchMania(query, page, status, explicit) }
 
-    suspend fun maniaDifficulties(beatmapSetId: Long): List<BeatmapDifficulty> =
-        container.catalog.maniaDifficulties(beatmapSetId)
+    suspend fun maniaDifficulties(beatmapSetId: Long): List<BeatmapDifficulty> = container.catalog.maniaDifficulties(beatmapSetId)
 
     fun requestOpenMap(beatmapSetId: Long) {
         _requestedMapId.value = beatmapSetId
@@ -128,20 +153,22 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
         previewJob?.cancel()
         previewModule.stopPreview()
         _previewError.value = null
-        previewJob = viewModelScope.launch {
-            try {
-                val preview = withContext(Dispatchers.IO) {
-                    container.streams.resolvePreview(beatmapSetId)
+        previewJob =
+            viewModelScope.launch {
+                try {
+                    val preview =
+                        withContext(Dispatchers.IO) {
+                            container.streams.resolvePreview(beatmapSetId)
+                        }
+                    previewModule.playPreviewUrl(preview.uri.toString(), preview.requestHeaders) { message ->
+                        _previewError.value = message
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _previewError.value = e.message ?: AppStrings.get(R.string.s_could_not_play_this_map_preview)
                 }
-                previewModule.playPreviewUrl(preview.uri.toString(), preview.requestHeaders) { message ->
-                    _previewError.value = message
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _previewError.value = e.message ?: AppStrings.get(R.string.s_could_not_play_this_map_preview)
             }
-        }
     }
 
     fun stopSearchPreview() {
@@ -154,54 +181,66 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
     fun download(beatmap: Beatmap) {
         if (beatmap.id in _localMapIds.value || jobs[beatmap.id]?.isActive == true) return
 
-        jobs[beatmap.id] = viewModelScope.launch {
-            setDownloadState(beatmap.id, GameMapDownloadState(progress = 0f))
-            try {
-                val destination = File(previewModule.paths.downloads, "${beatmap.id}.osz")
-                withContext(Dispatchers.IO) {
-                    container.downloads.downloadArchive(beatmap, destination) { progress ->
-                        setDownloadState(beatmap.id, GameMapDownloadState(progress = progress))
-                    }
-                }
-                previewModule.importArchive(destination)
-                _localMapIds.value = previewModule.catalog.all().map { it.songId }.toSet()
-                if (beatmap.id !in _localMapIds.value) {
-                    throw IllegalStateException(AppStrings.get(R.string.s_the_downloaded_archive_contains_no_val))
-                }
-                var ratingWarning: String? = null
+        jobs[beatmap.id] =
+            viewModelScope.launch {
+                setDownloadState(beatmap.id, GameMapDownloadState(progress = 0f))
                 try {
-                    val ratings = container.catalog.maniaDifficulties(beatmap.id)
-                        .associate { it.id to it.difficultyRating }
-                    if (previewModule.updateStarRatings(beatmap.id, ratings) == 0) {
-                        ratingWarning = AppStrings.get(R.string.s_star_ratings_were_not_available_for_th)
+                    val destination = File(previewModule.paths.downloads, "${beatmap.id}.osz")
+                    withContext(Dispatchers.IO) {
+                        container.downloads.downloadArchive(beatmap, destination) { progress ->
+                            setDownloadState(beatmap.id, GameMapDownloadState(progress = progress))
+                        }
+                    }
+                    previewModule.importArchive(destination)
+                    _localMapIds.value =
+                        previewModule.catalog
+                            .all()
+                            .map { it.songId }
+                            .toSet()
+                    if (beatmap.id !in _localMapIds.value) {
+                        throw IllegalStateException(AppStrings.get(R.string.s_the_downloaded_archive_contains_no_val))
+                    }
+                    var ratingWarning: String? = null
+                    try {
+                        val ratings =
+                            container.catalog
+                                .maniaDifficulties(beatmap.id)
+                                .associate { it.id to it.difficultyRating }
+                        if (previewModule.updateStarRatings(beatmap.id, ratings) == 0) {
+                            ratingWarning = AppStrings.get(R.string.s_star_ratings_were_not_available_for_th)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        ratingWarning = AppStrings.get(R.string.map_added_ratings_failed, e.message ?: AppStrings.get(R.string.request_failed_lc))
+                    }
+                    if (ratingWarning == null) {
+                        _downloads.update { it - beatmap.id }
+                    } else {
+                        setDownloadState(beatmap.id, GameMapDownloadState(progress = 1f, ratingWarning = ratingWarning))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    ratingWarning = AppStrings.get(R.string.map_added_ratings_failed, e.message ?: AppStrings.get(R.string.request_failed_lc))
+                    setDownloadState(beatmap.id, GameMapDownloadState(error = e.message ?: AppStrings.get(R.string.download_failed)))
+                } finally {
+                    jobs.remove(beatmap.id)
                 }
-                if (ratingWarning == null) {
-                    _downloads.update { it - beatmap.id }
-                } else {
-                    setDownloadState(beatmap.id, GameMapDownloadState(progress = 1f, ratingWarning = ratingWarning))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                setDownloadState(beatmap.id, GameMapDownloadState(error = e.message ?: AppStrings.get(R.string.download_failed)))
-            } finally {
-                jobs.remove(beatmap.id)
             }
-        }
     }
 
-    private fun setDownloadState(songId: Long, state: GameMapDownloadState) {
+    private fun setDownloadState(
+        songId: Long,
+        state: GameMapDownloadState,
+    ) {
         _downloads.update { current ->
             val updated = current.toMutableMap().apply { put(songId, state) }
             while (updated.size > MAX_DOWNLOAD_HISTORY) {
-                val oldestFinished = updated.entries.firstOrNull { (id, value) ->
-                    id != songId && (value.error != null || value.ratingWarning != null)
-                }?.key ?: break
+                val oldestFinished =
+                    updated.entries
+                        .firstOrNull { (id, value) ->
+                            id != songId && (value.error != null || value.ratingWarning != null)
+                        }?.key ?: break
                 updated.remove(oldestFinished)
             }
             updated.toMap()
@@ -210,7 +249,11 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun ensureCatalogLoaded() {
         previewModule.start()
-        _localMapIds.value = previewModule.catalog.all().map { it.songId }.toSet()
+        _localMapIds.value =
+            previewModule.catalog
+                .all()
+                .map { it.songId }
+                .toSet()
     }
 
     companion object {

@@ -1,10 +1,10 @@
 package vn.kozu.game.mania.gamestage.engine
 
-import kotlin.math.max
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.scoring.ScoreTracker
 import vn.kozu.game.mania.gamestage.settings.GameSettings
+import kotlin.math.max
 
 class GameCore(
     val chart: ManiaChart,
@@ -29,8 +29,7 @@ class GameCore(
 
     fun chartTimeAt(nano: Long): Double = clock.timeAt(nano) - nodeOffsetMs
 
-    fun judgmentTimeAt(nano: Long): Double =
-        clock.timeAt(nano) - nodeOffsetMs - judgmentOffsetMs
+    fun judgmentTimeAt(nano: Long): Double = clock.timeAt(nano) - nodeOffsetMs - judgmentOffsetMs
 
     fun frame(): Double {
         val judgmentTime = clock.now() - nodeOffsetMs - judgmentOffsetMs
@@ -38,9 +37,15 @@ class GameCore(
         return chartTimeNow()
     }
 
-    fun press(column: Int, eventNano: Long) = engine.press(column, judgmentTimeAt(eventNano))
+    fun press(
+        column: Int,
+        eventNano: Long,
+    ) = engine.press(column, judgmentTimeAt(eventNano))
 
-    fun release(column: Int, eventNano: Long) = engine.release(column, judgmentTimeAt(eventNano))
+    fun release(
+        column: Int,
+        eventNano: Long,
+    ) = engine.release(column, judgmentTimeAt(eventNano))
 
     fun isFinished(chartTimeMs: Double = clock.now() - nodeOffsetMs - judgmentOffsetMs): Boolean {
         if (engine.isFinished) return chartTimeMs > chart.lastEventTimeMs + END_HOLD_MS

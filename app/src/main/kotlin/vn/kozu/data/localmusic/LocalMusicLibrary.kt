@@ -5,6 +5,8 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -13,42 +15,40 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
+import android.util.Size
 import androidx.core.content.ContextCompat
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import vn.kozu.R
 import vn.kozu.data.local.SettingsStore
 import vn.kozu.util.AppStrings
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.Size
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.flow.map
 
 data class LocalScanProgress(
     val running: Boolean = false,
@@ -85,7 +85,9 @@ class LocalMusicLibrary(
     @Volatile
     private var lastAutoScan = 0L
 
-    private val missingArtwork = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+    private val missingArtwork =
+        java.util.concurrent.ConcurrentHashMap
+            .newKeySet<Long>()
 
     init {
         load()
@@ -95,8 +97,7 @@ class LocalMusicLibrary(
 
     fun trackFor(id: Long): LocalTrack? = byId[id]
 
-    fun hasPermission(): Boolean =
-        ContextCompat.checkSelfPermission(appContext, audioPermission()) == PackageManager.PERMISSION_GRANTED
+    fun hasPermission(): Boolean = ContextCompat.checkSelfPermission(appContext, audioPermission()) == PackageManager.PERMISSION_GRANTED
 
     suspend fun autoScanIfNeeded() {
         val config = settings.settings.first()
@@ -127,9 +128,10 @@ class LocalMusicLibrary(
                     val found = scanTree(Uri.parse(folder), minDuration)
                     folderTracks += found ?: previous.filter { it.origin == LocalTrackOrigin.FOLDER && it.uri.startsWith(folder) }
                 }
-                val kept = withContext(Dispatchers.IO) {
-                    previous.filter { it.origin == LocalTrackOrigin.FILE && isReadable(it.contentUri) }
-                }
+                val kept =
+                    withContext(Dispatchers.IO) {
+                        previous.filter { it.origin == LocalTrackOrigin.FILE && isReadable(it.contentUri) }
+                    }
                 val merged = LinkedHashMap<Long, LocalTrack>()
                 (device + folderTracks + kept).forEach { merged.putIfAbsent(it.id, it) }
                 publish(merged.values.toList(), _folders.value)
@@ -174,16 +176,17 @@ class LocalMusicLibrary(
             val startedAt = SystemClock.elapsedRealtime()
             _progress.value = LocalScanProgress(running = true, total = uris.size)
             try {
-                val added = withContext(Dispatchers.IO) {
-                    uris.mapIndexedNotNull { index, uri ->
-                        try {
-                            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        } catch (_: Exception) {
+                val added =
+                    withContext(Dispatchers.IO) {
+                        uris.mapIndexedNotNull { index, uri ->
+                            try {
+                                resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            } catch (_: Exception) {
+                            }
+                            _progress.value = LocalScanProgress(running = true, processed = index + 1, total = uris.size)
+                            readTrack(uri, LocalTrackOrigin.FILE, minDurationMs = 0L)
                         }
-                        _progress.value = LocalScanProgress(running = true, processed = index + 1, total = uris.size)
-                        readTrack(uri, LocalTrackOrigin.FILE, minDurationMs = 0L)
                     }
-                }
                 val merged = LinkedHashMap<Long, LocalTrack>()
                 (added + _tracks.value).forEach { merged.putIfAbsent(it.id, it) }
                 publish(merged.values.toList(), _folders.value)
@@ -281,20 +284,22 @@ class LocalMusicLibrary(
             for (start in documents.indices step SCAN_BATCH_SIZE) {
                 val end = (start + SCAN_BATCH_SIZE).coerceAtMost(documents.size)
                 val batch = documents.subList(start, end)
-                val parsed = coroutineScope {
-                    batch.map { document ->
-                        async {
-                            semaphore.withPermit {
-                                val existing = known[document.toString()]
-                                val track = existing ?: readTrack(document, LocalTrackOrigin.FOLDER, minDurationMs)
-                                val processed = counter.incrementAndGet()
-                                _progress.value =
-                                    LocalScanProgress(running = true, processed = processed, total = documents.size)
-                                track
-                            }
-                        }
-                    }.awaitAll()
-                }
+                val parsed =
+                    coroutineScope {
+                        batch
+                            .map { document ->
+                                async {
+                                    semaphore.withPermit {
+                                        val existing = known[document.toString()]
+                                        val track = existing ?: readTrack(document, LocalTrackOrigin.FOLDER, minDurationMs)
+                                        val processed = counter.incrementAndGet()
+                                        _progress.value =
+                                            LocalScanProgress(running = true, processed = processed, total = documents.size)
+                                        track
+                                    }
+                                }
+                            }.awaitAll()
+                    }
                 output += parsed.filterNotNull().filter { it.durationMs <= 0L || it.durationMs >= minDurationMs }
             }
             output
@@ -327,9 +332,13 @@ class LocalMusicLibrary(
                         val name = cursor.getString(1).orEmpty()
                         val mime = cursor.getString(2).orEmpty()
                         when {
-                            mime == DocumentsContract.Document.MIME_TYPE_DIR -> folders += id
-                            mime.startsWith("audio/") || name.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS ->
+                            mime == DocumentsContract.Document.MIME_TYPE_DIR -> {
+                                folders += id
+                            }
+
+                            mime.startsWith("audio/") || name.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS -> {
                                 found += DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                            }
                         }
                     }
                 }
@@ -514,8 +523,7 @@ class LocalMusicLibrary(
         private const val MAX_FILES = 50_000
         private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "ogg", "oga", "opus", "wav", "wma", "amr", "mka", "3gp")
 
-        fun hasAudioPermission(context: Context): Boolean =
-            ContextCompat.checkSelfPermission(context, audioPermission()) == PackageManager.PERMISSION_GRANTED
+        fun hasAudioPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(context, audioPermission()) == PackageManager.PERMISSION_GRANTED
 
         fun audioPermission(): String =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

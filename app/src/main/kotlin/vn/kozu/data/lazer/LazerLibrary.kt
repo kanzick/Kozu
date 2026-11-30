@@ -4,17 +4,17 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.util.Log
-import java.io.File
-import java.io.IOException
-import java.util.zip.Deflater
-import java.util.zip.ZipEntry
-import java.util.UUID
-import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.kozu.data.lazer.realm.LazerRealmReader
 import vn.kozu.data.lazer.shizuku.ShizukuAccess
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 data class LazerLibrarySet(
     val key: String,
@@ -151,8 +151,7 @@ class LazerLibrary(
         }
     }
 
-    fun needsLegacyStoragePermission(): Boolean =
-        Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
+    fun needsLegacyStoragePermission(): Boolean = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
 
     private fun sanitizeEntryName(name: String): String? {
         val normalized = name.replace('\\', '/').trimStart('/')
@@ -161,8 +160,7 @@ class LazerLibrary(
         return normalized
     }
 
-    private fun isAudio(name: String): Boolean =
-        name.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS
+    private fun isAudio(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS
 
     private companion object {
         const val TAG = "KozuLazerLibrary"

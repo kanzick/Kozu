@@ -1,26 +1,33 @@
 package vn.kozu.game.mania.previewstage.osu
 
+import vn.kozu.R
+import vn.kozu.util.AppStrings
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.nio.charset.Charset
 import java.util.zip.ZipInputStream
-import vn.kozu.R
-import vn.kozu.util.AppStrings
 
 object OszExtractor {
     private val DRIVE_PATH = Regex("""^[A-Za-z]:($|/)""")
 
-    fun extract(osz: File, dest: File, maxBytes: Long = 1L shl 30): Int {
-        return try {
+    fun extract(
+        osz: File,
+        dest: File,
+        maxBytes: Long = 1L shl 30,
+    ): Int =
+        try {
             extractWith(osz, dest, maxBytes, Charsets.UTF_8)
         } catch (e: IllegalArgumentException) {
-
             extractWith(osz, dest, maxBytes, Charset.forName("ISO-8859-1"))
         }
-    }
 
-    private fun extractWith(osz: File, dest: File, maxBytes: Long, charset: Charset): Int {
+    private fun extractWith(
+        osz: File,
+        dest: File,
+        maxBytes: Long,
+        charset: Charset,
+    ): Int {
         if (dest.exists()) dest.deleteRecursively()
         if (!dest.mkdirs()) throw IOException(AppStrings.get(R.string.s_could_not_create_extraction_folder, dest.path))
         val destRoot = dest.canonicalFile

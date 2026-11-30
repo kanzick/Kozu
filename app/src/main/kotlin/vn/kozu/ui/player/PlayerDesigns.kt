@@ -6,11 +6,13 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -19,16 +21,27 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,7 +55,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -51,12 +68,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -65,49 +84,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import kotlin.math.abs
+import coil3.request.crossfade
 import kotlinx.coroutines.flow.StateFlow
+import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.player.RepeatState
-import vn.kozu.R
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.LocalAppSettings
-import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.WavySlider
-import vn.kozu.ui.theme.KozuCookies
-import vn.kozu.util.formatTime
-import vn.kozu.util.AppStrings
-import kotlin.math.roundToInt
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.loopingMarquee
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.vectorResource
-import coil3.request.crossfade
+import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.theme.KozuCookies
+import vn.kozu.util.AppStrings
+import vn.kozu.util.formatTime
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 class PlayerUi(
     val beatmap: Beatmap,
@@ -167,13 +167,11 @@ fun PlayerDesignContent(
     }
 }
 
-
 fun PlayerLayoutStyle.drawsOwnBackground(): Boolean =
     this == PlayerLayoutStyle.IMMERSIVE ||
         this == PlayerLayoutStyle.IMMERSIVE_EXTENDED ||
         this == PlayerLayoutStyle.LITTLE ||
         this == PlayerLayoutStyle.EDITORIAL
-
 
 @Composable
 private fun DesignColumn(
@@ -193,7 +191,6 @@ private fun DesignColumn(
     )
 }
 
-
 @Composable
 private fun Modifier.playerSwipe(ui: PlayerUi): Modifier {
     if (!ui.artworkSwipe) return this
@@ -209,11 +206,15 @@ private fun Modifier.playerSwipe(ui: PlayerUi): Modifier {
             },
             onDragEnd = {
                 when {
-                    dy > 160f && abs(dy) > abs(dx) -> latest.onClose()
+                    dy > 160f && abs(dy) > abs(dx) -> {
+                        latest.onClose()
+                    }
+
                     dx > 140f && abs(dx) > abs(dy) -> {
                         haptics.tick()
                         latest.onPrevious()
                     }
+
                     dx < -140f && abs(dx) > abs(dy) -> {
                         haptics.tick()
                         latest.onNext()
@@ -263,7 +264,6 @@ private fun PlayerArt(
     }
 }
 
-
 @Composable
 private fun FullBleedArt(
     ui: PlayerUi,
@@ -295,17 +295,19 @@ private fun FullBleedArt(
             model = request,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                scaleX = ui.coverScale
-                scaleY = ui.coverScale
-            },
+            modifier =
+                Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = ui.coverScale
+                    scaleY = ui.coverScale
+                },
         )
     }
 }
 
-
 @Composable
-private fun at(@DrawableRes id: Int): ImageVector = ImageVector.vectorResource(id)
+private fun at(
+    @DrawableRes id: Int,
+): ImageVector = ImageVector.vectorResource(id)
 
 private class Pal(
     val cream: Color,
@@ -326,7 +328,6 @@ private fun pal(): Pal {
         faint = c.onSurface.copy(alpha = 0.08f),
     )
 }
-
 
 @Composable
 private fun ArtBox(
@@ -364,7 +365,8 @@ private fun PlayerHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.headlineSmall, color = main)
-        Text(text = ui.title,
+        Text(
+            text = ui.title,
             style = MaterialTheme.typography.titleMedium,
             color = sub,
             maxLines = 1,
@@ -383,7 +385,8 @@ private fun TitleText(
     weight: FontWeight = FontWeight.Medium,
     modifier: Modifier = Modifier,
 ) {
-    Text(text = ui.title,
+    Text(
+        text = ui.title,
         fontSize = size,
         fontWeight = weight,
         color = color,
@@ -393,7 +396,6 @@ private fun TitleText(
     )
 }
 
-
 @Composable
 private fun SubLine(
     ui: PlayerUi,
@@ -401,7 +403,8 @@ private fun SubLine(
     size: TextUnit = 17.sp,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = ui.artist,
+        Text(
+            text = ui.artist,
             fontSize = size,
             color = color,
             maxLines = 1,
@@ -414,7 +417,8 @@ private fun SubLine(
         )
         if (ui.mapper.isNotBlank()) {
             Text("  •  ", fontSize = size, color = color.copy(alpha = 0.6f), maxLines = 1)
-            Text(text = ui.mapper,
+            Text(
+                text = ui.mapper,
                 fontSize = (size.value - 3).sp,
                 color = color.copy(alpha = 0.85f),
                 maxLines = 1,
@@ -505,12 +509,10 @@ private fun playIcon(ui: PlayerUi): ImageVector = at(if (ui.isPlaying) R.drawabl
 private fun shuffleIcon(): ImageVector = at(R.drawable.at_shuffle)
 
 @Composable
-private fun repeatIcon(ui: PlayerUi): ImageVector =
-    at(if (ui.repeat == RepeatState.ONE) R.drawable.at_repeat_one else R.drawable.at_repeat)
+private fun repeatIcon(ui: PlayerUi): ImageVector = at(if (ui.repeat == RepeatState.ONE) R.drawable.at_repeat_one else R.drawable.at_repeat)
 
 @Composable
-private fun favoriteIcon(ui: PlayerUi): ImageVector =
-    at(if (ui.isFavorite) R.drawable.at_favorite else R.drawable.at_favorite_border)
+private fun favoriteIcon(ui: PlayerUi): ImageVector = at(if (ui.isFavorite) R.drawable.at_favorite else R.drawable.at_favorite_border)
 
 @Composable
 private fun PlayKey(
@@ -566,7 +568,6 @@ private fun SkipKey(
     )
 }
 
-
 private class SeekState(
     val fraction: Float,
     val shownMs: Long,
@@ -596,7 +597,6 @@ private fun rememberSeek(ui: PlayerUi): SeekState {
         },
     )
 }
-
 
 @Composable
 private fun PlayerSeekBar(
@@ -635,7 +635,6 @@ private fun SeekM3(
         modifier = modifier.padding(horizontal = hPad),
     )
 }
-
 
 @Composable
 private fun LineSeek(
@@ -699,13 +698,13 @@ private fun SeekTimes(
     ) {
         Text(formatTime(seek.shownMs), fontSize = 14.sp, color = color)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { center?.invoke() }
-        Text(text = if (remaining) "-" + formatTime((seek.durationMs - seek.shownMs).coerceAtLeast(0L)) else formatTime(seek.durationMs),
+        Text(
+            text = if (remaining) "-" + formatTime((seek.durationMs - seek.shownMs).coerceAtLeast(0L)) else formatTime(seek.durationMs),
             fontSize = 14.sp,
             color = color,
         )
     }
 }
-
 
 @Composable
 fun PlayerVolumeBar(
@@ -722,7 +721,10 @@ fun PlayerVolumeBar(
     DisposableEffect(context) {
         val receiver =
             object : BroadcastReceiver() {
-                override fun onReceive(c: Context?, intent: Intent?) {
+                override fun onReceive(
+                    c: Context?,
+                    intent: Intent?,
+                ) {
                     volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
                 }
             }
@@ -753,7 +755,6 @@ fun PlayerVolumeBar(
     }
 }
 
-
 @Composable
 private fun ClassicDesign(ui: PlayerUi) {
     val p = pal()
@@ -774,7 +775,11 @@ private fun ClassicDesign(ui: PlayerUi) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 PlainBtn(
-                    repeatIcon(ui), AppStrings.get(R.string.repeat), ui.onRepeat, size = 48.dp, iconSize = 30.dp,
+                    repeatIcon(ui),
+                    AppStrings.get(R.string.repeat),
+                    ui.onRepeat,
+                    size = 48.dp,
+                    iconSize = 30.dp,
                     tint = if (ui.repeat != RepeatState.OFF) MaterialTheme.colorScheme.primary else p.muted,
                 )
             }
@@ -783,7 +788,11 @@ private fun ClassicDesign(ui: PlayerUi) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SkipKey(ui, true, p.cream, size = 52.dp, iconSize = 38.dp) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 PlainBtn(
-                    favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.onFavorite, size = 48.dp, iconSize = 30.dp,
+                    favoriteIcon(ui),
+                    AppStrings.get(R.string.s_favorite),
+                    ui.onFavorite,
+                    size = 48.dp,
+                    iconSize = 30.dp,
                     tint = if (ui.isFavorite) MaterialTheme.colorScheme.error else p.cream,
                 )
             }
@@ -794,8 +803,11 @@ private fun ClassicDesign(ui: PlayerUi) {
         ) {
             TextBtn(at(R.drawable.at_queue_music), stringResource(R.string.queue), ui.onQueue, p.cream, Modifier.weight(1f))
             TextBtn(
-                at(R.drawable.at_bedtime), stringResource(R.string.sleep_timer), ui.onSleep,
-                if (ui.sleepActive) MaterialTheme.colorScheme.primary else p.cream, Modifier.weight(1f),
+                at(R.drawable.at_bedtime),
+                stringResource(R.string.sleep_timer),
+                ui.onSleep,
+                if (ui.sleepActive) MaterialTheme.colorScheme.primary else p.cream,
+                Modifier.weight(1f),
             )
             TextBtn(at(R.drawable.at_more_vert), stringResource(R.string.more), ui.onMore, p.cream, Modifier.weight(1f))
         }
@@ -824,7 +836,6 @@ private fun TextBtn(
     }
 }
 
-
 @Composable
 private fun ModernDesign(ui: PlayerUi) {
     val p = pal()
@@ -834,14 +845,22 @@ private fun ModernDesign(ui: PlayerUi) {
         ArtBox(ui, Modifier.weight(1f), hPad = 32.dp)
         Spacer(Modifier.height(14.dp))
         TitleRow(ui, p, hPad = 32.dp, titleSize = 28.sp) {
-
             Btn(
-                at(R.drawable.at_share), AppStrings.get(R.string.share), ui.onShare, size = 42.dp, container = p.cream, content = p.onCream,
+                at(R.drawable.at_share),
+                AppStrings.get(R.string.share),
+                ui.onShare,
+                size = 42.dp,
+                container = p.cream,
+                content = p.onCream,
                 shape = RoundedCornerShape(topStart = 50.dp, bottomStart = 50.dp, topEnd = 10.dp, bottomEnd = 10.dp),
             )
             Spacer(Modifier.width(12.dp))
             Btn(
-                favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.onFavorite, size = 42.dp, container = p.cream,
+                favoriteIcon(ui),
+                AppStrings.get(R.string.s_favorite),
+                ui.onFavorite,
+                size = 42.dp,
+                container = p.cream,
                 content = if (ui.isFavorite) MaterialTheme.colorScheme.error else p.onCream,
                 shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 50.dp, bottomEnd = 50.dp),
             )
@@ -887,13 +906,18 @@ private fun PillKey(
 ) {
     val haptics = rememberKozuHaptics()
     Btn(
-        icon, description,
+        icon,
+        description,
         onClick = {
             haptics.tick()
             onClick()
         },
-        size = height, width = width, iconSize = 30.dp,
-        container = p.cream, content = p.onCream, shape = RoundedCornerShape(height / 2f),
+        size = height,
+        width = width,
+        iconSize = 30.dp,
+        container = p.cream,
+        content = p.onCream,
+        shape = RoundedCornerShape(height / 2f),
     )
 }
 
@@ -913,13 +937,14 @@ private fun OutlinedKey(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                icon, contentDescription = description, modifier = Modifier.size(22.dp),
+                icon,
+                contentDescription = description,
+                modifier = Modifier.size(22.dp),
                 tint = if (active) MaterialTheme.colorScheme.primary else p.cream,
             )
         }
     }
 }
-
 
 @Composable
 private fun MinimalDesign(ui: PlayerUi) {
@@ -933,7 +958,11 @@ private fun MinimalDesign(ui: PlayerUi) {
         TitleRow(ui, p, hPad = 32.dp, titleSize = 28.sp) {
             PlainBtn(at(R.drawable.at_share), AppStrings.get(R.string.share), ui.onShare, size = 44.dp, iconSize = 26.dp, tint = p.cream.copy(alpha = 0.8f))
             PlainBtn(
-                favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.onFavorite, size = 44.dp, iconSize = 26.dp,
+                favoriteIcon(ui),
+                AppStrings.get(R.string.s_favorite),
+                ui.onFavorite,
+                size = 44.dp,
+                iconSize = 26.dp,
                 tint = if (ui.isFavorite) colors.error else p.cream.copy(alpha = 0.8f),
             )
         }
@@ -947,15 +976,27 @@ private fun MinimalDesign(ui: PlayerUi) {
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Btn(
-                    at(R.drawable.at_skip_previous), AppStrings.get(R.string.previous), ui.onPrevious, size = 52.dp, iconSize = 30.dp,
-                    container = p.faint, content = p.cream, shape = RoundedCornerShape(16.dp),
+                    at(R.drawable.at_skip_previous),
+                    AppStrings.get(R.string.previous),
+                    ui.onPrevious,
+                    size = 52.dp,
+                    iconSize = 30.dp,
+                    container = p.faint,
+                    content = p.cream,
+                    shape = RoundedCornerShape(16.dp),
                 )
             }
             PlayKey(ui, 70.dp, 70.dp, CircleShape, p.cream, p.onCream, iconSize = 36.dp)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Btn(
-                    at(R.drawable.at_skip_next), AppStrings.get(R.string.next), ui.onNext, size = 52.dp, iconSize = 30.dp,
-                    container = p.faint, content = p.cream, shape = RoundedCornerShape(16.dp),
+                    at(R.drawable.at_skip_next),
+                    AppStrings.get(R.string.next),
+                    ui.onNext,
+                    size = 52.dp,
+                    iconSize = 30.dp,
+                    container = p.faint,
+                    content = p.cream,
+                    shape = RoundedCornerShape(16.dp),
                 )
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -968,14 +1009,16 @@ private fun MinimalDesign(ui: PlayerUi) {
         ) {
             TextBtn(at(R.drawable.at_queue_music), stringResource(R.string.queue), ui.onQueue, p.cream, Modifier.weight(1f))
             TextBtn(
-                at(R.drawable.at_bedtime), null, ui.onSleep,
-                if (ui.sleepActive) colors.primary else p.cream, Modifier.weight(1f),
+                at(R.drawable.at_bedtime),
+                null,
+                ui.onSleep,
+                if (ui.sleepActive) colors.primary else p.cream,
+                Modifier.weight(1f),
             )
             TextBtn(at(R.drawable.at_more_vert), null, ui.onMore, p.cream, Modifier.weight(1f))
         }
     }
 }
-
 
 @Composable
 private fun CinematicDesign(ui: PlayerUi) {
@@ -991,8 +1034,14 @@ private fun CinematicDesign(ui: PlayerUi) {
             Btn(at(R.drawable.at_share), AppStrings.get(R.string.share), ui.onShare, size = 44.dp, iconSize = 24.dp, container = p.faint, content = p.cream, shape = r)
             Spacer(Modifier.width(10.dp))
             Btn(
-                favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.onFavorite, size = 44.dp, iconSize = 24.dp, container = p.faint,
-                content = if (ui.isFavorite) colors.error else p.cream, shape = r,
+                favoriteIcon(ui),
+                AppStrings.get(R.string.s_favorite),
+                ui.onFavorite,
+                size = 44.dp,
+                iconSize = 24.dp,
+                container = p.faint,
+                content = if (ui.isFavorite) colors.error else p.cream,
+                shape = r,
             )
             Spacer(Modifier.width(10.dp))
             Btn(at(R.drawable.at_more_horiz), stringResource(R.string.more_options), ui.onMore, size = 44.dp, iconSize = 24.dp, container = p.faint, content = p.cream, shape = r)
@@ -1003,34 +1052,55 @@ private fun CinematicDesign(ui: PlayerUi) {
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Btn(
-                shuffleIcon(), AppStrings.get(R.string.shuffle), ui.onShuffle, size = 32.dp, iconSize = 18.dp,
+                shuffleIcon(),
+                AppStrings.get(R.string.shuffle),
+                ui.onShuffle,
+                size = 32.dp,
+                iconSize = 18.dp,
                 container = if (ui.shuffle) colors.primary.copy(alpha = 0.28f) else p.faint,
-                content = if (ui.shuffle) colors.primary else p.muted, shape = RoundedCornerShape(10.dp),
+                content = if (ui.shuffle) colors.primary else p.muted,
+                shape = RoundedCornerShape(10.dp),
             )
             Spacer(Modifier.width(9.dp))
             Btn(
-                at(R.drawable.at_skip_previous), AppStrings.get(R.string.previous), ui.onPrevious, size = 40.dp, iconSize = 22.dp,
-                container = p.soft, content = p.cream, shape = RoundedCornerShape(12.dp),
+                at(R.drawable.at_skip_previous),
+                AppStrings.get(R.string.previous),
+                ui.onPrevious,
+                size = 40.dp,
+                iconSize = 22.dp,
+                container = p.soft,
+                content = p.cream,
+                shape = RoundedCornerShape(12.dp),
             )
             Spacer(Modifier.width(20.dp))
             PlayKey(ui, 88.dp, 88.dp, CircleShape, p.cream, p.onCream, iconSize = 44.dp)
             Spacer(Modifier.width(20.dp))
             Btn(
-                at(R.drawable.at_skip_next), AppStrings.get(R.string.next), ui.onNext, size = 40.dp, iconSize = 22.dp,
-                container = p.soft, content = p.cream, shape = RoundedCornerShape(12.dp),
+                at(R.drawable.at_skip_next),
+                AppStrings.get(R.string.next),
+                ui.onNext,
+                size = 40.dp,
+                iconSize = 22.dp,
+                container = p.soft,
+                content = p.cream,
+                shape = RoundedCornerShape(12.dp),
             )
             Spacer(Modifier.width(9.dp))
             Btn(
-                repeatIcon(ui), AppStrings.get(R.string.repeat), ui.onRepeat, size = 32.dp, iconSize = 18.dp,
+                repeatIcon(ui),
+                AppStrings.get(R.string.repeat),
+                ui.onRepeat,
+                size = 32.dp,
+                iconSize = 18.dp,
                 container = if (ui.repeat != RepeatState.OFF) colors.primary.copy(alpha = 0.28f) else p.faint,
-                content = if (ui.repeat != RepeatState.OFF) colors.primary else p.muted, shape = RoundedCornerShape(10.dp),
+                content = if (ui.repeat != RepeatState.OFF) colors.primary else p.muted,
+                shape = RoundedCornerShape(10.dp),
             )
         }
         Spacer(Modifier.height(8.dp))
         BottomPills(ui, p)
     }
 }
-
 
 @Composable
 private fun BottomPills(
@@ -1045,7 +1115,11 @@ private fun BottomPills(
         Pill(at(R.drawable.at_queue_music), stringResource(R.string.queue), ui.onQueue, p, Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
         Btn(
-            at(R.drawable.at_bedtime), stringResource(R.string.sleep_timer), ui.onSleep, size = 47.dp, iconSize = 24.dp,
+            at(R.drawable.at_bedtime),
+            stringResource(R.string.sleep_timer),
+            ui.onSleep,
+            size = 47.dp,
+            iconSize = 24.dp,
             container = if (ui.sleepActive) colors.primary.copy(alpha = 0.3f) else p.faint,
             content = if (ui.sleepActive) colors.primary else p.cream,
         )
@@ -1075,7 +1149,6 @@ private fun Pill(
         }
     }
 }
-
 
 @Composable
 private fun LittleDesign(ui: PlayerUi) {
@@ -1163,7 +1236,8 @@ private fun LittleContent(
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
-                    Text(text = ui.title,
+                    Text(
+                        text = ui.title,
                         color = text.copy(alpha = 0.95f),
                         fontSize = (62f * scale).sp,
                         fontWeight = FontWeight.Bold,
@@ -1173,7 +1247,8 @@ private fun LittleContent(
                     )
                     Spacer(Modifier.height((10f * scale).dp))
                     if (ui.mapper.isNotBlank()) {
-                        Text(text = stringResource(R.string.mapped_by, ui.mapper),
+                        Text(
+                            text = stringResource(R.string.mapped_by, ui.mapper),
                             color = text.copy(alpha = 0.6f),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
@@ -1181,7 +1256,8 @@ private fun LittleContent(
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).bounceClick(pressedScale = 0.97f, onClick = ui.onMapper),
                         )
                     }
-                    Text(text = stringResource(R.string.by_artist, ui.artist),
+                    Text(
+                        text = stringResource(R.string.by_artist, ui.artist),
                         color = text.copy(alpha = 0.6f),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
@@ -1190,7 +1266,8 @@ private fun LittleContent(
                     )
                 }
                 Spacer(Modifier.width((16f * scale).dp))
-                Text(text = timeText,
+                Text(
+                    text = timeText,
                     color = text.copy(alpha = 0.85f),
                     fontSize = (48f * scale).sp,
                     fontWeight = FontWeight.Medium,
@@ -1202,25 +1279,29 @@ private fun LittleContent(
             Spacer(Modifier.height((20f * scale).dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    at(R.drawable.at_expand_more), contentDescription = AppStrings.get(R.string.close_player),
+                    at(R.drawable.at_expand_more),
+                    contentDescription = AppStrings.get(R.string.close_player),
                     tint = text.copy(alpha = 0.8f),
                     modifier = Modifier.size((28f * scale).dp).bounceClick(onClick = ui.onClose),
                 )
                 Spacer(Modifier.weight(1f))
                 Icon(
-                    favoriteIcon(ui), contentDescription = AppStrings.get(R.string.s_favorite),
+                    favoriteIcon(ui),
+                    contentDescription = AppStrings.get(R.string.s_favorite),
                     tint = if (ui.isFavorite) colors.error.copy(alpha = 0.9f) else text.copy(alpha = 0.78f),
                     modifier = Modifier.size((26f * scale).dp).bounceClick(onClick = ui.onFavorite),
                 )
                 Spacer(Modifier.width((18f * scale).dp))
                 Icon(
-                    at(R.drawable.at_queue_music), contentDescription = AppStrings.get(R.string.queue),
+                    at(R.drawable.at_queue_music),
+                    contentDescription = AppStrings.get(R.string.queue),
                     tint = text.copy(alpha = 0.78f),
                     modifier = Modifier.size((26f * scale).dp).bounceClick(onClick = ui.onQueue),
                 )
                 Spacer(Modifier.width((18f * scale).dp))
                 Icon(
-                    at(R.drawable.at_more_vert), contentDescription = AppStrings.get(R.string.more_options),
+                    at(R.drawable.at_more_vert),
+                    contentDescription = AppStrings.get(R.string.more_options),
                     tint = text.copy(alpha = 0.78f),
                     modifier = Modifier.size((26f * scale).dp).bounceClick(onClick = ui.onMore),
                 )
@@ -1228,7 +1309,6 @@ private fun LittleContent(
         }
     }
 }
-
 
 @Composable
 private fun ExpressiveDesign(ui: PlayerUi) {
@@ -1241,17 +1321,34 @@ private fun ExpressiveDesign(ui: PlayerUi) {
         Spacer(Modifier.height(14.dp))
         TitleRow(ui, p, hPad = 32.dp, titleSize = 28.sp) {
             Btn(
-                at(R.drawable.at_share), AppStrings.get(R.string.share), ui.onShare, size = 42.dp, iconSize = 22.dp, container = p.faint, content = p.cream,
+                at(R.drawable.at_share),
+                AppStrings.get(R.string.share),
+                ui.onShare,
+                size = 42.dp,
+                iconSize = 22.dp,
+                container = p.faint,
+                content = p.cream,
                 shape = RoundedCornerShape(topStart = 50.dp, bottomStart = 50.dp, topEnd = 8.dp, bottomEnd = 8.dp),
             )
             Spacer(Modifier.width(8.dp))
             Btn(
-                favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.onFavorite, size = 42.dp, iconSize = 22.dp, container = p.faint,
+                favoriteIcon(ui),
+                AppStrings.get(R.string.s_favorite),
+                ui.onFavorite,
+                size = 42.dp,
+                iconSize = 22.dp,
+                container = p.faint,
                 content = if (ui.isFavorite) colors.error else p.cream,
             )
             Spacer(Modifier.width(8.dp))
             Btn(
-                at(R.drawable.at_more_horiz), stringResource(R.string.more_options), ui.onMore, size = 42.dp, iconSize = 22.dp, container = p.faint, content = p.cream,
+                at(R.drawable.at_more_horiz),
+                stringResource(R.string.more_options),
+                ui.onMore,
+                size = 42.dp,
+                iconSize = 22.dp,
+                container = p.faint,
+                content = p.cream,
                 shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 50.dp, bottomEnd = 50.dp),
             )
         }
@@ -1266,7 +1363,9 @@ private fun ExpressiveDesign(ui: PlayerUi) {
         ) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TrayKey(
-                    at(R.drawable.at_skip_previous), AppStrings.get(R.string.previous), ui.onPrevious,
+                    at(R.drawable.at_skip_previous),
+                    AppStrings.get(R.string.previous),
+                    ui.onPrevious,
                     RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 10.dp, bottomEnd = 10.dp),
                     Modifier.weight(1f),
                 )
@@ -1274,7 +1373,9 @@ private fun ExpressiveDesign(ui: PlayerUi) {
                 PlayKey(ui, 88.dp, 80.dp, RoundedCornerShape(30.dp), p.cream, p.onCream, iconSize = 42.dp)
                 Spacer(Modifier.width(8.dp))
                 TrayKey(
-                    at(R.drawable.at_skip_next), AppStrings.get(R.string.next), ui.onNext,
+                    at(R.drawable.at_skip_next),
+                    AppStrings.get(R.string.next),
+                    ui.onNext,
                     RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 24.dp, bottomEnd = 24.dp),
                     Modifier.weight(1f),
                 )
@@ -1283,13 +1384,21 @@ private fun ExpressiveDesign(ui: PlayerUi) {
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Btn(
-                shuffleIcon(), AppStrings.get(R.string.shuffle), ui.onShuffle, size = 40.dp, iconSize = 20.dp,
+                shuffleIcon(),
+                AppStrings.get(R.string.shuffle),
+                ui.onShuffle,
+                size = 40.dp,
+                iconSize = 20.dp,
                 container = if (ui.shuffle) colors.primary.copy(alpha = 0.28f) else p.faint,
                 content = if (ui.shuffle) colors.primary else p.muted,
             )
             Spacer(Modifier.width(16.dp))
             Btn(
-                repeatIcon(ui), AppStrings.get(R.string.repeat), ui.onRepeat, size = 40.dp, iconSize = 20.dp,
+                repeatIcon(ui),
+                AppStrings.get(R.string.repeat),
+                ui.onRepeat,
+                size = 40.dp,
+                iconSize = 20.dp,
                 container = if (ui.repeat != RepeatState.OFF) colors.primary.copy(alpha = 0.28f) else p.faint,
                 content = if (ui.repeat != RepeatState.OFF) colors.primary else p.muted,
             )
@@ -1326,7 +1435,6 @@ private fun TrayKey(
     }
 }
 
-
 @Composable
 private fun BlurFadeArt(ui: PlayerUi) {
     Box(Modifier.fillMaxSize()) {
@@ -1358,7 +1466,10 @@ private fun BlurFadeArt(ui: PlayerUi) {
 }
 
 @Composable
-private fun ImmersiveDesign(ui: PlayerUi, extended: Boolean) {
+private fun ImmersiveDesign(
+    ui: PlayerUi,
+    extended: Boolean,
+) {
     val p = pal()
     val seek = rememberSeek(ui)
     val white = Color.White
@@ -1375,7 +1486,8 @@ private fun ImmersiveDesign(ui: PlayerUi, extended: Boolean) {
                 PlayerHeader(ui, p, onDark = true)
                 ArtBox(ui, Modifier.weight(1f), hPad = 22.dp)
             } else {
-                Text(text = stringResource(R.string.playing_from, ui.title),
+                Text(
+                    text = stringResource(R.string.playing_from, ui.title),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Medium,
                     color = white,
@@ -1395,13 +1507,23 @@ private fun ImmersiveDesign(ui: PlayerUi, extended: Boolean) {
             TitleRow(ui, p, hPad = if (extended) 22.dp else 28.dp, titleSize = 30.sp, titleColor = white, subColor = whiteMuted) {
                 if (extended) {
                     Btn(
-                        at(R.drawable.at_more_vert), stringResource(R.string.more_options), ui.onMore, size = 48.dp, iconSize = 24.dp,
-                        container = Color.White.copy(alpha = 0.2f), content = white,
+                        at(R.drawable.at_more_vert),
+                        stringResource(R.string.more_options),
+                        ui.onMore,
+                        size = 48.dp,
+                        iconSize = 24.dp,
+                        container = Color.White.copy(alpha = 0.2f),
+                        content = white,
                     )
                     Spacer(Modifier.width(12.dp))
                     Btn(
-                        favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.onFavorite, size = 48.dp, iconSize = 24.dp,
-                        container = Color.White.copy(alpha = 0.3f), content = white,
+                        favoriteIcon(ui),
+                        AppStrings.get(R.string.s_favorite),
+                        ui.onFavorite,
+                        size = 48.dp,
+                        iconSize = 24.dp,
+                        container = Color.White.copy(alpha = 0.3f),
+                        content = white,
                     )
                 } else {
                     PlainBtn(favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.onFavorite, size = 48.dp, iconSize = 30.dp, tint = white)
@@ -1449,18 +1571,26 @@ private fun ImmersiveDesign(ui: PlayerUi, extended: Boolean) {
                     Btn(shuffleIcon(), AppStrings.get(R.string.shuffle), ui.onShuffle, size = 42.dp, iconSize = 22.dp, container = if (ui.shuffle) Color.White.copy(alpha = 0.4f) else glass, content = white)
                     Spacer(Modifier.width(8.dp))
                     Btn(
-                        at(R.drawable.at_bedtime), stringResource(R.string.sleep_timer), ui.onSleep, size = 42.dp, iconSize = 22.dp,
-                        container = if (ui.sleepActive) Color.White.copy(alpha = 0.4f) else glass, content = white,
+                        at(R.drawable.at_bedtime),
+                        stringResource(R.string.sleep_timer),
+                        ui.onSleep,
+                        size = 42.dp,
+                        iconSize = 22.dp,
+                        container = if (ui.sleepActive) Color.White.copy(alpha = 0.4f) else glass,
+                        content = white,
                     )
                     Spacer(Modifier.weight(1f))
                     Surface(
                         modifier = Modifier.height(47.dp).bounceClick(pressedScale = 0.97f, onClick = ui.onRepeat),
-                        shape = RoundedCornerShape(24.dp), color = glass, contentColor = white,
+                        shape = RoundedCornerShape(24.dp),
+                        color = glass,
+                        contentColor = white,
                     ) {
                         Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(repeatIcon(ui), contentDescription = null, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
-                            Text(when (ui.repeat) {
+                            Text(
+                                when (ui.repeat) {
                                     RepeatState.OFF -> AppStrings.get(R.string.s_repeat_off)
                                     RepeatState.ONE -> AppStrings.get(R.string.s_repeat_one)
                                     else -> AppStrings.get(R.string.s_repeat_all)
@@ -1481,8 +1611,12 @@ private fun ImmersiveDesign(ui: PlayerUi, extended: Boolean) {
                                 PlainBtn(repeatIcon(ui), AppStrings.get(R.string.repeat), ui.onRepeat, size = 46.dp, iconSize = 24.dp, tint = if (ui.repeat != RepeatState.OFF) MaterialTheme.colorScheme.primary else white)
                             }
                         }
-                        Text(ui.fileInfo?.takeIf { it.isNotBlank() } ?: stringResource(R.string.kozu),
-                            fontSize = 14.sp, color = whiteMuted, modifier = Modifier.padding(top = 4.dp), maxLines = 1,
+                        Text(
+                            ui.fileInfo?.takeIf { it.isNotBlank() } ?: stringResource(R.string.kozu),
+                            fontSize = 14.sp,
+                            color = whiteMuted,
+                            modifier = Modifier.padding(top = 4.dp),
+                            maxLines = 1,
                         )
                     }
                     PlainBtn(at(R.drawable.at_queue_music), stringResource(R.string.queue), ui.onQueue, size = 48.dp, iconSize = 28.dp, tint = white)
@@ -1491,7 +1625,6 @@ private fun ImmersiveDesign(ui: PlayerUi, extended: Boolean) {
         }
     }
 }
-
 
 @Composable
 private fun MaterialExtendedDesign(ui: PlayerUi) {
@@ -1505,13 +1638,20 @@ private fun MaterialExtendedDesign(ui: PlayerUi) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Btn(at(R.drawable.at_expand_more), stringResource(R.string.close_player), ui.onClose, size = 56.dp, iconSize = 28.dp, container = container, content = p.cream)
-            Text(text = stringResource(R.string.now_playing),
-                fontSize = 24.sp, color = p.cream, maxLines = 1,
+            Text(
+                text = stringResource(R.string.now_playing),
+                fontSize = 24.sp,
+                color = p.cream,
+                maxLines = 1,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
             )
             Btn(
-                at(R.drawable.at_bedtime), stringResource(R.string.sleep_timer), ui.onSleep, size = 56.dp, iconSize = 26.dp,
+                at(R.drawable.at_bedtime),
+                stringResource(R.string.sleep_timer),
+                ui.onSleep,
+                size = 56.dp,
+                iconSize = 26.dp,
                 container = if (ui.sleepActive) colors.primary.copy(alpha = 0.3f) else container,
                 content = if (ui.sleepActive) colors.primary else p.cream,
             )
@@ -1528,7 +1668,11 @@ private fun MaterialExtendedDesign(ui: PlayerUi) {
             }
             Spacer(Modifier.width(8.dp))
             PlainBtn(
-                favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.onFavorite, size = 52.dp, iconSize = 34.dp,
+                favoriteIcon(ui),
+                AppStrings.get(R.string.s_favorite),
+                ui.onFavorite,
+                size = 52.dp,
+                iconSize = 34.dp,
                 tint = if (ui.isFavorite) colors.error else p.cream,
             )
         }
@@ -1545,13 +1689,27 @@ private fun MaterialExtendedDesign(ui: PlayerUi) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             val keyShape = RoundedCornerShape(42.dp)
             Btn(
-                at(R.drawable.at_skip_previous), AppStrings.get(R.string.previous), ui.onPrevious, modifier = Modifier.weight(1f), size = 78.dp, iconSize = 34.dp,
-                container = container, content = p.cream, shape = keyShape,
+                at(R.drawable.at_skip_previous),
+                AppStrings.get(R.string.previous),
+                ui.onPrevious,
+                modifier = Modifier.weight(1f),
+                size = 78.dp,
+                iconSize = 34.dp,
+                container = container,
+                content = p.cream,
+                shape = keyShape,
             )
             PlayKey(ui, 97.dp, 78.dp, keyShape, p.cream, p.onCream, modifier = Modifier.weight(1f), iconSize = 38.dp)
             Btn(
-                at(R.drawable.at_skip_next), AppStrings.get(R.string.next), ui.onNext, modifier = Modifier.weight(1f), size = 78.dp, iconSize = 34.dp,
-                container = container, content = p.cream, shape = keyShape,
+                at(R.drawable.at_skip_next),
+                AppStrings.get(R.string.next),
+                ui.onNext,
+                modifier = Modifier.weight(1f),
+                size = 78.dp,
+                iconSize = 34.dp,
+                container = container,
+                content = p.cream,
+                shape = keyShape,
             )
         }
         if (ui.showVolume) {
@@ -1566,13 +1724,23 @@ private fun MaterialExtendedDesign(ui: PlayerUi) {
         ) {
             Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 SegmentKey(
-                    shuffleIcon(), AppStrings.get(R.string.shuffle), ui.onShuffle, ui.shuffle, p,
-                    RoundedCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 8.dp, bottomEnd = 8.dp), Modifier.weight(1f),
+                    shuffleIcon(),
+                    AppStrings.get(R.string.shuffle),
+                    ui.onShuffle,
+                    ui.shuffle,
+                    p,
+                    RoundedCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                    Modifier.weight(1f),
                 )
                 SegmentKey(repeatIcon(ui), AppStrings.get(R.string.repeat), ui.onRepeat, ui.repeat != RepeatState.OFF, p, RoundedCornerShape(8.dp), Modifier.weight(1f))
                 SegmentKey(
-                    at(R.drawable.at_more_horiz), stringResource(R.string.more), ui.onMore, false, p,
-                    RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 32.dp, bottomEnd = 32.dp), Modifier.weight(1f),
+                    at(R.drawable.at_more_horiz),
+                    stringResource(R.string.more),
+                    ui.onMore,
+                    false,
+                    p,
+                    RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 32.dp, bottomEnd = 32.dp),
+                    Modifier.weight(1f),
                 )
             }
         }
@@ -1603,7 +1771,6 @@ private fun SegmentKey(
     }
 }
 
-
 @Composable
 private fun EditorialDesign(ui: PlayerUi) {
     val colors = MaterialTheme.colorScheme
@@ -1621,7 +1788,11 @@ private fun EditorialDesign(ui: PlayerUi) {
                 Btn(at(R.drawable.at_expand_more), stringResource(R.string.close_player), ui.onClose, size = 44.dp, iconSize = 26.dp, container = key, content = onAccent)
                 Spacer(Modifier.weight(1f))
                 PlainBtn(
-                    at(R.drawable.at_bedtime), stringResource(R.string.sleep_timer), ui.onSleep, size = 44.dp, iconSize = 26.dp,
+                    at(R.drawable.at_bedtime),
+                    stringResource(R.string.sleep_timer),
+                    ui.onSleep,
+                    size = 44.dp,
+                    iconSize = 26.dp,
                     tint = if (ui.sleepActive) colors.onPrimaryContainer else accent,
                 )
                 Spacer(Modifier.width(12.dp))
@@ -1630,11 +1801,15 @@ private fun EditorialDesign(ui: PlayerUi) {
                 Btn(at(R.drawable.at_more_vert), stringResource(R.string.more_options), ui.onMore, size = 44.dp, iconSize = 24.dp, container = key, content = onAccent)
             }
             ArtBox(
-                ui, Modifier.weight(1f), hPad = 60.dp,
-                shape = if (ui.useOriginalArtwork) ui.artShape else KozuCookies.Flower8, original = false,
+                ui,
+                Modifier.weight(1f),
+                hPad = 60.dp,
+                shape = if (ui.useOriginalArtwork) ui.artShape else KozuCookies.Flower8,
+                original = false,
             )
             Column(Modifier.padding(horizontal = 24.dp)) {
-                Text(text = ui.title,
+                Text(
+                    text = ui.title,
                     fontFamily = FontFamily.Serif,
                     fontStyle = FontStyle.Italic,
                     fontWeight = FontWeight.Bold,
@@ -1646,7 +1821,8 @@ private fun EditorialDesign(ui: PlayerUi) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = ui.artist.uppercase(),
+                    Text(
+                        text = ui.artist.uppercase(),
                         fontSize = 15.sp,
                         letterSpacing = 3.sp,
                         color = accent.copy(alpha = 0.72f),
@@ -1656,7 +1832,8 @@ private fun EditorialDesign(ui: PlayerUi) {
                     )
                     if (ui.mapper.isNotBlank()) {
                         Text("  •  ", fontSize = 15.sp, color = accent.copy(alpha = 0.5f))
-                        Text(text = ui.mapper,
+                        Text(
+                            text = ui.mapper,
                             fontSize = 13.sp,
                             letterSpacing = 1.sp,
                             color = accent.copy(alpha = 0.72f),
@@ -1671,11 +1848,14 @@ private fun EditorialDesign(ui: PlayerUi) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 val haptics = rememberKozuHaptics()
                 Surface(
-                    modifier = Modifier.weight(1f).height(80.dp).bounceClick(pressedScale = 0.97f) {
-                        haptics.tick()
-                        ui.onPlayPause()
-                    },
-                    shape = RoundedCornerShape(40.dp), color = key, contentColor = onAccent,
+                    modifier =
+                        Modifier.weight(1f).height(80.dp).bounceClick(pressedScale = 0.97f) {
+                            haptics.tick()
+                            ui.onPlayPause()
+                        },
+                    shape = RoundedCornerShape(40.dp),
+                    color = key,
+                    contentColor = onAccent,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(if (ui.isPlaying) "PAUSE" else "PLAY", fontSize = 22.sp, letterSpacing = 5.sp, fontWeight = FontWeight.Medium)

@@ -2,9 +2,9 @@ package vn.kozu.data.lazer.shizuku
 
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import vn.kozu.data.lazer.ILazerFileService
 import java.io.File
 import kotlin.system.exitProcess
-import vn.kozu.data.lazer.ILazerFileService
 
 class LazerFileService : ILazerFileService.Stub() {
     override fun destroy() {

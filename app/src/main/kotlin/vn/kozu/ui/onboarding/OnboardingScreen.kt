@@ -1,9 +1,9 @@
 package vn.kozu.ui.onboarding
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.Manifest
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -11,13 +11,13 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -29,95 +29,34 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.rememberSliderState
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import java.io.File
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.Lifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import vn.kozu.data.backup.BackupException
-import vn.kozu.data.backup.MAX_BACKUP_ARCHIVE_BYTES
-import vn.kozu.data.update.UpdateChecker
-import vn.kozu.di.AppContainer
-import vn.kozu.domain.model.AppSettings
-import vn.kozu.domain.model.LibraryNavigationMode
-import vn.kozu.domain.model.NavigationStyle
-import vn.kozu.domain.model.StartTab
-import vn.kozu.domain.model.ThemeMode
-import vn.kozu.domain.model.ThemePreset
-import vn.kozu.R
-import vn.kozu.ui.components.FitText
-import vn.kozu.ui.navigation.KozuTab
-import vn.kozu.ui.player.PlayerDesignSheet
-import vn.kozu.ui.settings.rememberPresetSwatches
-import vn.kozu.ui.settings.SwatchDots
-import vn.kozu.ui.theme.KozuMotion
-import vn.kozu.util.AppStrings
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -138,28 +77,89 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewCarousel
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.semantics
-import kotlinx.coroutines.launch
-import vn.kozu.ui.components.bounceClick
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import kotlin.math.PI
-import kotlin.math.sin
-import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSliderState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.foundation.layout.PaddingValues
-import kotlin.math.cos
-import java.io.IOException
-import vn.kozu.domain.model.AccentColor
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import vn.kozu.R
+import vn.kozu.data.backup.BackupException
+import vn.kozu.data.backup.MAX_BACKUP_ARCHIVE_BYTES
+import vn.kozu.data.update.UpdateChecker
+import vn.kozu.di.AppContainer
+import vn.kozu.domain.model.AccentColor
+import vn.kozu.domain.model.AppSettings
+import vn.kozu.domain.model.LibraryNavigationMode
+import vn.kozu.domain.model.NavigationStyle
+import vn.kozu.domain.model.StartTab
+import vn.kozu.domain.model.ThemeMode
+import vn.kozu.domain.model.ThemePreset
+import vn.kozu.ui.components.FitText
+import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.navigation.KozuTab
+import vn.kozu.ui.player.PlayerDesignSheet
+import vn.kozu.ui.settings.SwatchDots
+import vn.kozu.ui.settings.rememberPresetSwatches
+import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.util.AppStrings
+import java.io.File
+import java.io.IOException
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 val LocalReplayOnboarding = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
 
-
 private const val STEP_COUNT = 10
+
 @Composable
 fun OnboardingScreen(
     container: AppContainer,
@@ -186,9 +186,10 @@ private fun OnboardingContent(
     val nextEnabled = true
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface),
     ) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -212,20 +213,52 @@ private fun OnboardingContent(
                     label = "pixelStyleSetupPager",
                 ) { current ->
                     when (current) {
-                        0 -> WelcomeStep()
-                        1 -> NotificationsStep(next = { step++ })
-                        2 -> BackupStep(container, next = { step++ })
-                        3 -> ThemeStep(container, settings)
-                        4 -> PaletteStep(container, settings)
-                        5 -> LibraryStep(container, settings)
-                        6 -> NavigationStep(
-                            container = container,
-                            settings = settings,
-                        )
-                        7 -> PlayerStep(container, settings)
-                        8 -> StartScreenStep(container, settings)
-                        9 -> BatteryStep(next = { step++ })
-                        else -> DoneStep()
+                        0 -> {
+                            WelcomeStep()
+                        }
+
+                        1 -> {
+                            NotificationsStep(next = { step++ })
+                        }
+
+                        2 -> {
+                            BackupStep(container, next = { step++ })
+                        }
+
+                        3 -> {
+                            ThemeStep(container, settings)
+                        }
+
+                        4 -> {
+                            PaletteStep(container, settings)
+                        }
+
+                        5 -> {
+                            LibraryStep(container, settings)
+                        }
+
+                        6 -> {
+                            NavigationStep(
+                                container = container,
+                                settings = settings,
+                            )
+                        }
+
+                        7 -> {
+                            PlayerStep(container, settings)
+                        }
+
+                        8 -> {
+                            StartScreenStep(container, settings)
+                        }
+
+                        9 -> {
+                            BatteryStep(next = { step++ })
+                        }
+
+                        else -> {
+                            DoneStep()
+                        }
                     }
                 }
             }
@@ -240,7 +273,6 @@ private fun OnboardingContent(
     }
 }
 
-
 @Composable
 private fun BottomBar(
     step: Int,
@@ -251,11 +283,12 @@ private fun BottomBar(
     val isWelcome = step == 0
     val isLast = step >= STEP_COUNT
     val shapeIndex = step % 3
-    val targetCorners = when (shapeIndex) {
-        0 -> listOf(50f, 50f, 50f, 50f)
-        1 -> listOf(26f, 26f, 26f, 26f)
-        else -> listOf(18f, 50f, 18f, 50f)
-    }
+    val targetCorners =
+        when (shapeIndex) {
+            0 -> listOf(50f, 50f, 50f, 50f)
+            1 -> listOf(26f, 26f, 26f, 26f)
+            else -> listOf(18f, 50f, 18f, 50f)
+        }
     val topStart by animateDpAsState(targetCorners[0].dp, tween(600, easing = FastOutSlowInEasing), label = "wizardFabTopStart")
     val topEnd by animateDpAsState(targetCorners[1].dp, tween(600, easing = FastOutSlowInEasing), label = "wizardFabTopEnd")
     val bottomStart by animateDpAsState(targetCorners[2].dp, tween(600, easing = FastOutSlowInEasing), label = "wizardFabBottomStart")
@@ -276,14 +309,16 @@ private fun BottomBar(
         shadowElevation = 8.dp,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(start = 28.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = 28.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = if (isWelcome) stringResource(R.string.lets_go) else stringResource(R.string.step_of_total, step, STEP_COUNT),
+            Text(
+                text = if (isWelcome) stringResource(R.string.lets_go) else stringResource(R.string.step_of_total, step, STEP_COUNT),
                 modifier = Modifier.weight(1f).padding(end = 12.dp),
                 style = if (isWelcome) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
                 fontWeight = if (isWelcome) FontWeight.Bold else FontWeight.Medium,
@@ -293,19 +328,21 @@ private fun BottomBar(
 
             FloatingActionButton(
                 onClick = { if (actionEnabled) onNext() },
-                shape = RoundedCornerShape(
-                    topStart = topStart,
-                    topEnd = topEnd,
-                    bottomStart = bottomStart,
-                    bottomEnd = bottomEnd,
-                ),
+                shape =
+                    RoundedCornerShape(
+                        topStart = topStart,
+                        topEnd = topEnd,
+                        bottomStart = bottomStart,
+                        bottomEnd = bottomEnd,
+                    ),
                 elevation = FloatingActionButtonDefaults.elevation(0.dp),
                 containerColor = buttonColor,
                 contentColor = iconColor,
-                modifier = Modifier
-                    .size(88.dp)
-                    .rotate(rotation)
-                    .then(if (actionEnabled) Modifier else Modifier.semantics { disabled() }),
+                modifier =
+                    Modifier
+                        .size(88.dp)
+                        .rotate(rotation)
+                        .then(if (actionEnabled) Modifier else Modifier.semantics { disabled() }),
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.rotate(-rotation)) {
                     AnimatedContent(
@@ -328,7 +365,6 @@ private fun BottomBar(
     }
 }
 
-
 @Composable
 private fun SetupHeading(
     title: String,
@@ -340,13 +376,15 @@ private fun SetupHeading(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = title,
+        Text(
+            text = title,
             style = MaterialTheme.typography.displayMedium.copy(fontSize = 32.sp, lineHeight = 38.sp),
             fontWeight = FontWeight.Bold,
             textAlign = if (alignment == Alignment.Start) TextAlign.Start else TextAlign.Center,
         )
         if (subtitle != null) {
-            Text(text = subtitle,
+            Text(
+                text = subtitle,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = if (alignment == Alignment.Start) TextAlign.Start else TextAlign.Center,
@@ -354,7 +392,6 @@ private fun SetupHeading(
         }
     }
 }
-
 
 @Composable
 private fun PermissionCollage(
@@ -369,7 +406,6 @@ private fun PermissionCollage(
     ) {
         val unit = minOf(200.dp, maxHeight)
         val centerSize = unit * 0.8f
-
 
         Surface(
             modifier = Modifier.size(centerSize).rotate(-15f),
@@ -389,9 +425,11 @@ private fun PermissionCollage(
         if (icons.size > 1) {
             FloatingIcon(
                 icon = icons[1],
-                modifier = Modifier.align(Alignment.TopStart)
-                    .offset(x = maxWidth * 0.05f, y = maxHeight * 0.05f)
-                    .size(unit * 0.4f),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .offset(x = maxWidth * 0.05f, y = maxHeight * 0.05f)
+                        .size(unit * 0.4f),
                 background = colors.surfaceContainerHigh,
                 tint = colors.onSurface.copy(alpha = 0.8f),
                 rotation = 15f,
@@ -401,9 +439,11 @@ private fun PermissionCollage(
         if (icons.size > 2) {
             FloatingIcon(
                 icon = icons[2],
-                modifier = Modifier.align(Alignment.BottomEnd)
-                    .offset(x = -(maxWidth * 0.05f), y = -(maxHeight * 0.05f))
-                    .size(unit * 0.4f),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = -(maxWidth * 0.05f), y = -(maxHeight * 0.05f))
+                        .size(unit * 0.4f),
                 background = colors.surfaceContainerHigh,
                 tint = colors.primary,
                 rotation = 5f,
@@ -413,9 +453,11 @@ private fun PermissionCollage(
         if (icons.size > 3) {
             FloatingIcon(
                 icon = icons[3],
-                modifier = Modifier.align(Alignment.TopEnd)
-                    .offset(x = -(maxWidth * 0.10f), y = maxHeight * 0.10f)
-                    .size(unit * 0.5f),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = -(maxWidth * 0.10f), y = maxHeight * 0.10f)
+                        .size(unit * 0.5f),
                 background = colors.surfaceContainerHigh,
                 tint = colors.onSurface.copy(alpha = 0.5f),
                 rotation = -20f,
@@ -425,9 +467,11 @@ private fun PermissionCollage(
         if (icons.size > 4) {
             FloatingIcon(
                 icon = icons[4],
-                modifier = Modifier.align(Alignment.BottomStart)
-                    .offset(x = maxWidth * 0.10f, y = -(maxHeight * 0.10f))
-                    .size(unit * 0.35f),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .offset(x = maxWidth * 0.10f, y = -(maxHeight * 0.10f))
+                        .size(unit * 0.35f),
                 background = colors.surfaceContainerHigh,
                 tint = colors.tertiary,
                 rotation = 10f,
@@ -437,37 +481,42 @@ private fun PermissionCollage(
     }
 }
 
-private val RoundedStarShape = GenericShape { size, _ ->
-    val count = 16
-    val centerX = size.width / 2f
-    val centerY = size.height / 2f
-    val outerRadius = minOf(size.width, size.height) / 2f
-    val innerRadius = outerRadius * 0.45f
-    val vertices = (0 until count).map { index ->
-        val angle = -Math.PI.toFloat() / 2f + index * Math.PI.toFloat() / 8f
-        val radius = if (index % 2 == 0) outerRadius else innerRadius
-        androidx.compose.ui.geometry.Offset(
-            x = centerX + kotlin.math.cos(angle) * radius,
-            y = centerY + kotlin.math.sin(angle) * radius,
-        )
-    }
-    val smooth = 0.18f
-    fun toward(from: androidx.compose.ui.geometry.Offset, to: androidx.compose.ui.geometry.Offset) =
-        androidx.compose.ui.geometry.Offset(
+private val RoundedStarShape =
+    GenericShape { size, _ ->
+        val count = 16
+        val centerX = size.width / 2f
+        val centerY = size.height / 2f
+        val outerRadius = minOf(size.width, size.height) / 2f
+        val innerRadius = outerRadius * 0.45f
+        val vertices =
+            (0 until count).map { index ->
+                val angle = -Math.PI.toFloat() / 2f + index * Math.PI.toFloat() / 8f
+                val radius = if (index % 2 == 0) outerRadius else innerRadius
+                androidx.compose.ui.geometry.Offset(
+                    x = centerX + kotlin.math.cos(angle) * radius,
+                    y = centerY + kotlin.math.sin(angle) * radius,
+                )
+            }
+        val smooth = 0.18f
+
+        fun toward(
+            from: androidx.compose.ui.geometry.Offset,
+            to: androidx.compose.ui.geometry.Offset,
+        ) = androidx.compose.ui.geometry.Offset(
             from.x + (to.x - from.x) * smooth,
             from.y + (to.y - from.y) * smooth,
         )
-    val firstEntry = toward(vertices[0], vertices[count - 1])
-    moveTo(firstEntry.x, firstEntry.y)
-    vertices.forEachIndexed { index, vertex ->
-        val next = vertices[(index + 1) % count]
-        val exit = toward(vertex, next)
-        val nextEntry = toward(next, vertex)
-        quadraticTo(vertex.x, vertex.y, exit.x, exit.y)
-        lineTo(nextEntry.x, nextEntry.y)
+        val firstEntry = toward(vertices[0], vertices[count - 1])
+        moveTo(firstEntry.x, firstEntry.y)
+        vertices.forEachIndexed { index, vertex ->
+            val next = vertices[(index + 1) % count]
+            val exit = toward(vertex, next)
+            val nextEntry = toward(next, vertex)
+            quadraticTo(vertex.x, vertex.y, exit.x, exit.y)
+            lineTo(nextEntry.x, nextEntry.y)
+        }
+        close()
     }
-    close()
-}
 
 @Composable
 private fun FloatingIcon(
@@ -517,7 +566,9 @@ private fun PermissionStepLayout(
             Button(
                 onClick = onAction,
                 enabled = actionEnabled,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 30.dp, vertical = 15.dp),
+                contentPadding =
+                    androidx.compose.foundation.layout
+                        .PaddingValues(horizontal = 30.dp, vertical = 15.dp),
                 shape = CircleShape,
             ) {
                 if (granted) {
@@ -606,14 +657,14 @@ private fun SwitchCard(
 
 @Composable
 private fun SkipHint(text: String) {
-    Text(text = text,
+    Text(
+        text = text,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }
-
 
 @Composable
 private fun WelcomeStep() {
@@ -622,14 +673,16 @@ private fun WelcomeStep() {
     val version = remember { UpdateChecker.installedVersion(context) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = 24.dp)
-            .padding(top = 34.dp, bottom = 18.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 24.dp)
+                .padding(top = 34.dp, bottom = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = stringResource(R.string.welcome_to),
+        Text(
+            text = stringResource(R.string.welcome_to),
             style = MaterialTheme.typography.displaySmall.copy(fontSize = 36.sp, lineHeight = 44.sp),
             fontWeight = FontWeight.Bold,
             color = colors.onSurface,
@@ -644,13 +697,15 @@ private fun WelcomeStep() {
 
         Spacer(Modifier.height(20.dp))
 
-        Text(text = stringResource(R.string.kozu),
+        Text(
+            text = stringResource(R.string.kozu),
             style = MaterialTheme.typography.displayLarge.copy(fontSize = 58.sp, lineHeight = 66.sp),
             fontWeight = FontWeight.ExtraBold,
             color = colors.primary,
             textAlign = TextAlign.Center,
         )
-        Text(text = version,
+        Text(
+            text = version,
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
             fontWeight = FontWeight.SemiBold,
             color = colors.onSurfaceVariant,
@@ -659,7 +714,8 @@ private fun WelcomeStep() {
 
         Spacer(Modifier.height(42.dp))
 
-        Text(text = stringResource(R.string.setup_intro),
+        Text(
+            text = stringResource(R.string.setup_intro),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp),
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -677,7 +733,9 @@ private fun WelcomeMusicArtwork(modifier: Modifier = Modifier) {
         val discSize = minOf(224.dp, maxHeight * 0.82f)
 
         Canvas(Modifier.size(discSize)) {
-            val path = androidx.compose.ui.graphics.Path()
+            val path =
+                androidx.compose.ui.graphics
+                    .Path()
             val centerX = size.width / 2f
             val centerY = size.height / 2f
             val radius = size.minDimension * 0.48f
@@ -701,10 +759,12 @@ private fun WelcomeMusicArtwork(modifier: Modifier = Modifier) {
         )
 
         Surface(
-            modifier = Modifier.align(Alignment.TopStart)
-                .offset(x = maxWidth * 0.07f, y = maxHeight * 0.13f)
-                .size(tileSize)
-                .rotate(-10f),
+            modifier =
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = maxWidth * 0.07f, y = maxHeight * 0.13f)
+                    .size(tileSize)
+                    .rotate(-10f),
             shape = RoundedCornerShape(27.dp),
             color = colors.secondaryContainer,
         ) {
@@ -714,10 +774,12 @@ private fun WelcomeMusicArtwork(modifier: Modifier = Modifier) {
         }
 
         Surface(
-            modifier = Modifier.align(Alignment.BottomEnd)
-                .offset(x = -(maxWidth * 0.07f), y = -(maxHeight * 0.12f))
-                .size(tileSize)
-                .rotate(9f),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = -(maxWidth * 0.07f), y = -(maxHeight * 0.12f))
+                    .size(tileSize)
+                    .rotate(9f),
             shape = RoundedCornerShape(27.dp),
             color = colors.tertiaryContainer,
         ) {
@@ -736,9 +798,10 @@ private fun notificationsGranted(context: Context): Boolean =
 private fun NotificationsStep(next: () -> Unit) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(notificationsGranted(context)) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
-        granted = result || notificationsGranted(context)
-    }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
+            granted = result || notificationsGranted(context)
+        }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { granted = notificationsGranted(context) }
 
     PermissionStepLayout(
@@ -767,52 +830,56 @@ private fun BackupStep(
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            busy = true
-            result = try {
-                withContext(Dispatchers.IO) {
-                    val temp = File(context.cacheDir, "kozu-onboarding-restore-${System.currentTimeMillis()}.backup")
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                busy = true
+                result =
                     try {
-                        val input = context.contentResolver.openInputStream(uri)
-                            ?: throw java.io.IOException(AppStrings.get(R.string.s_could_not_open_the_selected_file))
-                        input.use { source ->
-                            temp.outputStream().buffered().use { target ->
-                                val buffer = ByteArray(64 * 1024)
-                                var total = 0L
-                                while (true) {
-                                    val count = source.read(buffer)
-                                    if (count < 0) break
-                                    total += count
-                                    if (total > MAX_BACKUP_ARCHIVE_BYTES) throw java.io.IOException(AppStrings.get(R.string.s_the_backup_archive_is_too_large))
-                                    target.write(buffer, 0, count)
+                        withContext(Dispatchers.IO) {
+                            val temp = File(context.cacheDir, "kozu-onboarding-restore-${System.currentTimeMillis()}.backup")
+                            try {
+                                val input =
+                                    context.contentResolver.openInputStream(uri)
+                                        ?: throw java.io.IOException(AppStrings.get(R.string.s_could_not_open_the_selected_file))
+                                input.use { source ->
+                                    temp.outputStream().buffered().use { target ->
+                                        val buffer = ByteArray(64 * 1024)
+                                        var total = 0L
+                                        while (true) {
+                                            val count = source.read(buffer)
+                                            if (count < 0) break
+                                            total += count
+                                            if (total > MAX_BACKUP_ARCHIVE_BYTES) throw java.io.IOException(AppStrings.get(R.string.s_the_backup_archive_is_too_large))
+                                            target.write(buffer, 0, count)
+                                        }
+                                    }
                                 }
+                                val info = container.backup.inspect(temp)
+                                container.backup.restore(temp, info.sections)
+                            } finally {
+                                temp.delete()
                             }
                         }
-                        val info = container.backup.inspect(temp)
-                        container.backup.restore(temp, info.sections)
-                    } finally {
-                        temp.delete()
+                    } catch (e: BackupException) {
+                        e.message ?: AppStrings.get(R.string.s_invalid_backup)
+                    } catch (e: Exception) {
+                        AppStrings.get(R.string.err_could_not_restore, e.message ?: AppStrings.get(R.string.unknown_error_lc))
                     }
-                }
-            } catch (e: BackupException) {
-                e.message ?: AppStrings.get(R.string.s_invalid_backup)
-            } catch (e: Exception) {
-                AppStrings.get(R.string.err_could_not_restore, e.message ?: AppStrings.get(R.string.unknown_error_lc))
+                busy = false
             }
-            busy = false
         }
-    }
 
     PermissionStepLayout(
         title = AppStrings.get(R.string.s_do_you_have_a_backup),
         description = AppStrings.get(R.string.s_restore_an_existing_kozu_backup_to_bri),
         icons = listOf(Icons.Rounded.Restore, Icons.Rounded.LibraryMusic, Icons.Rounded.Tune, Icons.Rounded.Palette, Icons.Rounded.MusicNote),
-        actionText = when {
-            busy -> AppStrings.get(R.string.s_restoring)
-            else -> AppStrings.get(R.string.s_import_backup)
-        },
+        actionText =
+            when {
+                busy -> AppStrings.get(R.string.s_restoring)
+                else -> AppStrings.get(R.string.s_import_backup)
+            },
         actionEnabled = !busy,
         onAction = { launcher.launch(arrayOf("*/*")) },
     ) {
@@ -855,11 +922,12 @@ private fun PaletteStep(
     val scope = rememberCoroutineScope()
     val paletteOptions = remember { ThemePreset.entries.toList() }
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SetupHeading(AppStrings.get(R.string.s_theme_preset), AppStrings.get(R.string.s_choose_one_of_kozu_s_built_in_colour_p))
@@ -901,7 +969,8 @@ private fun OnboardingThemePresetRow(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(preset.label, style = MaterialTheme.typography.titleMedium)
-                Text(text = if (unavailable) AppStrings.get(R.string.s_requires_android_12_or_newer) else preset.description,
+                Text(
+                    text = if (unavailable) AppStrings.get(R.string.s_requires_android_12_or_newer) else preset.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
                 )
@@ -956,12 +1025,13 @@ private fun LibraryPreview(compact: Boolean) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().height(180.dp),
-        shape = RoundedCornerShape(
-            topStart = 24.dp,
-            topEnd = 24.dp,
-            bottomStart = 0.dp,
-            bottomEnd = 0.dp,
-        ),
+        shape =
+            RoundedCornerShape(
+                topStart = 24.dp,
+                topEnd = 24.dp,
+                bottomStart = 0.dp,
+                bottomEnd = 0.dp,
+            ),
         color = colors.surface,
     ) {
         Box(
@@ -976,8 +1046,6 @@ private fun LibraryPreview(compact: Boolean) {
             ),
         ) {
             if (compact) {
-
-
                 Row(
                     modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 24.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -985,12 +1053,13 @@ private fun LibraryPreview(compact: Boolean) {
                 ) {
                     Surface(
                         modifier = Modifier.heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(
-                            topStart = 28.dp,
-                            bottomStart = 28.dp,
-                            topEnd = 6.dp,
-                            bottomEnd = 6.dp,
-                        ),
+                        shape =
+                            RoundedCornerShape(
+                                topStart = 28.dp,
+                                bottomStart = 28.dp,
+                                topEnd = 6.dp,
+                                bottomEnd = 6.dp,
+                            ),
                         color = colors.primaryContainer,
                         contentColor = colors.onPrimaryContainer,
                     ) {
@@ -1010,12 +1079,13 @@ private fun LibraryPreview(compact: Boolean) {
                     }
                     Surface(
                         modifier = Modifier.size(width = 52.dp, height = 52.dp),
-                        shape = RoundedCornerShape(
-                            topStart = 6.dp,
-                            bottomStart = 6.dp,
-                            topEnd = 28.dp,
-                            bottomEnd = 28.dp,
-                        ),
+                        shape =
+                            RoundedCornerShape(
+                                topStart = 6.dp,
+                                bottomStart = 6.dp,
+                                topEnd = 28.dp,
+                                bottomEnd = 28.dp,
+                            ),
                         color = colors.primaryContainer,
                         contentColor = colors.onPrimaryContainer,
                     ) {
@@ -1028,7 +1098,8 @@ private fun LibraryPreview(compact: Boolean) {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(top = 18.dp, start = 20.dp, end = 20.dp),
                 ) {
-                    Text(text = stringResource(R.string.library),
+                    Text(
+                        text = stringResource(R.string.library),
                         fontWeight = FontWeight.ExtraBold,
                         color = colors.primary,
                         style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp),
@@ -1052,7 +1123,8 @@ private fun LibraryPreview(compact: Boolean) {
                                     color = colors.surfaceContainerLowest,
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(text = label,
+                                        Text(
+                                            text = label,
                                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.sp),
                                             fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Medium,
                                             color = if (index == 0) colors.primary else colors.onSurfaceVariant,
@@ -1062,7 +1134,10 @@ private fun LibraryPreview(compact: Boolean) {
                                     }
                                 }
                                 Box(
-                                    Modifier.width(20.dp).height(3.dp).clip(CircleShape)
+                                    Modifier
+                                        .width(20.dp)
+                                        .height(3.dp)
+                                        .clip(CircleShape)
                                         .background(if (index == 0) colors.primary else Color.Transparent),
                                 )
                             }
@@ -1083,18 +1158,20 @@ private fun NavigationStep(
     val scope = rememberCoroutineScope()
     val floating = settings.navigationStyle == NavigationStyle.FLOATING
     val compact = settings.compactNavigation
-    val selectedStyle = when {
-        !floating -> 2
-        compact -> 1
-        else -> 0
-    }
+    val selectedStyle =
+        when {
+            !floating -> 2
+            compact -> 1
+            else -> 0
+        }
     var radius by remember(settings.navCornerRadius) {
         mutableFloatStateOf(settings.navCornerRadius.toFloat().coerceIn(0f, 32f))
     }
-    val radiusSliderState = rememberSliderState(
-        value = radius,
-        trackRange = 0f..32f,
-    )
+    val radiusSliderState =
+        rememberSliderState(
+            value = radius,
+            trackRange = 0f..32f,
+        )
 
     LaunchedEffect(settings.navCornerRadius) {
         radiusSliderState.value = settings.navCornerRadius.toFloat().coerceIn(0f, 32f)
@@ -1107,10 +1184,12 @@ private fun NavigationStep(
                     container.settings.setNavigationStyle(NavigationStyle.FLOATING)
                     container.settings.setCompactNavigation(false)
                 }
+
                 1 -> {
                     container.settings.setNavigationStyle(NavigationStyle.FLOATING)
                     container.settings.setCompactNavigation(true)
                 }
+
                 else -> {
                     container.settings.setNavigationStyle(NavigationStyle.CLASSIC)
                     container.settings.setCompactNavigation(false)
@@ -1120,9 +1199,12 @@ private fun NavigationStep(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1139,7 +1221,8 @@ private fun NavigationStep(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.corner_radius),
+                        Text(
+                            stringResource(R.string.corner_radius),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
@@ -1153,7 +1236,8 @@ private fun NavigationStep(
                         ) {
                             Text(stringResource(R.string.reset))
                         }
-                        Text("${radius.toInt()} dp",
+                        Text(
+                            "${radius.toInt()} dp",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -1170,7 +1254,8 @@ private fun NavigationStep(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(stringResource(R.string.navigation_radius_hint),
+                    Text(
+                        stringResource(R.string.navigation_radius_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1218,10 +1303,11 @@ private fun NavPreview(
     )
     val animatedRadius by animateFloatAsState(
         targetValue = radius.coerceIn(0f, 32f),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        animationSpec =
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
         label = "wizardNavRadius",
     )
     val searchSize by animateDpAsState(
@@ -1242,17 +1328,36 @@ private fun NavPreview(
                 Modifier.fillMaxWidth().padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest))
-                Box(Modifier.fillMaxWidth(0.72f).height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest))
-                Box(Modifier.fillMaxWidth(0.9f).height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(12.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceContainerHighest),
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.72f)
+                        .height(12.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceContainerHighest),
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.9f)
+                        .height(12.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceContainerHighest),
+                )
             }
             if (floating) {
                 val tabs = KozuTab.entries.filter { it.inPill }
                 Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1283,12 +1388,13 @@ private fun NavPreview(
                                     label = "wizardNavItemContent$index",
                                 )
                                 Box(
-                                    modifier = Modifier
-                                        .weight(itemWeight.coerceAtLeast(0.2f))
-                                        .height(barHeight - 18.dp)
-                                        .clip(itemShape)
-                                        .bounceClick(pressedScale = 0.96f) { previewSelected = index }
-                                        .background(itemContainer),
+                                    modifier =
+                                        Modifier
+                                            .weight(itemWeight.coerceAtLeast(0.2f))
+                                            .height(barHeight - 18.dp)
+                                            .clip(itemShape)
+                                            .bounceClick(pressedScale = 0.96f) { previewSelected = index }
+                                            .background(itemContainer),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1303,7 +1409,8 @@ private fun NavPreview(
                                             enter = fadeIn(tween(160)) + expandHorizontally(KozuMotion.spatial()),
                                             exit = fadeOut(tween(90)) + shrinkHorizontally(tween(160)),
                                         ) {
-                                            Text(text = stringResource(tab.titleRes),
+                                            Text(
+                                                text = stringResource(tab.titleRes),
                                                 modifier = Modifier.padding(start = 8.dp),
                                                 style = MaterialTheme.typography.labelLarge,
                                                 color = itemContent,
@@ -1355,13 +1462,14 @@ private fun NavPreview(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val navItems = listOf(
-                            Icons.Rounded.Home to AppStrings.get(R.string.s_home),
-                            Icons.Rounded.Explore to AppStrings.get(R.string.s_explore),
-                            Icons.Rounded.Search to AppStrings.get(R.string.s_search),
-                            Icons.Rounded.LibraryMusic to AppStrings.get(R.string.s_library),
-                            Icons.Rounded.SportsEsports to AppStrings.get(R.string.s_game),
-                        )
+                        val navItems =
+                            listOf(
+                                Icons.Rounded.Home to AppStrings.get(R.string.s_home),
+                                Icons.Rounded.Explore to AppStrings.get(R.string.s_explore),
+                                Icons.Rounded.Search to AppStrings.get(R.string.s_search),
+                                Icons.Rounded.LibraryMusic to AppStrings.get(R.string.s_library),
+                                Icons.Rounded.SportsEsports to AppStrings.get(R.string.s_game),
+                            )
                         navItems.forEachIndexed { index, (icon, label) ->
                             Column(
                                 modifier = Modifier.weight(1f).clickable { previewSelected = index },
@@ -1374,7 +1482,8 @@ private fun NavPreview(
                                     tint = if (index == 0) colors.primary else colors.onSurfaceVariant,
                                     modifier = Modifier.size(21.dp),
                                 )
-                                Text(label,
+                                Text(
+                                    label,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (index == 0) colors.primary else colors.onSurfaceVariant,
                                     maxLines = 1,
@@ -1398,9 +1507,12 @@ private fun PlayerStep(
     val current = settings.appearance.playerLayoutStyle
     var sheetOpen by remember { mutableStateOf(false) }
     Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         SetupHeading(AppStrings.get(R.string.s_player_design), AppStrings.get(R.string.s_preview_the_full_player_then_choose_th))
@@ -1436,7 +1548,12 @@ private fun StartScreenStep(
 ) {
     val scope = rememberCoroutineScope()
     Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SetupHeading(AppStrings.get(R.string.s_start_page), AppStrings.get(R.string.s_choose_which_kozu_page_opens_first))
@@ -1466,10 +1583,11 @@ private fun BatteryStep(next: () -> Unit) {
         granted = unrestricted,
         actionEnabled = !unrestricted,
         onAction = {
-            val intents = listOf(
-                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
-            )
+            val intents =
+                listOf(
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+                )
             for (intent in intents) if (runCatching { context.startActivity(intent) }.isSuccess) break
         },
     ) {

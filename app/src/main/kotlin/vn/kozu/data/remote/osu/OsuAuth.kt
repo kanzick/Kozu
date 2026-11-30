@@ -1,20 +1,20 @@
 package vn.kozu.data.remote.osu
 
 import android.os.SystemClock
-import java.util.UUID
+import androidx.core.net.toUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import vn.kozu.R
 import vn.kozu.data.local.AccountStore
 import vn.kozu.data.local.OsuSession
 import vn.kozu.data.local.SettingsStore
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.flow.distinctUntilChanged
-import androidx.core.net.toUri
+import java.util.UUID
 
 class OsuAuth(
     private val api: OsuApi,

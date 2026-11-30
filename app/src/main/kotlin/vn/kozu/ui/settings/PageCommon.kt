@@ -1,7 +1,7 @@
 package vn.kozu.ui.settings
 
-import android.content.ClipboardManager
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
@@ -37,8 +37,7 @@ internal fun Context.copyToClipboard(
         false
     }
 
-internal fun formatDateTime(timeMillis: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timeMillis))
+internal fun formatDateTime(timeMillis: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timeMillis))
 
 @Composable
 internal fun NoteCard(
@@ -56,7 +55,8 @@ internal fun NoteCard(
             if (title != null) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
             }
-            Text(text,
+            Text(
+                text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

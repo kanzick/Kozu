@@ -1,7 +1,7 @@
 package vn.kozu.domain.model
 
-import androidx.compose.ui.graphics.Color
 import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.Color
 import vn.kozu.R
 import vn.kozu.util.AppStrings
 
@@ -140,29 +140,31 @@ enum class StatusFilter(
 
     val label: String get() = AppStrings.get(labelRes)
 
-    fun toBrowseStatus(): BrowseStatus? = when (this) {
-        HAS_LEADERBOARD -> BrowseStatus.HAS_LEADERBOARD
-        RANKED -> BrowseStatus.RANKED
-        QUALIFIED -> BrowseStatus.QUALIFIED
-        LOVED -> BrowseStatus.LOVED
-        PENDING -> BrowseStatus.PENDING
-        WIP -> BrowseStatus.WIP
-        GRAVEYARD -> BrowseStatus.GRAVEYARD
-        ANY -> BrowseStatus.ANY
-    }
+    fun toBrowseStatus(): BrowseStatus? =
+        when (this) {
+            HAS_LEADERBOARD -> BrowseStatus.HAS_LEADERBOARD
+            RANKED -> BrowseStatus.RANKED
+            QUALIFIED -> BrowseStatus.QUALIFIED
+            LOVED -> BrowseStatus.LOVED
+            PENDING -> BrowseStatus.PENDING
+            WIP -> BrowseStatus.WIP
+            GRAVEYARD -> BrowseStatus.GRAVEYARD
+            ANY -> BrowseStatus.ANY
+        }
 
     companion object {
         val DEFAULT_SELECTION: Set<StatusFilter> = linkedSetOf(RANKED, LOVED)
-        val OPTIONS: List<StatusFilter> = listOf(
-            HAS_LEADERBOARD,
-            RANKED,
-            QUALIFIED,
-            LOVED,
-            PENDING,
-            WIP,
-            GRAVEYARD,
-            ANY,
-        )
+        val OPTIONS: List<StatusFilter> =
+            listOf(
+                HAS_LEADERBOARD,
+                RANKED,
+                QUALIFIED,
+                LOVED,
+                PENDING,
+                WIP,
+                GRAVEYARD,
+                ANY,
+            )
 
         fun toggleSelection(
             selection: Set<StatusFilter>,
@@ -180,19 +182,22 @@ enum class StatusFilter(
             val specific = selection - ANY
             if (specific.isEmpty()) return setOf(ANY)
 
-            val normalized = if (HAS_LEADERBOARD in specific) {
-                specific - setOf(RANKED, QUALIFIED, LOVED)
-            } else {
-                specific
-            }
+            val normalized =
+                if (HAS_LEADERBOARD in specific) {
+                    specific - setOf(RANKED, QUALIFIED, LOVED)
+                } else {
+                    specific
+                }
             return normalized.ifEmpty { setOf(ANY) }
         }
 
         fun fromStored(value: String?): Set<StatusFilter> {
             if (value.isNullOrBlank() || value == "default") return DEFAULT_SELECTION
-            val parsed = value.split(',')
-                .mapNotNull { key -> OPTIONS.firstOrNull { it.key == key.trim() } }
-                .toSet()
+            val parsed =
+                value
+                    .split(',')
+                    .mapNotNull { key -> OPTIONS.firstOrNull { it.key == key.trim() } }
+                    .toSet()
             return if (parsed.isEmpty()) DEFAULT_SELECTION else normalizeSelection(parsed)
         }
 
@@ -201,18 +206,19 @@ enum class StatusFilter(
                 .sortedBy { OPTIONS.indexOf(it) }
                 .joinToString(",") { it.key }
 
-        fun fromBrowseStatus(status: BrowseStatus): StatusFilter? = when (status) {
-            BrowseStatus.HAS_LEADERBOARD -> HAS_LEADERBOARD
-            BrowseStatus.RANKED -> RANKED
-            BrowseStatus.QUALIFIED -> QUALIFIED
-            BrowseStatus.LOVED -> LOVED
-            BrowseStatus.PENDING -> PENDING
-            BrowseStatus.WIP -> WIP
-            BrowseStatus.GRAVEYARD -> GRAVEYARD
-            BrowseStatus.ANY -> ANY
-            BrowseStatus.APPROVED -> null
-            else -> null
-        }
+        fun fromBrowseStatus(status: BrowseStatus): StatusFilter? =
+            when (status) {
+                BrowseStatus.HAS_LEADERBOARD -> HAS_LEADERBOARD
+                BrowseStatus.RANKED -> RANKED
+                BrowseStatus.QUALIFIED -> QUALIFIED
+                BrowseStatus.LOVED -> LOVED
+                BrowseStatus.PENDING -> PENDING
+                BrowseStatus.WIP -> WIP
+                BrowseStatus.GRAVEYARD -> GRAVEYARD
+                BrowseStatus.ANY -> ANY
+                BrowseStatus.APPROVED -> null
+                else -> null
+            }
     }
 }
 
@@ -228,7 +234,6 @@ enum class AppFont(
     ;
 
     val label: String get() = AppStrings.get(labelRes)
-
 
     val hasWidthAxis: Boolean get() = this == GOOGLE_SANS_FLEX
 

@@ -8,17 +8,32 @@ import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,12 +60,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import java.text.NumberFormat
-import java.util.Locale
+import androidx.core.net.toUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.data.lazer.LazerAccessException
 import vn.kozu.data.lazer.LazerAccessProblem
@@ -76,28 +94,10 @@ import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.MultiChoiceChips
 import vn.kozu.ui.components.SingleChoiceChips
 import vn.kozu.ui.components.headerIndicatorColor
-import vn.kozu.util.AppStrings
-import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import vn.kozu.ui.components.toggled
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.Usb
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxHeight
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import androidx.compose.material.icons.rounded.Tune
+import vn.kozu.util.AppStrings
+import java.text.NumberFormat
+import java.util.Locale
 
 private const val CHOOSER_HEIGHT_FRACTION = 0.88f
 
@@ -174,15 +174,20 @@ internal fun LazerLibrarySheet(
             var source: LazerDataSource? = null
             try {
                 source = open()
-                val data = library.scan(source) { copied ->
-                    scope.launch(Dispatchers.Main.immediate) {
-                        if (stage is LibraryStage.Reading) {
-                            stage = LibraryStage.Reading(copied)
+                val data =
+                    library.scan(source) { copied ->
+                        scope.launch(Dispatchers.Main.immediate) {
+                            if (stage is LibraryStage.Reading) {
+                                stage = LibraryStage.Reading(copied)
+                            }
                         }
                     }
-                }
                 existing = libraryIds()
-                selected = data.sets.filter { it.expectedId !in existing }.map { it.key }.toSet()
+                selected =
+                    data.sets
+                        .filter { it.expectedId !in existing }
+                        .map { it.key }
+                        .toSet()
                 stage = LibraryStage.Choose(source, data)
             } catch (e: CancellationException) {
                 source?.close()
@@ -212,7 +217,7 @@ internal fun LazerLibrarySheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         when (val current = stage) {
-            LibraryStage.Sources ->
+            LibraryStage.Sources -> {
                 SourcePicker(
                     error = error,
                     direct = direct,
@@ -222,23 +227,30 @@ internal fun LazerLibrarySheet(
                     },
                     onShizuku = {
                         when (shizuku) {
-                            ShizukuState.MISSING, ShizukuState.UNSUPPORTED ->
+                            ShizukuState.MISSING, ShizukuState.UNSUPPORTED -> {
                                 openLink(context, ShizukuAccess.DOWNLOAD_URL.toUri())
+                            }
 
-                            ShizukuState.STOPPED ->
+                            ShizukuState.STOPPED -> {
                                 context.packageManager
                                     .getLaunchIntentForPackage(ShizukuAccess.MANAGER_PACKAGE)
                                     ?.let { runCatching { context.startActivity(it) } }
+                            }
 
-                            ShizukuState.NEEDS_PERMISSION, ShizukuState.READY -> scan { library.shizukuSource() }
+                            ShizukuState.NEEDS_PERMISSION, ShizukuState.READY -> {
+                                scan { library.shizukuSource() }
+                            }
                         }
                     },
                     onFolder = { folderLauncher.launch(null) },
                 )
+            }
 
-            is LibraryStage.Reading -> ReadingState(current.copiedBytes)
+            is LibraryStage.Reading -> {
+                ReadingState(current.copiedBytes)
+            }
 
-            is LibraryStage.Choose ->
+            is LibraryStage.Choose -> {
                 LibraryChooser(
                     data = current.data,
                     existing = existing,
@@ -254,6 +266,7 @@ internal fun LazerLibrarySheet(
                         onDismiss()
                     },
                 )
+            }
         }
     }
 }
@@ -285,7 +298,12 @@ private fun SourcePicker(
     onFolder: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SheetHeader(stringResource(R.string.lazer_library_title), stringResource(R.string.lazer_library_hint))
@@ -781,17 +799,41 @@ private fun accessMessage(
 ): String =
     if (error is LazerAccessException) {
         when (error.problem) {
-            LazerAccessProblem.SHIZUKU_MISSING -> context.getString(R.string.lazer_err_shizuku_missing)
-            LazerAccessProblem.SHIZUKU_STOPPED -> context.getString(R.string.lazer_err_shizuku_stopped)
-            LazerAccessProblem.SHIZUKU_SERVICE ->
+            LazerAccessProblem.SHIZUKU_MISSING -> {
+                context.getString(R.string.lazer_err_shizuku_missing)
+            }
+
+            LazerAccessProblem.SHIZUKU_STOPPED -> {
+                context.getString(R.string.lazer_err_shizuku_stopped)
+            }
+
+            LazerAccessProblem.SHIZUKU_SERVICE -> {
                 context.getString(R.string.lazer_err_shizuku_service, error.message ?: error.javaClass.simpleName)
-            LazerAccessProblem.SHIZUKU_UNSUPPORTED -> context.getString(R.string.lazer_err_shizuku_unsupported)
-            LazerAccessProblem.SHIZUKU_DENIED -> context.getString(R.string.lazer_err_shizuku_denied)
-            LazerAccessProblem.DATA_NOT_FOUND -> context.getString(R.string.lazer_err_not_found)
-            LazerAccessProblem.NOT_LAZER -> context.getString(R.string.lazer_err_not_lazer)
-            LazerAccessProblem.STORAGE_FULL -> context.getString(R.string.lazer_err_storage_full)
-            LazerAccessProblem.DATABASE ->
+            }
+
+            LazerAccessProblem.SHIZUKU_UNSUPPORTED -> {
+                context.getString(R.string.lazer_err_shizuku_unsupported)
+            }
+
+            LazerAccessProblem.SHIZUKU_DENIED -> {
+                context.getString(R.string.lazer_err_shizuku_denied)
+            }
+
+            LazerAccessProblem.DATA_NOT_FOUND -> {
+                context.getString(R.string.lazer_err_not_found)
+            }
+
+            LazerAccessProblem.NOT_LAZER -> {
+                context.getString(R.string.lazer_err_not_lazer)
+            }
+
+            LazerAccessProblem.STORAGE_FULL -> {
+                context.getString(R.string.lazer_err_storage_full)
+            }
+
+            LazerAccessProblem.DATABASE -> {
                 context.getString(R.string.lazer_err_database, error.message ?: error.javaClass.simpleName)
+            }
         }
     } else {
         context.getString(R.string.lazer_err_database, error.message ?: error.javaClass.simpleName)

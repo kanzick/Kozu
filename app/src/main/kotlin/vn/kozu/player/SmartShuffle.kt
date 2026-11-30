@@ -1,8 +1,8 @@
 package vn.kozu.player
 
+import vn.kozu.domain.model.Beatmap
 import java.util.Locale
 import kotlin.random.Random
-import vn.kozu.domain.model.Beatmap
 
 object SmartShuffle {
     private const val LOOKAHEAD = 24
@@ -21,7 +21,6 @@ object SmartShuffle {
 
         return spread(if (fresh.isEmpty()) shuffled else fresh + stale)
     }
-
 
     fun spread(input: List<Beatmap>): List<Beatmap> {
         if (input.size < 3) return input

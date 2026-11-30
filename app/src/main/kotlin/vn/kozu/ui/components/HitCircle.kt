@@ -28,7 +28,8 @@ fun HitCircle(
         shadowElevation = 3.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(text = number.toString(),
+            Text(
+                text = number.toString(),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
             )

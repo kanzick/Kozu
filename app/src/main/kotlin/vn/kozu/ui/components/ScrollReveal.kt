@@ -1,23 +1,22 @@
 package vn.kozu.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Stable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 val LocalOverlayBottomInset = compositionLocalOf { 0.dp }
-
 
 @Stable
 class ScrollViewport {
@@ -26,9 +25,11 @@ class ScrollViewport {
 
 val LocalScrollViewport = compositionLocalOf<ScrollViewport?> { null }
 
-
 @Composable
-fun Modifier.scrollReveal(zone: Dp = 80.dp, travel: Dp = 20.dp): Modifier {
+fun Modifier.scrollReveal(
+    zone: Dp = 80.dp,
+    travel: Dp = 20.dp,
+): Modifier {
     val viewport = LocalScrollViewport.current ?: return this
     if (LocalPerformanceMode.current) return this
     val density = LocalDensity.current
@@ -45,7 +46,6 @@ fun Modifier.scrollReveal(zone: Dp = 80.dp, travel: Dp = 20.dp): Modifier {
         }
 }
 
-
 fun Modifier.softTopEdge(
     height: Dp = 26.dp,
     strength: () -> Float,
@@ -60,12 +60,16 @@ fun Modifier.softTopEdge(
                 drawRect(
                     brush =
                         androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - s),
+                            0f to
+                                androidx.compose.ui.graphics.Color.Black
+                                    .copy(alpha = 1f - s),
                             1f to androidx.compose.ui.graphics.Color.Black,
                             startY = 0f,
                             endY = h,
                         ),
-                    size = androidx.compose.ui.geometry.Size(size.width, h),
+                    size =
+                        androidx.compose.ui.geometry
+                            .Size(size.width, h),
                     blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                 )
             }

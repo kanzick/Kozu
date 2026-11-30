@@ -2,15 +2,22 @@ package vn.kozu.ui.person
 
 import android.util.Log
 import androidx.annotation.StringRes
-import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import vn.kozu.R
 import vn.kozu.data.repository.CatalogResult
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.di.AppContainer
@@ -18,16 +25,11 @@ import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.BrowseFilters
 import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.ui.container
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.map
 
-enum class PersonKind(@StringRes val titleRes: Int) {
+enum class PersonKind(
+    @StringRes val titleRes: Int,
+) {
     ARTIST(R.string.artist),
     MAPPER(R.string.mapper),
 }
@@ -60,7 +62,13 @@ class PersonViewModel(
 
     init {
         viewModelScope.launch {
-            filters = filters.copy(explicit = container.settings.settings.first().showExplicit)
+            filters =
+                filters.copy(
+                    explicit =
+                        container.settings.settings
+                            .first()
+                            .showExplicit,
+                )
             _ui.update { it.copy(filters = filters) }
             reload()
         }
@@ -68,9 +76,10 @@ class PersonViewModel(
             container.accounts.loggedIn.collect { signedIn ->
                 _ui.update { it.copy(isLoggedIn = signedIn) }
                 if (!signedIn) {
-                    val clean = filters.withoutUserScoped().let {
-                        if (filters.status.requiresLogin) it.copy(status = BrowseStatus.ANY) else it
-                    }
+                    val clean =
+                        filters.withoutUserScoped().let {
+                            if (filters.status.requiresLogin) it.copy(status = BrowseStatus.ANY) else it
+                        }
                     if (clean != filters) applyFilters(clean)
                 }
             }
@@ -160,8 +169,10 @@ class PersonViewModel(
         if (token == generation) publish(error)
     }
 
-
-    private suspend fun browseSafely(filters: BrowseFilters, requestedCursor: String?): CatalogResult =
+    private suspend fun browseSafely(
+        filters: BrowseFilters,
+        requestedCursor: String?,
+    ): CatalogResult =
         try {
             container.catalog.browse(filters, requestedCursor)
         } catch (cancelled: CancellationException) {
@@ -196,15 +207,18 @@ class PersonViewModel(
         }
     }
 
-    private fun defaultFilters(): BrowseFilters =
-        BrowseFilters(query = name, status = BrowseStatus.ANY)
+    private fun defaultFilters(): BrowseFilters = BrowseFilters(query = name, status = BrowseStatus.ANY)
 
     private fun belongs(beatmap: Beatmap): Boolean =
         when (kind) {
-            PersonKind.MAPPER -> beatmap.mapper.equals(name, ignoreCase = true)
-            PersonKind.ARTIST ->
+            PersonKind.MAPPER -> {
+                beatmap.mapper.equals(name, ignoreCase = true)
+            }
+
+            PersonKind.ARTIST -> {
                 artistNames(beatmap.artist).any { it.equals(name, ignoreCase = true) } ||
                     artistNames(beatmap.artistUnicode).any { it.equals(name, ignoreCase = true) }
+            }
         }
 
     private fun artistNames(artist: String): List<String> =

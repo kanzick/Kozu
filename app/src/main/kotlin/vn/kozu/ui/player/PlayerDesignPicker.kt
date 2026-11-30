@@ -1,6 +1,7 @@
 package vn.kozu.ui.player
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -10,29 +11,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
+import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.player.RepeatState
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxSize
 
 @Composable
 fun PlayerDesignLivePreview(
     style: PlayerLayoutStyle,
     modifier: Modifier = Modifier,
 ) {
-    val beatmap = remember {
-        Beatmap(
-            id = 0L,
-            title = "PASSO BEM SOLTO",
-            artist = "ATLXS",
-            mapper = "Kozu",
-        )
-    }
+    val beatmap =
+        remember {
+            Beatmap(
+                id = 0L,
+                title = "PASSO BEM SOLTO",
+                artist = "ATLXS",
+                mapper = "Kozu",
+            )
+        }
     val position = remember { MutableStateFlow(40_000L) }
     val duration = remember { MutableStateFlow(103_000L) }
     var playing by remember { mutableStateOf(false) }
@@ -41,52 +42,54 @@ fun PlayerDesignLivePreview(
     var repeat by remember { mutableStateOf(RepeatState.OFF) }
     var sleepActive by remember { mutableStateOf(false) }
 
-    val previewUi = remember(beatmap, position, duration, playing, favorite, shuffle, repeat, sleepActive) {
-        PlayerUi(
-            beatmap = beatmap,
-            title = beatmap.title,
-            artist = beatmap.artist,
-            mapper = beatmap.mapper,
-            queueLabel = null,
-            isPlaying = playing,
-            isFavorite = favorite,
-            shuffle = shuffle,
-            repeat = repeat,
-            position = position,
-            duration = duration,
-            fileInfo = "OPUS",
-            sleepActive = sleepActive,
-            animated = false,
-            compact = true,
-            artShape = RoundedCornerShape(24.dp),
-            useOriginalArtwork = false,
-            coverScale = 1f,
-            artworkSwipe = false,
-            showToggleRow = true,
-            showVolume = false,
-            onClose = {},
-            onQueue = {},
-            onSleep = { sleepActive = !sleepActive },
-            onMore = {},
-            onPlayPause = { playing = !playing },
-            onPrevious = {},
-            onNext = {},
-            onSeek = { position.value = it.coerceIn(0L, duration.value) },
-            onShuffle = { shuffle = !shuffle },
-            onRepeat = {
-                repeat = when (repeat) {
-                    RepeatState.OFF -> RepeatState.ALL
-                    RepeatState.ALL -> RepeatState.ONE
-                    RepeatState.ONE -> RepeatState.OFF
-                }
-            },
-            onFavorite = { favorite = !favorite },
-            onShare = {},
-            onArtist = {},
-            onMapper = {},
-            previewMode = true,
-        )
-    }
+    val previewUi =
+        remember(beatmap, position, duration, playing, favorite, shuffle, repeat, sleepActive) {
+            PlayerUi(
+                beatmap = beatmap,
+                title = beatmap.title,
+                artist = beatmap.artist,
+                mapper = beatmap.mapper,
+                queueLabel = null,
+                isPlaying = playing,
+                isFavorite = favorite,
+                shuffle = shuffle,
+                repeat = repeat,
+                position = position,
+                duration = duration,
+                fileInfo = "OPUS",
+                sleepActive = sleepActive,
+                animated = false,
+                compact = true,
+                artShape = RoundedCornerShape(24.dp),
+                useOriginalArtwork = false,
+                coverScale = 1f,
+                artworkSwipe = false,
+                showToggleRow = true,
+                showVolume = false,
+                onClose = {},
+                onQueue = {},
+                onSleep = { sleepActive = !sleepActive },
+                onMore = {},
+                onPlayPause = { playing = !playing },
+                onPrevious = {},
+                onNext = {},
+                onSeek = { position.value = it.coerceIn(0L, duration.value) },
+                onShuffle = { shuffle = !shuffle },
+                onRepeat = {
+                    repeat =
+                        when (repeat) {
+                            RepeatState.OFF -> RepeatState.ALL
+                            RepeatState.ALL -> RepeatState.ONE
+                            RepeatState.ONE -> RepeatState.OFF
+                        }
+                },
+                onFavorite = { favorite = !favorite },
+                onShare = {},
+                onArtist = {},
+                onMapper = {},
+                previewMode = true,
+            )
+        }
 
     Surface(
         modifier = modifier.clip(RoundedCornerShape(28.dp)),
@@ -98,7 +101,6 @@ fun PlayerDesignLivePreview(
         }
     }
 }
-
 
 @Composable
 fun PlayerDesignSheet(

@@ -195,8 +195,10 @@ class SearchViewModel(
             }
     }
 
-
-    private suspend fun browseSafely(filters: BrowseFilters, cursor: String?): CatalogResult =
+    private suspend fun browseSafely(
+        filters: BrowseFilters,
+        cursor: String?,
+    ): CatalogResult =
         try {
             container.catalog.browse(filters, cursor)
         } catch (cancelled: CancellationException) {
@@ -211,7 +213,10 @@ class SearchViewModel(
             )
         }
 
-    private fun rankPage(filters: BrowseFilters, items: List<Beatmap>): List<Beatmap> =
+    private fun rankPage(
+        filters: BrowseFilters,
+        items: List<Beatmap>,
+    ): List<Beatmap> =
         if (filters.sort.option == BrowseSortField.RELEVANCE && filters.trimmedQuery.isNotEmpty()) {
             runCatching {
                 SearchRanker.rank(OsuSearchSyntax.parse(filters.trimmedQuery).text, items)

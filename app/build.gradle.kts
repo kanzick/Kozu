@@ -9,25 +9,28 @@ val releaseKeystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH")
 val releaseKeystorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
 val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
 val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
-val hasReleaseSigning = listOf(
-    releaseKeystorePath,
-    releaseKeystorePassword,
-    releaseKeyAlias,
-    releaseKeyPassword
-).all { !it.isNullOrBlank() }
+val hasReleaseSigning =
+    listOf(
+        releaseKeystorePath,
+        releaseKeystorePassword,
+        releaseKeyAlias,
+        releaseKeyPassword,
+    ).all { !it.isNullOrBlank() }
 
 val defaultAppVersionName = "0.0.0"
-val appVersionName = (project.findProperty("APP_VERSION_NAME") as? String)
-    ?.trim()
-    ?.takeIf { it.isNotBlank() }
-    ?: defaultAppVersionName
+val appVersionName =
+    (project.findProperty("APP_VERSION_NAME") as? String)
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+        ?: defaultAppVersionName
 
-val appVersionMatch = Regex(
-    """^[vV]?(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)(?:\.(0|[1-9][0-9]?))?$"""
-).matchEntire(appVersionName) ?: throw GradleException(
-    "APP_VERSION_NAME must be [v]Major.Minor / [v]Major.Minor.Patch, " +
-        "with each component between 0-99 and no leading zeros; got '$appVersionName'."
-)
+val appVersionMatch =
+    Regex(
+        """^[vV]?(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)(?:\.(0|[1-9][0-9]?))?$""",
+    ).matchEntire(appVersionName) ?: throw GradleException(
+        "APP_VERSION_NAME must be [v]Major.Minor / [v]Major.Minor.Patch, " +
+            "with each component between 0-99 and no leading zeros; got '$appVersionName'.",
+    )
 
 val versionMajor = appVersionMatch.groupValues[1].toInt()
 val versionMinor = appVersionMatch.groupValues[2].toInt()
@@ -76,7 +79,7 @@ android {
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -89,7 +92,7 @@ android {
                 "arm64-v8a",
                 "armeabi-v7a",
                 "x86",
-                "x86_64"
+                "x86_64",
             )
             isUniversalApk = true
         }
@@ -97,11 +100,12 @@ android {
 
     packaging {
         jniLibs {
-            keepDebugSymbols += setOf(
-                "**/libandroidx.graphics.path.so",
-                "**/libdatastore_shared_counter.so",
-                "**/librealmc.so"
-            )
+            keepDebugSymbols +=
+                setOf(
+                    "**/libandroidx.graphics.path.so",
+                    "**/libdatastore_shared_counter.so",
+                    "**/librealmc.so",
+                )
         }
     }
 
@@ -126,13 +130,13 @@ tasks.configureEach {
         name.contains("Release", ignoreCase = true) &&
         (
             name.startsWith("assemble", ignoreCase = true) ||
-            name.startsWith("package", ignoreCase = true)
+                name.startsWith("package", ignoreCase = true)
         )
     ) {
         doFirst {
             if (!hasReleaseSigning) {
                 throw GradleException(
-                    "Cannot build Release APK without a valid release signing configuration."
+                    "Cannot build Release APK without a valid release signing configuration.",
                 )
             }
         }

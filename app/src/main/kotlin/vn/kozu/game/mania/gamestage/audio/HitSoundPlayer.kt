@@ -2,39 +2,43 @@ package vn.kozu.game.mania.gamestage.audio
 
 import android.media.AudioAttributes
 import android.media.SoundPool
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import vn.kozu.R
 import vn.kozu.util.AppStrings
+import java.io.File
 
 class HitSoundPlayer {
-    private val pool: SoundPool = SoundPool.Builder()
-        .setMaxStreams(32)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-        )
-        .build()
+    private val pool: SoundPool =
+        SoundPool
+            .Builder()
+            .setMaxStreams(32)
+            .setAudioAttributes(
+                AudioAttributes
+                    .Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            ).build()
 
     private val lock = Any()
     private val loaded = HashMap<String, Int>()
     private var pending = 0
 
     suspend fun load(files: Collection<File>): Map<String, Int> {
-        val unique = withContext(Dispatchers.Default) {
-            synchronized(lock) {
-                files.asSequence()
-                    .distinctBy { it.absolutePath }
-                    .filterNot { it.absolutePath in loaded }
-                    .toList()
+        val unique =
+            withContext(Dispatchers.Default) {
+                synchronized(lock) {
+                    files
+                        .asSequence()
+                        .distinctBy { it.absolutePath }
+                        .filterNot { it.absolutePath in loaded }
+                        .toList()
+                }
             }
-        }
         if (unique.isNotEmpty()) {
             val signal = CompletableDeferred<Unit>()
             synchronized(lock) {
@@ -77,7 +81,10 @@ class HitSoundPlayer {
         }
     }
 
-    fun play(soundId: Int, volume: Float) {
+    fun play(
+        soundId: Int,
+        volume: Float,
+    ) {
         if (volume <= 0f) return
         pool.play(soundId, volume, volume, 1, 0, 1f)
     }

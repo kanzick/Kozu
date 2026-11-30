@@ -6,14 +6,14 @@ import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.Color
 import androidx.palette.graphics.Palette
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 object ArtworkPalette {
     private const val TAG = "ArtworkPalette"
@@ -30,7 +30,10 @@ object ArtworkPalette {
         return Color(rgb)
     }
 
-    private fun calculateSampleSize(width: Int, height: Int): Int {
+    private fun calculateSampleSize(
+        width: Int,
+        height: Int,
+    ): Int {
         var sampleSize = 1
         while (
             width / sampleSize > MAX_BITMAP_DIMENSION ||

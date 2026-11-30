@@ -1,14 +1,28 @@
 package vn.kozu.ui.person
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -24,8 +38,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import vn.kozu.R
 import vn.kozu.domain.model.BrowseFilters
@@ -33,33 +50,16 @@ import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.ui.components.CenteredHeader
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderAction
-import vn.kozu.ui.components.KozuRefreshBox
 import vn.kozu.ui.components.KozuLoading
+import vn.kozu.ui.components.KozuRefreshBox
+import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.TrackRow
+import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.explore.ActiveFilterChips
 import vn.kozu.ui.explore.BrowseFilterSheet
 import vn.kozu.ui.explore.FilterAction
 import vn.kozu.util.AppStrings
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.ui.input.pointer.pointerInput
-import vn.kozu.ui.components.softTopEdge
-import vn.kozu.ui.components.LocalOverlayBottomInset
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
 
 @Composable
 fun PersonScreen(
@@ -93,7 +93,6 @@ fun PersonScreen(
             modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surface)
-
                 .pointerInput(Unit) { detectTapGestures { } },
     ) {
         CenteredHeader(
@@ -129,9 +128,11 @@ fun PersonScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             when {
-                ui.isLoading -> KozuLoading()
+                ui.isLoading -> {
+                    KozuLoading()
+                }
 
-                ui.items.isEmpty() ->
+                ui.items.isEmpty() -> {
                     EmptyState(
                         icon = if (ui.error == null) Icons.Rounded.Search else Icons.Rounded.CloudOff,
                         title = if (ui.error == null) AppStrings.get(R.string.no_beatmaps_found) else AppStrings.get(R.string.catalog_unavailable),
@@ -143,32 +144,37 @@ fun PersonScreen(
                                 ({ TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) } })
                             },
                     )
+                }
 
-                else ->
+                else -> {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize().navigationBarsPadding().softTopEdge(listState),
                         contentPadding =
                             androidx.compose.foundation.layout.PaddingValues(
-                                start = 20.dp, end = 20.dp,
+                                start = 20.dp,
+                                end = 20.dp,
                                 bottom = 28.dp + vn.kozu.ui.components.LocalOverlayBottomInset.current,
                             ),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item(key = "hero") {
                             Column(Modifier.padding(top = 4.dp, bottom = 12.dp)) {
-                                Text(text = name,
+                                Text(
+                                    text = name,
                                     style = MaterialTheme.typography.displaySmall,
                                     maxLines = 3,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Spacer(Modifier.height(4.dp))
-                                Text(text = AppStrings.plural(R.plurals.beatmap_count_text, ui.items.size, "${ui.items.size}${if (ui.hasMore) "+" else ""}"),
+                                Text(
+                                    text = AppStrings.plural(R.plurals.beatmap_count_text, ui.items.size, "${ui.items.size}${if (ui.hasMore) "+" else ""}"),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                                 if (!ui.exact) {
-                                    Text(text = stringResource(R.string.closest_results),
+                                    Text(
+                                        text = stringResource(R.string.closest_results),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(top = 2.dp),
@@ -203,6 +209,7 @@ fun PersonScreen(
                         }
                         if (ui.isLoadingMore) item(key = "more") { KozuLoading() }
                     }
+                }
             }
         }
     }
@@ -211,11 +218,12 @@ fun PersonScreen(
         BrowseFilterSheet(
             initial = ui.filters,
             isLoggedIn = ui.isLoggedIn,
-            resetDefaults = BrowseFilters(
-                query = name,
-                status = BrowseStatus.ANY,
-                explicit = ui.filters.explicit,
-            ),
+            resetDefaults =
+                BrowseFilters(
+                    query = name,
+                    status = BrowseStatus.ANY,
+                    explicit = ui.filters.explicit,
+                ),
             onDismiss = { showFilters = false },
             onApply = {
                 viewModel.applyFilters(it)

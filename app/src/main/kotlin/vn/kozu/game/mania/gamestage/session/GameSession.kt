@@ -10,13 +10,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
-import java.io.File
-import java.io.IOException
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import vn.kozu.R
 import vn.kozu.game.mania.gamestage.audio.GameAudio
 import vn.kozu.game.mania.gamestage.audio.HitSoundPlayer
 import vn.kozu.game.mania.gamestage.audio.SampleLookup
@@ -30,8 +28,10 @@ import vn.kozu.game.mania.gamestage.scoring.Judgement
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
-import vn.kozu.R
 import vn.kozu.util.AppStrings
+import java.io.File
+import java.io.IOException
+import kotlin.coroutines.resume
 
 class GameSession(
     val song: SongEntry,
@@ -40,27 +40,40 @@ class GameSession(
     val settings: GameSettings,
     private val defaultHitFile: File,
 ) : JudgementEngine.Listener {
-
     enum class Phase { LOADING, READY, PLAYING, PAUSED, FINISHED, FAILED }
-    data class HitErrorSample(val errorMs: Double, val judgement: Judgement)
+
+    data class HitErrorSample(
+        val errorMs: Double,
+        val judgement: Judgement,
+    )
 
     val core = GameCore(chart, settings, listener = this)
     private val audio = GameAudio()
     private val hitSounds = HitSoundPlayer()
 
-    var phase by mutableStateOf(Phase.LOADING); private set
-    var error by mutableStateOf<String?>(null); private set
-    var background by mutableStateOf<ImageBitmap?>(null); private set
-    var preparationLog by mutableStateOf<List<String>>(emptyList()); private set
+    var phase by mutableStateOf(Phase.LOADING)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+    var background by mutableStateOf<ImageBitmap?>(null)
+        private set
+    var preparationLog by mutableStateOf<List<String>>(emptyList())
+        private set
 
-    var score by mutableLongStateOf(0L); private set
-    var combo by mutableIntStateOf(0); private set
-    var accuracy by mutableDoubleStateOf(1.0); private set
-    var lastJudgement by mutableStateOf<Judgement?>(null); private set
-    var judgementSeq by mutableIntStateOf(0); private set
+    var score by mutableLongStateOf(0L)
+        private set
+    var combo by mutableIntStateOf(0)
+        private set
+    var accuracy by mutableDoubleStateOf(1.0)
+        private set
+    var lastJudgement by mutableStateOf<Judgement?>(null)
+        private set
+    var judgementSeq by mutableIntStateOf(0)
+        private set
     val hitErrorSamples = mutableStateListOf<HitErrorSample>()
 
-    var result: GameResult? = null; private set
+    var result: GameResult? = null
+        private set
 
     private var noteSounds: Array<IntArray> = emptyArray()
     private var noteVolumes: FloatArray = FloatArray(0)
@@ -77,13 +90,14 @@ class GameSession(
             val audioFile = difficulty.audioFile(song.folder) ?: throw IOException(AppStrings.get(R.string.s_audio_file_could_not_be_found, difficulty.audioFilename))
             logPreparation(AppStrings.get(R.string.s_loading_background_image))
             val backgroundFile = difficulty.backgroundFile(song.folder)
-            background = withContext(Dispatchers.IO) {
-                backgroundFile?.let {
-                    runCatching { BackgroundLoader.load(it, 1280, 720) }
-                        .onFailure { error -> Log.w(TAG, "Could not load background for ${difficulty.osuFile}", error) }
-                        .getOrNull()
+            background =
+                withContext(Dispatchers.IO) {
+                    backgroundFile?.let {
+                        runCatching { BackgroundLoader.load(it, 1280, 720) }
+                            .onFailure { error -> Log.w(TAG, "Could not load background for ${difficulty.osuFile}", error) }
+                            .getOrNull()
+                    }
                 }
-            }
             logPreparation(if (background != null) AppStrings.get(R.string.s_background_image_ready) else AppStrings.get(R.string.s_no_background_image))
 
             logPreparation(AppStrings.get(R.string.s_preparing_hit_sounds))
@@ -91,9 +105,10 @@ class GameSession(
             logPreparation(AppStrings.get(R.string.s_hit_sounds_ready_files, loadedSounds))
 
             logPreparation(AppStrings.get(R.string.s_preparing_audio))
-            val err = suspendCancellableCoroutine<String?> { cont ->
-                audio.prepare(audioFile, settings.musicVolume / 100f) { if (cont.isActive) cont.resume(it) }
-            }
+            val err =
+                suspendCancellableCoroutine<String?> { cont ->
+                    audio.prepare(audioFile, settings.musicVolume / 100f) { if (cont.isActive) cont.resume(it) }
+                }
             if (err != null) throw IOException(err)
             logPreparation(AppStrings.get(R.string.s_audio_ready))
             logPreparation(AppStrings.get(R.string.s_preparation_complete))
@@ -137,36 +152,42 @@ class GameSession(
     private suspend fun buildSounds(): Int {
         val baseDir = File(song.folder, difficulty.osuFile).parentFile ?: song.folder
         val lookup = withContext(Dispatchers.IO) { SampleLookup(baseDir) }
-        val (perNote, filesToLoad) = withContext(Dispatchers.Default) {
-            val resolved = HashMap<String, File?>()
-            val uniqueFiles = LinkedHashMap<String, File>()
-            val samples = ArrayList<List<File>>(chart.notes.size)
-            fun resolve(name: String): File? {
-                if (resolved.containsKey(name)) return resolved[name]
-                val file = lookup.find(name)
-                    ?: if (name.contains("hitnormal") || name.contains('.')) defaultHitFile else null
-                resolved[name] = file
-                return file
+        val (perNote, filesToLoad) =
+            withContext(Dispatchers.Default) {
+                val resolved = HashMap<String, File?>()
+                val uniqueFiles = LinkedHashMap<String, File>()
+                val samples = ArrayList<List<File>>(chart.notes.size)
+
+                fun resolve(name: String): File? {
+                    if (resolved.containsKey(name)) return resolved[name]
+                    val file =
+                        lookup.find(name)
+                            ?: if (name.contains("hitnormal") || name.contains('.')) defaultHitFile else null
+                    resolved[name] = file
+                    return file
+                }
+                for (note in chart.notes) {
+                    val noteFiles = note.sample.sampleNames().mapNotNull(::resolve)
+                    samples += noteFiles
+                    noteFiles.forEach { file -> uniqueFiles.putIfAbsent(file.absolutePath, file) }
+                }
+                samples to uniqueFiles.values.toList()
             }
-            for (note in chart.notes) {
-                val noteFiles = note.sample.sampleNames().mapNotNull(::resolve)
-                samples += noteFiles
-                noteFiles.forEach { file -> uniqueFiles.putIfAbsent(file.absolutePath, file) }
-            }
-            samples to uniqueFiles.values.toList()
-        }
         val ids = hitSounds.load(filesToLoad)
         hitSounds.warmUp()
-        val (sounds, volumes) = withContext(Dispatchers.Default) {
-            val noteIds = Array(chart.notes.size) { index ->
-                perNote[index].mapNotNull { ids[it.absolutePath] }.toIntArray()
+        val (sounds, volumes) =
+            withContext(Dispatchers.Default) {
+                val noteIds =
+                    Array(chart.notes.size) { index ->
+                        perNote[index].mapNotNull { ids[it.absolutePath] }.toIntArray()
+                    }
+                val master = settings.hitsoundVolume / 100f
+                val noteGains =
+                    FloatArray(chart.notes.size) { index ->
+                        chart.notes[index].sample.volume / 100f * master
+                    }
+                noteIds to noteGains
             }
-            val master = settings.hitsoundVolume / 100f
-            val noteGains = FloatArray(chart.notes.size) { index ->
-                chart.notes[index].sample.volume / 100f * master
-            }
-            noteIds to noteGains
-        }
         noteSounds = sounds
         noteVolumes = volumes
         return ids.size
@@ -178,7 +199,11 @@ class GameSession(
         for (id in noteSounds[note.id]) hitSounds.play(id, volume)
     }
 
-    override fun onJudgement(note: ChartNote, judgement: Judgement, errorMs: Double) {
+    override fun onJudgement(
+        note: ChartNote,
+        judgement: Judgement,
+        errorMs: Double,
+    ) {
         score = core.tracker.score
         combo = core.tracker.combo
         accuracy = core.tracker.accuracy
@@ -196,7 +221,6 @@ class GameSession(
             val firstLock = !core.clock.isAudioLocked
             core.clock.onAudioAnchor(a)
             if (firstLock && a.precise && audioRequestNano != 0L) {
-
                 val audioZeroNano = a.systemNano - (a.mediaTimeMs * 1e6).toLong()
                 learnedLatencyMs = ((audioZeroNano - audioRequestNano) / 1e6).coerceIn(0.0, 500.0)
             }
@@ -207,21 +231,28 @@ class GameSession(
         }
         if (core.clock.isWaitingForAudio &&
             (audio.failure != null || System.nanoTime() - audioRequestNano > 3_000_000_000L)
-        ) core.clock.giveUpOnAudio()
+        ) {
+            core.clock.giveUpOnAudio()
+        }
 
         val t = core.frame()
         if (core.isFinished()) finish()
         return t
     }
 
-    fun eventNano(uptimeMillis: Long): Long =
-        System.nanoTime() - (SystemClock.uptimeMillis() - uptimeMillis) * 1_000_000L
+    fun eventNano(uptimeMillis: Long): Long = System.nanoTime() - (SystemClock.uptimeMillis() - uptimeMillis) * 1_000_000L
 
-    fun press(column: Int, uptimeMillis: Long) {
+    fun press(
+        column: Int,
+        uptimeMillis: Long,
+    ) {
         if (phase == Phase.PLAYING) core.press(column, eventNano(uptimeMillis))
     }
 
-    fun release(column: Int, uptimeMillis: Long) {
+    fun release(
+        column: Int,
+        uptimeMillis: Long,
+    ) {
         if (phase == Phase.PLAYING) core.release(column, eventNano(uptimeMillis))
     }
 
@@ -249,6 +280,7 @@ class GameSession(
     private companion object {
         const val TAG = "GameSession"
         const val MAX_HIT_ERROR_SAMPLES = 40
+
         @Volatile var learnedLatencyMs = 0.0
     }
 }

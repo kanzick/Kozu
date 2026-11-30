@@ -51,20 +51,21 @@ import vn.kozu.domain.model.ThemePreset
 fun ScreenHeader(
     modifier: Modifier = Modifier,
     leading: @Composable (RowScope.() -> Unit),
-    actions: @Composable (RowScope.() -> Unit)
+    actions: @Composable (RowScope.() -> Unit),
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 0.dp
+        tonalElevation = 0.dp,
     ) {
         Column(modifier = Modifier.statusBarsPadding()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { leading() }
                 actions()
@@ -78,28 +79,30 @@ fun CenteredHeader(
     title: String,
     leading: @Composable () -> Unit,
     trailing: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val compactWidth = LocalConfiguration.current.screenWidthDp < 360
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
-            modifier = Modifier
-                .statusBarsPadding()
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .statusBarsPadding()
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { leading() }
-            Text(text = title,
+            Text(
+                text = title,
                 modifier = Modifier.weight(1f),
                 style = if (compactWidth) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { trailing() }
         }
@@ -108,9 +111,10 @@ fun CenteredHeader(
 
 @Composable
 fun HeaderTitle(text: String) {
-    Text(text = text,
+    Text(
+        text = text,
         style = MaterialTheme.typography.displaySmall,
-        color = MaterialTheme.colorScheme.onSurface
+        color = MaterialTheme.colorScheme.onSurface,
     )
 }
 
@@ -119,22 +123,24 @@ fun headerIndicatorColor(): Color {
     val appSettings = LocalAppSettings.current
     val isPlaying = LocalNowPlaying.current.isPlaying
     val context = LocalContext.current
-    val dynamicPresetColor = if (!isPlaying && appSettings.themePreset == ThemePreset.DYNAMIC) {
-        val dark = when (appSettings.themeMode) {
-            ThemeMode.SYSTEM -> isSystemInDarkTheme()
-            ThemeMode.LIGHT -> false
-            ThemeMode.DARK -> true
-        }
-        remember(context, dark) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (dark) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
-            } else {
-                ThemePreset.DYNAMIC.seed
+    val dynamicPresetColor =
+        if (!isPlaying && appSettings.themePreset == ThemePreset.DYNAMIC) {
+            val dark =
+                when (appSettings.themeMode) {
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
+            remember(context, dark) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (dark) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
+                } else {
+                    ThemePreset.DYNAMIC.seed
+                }
             }
+        } else {
+            ThemePreset.DYNAMIC.seed
         }
-    } else {
-        ThemePreset.DYNAMIC.seed
-    }
     return when {
         isPlaying -> MaterialTheme.colorScheme.primary
         appSettings.themePreset == ThemePreset.CUSTOM -> appSettings.accent.color
@@ -157,37 +163,41 @@ fun HeaderAction(
     showIndicator: Boolean = false,
     indicatorColor: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val rotation = if (rotating) {
-        val transition = rememberInfiniteTransition(label = "header-refresh")
-        val angle by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(850, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "header-refresh-rotation"
-        )
-        angle
-    } else {
-        0f
-    }
+    val rotation =
+        if (rotating) {
+            val transition = rememberInfiniteTransition(label = "header-refresh")
+            val angle by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(850, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+                label = "header-refresh-rotation",
+            )
+            angle
+        } else {
+            0f
+        }
     Surface(
-        modifier = modifier
-            .padding(start = startPadding)
-            .size(46.dp)
-            .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier),
+        modifier =
+            modifier
+                .padding(start = startPadding)
+                .size(46.dp)
+                .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier),
         shape = CircleShape,
         color = container,
-        contentColor = content
+        contentColor = content,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier
-                    .size(22.dp)
-                    .graphicsLayer { rotationZ = rotation },
+                modifier =
+                    Modifier
+                        .size(22.dp)
+                        .graphicsLayer { rotationZ = rotation },
                 tint = if (enabled) content else content.copy(alpha = 0.38f),
             )
             if (showIndicator) {
@@ -205,17 +215,19 @@ fun HeaderAction(
 }
 
 @Composable
-fun SettingsAction(onClick: () -> Unit, startPadding: Dp = 8.dp) {
+fun SettingsAction(
+    onClick: () -> Unit,
+    startPadding: Dp = 8.dp,
+) {
     HeaderAction(
         icon = Icons.Rounded.Settings,
         contentDescription = stringResource(R.string.settings),
         onClick = onClick,
         container = MaterialTheme.colorScheme.surfaceContainerHigh,
         content = MaterialTheme.colorScheme.onSurface,
-        startPadding = startPadding
+        startPadding = startPadding,
     )
 }
-
 
 @Composable
 fun NewsAction(

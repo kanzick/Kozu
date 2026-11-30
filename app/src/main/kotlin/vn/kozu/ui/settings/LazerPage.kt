@@ -6,14 +6,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -39,27 +47,19 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import java.io.File
-import java.text.NumberFormat
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.data.lazer.ExportCandidate
 import vn.kozu.data.lazer.LazerExporter
 import vn.kozu.data.lazer.LazerImportState
 import vn.kozu.ui.components.KozuSheetHandle
-import kotlinx.coroutines.flow.first
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.SportsEsports
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.map
+import java.io.File
+import java.text.NumberFormat
 
 private const val EXPORT_BATCH_SIZE = 20
 
@@ -128,7 +128,12 @@ fun LazerPage(
         LazerLibrarySheet(
             library = container.lazerLibrary,
             importer = importer,
-            libraryIds = { container.downloadsStore.sets.first().map { it.beatmap.id }.toSet() },
+            libraryIds = {
+                container.downloadsStore.sets
+                    .first()
+                    .map { it.beatmap.id }
+                    .toSet()
+            },
             onDismiss = { libraryOpen = false },
         )
     }

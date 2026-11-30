@@ -1,11 +1,13 @@
 package vn.kozu.game.mania.previewstage.storage
 
-import java.io.File
-import java.io.IOException
 import vn.kozu.R
 import vn.kozu.util.AppStrings
+import java.io.File
+import java.io.IOException
 
-class ModulePaths(val root: File) {
+class ModulePaths(
+    val root: File,
+) {
     val downloads = File(root, "downloads")
     val songs = File(root, "songs")
     val importState = File(root, "import-state")

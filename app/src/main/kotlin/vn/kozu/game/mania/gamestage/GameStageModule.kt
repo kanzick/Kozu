@@ -1,11 +1,9 @@
 package vn.kozu.game.mania.gamestage
 
 import android.content.Context
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import vn.kozu.R
 import vn.kozu.game.mania.gamestage.audio.DefaultHitsound
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.chart.ManiaChartParser
@@ -13,18 +11,19 @@ import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.session.GameSession
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.gamestage.settings.SettingsStore
+import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
-import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.storage.ScoreDatabase
-import vn.kozu.R
 import vn.kozu.util.AppStrings
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
 
 data class SubmitOutcome(
     val isNewBest: Boolean,
     val previousBest: ScoreRecord?,
-
     val recorded: Boolean = true,
 )
 
@@ -57,7 +56,10 @@ class GameStageModule private constructor(
         withContext(Dispatchers.IO) { store.save(s) }
     }
 
-    suspend fun loadChart(song: SongEntry, difficulty: DifficultyRecord): ManiaChart =
+    suspend fun loadChart(
+        song: SongEntry,
+        difficulty: DifficultyRecord,
+    ): ManiaChart =
         withContext(Dispatchers.IO) {
             val chartFile = File(song.folder, difficulty.osuFile)
             if (!chartFile.isFile) throw IOException(AppStrings.get(R.string.s_the_selected_chart_file_could_not_be_f))
@@ -81,17 +83,21 @@ class GameStageModule private constructor(
         return String(output.toByteArray(), Charsets.UTF_8)
     }
 
-    fun newSession(song: SongEntry, difficulty: DifficultyRecord, chart: ManiaChart): GameSession =
-        GameSession(song, difficulty, chart, settings, defaultHitFile)
+    fun newSession(
+        song: SongEntry,
+        difficulty: DifficultyRecord,
+        chart: ManiaChart,
+    ): GameSession = GameSession(song, difficulty, chart, settings, defaultHitFile)
 
     private suspend fun scoreDb(): ScoreDatabase {
         preview.start()
         return preview.scores ?: error(AppStrings.get(R.string.s_the_score_database_is_not_ready))
     }
 
-    suspend fun bestScore(song: SongEntry, difficulty: DifficultyRecord): ScoreRecord? =
-        withContext(Dispatchers.IO) { scoreDb().bestScore(song.songId, difficulty.version, settings.playerName) }
-
+    suspend fun bestScore(
+        song: SongEntry,
+        difficulty: DifficultyRecord,
+    ): ScoreRecord? = withContext(Dispatchers.IO) { scoreDb().bestScore(song.songId, difficulty.version, settings.playerName) }
 
     suspend fun bestScores(song: SongEntry): Map<String, ScoreRecord> =
         withContext(Dispatchers.IO) {
@@ -103,37 +109,49 @@ class GameStageModule private constructor(
             scoreDb().latestPlayedAt(song.songId, settings.playerName)
         }
 
+    suspend fun leaderboard(
+        song: SongEntry,
+        difficulty: DifficultyRecord,
+        limit: Int = 50,
+    ): List<ScoreRecord> = withContext(Dispatchers.IO) { scoreDb().topScores(song.songId, difficulty.version, limit) }
 
-    suspend fun leaderboard(song: SongEntry, difficulty: DifficultyRecord, limit: Int = 50): List<ScoreRecord> =
-        withContext(Dispatchers.IO) { scoreDb().topScores(song.songId, difficulty.version, limit) }
-
-    suspend fun submitResult(song: SongEntry, difficulty: DifficultyRecord, result: GameResult): SubmitOutcome =
+    suspend fun submitResult(
+        song: SongEntry,
+        difficulty: DifficultyRecord,
+        result: GameResult,
+    ): SubmitOutcome =
         withContext(Dispatchers.IO) {
             val db = scoreDb()
             val name = settings.playerName
             val previous = db.bestScore(song.songId, difficulty.version, name)
-            val recorded = db.insert(
-                ScoreRecord(
-                    playerName = name,
-                    songId = song.songId,
-                    difficulty = difficulty.version,
-                    score = result.score,
-                    accuracy = result.accuracyPercent,
-                    rank = result.rank,
-                    trueCombo = result.trueCombo,
-                    maxCombo = result.maxCombo,
+            val recorded =
+                db.insert(
+                    ScoreRecord(
+                        playerName = name,
+                        songId = song.songId,
+                        difficulty = difficulty.version,
+                        score = result.score,
+                        accuracy = result.accuracyPercent,
+                        rank = result.rank,
+                        trueCombo = result.trueCombo,
+                        maxCombo = result.maxCombo,
+                    ),
                 )
-            )
-            val isNewBest = previous == null || result.score > previous.score ||
-                (result.score == previous.score && result.accuracyPercent > previous.accuracy)
+            val isNewBest =
+                previous == null || result.score > previous.score ||
+                    (result.score == previous.score && result.accuracyPercent > previous.accuracy)
             SubmitOutcome(isNewBest, previous, recorded)
         }
 
     companion object {
         private const val MAX_CHART_FILE_BYTES = 8L * 1024L * 1024L
+
         @Volatile private var instance: GameStageModule? = null
 
-        fun get(context: Context, preview: PreviewStageModule): GameStageModule =
+        fun get(
+            context: Context,
+            preview: PreviewStageModule,
+        ): GameStageModule =
             instance ?: synchronized(this) {
                 instance ?: GameStageModule(context.applicationContext, preview).also { instance = it }
             }

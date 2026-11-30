@@ -1,9 +1,10 @@
 package vn.kozu.ui
 
+import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.Manifest
 import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -21,11 +22,17 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -34,8 +41,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,24 +52,39 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import vn.kozu.KozuApplication
+import vn.kozu.MainActivity
+import vn.kozu.R
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.news.NewsReadState
 import vn.kozu.data.update.UpdateResult
+import vn.kozu.data.update.checkIfDue
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.Beatmap
@@ -69,9 +92,10 @@ import vn.kozu.domain.model.Playlist
 import vn.kozu.domain.model.StartTab
 import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
+import vn.kozu.domain.model.isLocal
+import vn.kozu.game.mania.previewstage.PreviewStageModule
+import vn.kozu.game.mania.previewstage.audio.PreviewPlayer
 import vn.kozu.game.ui.game.GameViewModel
-import vn.kozu.KozuApplication
-import vn.kozu.R
 import vn.kozu.ui.components.BeatmapInfoSheet
 import vn.kozu.ui.components.DownloadInfo
 import vn.kozu.ui.components.LocalAppSettings
@@ -86,9 +110,9 @@ import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.NowPlayingInfo
 import vn.kozu.ui.components.PlaylistPickerSheet
-import vn.kozu.ui.components.rememberIsMetered
 import vn.kozu.ui.components.TrackActions
 import vn.kozu.ui.components.TrackMenuSheet
+import vn.kozu.ui.components.rememberIsMetered
 import vn.kozu.ui.explore.AllBeatmapsScreen
 import vn.kozu.ui.explore.ExploreScreen
 import vn.kozu.ui.game.GameScreen
@@ -106,33 +130,9 @@ import vn.kozu.ui.search.SearchScreen
 import vn.kozu.ui.settings.SettingsScreen
 import vn.kozu.ui.theme.ArtworkPalette
 import vn.kozu.ui.theme.KozuMotion
-import vn.kozu.ui.theme.KozuTheme
+import vn.kozu.ui.theme.KozuTheme
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import vn.kozu.data.update.checkIfDue
-import vn.kozu.domain.model.isLocal
-import kotlinx.coroutines.flow.distinctUntilChanged
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.core.net.toUri
-import kotlinx.coroutines.launch
-import android.content.Context
-import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collect
-import vn.kozu.game.mania.previewstage.audio.PreviewPlayer
-import vn.kozu.game.mania.previewstage.PreviewStageModule
-import vn.kozu.MainActivity
 
 @Composable
 fun KozuApp() {
@@ -172,7 +172,6 @@ fun KozuApp() {
     LaunchedEffect(currentArt, settings.artworkColors) {
         artworkSeed = if (settings.artworkColors) ArtworkPalette.seedColor(currentArt) else null
     }
-
 
     val artwork = if (state.current != null) artworkSeed else null
     val preset = settings.themePreset
@@ -266,12 +265,14 @@ private fun KozuShell(
     val allBeatmapsVisibility = remember { MutableTransitionState(false) }.apply { targetState = allBeatmapsOpen }
     val statsVisibility = remember { MutableTransitionState(false) }.apply { targetState = statsOpen }
     val newsVisibility = remember { MutableTransitionState(false) }.apply { targetState = newsOpen }
-    val playerVisibility = remember { MutableTransitionState(false) }.apply {
-        targetState = playerOpen && state.current != null && !personOnTopOfPlayer
-    }
-    val personVisibility = remember { MutableTransitionState(false) }.apply {
-        targetState = personName != null && (!playerOpen || personOnTopOfPlayer)
-    }
+    val playerVisibility =
+        remember { MutableTransitionState(false) }.apply {
+            targetState = playerOpen && state.current != null && !personOnTopOfPlayer
+        }
+    val personVisibility =
+        remember { MutableTransitionState(false) }.apply {
+            targetState = personName != null && (!playerOpen || personOnTopOfPlayer)
+        }
     val onboardingVisibility = remember { MutableTransitionState(false) }.apply { targetState = onboardingOpen }
 
     DisposableEffect(playback) {
@@ -279,7 +280,11 @@ private fun KozuShell(
         onDispose { vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = null }
     }
     LaunchedEffect(state.isPlaying) {
-        if (state.isPlaying) vn.kozu.game.mania.previewstage.PreviewStageModule.peek()?.stopPreview()
+        if (state.isPlaying) {
+            vn.kozu.game.mania.previewstage.PreviewStageModule
+                .peek()
+                ?.stopPreview()
+        }
     }
     var menuTarget by remember { mutableStateOf<Beatmap?>(null) }
     var playlistTarget by remember { mutableStateOf<Beatmap?>(null) }
@@ -300,16 +305,18 @@ private fun KozuShell(
 
     var overlayMiniPx by remember { mutableIntStateOf(0) }
     val overlayScreenOpen = settingsOpen || allBeatmapsOpen || statsOpen || newsOpen
-    val mainPageVisible = !(
-        settingsVisibility.currentState || settingsVisibility.targetState ||
-            allBeatmapsVisibility.currentState || allBeatmapsVisibility.targetState ||
-            statsVisibility.currentState || statsVisibility.targetState ||
-            newsVisibility.currentState || newsVisibility.targetState ||
-            playerVisibility.currentState || playerVisibility.targetState ||
-            personVisibility.currentState || personVisibility.targetState ||
-            onboardingVisibility.currentState || onboardingVisibility.targetState
-    )
+    val mainPageVisible =
+        !(
+            settingsVisibility.currentState || settingsVisibility.targetState ||
+                allBeatmapsVisibility.currentState || allBeatmapsVisibility.targetState ||
+                statsVisibility.currentState || statsVisibility.targetState ||
+                newsVisibility.currentState || newsVisibility.targetState ||
+                playerVisibility.currentState || playerVisibility.targetState ||
+                personVisibility.currentState || personVisibility.targetState ||
+                onboardingVisibility.currentState || onboardingVisibility.targetState
+        )
     val overlayMiniInset = if (state.current != null) with(density) { overlayMiniPx.toDp() } else 0.dp
+
     fun closeAllBeatmaps() {
         allBeatmapsOpen = false
         formgamepage = false
@@ -425,15 +432,16 @@ private fun KozuShell(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, container) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) {
-                NewsReadState.initialize(context)
-                scope.launch {
-                    runCatching { container.news.load() }
-                        .onSuccess { page -> NewsReadState.updateLatest(context, page.posts) }
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_START) {
+                    NewsReadState.initialize(context)
+                    scope.launch {
+                        runCatching { container.news.load() }
+                            .onSuccess { page -> NewsReadState.updateLatest(context, page.posts) }
+                    }
                 }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -624,7 +632,6 @@ private fun KozuShell(
                 }
             }
 
-
             CompositionLocalProvider(
                 LocalOverlayBottomInset provides overlayMiniInset,
                 LocalReplayOnboarding provides {
@@ -660,24 +667,24 @@ private fun KozuShell(
                     )
                 }
 
-
                 AnimatedVisibility(
                     visibleState = statsVisibility,
                     enter = slideInHorizontally(KozuMotion.spatial()) { it } + fadeIn(),
                     exit = slideOutHorizontally(tween(240)) { it } + fadeOut(),
                 ) {
                     val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
-                        androidx.lifecycle.viewmodel.compose.viewModel(factory = vn.kozu.ui.settings.SettingsViewModel.Factory)
+                        androidx.lifecycle.viewmodel.compose
+                            .viewModel(factory = vn.kozu.ui.settings.SettingsViewModel.Factory)
                     Box(
                         Modifier
                             .fillMaxSize()
                             .background(MaterialTheme.colorScheme.surface)
                             .pointerInput(Unit) { detectTapGestures { } },
                     ) {
-                        vn.kozu.ui.settings.StatsPage(settingsViewModel) { statsOpen = false }
+                        vn.kozu.ui.settings
+                            .StatsPage(settingsViewModel) { statsOpen = false }
                     }
                 }
-
 
                 AnimatedVisibility(
                     visibleState = newsVisibility,
@@ -755,7 +762,6 @@ private fun KozuShell(
             }
             if (playerOpen && !personOnTopOfPlayer) BackHandler { playerOpen = false }
 
-
             AnimatedVisibility(
                 visibleState = personVisibility,
                 enter = slideInHorizontally(KozuMotion.spatial()) { it } + fadeIn(),
@@ -771,12 +777,13 @@ private fun KozuShell(
             }
             if (personName != null && (!playerOpen || personOnTopOfPlayer)) BackHandler { closePerson() }
 
-
             AnimatedVisibility(
                 visible =
                     state.current != null &&
-                        ((personName != null && (!playerOpen || personOnTopOfPlayer)) ||
-                            (overlayScreenOpen && !playerOpen)),
+                        (
+                            (personName != null && (!playerOpen || personOnTopOfPlayer)) ||
+                                (overlayScreenOpen && !playerOpen)
+                        ),
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = fadeIn(tween(160)) + slideInVertically(KozuMotion.spatial()) { it / 2 },
                 exit = fadeOut(tween(120)) + slideOutVertically { it / 2 },
@@ -815,7 +822,6 @@ private fun KozuShell(
                 }
             }
 
-
             val overlayOpen = settingsOpen || playerOpen || allBeatmapsOpen || statsOpen || newsOpen
             SnackbarHost(
                 hostState = snackbar,
@@ -832,7 +838,6 @@ private fun KozuShell(
                             },
                         ),
             )
-
 
             AnimatedVisibility(
                 visibleState = onboardingVisibility,
@@ -940,7 +945,6 @@ private fun KozuShell(
         }
     }
 }
-
 
 private fun isFreshInstall(context: android.content.Context): Boolean =
     runCatching {

@@ -1,11 +1,10 @@
 package vn.kozu.player
 
-import java.util.Locale
-import kotlinx.coroutines.async
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import vn.kozu.data.local.DownloadsStore
@@ -14,6 +13,7 @@ import vn.kozu.data.local.History
 import vn.kozu.data.local.HistoryStore
 import vn.kozu.data.repository.BeatmapRepository
 import vn.kozu.domain.model.Beatmap
+import java.util.Locale
 
 class AutoplayQueue(
     private val catalog: BeatmapRepository,
@@ -75,7 +75,6 @@ class AutoplayQueue(
                 }
             }
 
-
             val online: List<Pair<Int, List<Beatmap>>> =
                 coroutineScope {
                     val requests = ArrayList<Pair<Int, Deferred<List<Beatmap>>>>(4)
@@ -94,7 +93,6 @@ class AutoplayQueue(
 
             online.forEach { (_, items) -> consume(items, Int.MAX_VALUE, requirePlayable = true) }
 
-
             if (picked.size < MIN_ONLINE_RESULTS) {
                 val pickedIds = picked.mapTo(HashSet()) { it.id }
                 val libraryKeys = HashSet<String>(queueKeys).also { keys -> picked.forEach { keys.add(keyOf(it)) } }
@@ -102,7 +100,6 @@ class AutoplayQueue(
                 val library = libraryCandidates(snapshot).sortedBy { if (it.id in recentIds) 1 else 0 }
                 for (beatmap in library) {
                     if (picked.size >= limit) break
-
 
                     if (beatmap.id <= 0L || beatmap.id in queueIds || beatmap.id in pickedIds) continue
                     if (!libraryKeys.add(keyOf(beatmap))) continue
@@ -113,7 +110,6 @@ class AutoplayQueue(
 
             SmartShuffle.spread(picked)
         }
-
 
     fun replay(
         current: Beatmap,
@@ -130,7 +126,12 @@ class AutoplayQueue(
     private suspend fun libraryCandidates(snapshot: History?): List<Beatmap> {
         val favourites = safely { favorites?.snapshot() }.orEmpty().shuffled()
         val offline = safely { downloads?.sets?.first() }.orEmpty().map { it.beatmap }.shuffled()
-        val frequent = snapshot?.mostPlayed.orEmpty().take(MOST_PLAYED_LIMIT).shuffled()
+        val frequent =
+            snapshot
+                ?.mostPlayed
+                .orEmpty()
+                .take(MOST_PLAYED_LIMIT)
+                .shuffled()
         return (favourites + offline + frequent).distinctBy { it.id }
     }
 
@@ -143,11 +144,9 @@ class AutoplayQueue(
             null
         }
 
-    private fun isPlayable(beatmap: Beatmap): Boolean =
-        beatmap.status.isBlank() || beatmap.status.lowercase(Locale.ROOT) in PLAYABLE_STATUSES
+    private fun isPlayable(beatmap: Beatmap): Boolean = beatmap.status.isBlank() || beatmap.status.lowercase(Locale.ROOT) in PLAYABLE_STATUSES
 
-    private fun keyOf(beatmap: Beatmap): String =
-        "${beatmap.title.trim().lowercase(Locale.ROOT)}|${beatmap.artist.trim().lowercase(Locale.ROOT)}"
+    private fun keyOf(beatmap: Beatmap): String = "${beatmap.title.trim().lowercase(Locale.ROOT)}|${beatmap.artist.trim().lowercase(Locale.ROOT)}"
 
     private companion object {
         const val DEFAULT_LIMIT = 10

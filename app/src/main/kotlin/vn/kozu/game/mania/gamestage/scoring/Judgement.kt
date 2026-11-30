@@ -9,7 +9,6 @@ enum class Judgement(
     val bonusValue: Int,
     val hitBonus: Double,
     val hitPunishment: Double,
-
     val accuracySixths: Int,
 ) {
     PERFECT("MAX", 320, 32, 2.0, 0.0, 6),
@@ -17,12 +16,15 @@ enum class Judgement(
     GOOD("200", 200, 16, 0.0, 8.0, 4),
     OK("100", 100, 8, 0.0, 24.0, 2),
     MEH("50", 50, 4, 0.0, 44.0, 1),
-    MISS("MISS", 0, 0, 0.0, Double.POSITIVE_INFINITY, 0);
+    MISS("MISS", 0, 0, 0.0, Double.POSITIVE_INFINITY, 0),
+    ;
 
     val breaksCombo: Boolean get() = this == MISS
 }
 
-class HitWindows(overallDifficulty: Double) {
+class HitWindows(
+    overallDifficulty: Double,
+) {
     private val od = overallDifficulty.coerceIn(0.0, 10.0)
 
     val perfect: Double = 16.0
@@ -37,7 +39,10 @@ class HitWindows(overallDifficulty: Double) {
         return if (errorMs < 0.0) -roundedMagnitude else roundedMagnitude
     }
 
-    fun classify(absError: Double, late: Boolean): Judgement {
+    fun classify(
+        absError: Double,
+        late: Boolean,
+    ): Judgement {
         val roundedError = abs(absError).roundToInt().toDouble()
         return when {
             roundedError <= perfect -> Judgement.PERFECT

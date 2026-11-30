@@ -2,32 +2,32 @@ package vn.kozu.game.mania.previewstage.ui
 
 import android.content.res.Resources
 import androidx.annotation.StringRes
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DragIndicator
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SportsEsports
@@ -42,11 +42,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,33 +57,36 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.domain.model.LibraryDensity
+import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.game.mania.previewstage.model.StartupReport
-import vn.kozu.game.mania.previewstage.PreviewStageModule
-import vn.kozu.R
-import vn.kozu.ui.components.BeatmapArt
-import vn.kozu.ui.components.bounceClick
-import vn.kozu.ui.components.EmptyState
-import vn.kozu.ui.components.SectionHeader
-import vn.kozu.ui.components.KozuSearchField
-import vn.kozu.ui.components.HeaderAction
-import vn.kozu.ui.components.LocalAppSettings
-import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.ui.components.AutoRefreshBox
+import vn.kozu.ui.components.BeatmapArt
+import vn.kozu.ui.components.EmptyState
+import vn.kozu.ui.components.HeaderAction
+import vn.kozu.ui.components.KozuSearchField
+import vn.kozu.ui.components.LocalAppSettings
+import vn.kozu.ui.components.SectionHeader
+import vn.kozu.ui.components.bounceClick
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-private data class DifficultyEntry(val song: SongEntry, val difficulty: DifficultyRecord)
+private data class DifficultyEntry(
+    val song: SongEntry,
+    val difficulty: DifficultyRecord,
+)
 
 private sealed interface ChartListItem {
     val key: String
@@ -94,11 +97,17 @@ private sealed interface ChartListItem {
         val count: Int,
     ) : ChartListItem
 
-    data class Song(val song: SongEntry, val groupKey: String? = null) : ChartListItem {
+    data class Song(
+        val song: SongEntry,
+        val groupKey: String? = null,
+    ) : ChartListItem {
         override val key = "song:${song.songId}:${groupKey.orEmpty()}"
     }
 
-    data class Difficulty(val entry: DifficultyEntry, val groupKey: String? = null) : ChartListItem {
+    data class Difficulty(
+        val entry: DifficultyEntry,
+        val groupKey: String? = null,
+    ) : ChartListItem {
         override val key = "difficulty:${entry.song.songId}:${entry.difficulty.osuFile}:${groupKey.orEmpty()}"
     }
 }
@@ -161,6 +170,7 @@ fun PreviewStageScreen(
             previewError = song.songId to message
         }
     }
+
     fun openCollectionEditor(song: SongEntry) {
         collectionTarget = song
         collectionDraft = song.collections.toSet()
@@ -176,40 +186,56 @@ fun PreviewStageScreen(
             }
         }
     }
-    val visibleSongs = remember(songs, searchQuery) {
-        val query = searchQuery.trim()
-        if (query.isEmpty()) songs else songs.filter { song ->
-            song.displayTitle.contains(query, ignoreCase = true) ||
-                song.difficulties.any { difficulty ->
-                    difficulty.title.contains(query, ignoreCase = true) ||
-                        difficulty.titleUnicode.contains(query, ignoreCase = true) ||
-                        difficulty.artist.contains(query, ignoreCase = true) ||
-                        difficulty.artistUnicode.contains(query, ignoreCase = true) ||
-                        difficulty.creator.contains(query, ignoreCase = true) ||
-                        difficulty.version.contains(query, ignoreCase = true)
+    val visibleSongs =
+        remember(songs, searchQuery) {
+            val query = searchQuery.trim()
+            if (query.isEmpty()) {
+                songs
+            } else {
+                songs.filter { song ->
+                    song.displayTitle.contains(query, ignoreCase = true) ||
+                        song.difficulties.any { difficulty ->
+                            difficulty.title.contains(query, ignoreCase = true) ||
+                                difficulty.titleUnicode.contains(query, ignoreCase = true) ||
+                                difficulty.artist.contains(query, ignoreCase = true) ||
+                                difficulty.artistUnicode.contains(query, ignoreCase = true) ||
+                                difficulty.creator.contains(query, ignoreCase = true) ||
+                                difficulty.version.contains(query, ignoreCase = true)
+                        }
                 }
+            }
         }
-    }
 
-    val listItems = remember(
-        resources, visibleSongs, sort, group, expandedGroups, bpms, lengths, rankedDates,
-        bestScoresBySong, latestPlayedAtBySong, osuUsername, localCustomOrder,
-    ) {
-        buildChartListItems(
-            songs = visibleSongs,
-            sort = sort,
-            customOrderIds = localCustomOrder,
-            group = group,
-            expandedGroups = expandedGroups,
-            bpms = bpms,
-            lengths = lengths,
-            rankedDates = rankedDates,
-            bestScores = bestScoresBySong,
-            latestPlayedAt = latestPlayedAtBySong,
-            osuUsername = osuUsername,
-            resources = resources,
-        )
-    }
+    val listItems =
+        remember(
+            resources,
+            visibleSongs,
+            sort,
+            group,
+            expandedGroups,
+            bpms,
+            lengths,
+            rankedDates,
+            bestScoresBySong,
+            latestPlayedAtBySong,
+            osuUsername,
+            localCustomOrder,
+        ) {
+            buildChartListItems(
+                songs = visibleSongs,
+                sort = sort,
+                customOrderIds = localCustomOrder,
+                group = group,
+                expandedGroups = expandedGroups,
+                bpms = bpms,
+                lengths = lengths,
+                rankedDates = rankedDates,
+                bestScores = bestScoresBySong,
+                latestPlayedAt = latestPlayedAtBySong,
+                osuUsername = osuUsername,
+                resources = resources,
+            )
+        }
 
     LaunchedEffect(customOrderIds) {
         localCustomOrder = customOrderIds
@@ -221,9 +247,11 @@ fun PreviewStageScreen(
     // Drop metadata for charts removed from disk so a long-lived Game screen does not retain stale entries.
     LaunchedEffect(songs, report?.loadedSongs) {
         val validSongIds = songs.mapTo(mutableSetOf()) { it.songId }
-        val validDifficultyKeys = songs.asSequence()
-            .flatMap { song -> song.difficulties.asSequence().map { bpmKey(it) } }
-            .toHashSet()
+        val validDifficultyKeys =
+            songs
+                .asSequence()
+                .flatMap { song -> song.difficulties.asSequence().map { bpmKey(it) } }
+                .toHashSet()
         bpms = bpms.filterKeys { it in validDifficultyKeys }
         lengths = lengths.filterKeys { it in validDifficultyKeys }
         rankedDates = rankedDates.filterKeys { it in validSongIds }
@@ -248,34 +276,37 @@ fun PreviewStageScreen(
         }
     }
 
-    val canReorderSongs = group == MapGroup.NONE && searchQuery.isBlank() &&
-        listItems.isNotEmpty() && listItems.all { it is ChartListItem.Song }
-    val chartItemsStartIndex = 1 +
-        (if (report != null && error == null) 1 else 0) +
-        (if (report != null && error == null && songs.isNotEmpty()) 1 else 0) +
-        (if (deleteError != null) 1 else 0) +
-        (if (metadataErrors.values.distinct().isNotEmpty()) 1 else 0) +
-        (if (scoreErrors.values.distinct().isNotEmpty()) 1 else 0) +
-        (if (report?.failed?.isNotEmpty() == true) 1 else 0)
-    val reorderableState = rememberReorderableLazyListState(
-        lazyListState = listState,
-        onMove = { from, to ->
-            if (!canReorderSongs) return@rememberReorderableLazyListState
-            val fromIndex = from.index - chartItemsStartIndex
-            val toIndex = to.index - chartItemsStartIndex
-            val currentIds = listItems.filterIsInstance<ChartListItem.Song>().map { it.song.songId }
-            if (fromIndex in currentIds.indices && toIndex in currentIds.indices && fromIndex != toIndex) {
-                val reordered = currentIds.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
-                localCustomOrder = reordered
-                if (sort != MapSort.CUSTOM) {
-                    sort = MapSort.CUSTOM
-                    expandedId = null
-                    module.stopPreview()
+    val canReorderSongs =
+        group == MapGroup.NONE && searchQuery.isBlank() &&
+            listItems.isNotEmpty() && listItems.all { it is ChartListItem.Song }
+    val chartItemsStartIndex =
+        1 +
+            (if (report != null && error == null) 1 else 0) +
+            (if (report != null && error == null && songs.isNotEmpty()) 1 else 0) +
+            (if (deleteError != null) 1 else 0) +
+            (if (metadataErrors.values.distinct().isNotEmpty()) 1 else 0) +
+            (if (scoreErrors.values.distinct().isNotEmpty()) 1 else 0) +
+            (if (report?.failed?.isNotEmpty() == true) 1 else 0)
+    val reorderableState =
+        rememberReorderableLazyListState(
+            lazyListState = listState,
+            onMove = { from, to ->
+                if (!canReorderSongs) return@rememberReorderableLazyListState
+                val fromIndex = from.index - chartItemsStartIndex
+                val toIndex = to.index - chartItemsStartIndex
+                val currentIds = listItems.filterIsInstance<ChartListItem.Song>().map { it.song.songId }
+                if (fromIndex in currentIds.indices && toIndex in currentIds.indices && fromIndex != toIndex) {
+                    val reordered = currentIds.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+                    localCustomOrder = reordered
+                    if (sort != MapSort.CUSTOM) {
+                        sort = MapSort.CUSTOM
+                        expandedId = null
+                        module.stopPreview()
+                    }
+                    onReorderCharts(reordered)
                 }
-                onReorderCharts(reordered)
-            }
-        },
-    )
+            },
+        )
 
     LaunchedEffect(openSongId, songs) {
         val songId = openSongId ?: return@LaunchedEffect
@@ -314,20 +345,24 @@ fun PreviewStageScreen(
             report == null ||
             error != null ||
             songs.isEmpty()
-        ) return@LaunchedEffect
-
-        val rowIndex = listItems.indexOfFirst { item ->
-            item is ChartListItem.Song && item.song.songId == songId
+        ) {
+            return@LaunchedEffect
         }
+
+        val rowIndex =
+            listItems.indexOfFirst { item ->
+                item is ChartListItem.Song && item.song.songId == songId
+            }
         if (rowIndex < 0) return@LaunchedEffect
 
-        val chartListStartIndex = 1 +
-            (if (report != null && error == null) 1 else 0) +
-            (if (report != null && error == null && songs.isNotEmpty()) 1 else 0) +
-            (if (deleteError != null) 1 else 0) +
-            (if (metadataErrors.values.distinct().isNotEmpty()) 1 else 0) +
-            (if (scoreErrors.values.distinct().isNotEmpty()) 1 else 0) +
-            (if (report?.failed?.isNotEmpty() == true) 1 else 0)
+        val chartListStartIndex =
+            1 +
+                (if (report != null && error == null) 1 else 0) +
+                (if (report != null && error == null && songs.isNotEmpty()) 1 else 0) +
+                (if (deleteError != null) 1 else 0) +
+                (if (metadataErrors.values.distinct().isNotEmpty()) 1 else 0) +
+                (if (scoreErrors.values.distinct().isNotEmpty()) 1 else 0) +
+                (if (report?.failed?.isNotEmpty() == true) 1 else 0)
         listState.animateScrollToItem(chartListStartIndex + rowIndex)
         requestedScrollSongId = null
     }
@@ -362,20 +397,21 @@ fun PreviewStageScreen(
         if (sort != MapSort.BPM && group != MapGroup.BPM) return@LaunchedEffect
         val missing = songs.flatMap { s -> s.difficulties.map { s to it } }.filter { (_, d) -> bpmKey(d) !in bpms }
         if (missing.isEmpty()) return@LaunchedEffect
-        val result = withContext(Dispatchers.IO) {
-            val loaded = mutableMapOf<String, Double>()
-            val failures = mutableMapOf<Long, String>()
-            missing.forEach { (song, difficulty) ->
-                try {
-                    readBpm(song.folder, difficulty)?.let { loaded[bpmKey(difficulty)] = it }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    failures[song.songId] = "${song.displayTitle}: ${e.message ?: context.getString(R.string.game_read_bpm_failed)}"
+        val result =
+            withContext(Dispatchers.IO) {
+                val loaded = mutableMapOf<String, Double>()
+                val failures = mutableMapOf<Long, String>()
+                missing.forEach { (song, difficulty) ->
+                    try {
+                        readBpm(song.folder, difficulty)?.let { loaded[bpmKey(difficulty)] = it }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failures[song.songId] = "${song.displayTitle}: ${e.message ?: context.getString(R.string.game_read_bpm_failed)}"
+                    }
                 }
+                loaded to failures
             }
-            loaded to failures
-        }
         bpms = bpms + result.first
         metadataErrors = metadataErrors + result.second
     }
@@ -383,20 +419,21 @@ fun PreviewStageScreen(
         if (sort != MapSort.LENGTH && group != MapGroup.LENGTH) return@LaunchedEffect
         val missing = songs.flatMap { s -> s.difficulties.map { s to it } }.filter { (_, d) -> bpmKey(d) !in lengths }
         if (missing.isEmpty()) return@LaunchedEffect
-        val result = withContext(Dispatchers.IO) {
-            val loaded = mutableMapOf<String, Long>()
-            val failures = mutableMapOf<Long, String>()
-            missing.forEach { (song, difficulty) ->
-                try {
-                    loaded[bpmKey(difficulty)] = readLengthMs(song.folder, difficulty)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    failures[song.songId] = "${song.displayTitle}: ${e.message ?: context.getString(R.string.game_read_length_failed)}"
+        val result =
+            withContext(Dispatchers.IO) {
+                val loaded = mutableMapOf<String, Long>()
+                val failures = mutableMapOf<Long, String>()
+                missing.forEach { (song, difficulty) ->
+                    try {
+                        loaded[bpmKey(difficulty)] = readLengthMs(song.folder, difficulty)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failures[song.songId] = "${song.displayTitle}: ${e.message ?: context.getString(R.string.game_read_length_failed)}"
+                    }
                 }
+                loaded to failures
             }
-            loaded to failures
-        }
         lengths = lengths + result.first
         metadataErrors = metadataErrors + result.second
     }
@@ -415,9 +452,13 @@ fun PreviewStageScreen(
         }
     }
     LaunchedEffect(
-        songs, sort.perDifficulty || group.perDifficulty,
+        songs,
+        sort.perDifficulty || group.perDifficulty,
         sort == MapSort.LAST_PLAYED || group == MapGroup.LAST_PLAYED,
-        scoresRefreshKey, scorePlayerKey, loadBestScores, loadLatestPlayedAt,
+        scoresRefreshKey,
+        scorePlayerKey,
+        loadBestScores,
+        loadLatestPlayedAt,
     ) {
         val needsBest = sort.perDifficulty || group.perDifficulty
         val needsLatest = sort == MapSort.LAST_PLAYED || group == MapGroup.LAST_PLAYED
@@ -448,18 +489,20 @@ fun PreviewStageScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = if (compactRows) 8.dp else 12.dp,
-                bottom = 24.dp + contentPadding.calculateBottomPadding()
-            ),
-            verticalArrangement = Arrangement.spacedBy(if (compactRows) 6.dp else 12.dp)
+            contentPadding =
+                PaddingValues(
+                    top = if (compactRows) 8.dp else 12.dp,
+                    bottom = 24.dp + contentPadding.calculateBottomPadding(),
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (compactRows) 6.dp else 12.dp),
         ) {
             item(key = "header") {
                 SectionHeader(
                     title = stringResource(R.string.your_charts),
-                    subtitle = report?.let {
-                        stringResource(R.string.game_maps_and_difficulties, songs.size, it.loadedDifficulties)
-                    } ?: stringResource(R.string.loading_your_mania_charts)
+                    subtitle =
+                        report?.let {
+                            stringResource(R.string.game_maps_and_difficulties, songs.size, it.loadedDifficulties)
+                        } ?: stringResource(R.string.loading_your_mania_charts),
                 )
             }
 
@@ -481,9 +524,10 @@ fun PreviewStageScreen(
                             icon = Icons.Rounded.Shuffle,
                             contentDescription = stringResource(R.string.random),
                             onClick = {
-                                val candidates = visibleSongs.flatMap { song ->
-                                    song.difficulties.map { difficulty -> song to difficulty }
-                                }
+                                val candidates =
+                                    visibleSongs.flatMap { song ->
+                                        song.difficulties.map { difficulty -> song to difficulty }
+                                    }
                                 candidates.randomOrNull()?.let { (song, difficulty) ->
                                     playPreview(song, difficulty)
                                     onDifficultyClick?.invoke(song, difficulty)
@@ -510,7 +554,9 @@ fun PreviewStageScreen(
                 item(key = "sort-controls") {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp)
                                 .bounceClick(pressedScale = 0.99f) { showSortOptions = !showSortOptions },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -520,7 +566,7 @@ fun PreviewStageScreen(
                         AnimatedVisibility(visible = showSortOptions) {
                             Row(
                                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 MapSort.entries.forEach { option ->
                                     FilterChip(
@@ -533,13 +579,15 @@ fun PreviewStageScreen(
                                                 sort = option
                                             }
                                         },
-                                        label = { Text(stringResource(option.labelRes)) }
+                                        label = { Text(stringResource(option.labelRes)) },
                                     )
                                 }
                             }
                         }
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp)
                                 .bounceClick(pressedScale = 0.99f) { showGroupOptions = !showGroupOptions },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -549,7 +597,7 @@ fun PreviewStageScreen(
                         AnimatedVisibility(visible = showGroupOptions) {
                             Row(
                                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 MapGroup.entries.forEach { option ->
                                     FilterChip(
@@ -559,7 +607,7 @@ fun PreviewStageScreen(
                                             expandedId = null
                                             expandedGroups = emptySet()
                                         },
-                                        label = { Text(stringResource(option.labelRes)) }
+                                        label = { Text(stringResource(option.labelRes)) },
                                     )
                                 }
                             }
@@ -582,7 +630,8 @@ fun PreviewStageScreen(
             }
             metadataErrors.values.distinct().takeIf { it.isNotEmpty() }?.let { messages ->
                 item(key = "metadata-errors") {
-                    Text(messages.joinToString("\n"),
+                    Text(
+                        messages.joinToString("\n"),
                         modifier = Modifier.padding(horizontal = 24.dp),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
@@ -591,7 +640,8 @@ fun PreviewStageScreen(
             }
             scoreErrors.values.distinct().takeIf { it.isNotEmpty() }?.let { messages ->
                 item(key = "score-errors") {
-                    Text(messages.joinToString("\n") { context.getString(R.string.game_scores_unavailable, it) },
+                    Text(
+                        messages.joinToString("\n") { context.getString(R.string.game_scores_unavailable, it) },
                         modifier = Modifier.padding(horizontal = 24.dp),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
@@ -605,16 +655,17 @@ fun PreviewStageScreen(
                         modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(stringResource(R.string.some_archives_could_not_be_imported), style = MaterialTheme.typography.titleSmall)
                             failures.forEach { failure ->
-                                Text("${failure.fileName}: ${failure.reason}",
-                                    style = MaterialTheme.typography.bodySmall
+                                Text(
+                                    "${failure.fileName}: ${failure.reason}",
+                                    style = MaterialTheme.typography.bodySmall,
                                 )
                             }
                         }
@@ -623,118 +674,141 @@ fun PreviewStageScreen(
             }
 
             when {
-                error != null -> item(key = "error") {
-                    EmptyState(
-                        icon = Icons.Rounded.SportsEsports,
-                        title = stringResource(R.string.charts_could_not_be_loaded),
-                        message = error.orEmpty(),
-                        modifier = Modifier.padding(horizontal = 20.dp)
-                    )
+                error != null -> {
+                    item(key = "error") {
+                        EmptyState(
+                            icon = Icons.Rounded.SportsEsports,
+                            title = stringResource(R.string.charts_could_not_be_loaded),
+                            message = error.orEmpty(),
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
                 }
-                report == null -> item(key = "loading") {
-                    Text(stringResource(R.string.loading_charts),
-                        modifier = Modifier.padding(horizontal = 26.dp, vertical = 20.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+
+                report == null -> {
+                    item(key = "loading") {
+                        Text(
+                            stringResource(R.string.loading_charts),
+                            modifier = Modifier.padding(horizontal = 26.dp, vertical = 20.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                songs.isEmpty() -> item(key = "empty") {
-                    EmptyState(
-                        icon = Icons.Rounded.Download,
-                        title = stringResource(R.string.no_mania_charts_yet),
-                        message = stringResource(R.string.game_no_charts_message),
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        action = {
-                            Button(onClick = onAddMaps) { Text(stringResource(R.string.add_maps)) }
-                        }
-                    )
+
+                songs.isEmpty() -> {
+                    item(key = "empty") {
+                        EmptyState(
+                            icon = Icons.Rounded.Download,
+                            title = stringResource(R.string.no_mania_charts_yet),
+                            message = stringResource(R.string.game_no_charts_message),
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            action = {
+                                Button(onClick = onAddMaps) { Text(stringResource(R.string.add_maps)) }
+                            },
+                        )
+                    }
                 }
-                visibleSongs.isEmpty() -> item(key = "no-search-results") {
-                    EmptyState(
-                        icon = Icons.Rounded.Search,
-                        title = stringResource(R.string.game_no_matching_maps),
-                        message = stringResource(R.string.try_another_title_artist_mapper_or_difficulty_name),
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
+
+                visibleSongs.isEmpty() -> {
+                    item(key = "no-search-results") {
+                        EmptyState(
+                            icon = Icons.Rounded.Search,
+                            title = stringResource(R.string.game_no_matching_maps),
+                            message = stringResource(R.string.try_another_title_artist_mapper_or_difficulty_name),
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
                 }
-                else -> items(listItems, key = { it.key }) { item ->
-                    ReorderableItem(reorderableState, key = item.key) { isDragging ->
-                        when (item) {
-                            is ChartListItem.GroupHeader -> Surface(
-                                modifier = Modifier
-                                    .padding(horizontal = 20.dp)
-                                    .fillMaxWidth()
-                                    .bounceClick(pressedScale = 0.99f) {
-                                        expandedGroups = if (item.key in expandedGroups) {
-                                            expandedGroups - item.key
-                                        } else {
-                                            expandedGroups + item.key
+
+                else -> {
+                    items(listItems, key = { it.key }) { item ->
+                        ReorderableItem(reorderableState, key = item.key) { isDragging ->
+                            when (item) {
+                                is ChartListItem.GroupHeader -> {
+                                    Surface(
+                                        modifier =
+                                            Modifier
+                                                .padding(horizontal = 20.dp)
+                                                .fillMaxWidth()
+                                                .bounceClick(pressedScale = 0.99f) {
+                                                    expandedGroups =
+                                                        if (item.key in expandedGroups) {
+                                                            expandedGroups - item.key
+                                                        } else {
+                                                            expandedGroups + item.key
+                                                        }
+                                                },
+                                        shape = RoundedCornerShape(if (compactRows) 14.dp else 18.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = if (compactRows) 12.dp else 16.dp, vertical = if (compactRows) 8.dp else 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                item.title,
+                                                modifier = Modifier.weight(1f),
+                                                style = MaterialTheme.typography.titleSmall,
+                                            )
+                                            Text(
+                                                "${item.count}  ${if (item.key in expandedGroups) "−" else "+"}",
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
                                         }
-                                    },
-                                shape = RoundedCornerShape(if (compactRows) 14.dp else 18.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            ) {
-                                Row(
-                                    Modifier.padding(horizontal = if (compactRows) 12.dp else 16.dp, vertical = if (compactRows) 8.dp else 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(item.title,
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-                                    Text("${item.count}  ${if (item.key in expandedGroups) "−" else "+"}",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    }
+                                }
+
+                                is ChartListItem.Song -> {
+                                    val song = item.song
+                                    ChartSetCard(
+                                        song = song,
+                                        expanded = expandedId == song.songId,
+                                        onToggle = {
+                                            if (expandedId == song.songId) {
+                                                expandedId = null
+                                                previewError = null
+                                                module.stopPreview()
+                                            } else {
+                                                expandedId = song.songId
+                                                previewError = null
+                                                song.defaultPreview?.let { playPreview(song, it) }
+                                            }
+                                        },
+                                        onPreview = { song.defaultPreview?.let { playPreview(song, it) } },
+                                        previewError = previewError?.takeIf { it.first == song.songId }?.second,
+                                        bestScores = bestScoresBySong[song.songId],
+                                        scoreError = scoreErrors[song.songId],
+                                        scoresLoading = loadingScoresFor == song.songId,
+                                        onDifficultyClick = { difficulty ->
+                                            playPreview(song, difficulty)
+                                            onDifficultyClick?.invoke(song, difficulty)
+                                        },
+                                        onManageCollections = { openCollectionEditor(song) },
+                                        onDelete = { deleteTarget = song },
+                                        deleting = deletingSongId == song.songId,
+                                        compactRows = compactRows,
+                                        showDragHandle = canReorderSongs,
+                                        dragHandleModifier = if (canReorderSongs) Modifier.draggableHandle() else Modifier,
+                                        isDragging = isDragging,
                                     )
                                 }
-                            }
-                            is ChartListItem.Song -> {
-                                val song = item.song
-                                ChartSetCard(
-                                    song = song,
-                                    expanded = expandedId == song.songId,
-                                    onToggle = {
-                                        if (expandedId == song.songId) {
-                                            expandedId = null
-                                            previewError = null
-                                            module.stopPreview()
-                                        } else {
-                                            expandedId = song.songId
-                                            previewError = null
-                                            song.defaultPreview?.let { playPreview(song, it) }
-                                        }
-                                    },
-                                    onPreview = { song.defaultPreview?.let { playPreview(song, it) } },
-                                    previewError = previewError?.takeIf { it.first == song.songId }?.second,
-                                    bestScores = bestScoresBySong[song.songId],
-                                    scoreError = scoreErrors[song.songId],
-                                    scoresLoading = loadingScoresFor == song.songId,
-                                    onDifficultyClick = { difficulty ->
-                                        playPreview(song, difficulty)
-                                        onDifficultyClick?.invoke(song, difficulty)
-                                    },
-                                    onManageCollections = { openCollectionEditor(song) },
-                                    onDelete = { deleteTarget = song },
-                                    deleting = deletingSongId == song.songId,
-                                    compactRows = compactRows,
-                                    showDragHandle = canReorderSongs,
-                                    dragHandleModifier = if (canReorderSongs) Modifier.draggableHandle() else Modifier,
-                                    isDragging = isDragging,
-                                )
-                            }
-                            is ChartListItem.Difficulty -> {
-                                val song = item.entry.song
-                                val difficulty = item.entry.difficulty
-                                DifficultyCard(
-                                    song = song,
-                                    difficulty = difficulty,
-                                    bpm = bpms[bpmKey(difficulty)],
-                                    lengthMs = lengths[bpmKey(difficulty)],
-                                    score = bestScoresBySong[song.songId]?.get(difficulty.version),
-                                    onDelete = { deleteTarget = song },
-                                    onClick = {
-                                        playPreview(song, difficulty)
-                                        onDifficultyClick?.invoke(song, difficulty)
-                                    },
-                                )
+
+                                is ChartListItem.Difficulty -> {
+                                    val song = item.entry.song
+                                    val difficulty = item.entry.difficulty
+                                    DifficultyCard(
+                                        song = song,
+                                        difficulty = difficulty,
+                                        bpm = bpms[bpmKey(difficulty)],
+                                        lengthMs = lengths[bpmKey(difficulty)],
+                                        score = bestScoresBySong[song.songId]?.get(difficulty.version),
+                                        onDelete = { deleteTarget = song },
+                                        onClick = {
+                                            playPreview(song, difficulty)
+                                            onDifficultyClick?.invoke(song, difficulty)
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -881,25 +955,28 @@ private fun ChartSetCard(
 ) {
     val title = song.displayTitle.ifBlank { stringResource(R.string.beatmap_number, song.songId) }
     val artist = song.displayArtist.ifBlank { stringResource(R.string.game_unknown_artist) }
-    val beatmap = remember(song.songId, title, artist) {
-        Beatmap(song.songId, title, artist)
-    }
+    val beatmap =
+        remember(song.songId, title, artist) {
+            Beatmap(song.songId, title, artist)
+        }
 
     Surface(
-        modifier = Modifier
-            .padding(horizontal = 20.dp)
-            .fillMaxWidth()
-            .animateContentSize(),
+        modifier =
+            Modifier
+                .padding(horizontal = 20.dp)
+                .fillMaxWidth()
+                .animateContentSize(),
         shape = RoundedCornerShape(if (compactRows) 16.dp else 24.dp),
-        color = if (isDragging) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
+        color = if (isDragging) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bounceClick(pressedScale = 0.98f, onClick = onToggle)
-                    .padding(if (compactRows) 8.dp else 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .bounceClick(pressedScale = 0.98f, onClick = onToggle)
+                        .padding(if (compactRows) 8.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 BeatmapArt(
                     beatmap,
@@ -908,16 +985,18 @@ private fun ChartSetCard(
                 )
                 Spacer(Modifier.width(if (compactRows) 10.dp else 14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(title,
+                    Text(
+                        title,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    Text(artist,
+                    Text(
+                        artist,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     song.difficulties
                         .map { it.starRating }
@@ -926,10 +1005,11 @@ private fun ChartSetCard(
                         ?.let { ratings ->
                             val minimum = ratings.minOrNull() ?: return@let
                             val maximum = ratings.maxOrNull() ?: return@let
-                            Text("${String.format(Locale.US, "%.2f★", minimum)} – ${String.format(Locale.US, "%.2f★", maximum)}",
+                            Text(
+                                "${String.format(Locale.US, "%.2f★", minimum)} – ${String.format(Locale.US, "%.2f★", maximum)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1
+                                maxLines = 1,
                             )
                         }
                 }
@@ -962,19 +1042,20 @@ private fun ChartSetCard(
                 Surface(
                     modifier = Modifier.size(if (compactRows) 36.dp else 44.dp),
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer
+                    color = MaterialTheme.colorScheme.secondaryContainer,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.SportsEsports,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
                 }
             }
             previewError?.let {
-                Text(stringResource(R.string.preview_unavailable, it),
+                Text(
+                    stringResource(R.string.preview_unavailable, it),
                     modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
@@ -983,17 +1064,19 @@ private fun ChartSetCard(
             AnimatedVisibility(visible = expanded) {
                 Column(
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = if (compactRows) 8.dp else 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (compactRows) 4.dp else 6.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (compactRows) 4.dp else 6.dp),
                 ) {
                     if (scoresLoading && bestScores == null) {
-                        Text(stringResource(R.string.loading_personal_scores),
+                        Text(
+                            stringResource(R.string.loading_personal_scores),
                             modifier = Modifier.padding(horizontal = 8.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     scoreError?.let {
-                        Text(stringResource(R.string.personal_scores_error, it),
+                        Text(
+                            stringResource(R.string.personal_scores_error, it),
                             modifier = Modifier.padding(horizontal = 8.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
@@ -1022,21 +1105,24 @@ private fun DifficultyRow(
     Surface(
         modifier = Modifier.bounceClick(pressedScale = 0.98f, onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(difficulty.version,
+                Text(
+                    difficulty.version,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(buildList {
+                Text(
+                    buildList {
                         if (difficulty.starRating > 0.0) {
                             add(String.format(Locale.US, "%.2f★", difficulty.starRating))
                         }
@@ -1045,10 +1131,11 @@ private fun DifficultyRow(
                         add("HP ${fmt(difficulty.hpDrainRate)}")
                     }.joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 score?.let {
-                    Text("${it.rank}  ·  %.2f%%  ·  %,d pts  ·  %s/%s combo".format(
+                    Text(
+                        "${it.rank}  ·  %.2f%%  ·  %,d pts  ·  %s/%s combo".format(
                             java.util.Locale.ROOT,
                             it.accuracy,
                             it.score,
@@ -1063,13 +1150,15 @@ private fun DifficultyRow(
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("${difficulty.circleSize.toInt()}K",
+                Text(
+                    "${difficulty.circleSize.toInt()}K",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
                 )
-                Text("${difficulty.beatmapId}",
+                Text(
+                    "${difficulty.beatmapId}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -1082,10 +1171,16 @@ private fun formatDuration(durationMs: Long): String {
 }
 
 private fun fmt(value: Double): String =
-    if (value == value.toInt().toDouble()) value.toInt().toString()
-    else "%.1f".format(java.util.Locale.ROOT, value)
+    if (value == value.toInt().toDouble()) {
+        value.toInt().toString()
+    } else {
+        "%.1f".format(java.util.Locale.ROOT, value)
+    }
 
-private enum class MapSort(@param:StringRes val labelRes: Int, val perDifficulty: Boolean = false) {
+private enum class MapSort(
+    @param:StringRes val labelRes: Int,
+    val perDifficulty: Boolean = false,
+) {
     DEFAULT(R.string.game_sort_default),
     CUSTOM(R.string.custom),
     TITLE(R.string.title),
@@ -1100,7 +1195,10 @@ private enum class MapSort(@param:StringRes val labelRes: Int, val perDifficulty
     LAST_PLAYED(R.string.game_last_played, perDifficulty = true),
 }
 
-private enum class MapGroup(@param:StringRes val labelRes: Int, val perDifficulty: Boolean = false) {
+private enum class MapGroup(
+    @param:StringRes val labelRes: Int,
+    val perDifficulty: Boolean = false,
+) {
     NONE(R.string.game_group_none),
     DIFFICULTY(R.string.difficulty, perDifficulty = true),
     ARTIST(R.string.artist),
@@ -1117,8 +1215,10 @@ private enum class MapGroup(@param:StringRes val labelRes: Int, val perDifficult
 
 private fun bpmKey(difficulty: DifficultyRecord) = "${difficulty.songId}|${difficulty.osuFile}"
 
-
-private fun readBpm(folder: java.io.File, difficulty: DifficultyRecord): Double? =
+private fun readBpm(
+    folder: java.io.File,
+    difficulty: DifficultyRecord,
+): Double? =
     run {
         var inTiming = false
         java.io.File(folder, difficulty.osuFile).useLines(Charsets.UTF_8) { lines ->
@@ -1138,7 +1238,10 @@ private fun readBpm(folder: java.io.File, difficulty: DifficultyRecord): Double?
         }
     }
 
-private fun readLengthMs(folder: java.io.File, difficulty: DifficultyRecord): Long {
+private fun readLengthMs(
+    folder: java.io.File,
+    difficulty: DifficultyRecord,
+): Long {
     var inHitObjects = false
     var lastObjectTime = 0L
     java.io.File(folder, difficulty.osuFile).useLines(Charsets.UTF_8) { lines ->
@@ -1152,11 +1255,12 @@ private fun readLengthMs(folder: java.io.File, difficulty: DifficultyRecord): Lo
                 val parts = line.split(",")
                 val start = parts.getOrNull(2)?.toLongOrNull() ?: continue
                 val type = parts.getOrNull(3)?.toIntOrNull() ?: 0
-                val end = if (type and 128 != 0) {
-                    parts.getOrNull(5)?.substringBefore(':')?.toLongOrNull() ?: start
-                } else {
-                    start
-                }
+                val end =
+                    if (type and 128 != 0) {
+                        parts.getOrNull(5)?.substringBefore(':')?.toLongOrNull() ?: start
+                    } else {
+                        start
+                    }
                 lastObjectTime = maxOf(lastObjectTime, end)
             }
         }
@@ -1164,7 +1268,10 @@ private fun readLengthMs(folder: java.io.File, difficulty: DifficultyRecord): Lo
     return lastObjectTime
 }
 
-private fun applyGameCustomOrder(songs: List<SongEntry>, orderedIds: List<Long>): List<SongEntry> {
+private fun applyGameCustomOrder(
+    songs: List<SongEntry>,
+    orderedIds: List<Long>,
+): List<SongEntry> {
     if (songs.size < 2 || orderedIds.isEmpty()) return songs
     val byId = songs.associateBy { it.songId }
     val seen = orderedIds.toHashSet()
@@ -1188,103 +1295,205 @@ private fun buildChartListItems(
     osuUsername: String,
     resources: Resources,
 ): List<ChartListItem> {
-    val sortedSongs = when (sort) {
-        MapSort.CUSTOM -> applyGameCustomOrder(songs, customOrderIds)
-        MapSort.TITLE -> songs.sortedBy { it.displayTitle.lowercase(Locale.ROOT) }
-        MapSort.ARTIST -> songs.sortedBy { it.displayArtist.lowercase(Locale.ROOT) }
-        MapSort.CREATOR -> songs.sortedBy { it.difficulties.firstOrNull()?.creator.orEmpty().lowercase(Locale.ROOT) }
-        MapSort.DATE_ADDED -> songs.sortedByDescending { it.importedAt }
-        MapSort.DATE_RANKED -> songs.sortedByDescending { rankedDates[it.songId] ?: 0L }
-        else -> songs
-    }
-    val showDifficulties = sort.perDifficulty || group.perDifficulty
-    val diffEntries = if (showDifficulties) {
-        songs.flatMap { song -> song.difficulties.map { DifficultyEntry(song, it) } }
-    } else {
-        emptyList()
-    }
-    val sortedDiffs = when (sort) {
-        MapSort.TITLE -> diffEntries.sortedBy { it.song.displayTitle.lowercase(Locale.ROOT) }
-        MapSort.ARTIST -> diffEntries.sortedBy { it.song.displayArtist.lowercase(Locale.ROOT) }
-        MapSort.CREATOR -> diffEntries.sortedBy { it.difficulty.creator.lowercase(Locale.ROOT) }
-        MapSort.BPM -> diffEntries.sortedBy { bpms[bpmKey(it.difficulty)] ?: 0.0 }
-        MapSort.LENGTH -> diffEntries.sortedBy { lengths[bpmKey(it.difficulty)] ?: 0L }
-        MapSort.DIFFICULTY -> diffEntries.sortedBy { it.difficulty.starRating }
-        MapSort.DATE_ADDED -> diffEntries.sortedByDescending { it.song.importedAt }
-        MapSort.DATE_RANKED -> diffEntries.sortedByDescending { rankedDates[it.song.songId] ?: 0L }
-        MapSort.RANK_ACHIEVED -> diffEntries.sortedWith(
-            compareBy<DifficultyEntry> {
-                rankSortValue(bestScores[it.song.songId]?.get(it.difficulty.version)?.rank)
-            }.thenByDescending {
-                bestScores[it.song.songId]?.get(it.difficulty.version)?.score ?: 0L
+    val sortedSongs =
+        when (sort) {
+            MapSort.CUSTOM -> {
+                applyGameCustomOrder(songs, customOrderIds)
             }
-        )
-        MapSort.LAST_PLAYED -> diffEntries.sortedByDescending {
-            latestPlayedAt[it.song.songId]?.get(it.difficulty.version) ?: 0L
+
+            MapSort.TITLE -> {
+                songs.sortedBy { it.displayTitle.lowercase(Locale.ROOT) }
+            }
+
+            MapSort.ARTIST -> {
+                songs.sortedBy { it.displayArtist.lowercase(Locale.ROOT) }
+            }
+
+            MapSort.CREATOR -> {
+                songs.sortedBy {
+                    it.difficulties
+                        .firstOrNull()
+                        ?.creator
+                        .orEmpty()
+                        .lowercase(Locale.ROOT)
+                }
+            }
+
+            MapSort.DATE_ADDED -> {
+                songs.sortedByDescending { it.importedAt }
+            }
+
+            MapSort.DATE_RANKED -> {
+                songs.sortedByDescending { rankedDates[it.songId] ?: 0L }
+            }
+
+            else -> {
+                songs
+            }
         }
-        MapSort.DEFAULT, MapSort.CUSTOM -> diffEntries
-    }
-    val rows = if (showDifficulties) {
-        sortedDiffs.map { ChartListItem.Difficulty(it) }
-    } else {
-        sortedSongs.map { ChartListItem.Song(it) }
-    }
+    val showDifficulties = sort.perDifficulty || group.perDifficulty
+    val diffEntries =
+        if (showDifficulties) {
+            songs.flatMap { song -> song.difficulties.map { DifficultyEntry(song, it) } }
+        } else {
+            emptyList()
+        }
+    val sortedDiffs =
+        when (sort) {
+            MapSort.TITLE -> {
+                diffEntries.sortedBy { it.song.displayTitle.lowercase(Locale.ROOT) }
+            }
+
+            MapSort.ARTIST -> {
+                diffEntries.sortedBy { it.song.displayArtist.lowercase(Locale.ROOT) }
+            }
+
+            MapSort.CREATOR -> {
+                diffEntries.sortedBy { it.difficulty.creator.lowercase(Locale.ROOT) }
+            }
+
+            MapSort.BPM -> {
+                diffEntries.sortedBy { bpms[bpmKey(it.difficulty)] ?: 0.0 }
+            }
+
+            MapSort.LENGTH -> {
+                diffEntries.sortedBy { lengths[bpmKey(it.difficulty)] ?: 0L }
+            }
+
+            MapSort.DIFFICULTY -> {
+                diffEntries.sortedBy { it.difficulty.starRating }
+            }
+
+            MapSort.DATE_ADDED -> {
+                diffEntries.sortedByDescending { it.song.importedAt }
+            }
+
+            MapSort.DATE_RANKED -> {
+                diffEntries.sortedByDescending { rankedDates[it.song.songId] ?: 0L }
+            }
+
+            MapSort.RANK_ACHIEVED -> {
+                diffEntries.sortedWith(
+                    compareBy<DifficultyEntry> {
+                        rankSortValue(bestScores[it.song.songId]?.get(it.difficulty.version)?.rank)
+                    }.thenByDescending {
+                        bestScores[it.song.songId]?.get(it.difficulty.version)?.score ?: 0L
+                    },
+                )
+            }
+
+            MapSort.LAST_PLAYED -> {
+                diffEntries.sortedByDescending {
+                    latestPlayedAt[it.song.songId]?.get(it.difficulty.version) ?: 0L
+                }
+            }
+
+            MapSort.DEFAULT, MapSort.CUSTOM -> {
+                diffEntries
+            }
+        }
+    val rows =
+        if (showDifficulties) {
+            sortedDiffs.map { ChartListItem.Difficulty(it) }
+        } else {
+            sortedSongs.map { ChartListItem.Song(it) }
+        }
     if (group == MapGroup.NONE) return rows
 
     fun values(row: ChartListItem): List<Pair<String, String>> {
-        val song = when (row) {
-            is ChartListItem.Song -> row.song
-            is ChartListItem.Difficulty -> row.entry.song
-            is ChartListItem.GroupHeader -> return emptyList()
-        }
+        val song =
+            when (row) {
+                is ChartListItem.Song -> row.song
+                is ChartListItem.Difficulty -> row.entry.song
+                is ChartListItem.GroupHeader -> return emptyList()
+            }
         val diff = (row as? ChartListItem.Difficulty)?.entry?.difficulty
         val score = diff?.let { bestScores[song.songId]?.get(it.version) }
         val latest = diff?.let { latestPlayedAt[song.songId]?.get(it.version) }
         return when (group) {
-            MapGroup.NONE -> emptyList()
+            MapGroup.NONE -> {
+                emptyList()
+            }
+
             MapGroup.DIFFICULTY -> {
                 val stars = diff?.starRating ?: 0.0
                 val floor = stars.toInt().coerceAtLeast(0)
-                if (stars <= 0.0) listOf("star:unknown" to resources.getString(R.string.game_unrated))
-                else listOf("star:$floor" to "$floor★ – ${floor + 1}★")
+                if (stars <= 0.0) {
+                    listOf("star:unknown" to resources.getString(R.string.game_unrated))
+                } else {
+                    listOf("star:$floor" to "$floor★ – ${floor + 1}★")
+                }
             }
-            MapGroup.ARTIST -> listOf("artist:${song.displayArtist}" to song.displayArtist.ifBlank { resources.getString(R.string.game_unknown_artist) })
-            MapGroup.TITLE -> listOf("title:${song.displayTitle}" to song.displayTitle.ifBlank { resources.getString(R.string.game_untitled) })
+
+            MapGroup.ARTIST -> {
+                listOf("artist:${song.displayArtist}" to song.displayArtist.ifBlank { resources.getString(R.string.game_unknown_artist) })
+            }
+
+            MapGroup.TITLE -> {
+                listOf("title:${song.displayTitle}" to song.displayTitle.ifBlank { resources.getString(R.string.game_untitled) })
+            }
+
             MapGroup.CREATOR -> {
-                val creator = diff?.creator ?: song.difficulties.firstOrNull()?.creator.orEmpty()
+                val creator =
+                    diff?.creator ?: song.difficulties
+                        .firstOrNull()
+                        ?.creator
+                        .orEmpty()
                 listOf("creator:$creator" to creator.ifBlank { resources.getString(R.string.game_unknown_mapper) })
             }
+
             MapGroup.BPM -> {
                 val bpm = diff?.let { bpms[bpmKey(it)] }
                 val low = bpm?.let { (it.toInt() / 20) * 20 }
                 listOf(
                     "bpm:${low ?: -1}" to
-                        (low?.let { resources.getString(R.string.game_bpm_range, it, it + 19) }
-                            ?: resources.getString(R.string.game_unknown_bpm)),
+                        (
+                            low?.let { resources.getString(R.string.game_bpm_range, it, it + 19) }
+                                ?: resources.getString(R.string.game_unknown_bpm)
+                        ),
                 )
             }
+
             MapGroup.LENGTH -> {
                 val duration = diff?.let { lengths[bpmKey(it)] }
                 val bucket = duration?.let { (it / 120_000L).toInt() }
                 listOf(
                     "length:${bucket ?: -1}" to
-                        (bucket?.let { resources.getString(R.string.game_length_range, it * 2, it * 2 + 2) }
-                            ?: resources.getString(R.string.game_unknown_length)),
+                        (
+                            bucket?.let { resources.getString(R.string.game_length_range, it * 2, it * 2 + 2) }
+                                ?: resources.getString(R.string.game_unknown_length)
+                        ),
                 )
             }
-            MapGroup.DATE_ADDED -> listOf("added:${dateBucket(song.importedAt)}" to dateBucketLabel(song.importedAt, resources))
+
+            MapGroup.DATE_ADDED -> {
+                listOf("added:${dateBucket(song.importedAt)}" to dateBucketLabel(song.importedAt, resources))
+            }
+
             MapGroup.RANK_ACHIEVED -> {
                 val rank = score?.rank ?: resources.getString(R.string.unplayed)
                 listOf("rank:$rank" to rank)
             }
-            MapGroup.LAST_PLAYED -> listOf(
-                "played:${dateBucket(latest ?: 0L)}" to
-                    if (latest == null) resources.getString(R.string.game_never_played) else dateBucketLabel(latest, resources),
-            )
-            MapGroup.COLLECTION -> song.collections.ifEmpty { listOf(resources.getString(R.string.game_uncategorized)) }
-                .map { "collection:$it" to it }
+
+            MapGroup.LAST_PLAYED -> {
+                listOf(
+                    "played:${dateBucket(latest ?: 0L)}" to
+                        if (latest == null) resources.getString(R.string.game_never_played) else dateBucketLabel(latest, resources),
+                )
+            }
+
+            MapGroup.COLLECTION -> {
+                song.collections
+                    .ifEmpty { listOf(resources.getString(R.string.game_uncategorized)) }
+                    .map { "collection:$it" to it }
+            }
+
             MapGroup.MY_MAPS -> {
-                val creator = diff?.creator ?: song.difficulties.firstOrNull()?.creator.orEmpty()
+                val creator =
+                    diff?.creator ?: song.difficulties
+                        .firstOrNull()
+                        ?.creator
+                        .orEmpty()
                 val mine = osuUsername.isNotBlank() && creator.equals(osuUsername, ignoreCase = true)
                 listOf(
                     if (mine) {
@@ -1304,71 +1513,98 @@ private fun buildChartListItems(
             bucket.second += row
         }
     }
-    val orderedGroups = grouped.entries.sortedWith(
-        compareBy<Map.Entry<String, Pair<String, MutableList<ChartListItem>>>> {
-            when {
-                group == MapGroup.MY_MAPS && it.key == "mine" -> 0
-                group == MapGroup.MY_MAPS -> 1
-                else -> 0
-            }
-        }.thenBy { groupOrderValue(group, it.key, it.value.first) }
-    )
+    val orderedGroups =
+        grouped.entries.sortedWith(
+            compareBy<Map.Entry<String, Pair<String, MutableList<ChartListItem>>>> {
+                when {
+                    group == MapGroup.MY_MAPS && it.key == "mine" -> 0
+                    group == MapGroup.MY_MAPS -> 1
+                    else -> 0
+                }
+            }.thenBy { groupOrderValue(group, it.key, it.value.first) },
+        )
     return buildList {
         orderedGroups.forEach { (key, value) ->
             add(ChartListItem.GroupHeader(key, "${value.first} (${value.second.size})", value.second.size))
             if (key in expandedGroups) {
-                addAll(value.second.map { row ->
-                    when (row) {
-                        is ChartListItem.Song -> row.copy(groupKey = key)
-                        is ChartListItem.Difficulty -> row.copy(groupKey = key)
-                        is ChartListItem.GroupHeader -> row
-                    }
-                })
+                addAll(
+                    value.second.map { row ->
+                        when (row) {
+                            is ChartListItem.Song -> row.copy(groupKey = key)
+                            is ChartListItem.Difficulty -> row.copy(groupKey = key)
+                            is ChartListItem.GroupHeader -> row
+                        }
+                    },
+                )
             }
         }
     }
 }
 
-private fun groupOrderValue(group: MapGroup, key: String, label: String): String = when (group) {
-    MapGroup.DIFFICULTY, MapGroup.BPM, MapGroup.LENGTH ->
-        key.substringAfter(':').toIntOrNull()?.let {
-            if (it < 0) "99999999" else "%08d".format(it + 10_000)
-        } ?: "99999999"
-    MapGroup.RANK_ACHIEVED -> "%02d".format(rankSortValue(label))
-    MapGroup.DATE_ADDED, MapGroup.LAST_PLAYED -> when (key.substringAfter(':')) {
-        "today" -> "0"
-        "yesterday" -> "1"
-        "this-week" -> "2"
-        "unknown" -> "9"
-        else -> "3${key.substringAfter(':').let { value ->
-            val parts = value.split('-')
-            if (parts.size == 2) "%04d-%02d".format(9999 - (parts[0].toIntOrNull() ?: 0), 12 - (parts[1].toIntOrNull() ?: 0)) else value
-        }}"
-    }
-    else -> label.lowercase(Locale.ROOT)
-}
+private fun groupOrderValue(
+    group: MapGroup,
+    key: String,
+    label: String,
+): String =
+    when (group) {
+        MapGroup.DIFFICULTY, MapGroup.BPM, MapGroup.LENGTH -> {
+            key.substringAfter(':').toIntOrNull()?.let {
+                if (it < 0) "99999999" else "%08d".format(it + 10_000)
+            } ?: "99999999"
+        }
 
-private fun rankSortValue(rank: String?): Int = when (rank?.uppercase(Locale.ROOT)) {
-    "XH", "SSH" -> 0
-    "X", "SS" -> 1
-    "SH" -> 2
-    "S" -> 3
-    "A" -> 4
-    "B" -> 5
-    "C" -> 6
-    "D" -> 7
-    else -> 8
-}
+        MapGroup.RANK_ACHIEVED -> {
+            "%02d".format(rankSortValue(label))
+        }
+
+        MapGroup.DATE_ADDED, MapGroup.LAST_PLAYED -> {
+            when (key.substringAfter(':')) {
+                "today" -> "0"
+
+                "yesterday" -> "1"
+
+                "this-week" -> "2"
+
+                "unknown" -> "9"
+
+                else -> "3${key.substringAfter(':').let { value ->
+                    val parts = value.split('-')
+                    if (parts.size == 2) "%04d-%02d".format(9999 - (parts[0].toIntOrNull() ?: 0), 12 - (parts[1].toIntOrNull() ?: 0)) else value
+                }}"
+            }
+        }
+
+        else -> {
+            label.lowercase(Locale.ROOT)
+        }
+    }
+
+private fun rankSortValue(rank: String?): Int =
+    when (rank?.uppercase(Locale.ROOT)) {
+        "XH", "SSH" -> 0
+        "X", "SS" -> 1
+        "SH" -> 2
+        "S" -> 3
+        "A" -> 4
+        "B" -> 5
+        "C" -> 6
+        "D" -> 7
+        else -> 8
+    }
 
 private fun dateBucket(timestamp: Long): String {
     if (timestamp <= 0L) return "unknown"
-    val calendar = java.util.Calendar.getInstance().apply { timeInMillis = timestamp }
-    val today = java.util.Calendar.getInstance().apply {
-        set(java.util.Calendar.HOUR_OF_DAY, 0)
-        set(java.util.Calendar.MINUTE, 0)
-        set(java.util.Calendar.SECOND, 0)
-        set(java.util.Calendar.MILLISECOND, 0)
-    }
+    val calendar =
+        java.util.Calendar
+            .getInstance()
+            .apply { timeInMillis = timestamp }
+    val today =
+        java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
     val startToday = today.timeInMillis
     val startYesterday = (today.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, -1) }.timeInMillis
     val startWeek = (today.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, -7) }.timeInMillis
@@ -1381,13 +1617,17 @@ private fun dateBucket(timestamp: Long): String {
     }
 }
 
-private fun dateBucketLabel(timestamp: Long, resources: Resources): String = when (dateBucket(timestamp)) {
-    "today" -> resources.getString(R.string.game_today)
-    "yesterday" -> resources.getString(R.string.game_yesterday)
-    "this-week" -> resources.getString(R.string.game_this_week)
-    "unknown" -> resources.getString(R.string.game_unknown_date)
-    else -> SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(timestamp))
-}
+private fun dateBucketLabel(
+    timestamp: Long,
+    resources: Resources,
+): String =
+    when (dateBucket(timestamp)) {
+        "today" -> resources.getString(R.string.game_today)
+        "yesterday" -> resources.getString(R.string.game_yesterday)
+        "this-week" -> resources.getString(R.string.game_this_week)
+        "unknown" -> resources.getString(R.string.game_unknown_date)
+        else -> SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(timestamp))
+    }
 
 @Composable
 private fun DifficultyCard(
@@ -1403,19 +1643,21 @@ private fun DifficultyCard(
     val artist = song.displayArtist.ifBlank { stringResource(R.string.game_unknown_artist) }
     val beatmap = remember(song.songId, title, artist) { Beatmap(song.songId, title, artist) }
     Surface(
-        modifier = Modifier
-            .padding(horizontal = 20.dp)
-            .fillMaxWidth()
-            .bounceClick(pressedScale = 0.98f, onClick = onClick),
+        modifier =
+            Modifier
+                .padding(horizontal = 20.dp)
+                .fillMaxWidth()
+                .bounceClick(pressedScale = 0.98f, onClick = onClick),
         shape = RoundedCornerShape(30.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             BeatmapArt(beatmap, Modifier.size(60.dp), shape = RoundedCornerShape(20.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(buildList {
+                Text(
+                    buildList {
                         if (difficulty.starRating > 0.0) {
                             add(String.format(Locale.US, "%.2f★", difficulty.starRating))
                         }
@@ -1425,9 +1667,10 @@ private fun DifficultyCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(buildList {
+                Text(
+                    buildList {
                         add("[${difficulty.version}]")
                         add("${difficulty.circleSize.toInt()}K")
                         add(bpm?.let { stringResource(R.string.game_bpm_value, it.toInt()) } ?: stringResource(R.string.game_unknown_bpm))
@@ -1436,10 +1679,11 @@ private fun DifficultyCard(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 score?.let {
-                    Text("${it.rank}  ·  %.2f%%  ·  %,d pts".format(Locale.ROOT, it.accuracy, it.score),
+                    Text(
+                        "${it.rank}  ·  %.2f%%  ·  %,d pts".format(Locale.ROOT, it.accuracy, it.score),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

@@ -1,16 +1,16 @@
 package vn.kozu.data.download
 
+import vn.kozu.R
+import vn.kozu.game.OsuBeatmapParser
+import vn.kozu.util.AppStrings
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.InputStream
 import java.io.IOException
+import java.io.InputStream
 import java.nio.charset.Charset
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
-import vn.kozu.game.OsuBeatmapParser
-import vn.kozu.R
-import vn.kozu.util.AppStrings
 
 data class ExtractResult(
     val audioFile: String,
@@ -132,7 +132,10 @@ object OszExtractor {
         }
     }
 
-    private fun readTextLimited(input: InputStream, maxBytes: Long): String {
+    private fun readTextLimited(
+        input: InputStream,
+        maxBytes: Long,
+    ): String {
         val output = ByteArrayOutputStream(minOf(maxBytes, 64L * 1024L).toInt())
         val buffer = ByteArray(8 * 1024)
         var total = 0L

@@ -1,14 +1,5 @@
 package vn.kozu.data.remote
 
-import java.io.IOException
-import java.net.InetSocketAddress
-import java.net.PasswordAuthentication
-import java.net.Proxy
-import java.net.ProxySelector
-import java.net.SocketAddress
-import java.net.URI
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Authenticator
@@ -16,11 +7,20 @@ import okhttp3.ConnectionPool
 import okhttp3.Credentials
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import vn.kozu.R
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.ProxyType
-import vn.kozu.R
 import vn.kozu.util.AppStrings
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.PasswordAuthentication
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import java.net.UnknownHostException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 sealed interface ProxyTestResult {
     data class Success(

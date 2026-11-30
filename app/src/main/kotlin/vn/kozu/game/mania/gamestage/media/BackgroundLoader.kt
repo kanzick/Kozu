@@ -1,12 +1,16 @@
 package vn.kozu.game.mania.gamestage.media
 
 import android.graphics.BitmapFactory
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import java.io.File
 
 object BackgroundLoader {
-    fun load(file: File, maxWidth: Int, maxHeight: Int): ImageBitmap? {
+    fun load(
+        file: File,
+        maxWidth: Int,
+        maxHeight: Int,
+    ): ImageBitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null

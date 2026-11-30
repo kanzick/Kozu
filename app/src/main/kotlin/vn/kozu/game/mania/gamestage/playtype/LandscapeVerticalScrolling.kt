@@ -1,24 +1,24 @@
 package vn.kozu.game.mania.gamestage.playtype
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import vn.kozu.R
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.gamestage.ui.PlayfieldLayout
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 
 object LandscapeVerticalScrolling : PlayType(
     storageKey = "LANDSCAPE_VERTICAL_SCROLLING",
@@ -58,7 +58,8 @@ internal fun LandscapePlayTypeOptions(
     onCommit: (GameSettings) -> Unit,
 ) {
     Column {
-        Text(stringResource(R.string.scrolling_style),
+        Text(
+            stringResource(R.string.scrolling_style),
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = 8.dp),
         )
@@ -82,7 +83,11 @@ internal fun LandscapePlayTypeOptions(
 }
 
 @Composable
-private fun LandscapePlayTypeOption(selected: Boolean, label: String, onClick: () -> Unit) {
+private fun LandscapePlayTypeOption(
+    selected: Boolean,
+    label: String,
+    onClick: () -> Unit,
+) {
     val modifier = Modifier.fillMaxWidth()
     if (selected) {
         Button(onClick = {}, modifier = modifier) { Text(label) }

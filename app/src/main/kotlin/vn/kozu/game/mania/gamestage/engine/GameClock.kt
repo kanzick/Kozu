@@ -4,14 +4,14 @@ class AudioAnchor(
     val mediaTimeMs: Double,
     val systemNano: Long,
     val rate: Double = 1.0,
-
     val precise: Boolean = true,
 ) {
-
     fun mediaTimeAt(nano: Long): Double = mediaTimeMs + (nano - systemNano) / 1_000_000.0 * rate
 }
 
-class GameClock(private val nanoSource: () -> Long = System::nanoTime) {
+class GameClock(
+    private val nanoSource: () -> Long = System::nanoTime,
+) {
     private var baseNano = 0L
     private var baseTimeMs = 0.0
     private var started = false
@@ -24,7 +24,10 @@ class GameClock(private val nanoSource: () -> Long = System::nanoTime) {
     val isAudioLocked: Boolean get() = audioLocked
     val isWaitingForAudio: Boolean get() = started && audioMode && !audioLocked && rawTime(nanoSource()) > 0.0
 
-    fun start(startTimeMs: Double, withAudio: Boolean = true) {
+    fun start(
+        startTimeMs: Double,
+        withAudio: Boolean = true,
+    ) {
         baseNano = nanoSource()
         baseTimeMs = startTimeMs
         started = true
@@ -81,7 +84,6 @@ class GameClock(private val nanoSource: () -> Long = System::nanoTime) {
             val raw = rawTime(nano)
             audioLocked = true
             if (raw > 0.0) {
-
                 baseNano = nano
                 baseTimeMs = desired
                 return

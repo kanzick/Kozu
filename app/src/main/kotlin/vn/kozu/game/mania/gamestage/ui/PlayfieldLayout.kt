@@ -2,19 +2,23 @@ package vn.kozu.game.mania.gamestage.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.StrokeCap
-import kotlin.math.min
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import vn.kozu.game.mania.gamestage.scoring.Judgement
+import kotlin.math.min
 
-class PlayfieldLayout(width: Float, height: Float, val keys: Int) {
-
-    val columnWidth: Float = if (width > height && keys in LANDSCAPE_EXPANDED_KEY_RANGE) {
-        width * LANDSCAPE_FIELD_WIDTH_FRACTION / keys
-    } else {
-        val maxFieldWidth = if (width > height) width * LANDSCAPE_FIELD_WIDTH_FRACTION else width
-        min(maxFieldWidth / keys, height * 0.22f)
-    }
+class PlayfieldLayout(
+    width: Float,
+    height: Float,
+    val keys: Int,
+) {
+    val columnWidth: Float =
+        if (width > height && keys in LANDSCAPE_EXPANDED_KEY_RANGE) {
+            width * LANDSCAPE_FIELD_WIDTH_FRACTION / keys
+        } else {
+            val maxFieldWidth = if (width > height) width * LANDSCAPE_FIELD_WIDTH_FRACTION else width
+            min(maxFieldWidth / keys, height * 0.22f)
+        }
     val left: Float = (width - columnWidth * keys) / 2f
     val right: Float = left + columnWidth * keys
     val judgeY: Float = height * 0.82f
@@ -30,7 +34,6 @@ class PlayfieldLayout(width: Float, height: Float, val keys: Int) {
         const val LANDSCAPE_FIELD_WIDTH_FRACTION = 0.84f
         val LANDSCAPE_EXPANDED_KEY_RANGE = 4..6
     }
-
 }
 
 internal fun DrawScope.drawJudgmentXLine(
@@ -56,26 +59,33 @@ internal object PlayColors {
     val yellow = Color(0xFFFFD54F)
     val broken = Color(0xFF8A8A8A)
 
-    fun noteColor(column: Int, keys: Int, primary: Color, tertiary: Color): Color {
+    fun noteColor(
+        column: Int,
+        keys: Int,
+        primary: Color,
+        tertiary: Color,
+    ): Color {
         if (keys % 2 == 1 && column == keys / 2) return tertiary
         return if (minOf(column, keys - 1 - column) % 2 == 0) primary else tertiary.copy(alpha = 0.9f)
     }
 
-    fun judgement(j: Judgement): Color = when (j) {
-        Judgement.PERFECT -> Color(0xFF7FF0FF)
-        Judgement.GREAT -> Color(0xFFFFE066)
-        Judgement.GOOD -> Color(0xFF7CE08A)
-        Judgement.OK -> Color(0xFF6FA8FF)
-        Judgement.MEH -> Color(0xFFB0B0B0)
-        Judgement.MISS -> Color(0xFFFF5A5A)
-    }
+    fun judgement(j: Judgement): Color =
+        when (j) {
+            Judgement.PERFECT -> Color(0xFF7FF0FF)
+            Judgement.GREAT -> Color(0xFFFFE066)
+            Judgement.GOOD -> Color(0xFF7CE08A)
+            Judgement.OK -> Color(0xFF6FA8FF)
+            Judgement.MEH -> Color(0xFFB0B0B0)
+            Judgement.MISS -> Color(0xFFFF5A5A)
+        }
 
-    fun rank(rank: String): Color = when (rank) {
-        "SS" -> Color(0xFFFFE066)
-        "S" -> Color(0xFFFFC94D)
-        "A" -> Color(0xFF7CE08A)
-        "B" -> Color(0xFF6FA8FF)
-        "C" -> Color(0xFFC792EA)
-        else -> Color(0xFFFF7A7A)
-    }
+    fun rank(rank: String): Color =
+        when (rank) {
+            "SS" -> Color(0xFFFFE066)
+            "S" -> Color(0xFFFFC94D)
+            "A" -> Color(0xFF7CE08A)
+            "B" -> Color(0xFF6FA8FF)
+            "C" -> Color(0xFFC792EA)
+            else -> Color(0xFFFF7A7A)
+        }
 }

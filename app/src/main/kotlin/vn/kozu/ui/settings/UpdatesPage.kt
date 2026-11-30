@@ -1,22 +1,35 @@
 package vn.kozu.ui.settings
 
-import vn.kozu.ui.components.KozuSheetHandle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -44,14 +57,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import java.io.File
+import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.data.update.RecentCommit
 import vn.kozu.data.update.RecentCommitsResult
@@ -59,31 +78,12 @@ import vn.kozu.data.update.UpdateChecker
 import vn.kozu.data.update.UpdateInstaller
 import vn.kozu.data.update.UpdateResult
 import vn.kozu.domain.model.UpdateChannel
+import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.util.AppStrings
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import kotlinx.coroutines.launch
-import java.util.Locale
-import androidx.compose.ui.text.font.FontFamily
-import java.time.format.DateTimeFormatter
+import java.io.File
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun UpdatesPage(
@@ -96,8 +96,9 @@ fun UpdatesPage(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val version = remember { UpdateChecker.installedVersion(context) }
     val channel = UpdateChannel.STABLE
-    val checked = settings.lastUpdateCheckAt.takeIf { it > 0L }?.let(::formatDateTime)
-        ?: stringResource(R.string.not_checked)
+    val checked =
+        settings.lastUpdateCheckAt.takeIf { it > 0L }?.let(::formatDateTime)
+            ?: stringResource(R.string.not_checked)
 
     var checking by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -129,7 +130,10 @@ fun UpdatesPage(
     fun launchInstaller(apk: File) {
         try {
             when (UpdateInstaller.install(context, apk)) {
-                UpdateInstaller.Result.PERMISSION_REQUIRED -> downloadStatus = permissionMessage
+                UpdateInstaller.Result.PERMISSION_REQUIRED -> {
+                    downloadStatus = permissionMessage
+                }
+
                 UpdateInstaller.Result.INSTALLER_OPENED -> {
                     downloadStatus = readyMessage
                     available = null
@@ -157,14 +161,17 @@ fun UpdatesPage(
             downloadTotal = -1L
             try {
                 val destination = File(context.cacheDir, "updates/kozu-update.apk")
-                val file = container.updates.downloadApk(downloadUrl, destination) { downloaded, total ->
-                    scope.launch {
-                        downloadBytes = downloaded
-                        downloadTotal = total
-                        downloadProgress = total.takeIf { it > 0L }
-                            ?.let { (downloaded.toFloat() / it).coerceIn(0f, 1f) }
+                val file =
+                    container.updates.downloadApk(downloadUrl, destination) { downloaded, total ->
+                        scope.launch {
+                            downloadBytes = downloaded
+                            downloadTotal = total
+                            downloadProgress =
+                                total
+                                    .takeIf { it > 0L }
+                                    ?.let { (downloaded.toFloat() / it).coerceIn(0f, 1f) }
+                        }
                     }
-                }
                 downloadedApk = file
                 launchInstaller(file)
             } catch (error: Exception) {
@@ -187,11 +194,15 @@ fun UpdatesPage(
                     downloadedApk = null
                     viewModel.save { setLastUpdateCheck(System.currentTimeMillis()) }
                 }
+
                 is UpdateResult.UpToDate -> {
                     message = context.getString(R.string.up_to_date_version, result.version)
                     viewModel.save { setLastUpdateCheck(System.currentTimeMillis()) }
                 }
-                is UpdateResult.Failed -> message = result.message
+
+                is UpdateResult.Failed -> {
+                    message = result.message
+                }
             }
         } finally {
             checking = false
@@ -382,10 +393,11 @@ private fun UpdateAvailableSheet(
     val canDownload = update.downloadUrl != null
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
         dragHandle = { KozuSheetHandle() },
         sheetGesturesEnabled = !downloading,
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
@@ -393,11 +405,12 @@ private fun UpdateAvailableSheet(
         tonalElevation = 8.dp,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 22.dp)
-                .padding(bottom = 20.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 22.dp)
+                    .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -427,11 +440,12 @@ private fun UpdateAvailableSheet(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 260.dp)
-                                .verticalScroll(rememberScrollState())
-                                .padding(14.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 260.dp)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(14.dp),
                         ) {
                             ReleaseNotesMarkdown(update.notes.take(4_000))
                         }
@@ -449,9 +463,10 @@ private fun UpdateAvailableSheet(
                     } else {
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     }
-                    val progressLabel = progress?.let {
-                        stringResource(R.string.update_download_progress, (it * 100).toInt())
-                    } ?: stringResource(R.string.downloading)
+                    val progressLabel =
+                        progress?.let {
+                            stringResource(R.string.update_download_progress, (it * 100).toInt())
+                        } ?: stringResource(R.string.downloading)
                     Text(
                         progressLabel + if (downloadTotal > 0L) " · ${formatBytes(downloadedBytes)} / ${formatBytes(downloadTotal)}" else " · ${formatBytes(downloadedBytes)}",
                         style = MaterialTheme.typography.bodySmall,
@@ -600,15 +615,27 @@ private fun CommitRow(
     }
 }
 
-private fun dayLabel(day: String): String = runCatching {
-    val date = java.time.LocalDate.parse(day)
-    val today = java.time.LocalDate.now()
-    when (date) {
-        today -> AppStrings.get(R.string.today)
-        today.minusDays(1) -> AppStrings.get(R.string.game_yesterday)
-        else -> date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.getDefault()))
-    }
-}.getOrDefault(day)
+private fun dayLabel(day: String): String =
+    runCatching {
+        val date = java.time.LocalDate.parse(day)
+        val today = java.time.LocalDate.now()
+        when (date) {
+            today -> {
+                AppStrings.get(R.string.today)
+            }
+
+            today.minusDays(1) -> {
+                AppStrings.get(R.string.game_yesterday)
+            }
+
+            else -> {
+                date.format(
+                    java.time.format.DateTimeFormatter
+                        .ofPattern("d MMM yyyy", java.util.Locale.getDefault()),
+                )
+            }
+        }
+    }.getOrDefault(day)
 
 @Composable
 private fun CommitPagination(
@@ -662,5 +689,3 @@ private fun SettingsNote(
         )
     }
 }
-
-

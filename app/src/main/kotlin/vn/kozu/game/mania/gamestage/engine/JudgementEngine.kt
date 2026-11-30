@@ -1,11 +1,11 @@
 package vn.kozu.game.mania.gamestage.engine
 
-import kotlin.math.abs
 import vn.kozu.game.mania.gamestage.chart.ChartNote
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.scoring.HitWindows
 import vn.kozu.game.mania.gamestage.scoring.Judgement
 import vn.kozu.game.mania.gamestage.scoring.ScoreTracker
+import kotlin.math.abs
 
 class JudgementEngine(
     private val chart: ManiaChart,
@@ -14,8 +14,11 @@ class JudgementEngine(
     val windows: HitWindows = HitWindows(chart.overallDifficulty),
 ) {
     interface Listener {
-
-        fun onJudgement(note: ChartNote, judgement: Judgement, errorMs: Double)
+        fun onJudgement(
+            note: ChartNote,
+            judgement: Judgement,
+            errorMs: Double,
+        )
 
         fun onHit(note: ChartNote)
     }
@@ -38,7 +41,10 @@ class JudgementEngine(
 
     val isFinished: Boolean get() = resolved >= notes.size
 
-    fun press(column: Int, timeMs: Double) {
+    fun press(
+        column: Int,
+        timeMs: Double,
+    ) {
         if (column !in 0 until keys) return
         advance(timeMs)
         keyDown[column] = true
@@ -47,7 +53,10 @@ class JudgementEngine(
         var k = pointer[column]
         while (k < ids.size) {
             val id = ids[k]
-            if (state[id] != STATE_PENDING) { k++; continue }
+            if (state[id] != STATE_PENDING) {
+                k++
+                continue
+            }
             val n = notes[id]
             val err = timeMs - n.timeMs
             val roundedErr = windows.roundedErrorMs(err)
@@ -55,13 +64,15 @@ class JudgementEngine(
             if (roundedErr < -windows.miss) return
 
             if (roundedErr > windows.ok) {
-
-                if (!n.isHold) { resolve(n, Judgement.MISS, err); k++; continue }
+                if (!n.isHold) {
+                    resolve(n, Judgement.MISS, err)
+                    k++
+                    continue
+                }
                 val next = nextPending(ids, k + 1)
                 if (next != null &&
                     windows.roundedErrorMs(timeMs - notes[next].timeMs) >= -windows.miss
                 ) {
-
                     resolve(n, Judgement.MISS, err)
                     k++
                     continue
@@ -94,7 +105,10 @@ class JudgementEngine(
         }
     }
 
-    fun release(column: Int, timeMs: Double) {
+    fun release(
+        column: Int,
+        timeMs: Double,
+    ) {
         if (column !in 0 until keys) return
 
         advance(timeMs)
@@ -116,18 +130,25 @@ class JudgementEngine(
         for (c in 0 until keys) advanceColumn(c, timeMs)
     }
 
-    private fun advanceColumn(c: Int, t: Double) {
+    private fun advanceColumn(
+        c: Int,
+        t: Double,
+    ) {
         val ids = chart.columns[c]
         while (pointer[c] < ids.size) {
             val id = ids[pointer[c]]
             val n = notes[id]
             when (state[id]) {
-                STATE_DONE -> pointer[c]++
+                STATE_DONE -> {
+                    pointer[c]++
+                }
+
                 STATE_PENDING -> {
                     if (windows.roundedErrorMs(t - n.timeMs) <= windows.ok) return
                     if (n.isHold && windows.roundedErrorMs(t - n.endTimeMs) <= -windows.meh) return
                     resolve(n, Judgement.MISS, t - n.timeMs)
                 }
+
                 else -> {
                     if (windows.roundedErrorMs(t - n.endTimeMs) <= windows.ok) return
                     val j = if (keyDown[c]) holdJudgement(id, windows.ok) else Judgement.MISS
@@ -139,7 +160,10 @@ class JudgementEngine(
 
     fun finish() = advance(Double.MAX_VALUE / 4)
 
-    private fun holdJudgement(id: Int, tailError: Double): Judgement {
+    private fun holdJudgement(
+        id: Int,
+        tailError: Double,
+    ): Judgement {
         if (broken[id]) return Judgement.MEH
         val head = headError[id]
         val combined = head + tailError
@@ -153,7 +177,10 @@ class JudgementEngine(
         }
     }
 
-    private fun nextPending(ids: IntArray, from: Int): Int? {
+    private fun nextPending(
+        ids: IntArray,
+        from: Int,
+    ): Int? {
         for (i in from until ids.size) if (state[ids[i]] == STATE_PENDING) return ids[i]
         return null
     }
@@ -164,7 +191,11 @@ class JudgementEngine(
         return null
     }
 
-    private fun resolve(n: ChartNote, j: Judgement, errorMs: Double) {
+    private fun resolve(
+        n: ChartNote,
+        j: Judgement,
+        errorMs: Double,
+    ) {
         state[n.id] = STATE_DONE
         resolved++
         tracker.apply(j)

@@ -11,15 +11,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import vn.kozu.R
 import vn.kozu.data.local.SettingsStore
+import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.ThemeMode
 import vn.kozu.ui.KozuApp
 import vn.kozu.util.AppLocaleManager
-import vn.kozu.R
 import vn.kozu.util.AppStrings
-import kotlinx.coroutines.launch
-import vn.kozu.domain.model.Beatmap
-import kotlinx.coroutines.CancellationException
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {

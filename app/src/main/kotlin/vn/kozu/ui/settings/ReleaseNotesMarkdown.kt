@@ -1,9 +1,13 @@
 package vn.kozu.ui.settings
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -21,23 +25,39 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.text.font.FontStyle
 import kotlinx.coroutines.flow.map
 
 private sealed interface ReleaseNoteBlock {
-    data class Heading(val level: Int, val text: String) : ReleaseNoteBlock
-    data class Paragraph(val text: String) : ReleaseNoteBlock
-    data class Items(val ordered: Boolean, val values: List<String>) : ReleaseNoteBlock
-    data class Quote(val text: String) : ReleaseNoteBlock
-    data class Code(val text: String) : ReleaseNoteBlock
-    data class Table(val rows: List<List<String>>) : ReleaseNoteBlock
+    data class Heading(
+        val level: Int,
+        val text: String,
+    ) : ReleaseNoteBlock
+
+    data class Paragraph(
+        val text: String,
+    ) : ReleaseNoteBlock
+
+    data class Items(
+        val ordered: Boolean,
+        val values: List<String>,
+    ) : ReleaseNoteBlock
+
+    data class Quote(
+        val text: String,
+    ) : ReleaseNoteBlock
+
+    data class Code(
+        val text: String,
+    ) : ReleaseNoteBlock
+
+    data class Table(
+        val rows: List<List<String>>,
+    ) : ReleaseNoteBlock
+
     data object Divider : ReleaseNoteBlock
 }
 
@@ -49,19 +69,20 @@ internal fun ReleaseNotesMarkdown(
 ) {
     val colors = MaterialTheme.colorScheme
     val blocks = remember(markdown) { parseReleaseNotes(markdown) }
-    val annotatedBlocks = remember(blocks, colors.primary) {
-        blocks.map { block ->
-            when (block) {
-                is ReleaseNoteBlock.Heading -> block to inlineMarkdown(block.text, colors.primary)
-                is ReleaseNoteBlock.Paragraph -> block to inlineMarkdown(block.text, colors.primary)
-                is ReleaseNoteBlock.Items -> block to block.values.map { inlineMarkdown(it, colors.primary) }
-                is ReleaseNoteBlock.Quote -> block to inlineMarkdown(block.text, colors.primary)
-                is ReleaseNoteBlock.Code -> block to inlineMarkdown(block.text, colors.primary)
-                is ReleaseNoteBlock.Table -> block to block.rows.map { row -> row.map { inlineMarkdown(it, colors.primary) } }
-                ReleaseNoteBlock.Divider -> block to emptyList<AnnotatedString>()
+    val annotatedBlocks =
+        remember(blocks, colors.primary) {
+            blocks.map { block ->
+                when (block) {
+                    is ReleaseNoteBlock.Heading -> block to inlineMarkdown(block.text, colors.primary)
+                    is ReleaseNoteBlock.Paragraph -> block to inlineMarkdown(block.text, colors.primary)
+                    is ReleaseNoteBlock.Items -> block to block.values.map { inlineMarkdown(it, colors.primary) }
+                    is ReleaseNoteBlock.Quote -> block to inlineMarkdown(block.text, colors.primary)
+                    is ReleaseNoteBlock.Code -> block to inlineMarkdown(block.text, colors.primary)
+                    is ReleaseNoteBlock.Table -> block to block.rows.map { row -> row.map { inlineMarkdown(it, colors.primary) } }
+                    ReleaseNoteBlock.Divider -> block to emptyList<AnnotatedString>()
+                }
             }
         }
-    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -70,11 +91,12 @@ internal fun ReleaseNotesMarkdown(
         annotatedBlocks.forEach { (block, content) ->
             when (block) {
                 is ReleaseNoteBlock.Heading -> {
-                    val style = when (block.level) {
-                        1 -> MaterialTheme.typography.titleLarge
-                        2 -> MaterialTheme.typography.titleMedium
-                        else -> MaterialTheme.typography.titleSmall
-                    }
+                    val style =
+                        when (block.level) {
+                            1 -> MaterialTheme.typography.titleLarge
+                            2 -> MaterialTheme.typography.titleMedium
+                            else -> MaterialTheme.typography.titleSmall
+                        }
                     Text(
                         text = content as AnnotatedString,
                         style = style,
@@ -82,6 +104,7 @@ internal fun ReleaseNotesMarkdown(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
+
                 is ReleaseNoteBlock.Paragraph -> {
                     Text(
                         text = content as AnnotatedString,
@@ -89,6 +112,7 @@ internal fun ReleaseNotesMarkdown(
                         color = colors.onSurfaceVariant,
                     )
                 }
+
                 is ReleaseNoteBlock.Items -> {
                     val values = content as List<AnnotatedString>
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -112,6 +136,7 @@ internal fun ReleaseNotesMarkdown(
                         }
                     }
                 }
+
                 is ReleaseNoteBlock.Quote -> {
                     Surface(
                         color = colors.surfaceContainerHigh,
@@ -126,6 +151,7 @@ internal fun ReleaseNotesMarkdown(
                         )
                     }
                 }
+
                 is ReleaseNoteBlock.Code -> {
                     Surface(
                         color = colors.surfaceContainerHigh,
@@ -140,6 +166,7 @@ internal fun ReleaseNotesMarkdown(
                         )
                     }
                 }
+
                 is ReleaseNoteBlock.Table -> {
                     val rows = content as List<List<AnnotatedString>>
                     Surface(
@@ -171,6 +198,7 @@ internal fun ReleaseNotesMarkdown(
                         }
                     }
                 }
+
                 ReleaseNoteBlock.Divider -> {
                     HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.7f))
                 }
@@ -188,8 +216,7 @@ private fun parseReleaseNotes(markdown: String): List<ReleaseNoteBlock> {
     val dividerPattern = Regex("^(?:-{3,}|_{3,}|\\*{3,})$")
     val tableDividerPattern = Regex("^\\s*\\|?\\s*:?-{3,}:?\\s*(?:\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$")
 
-    fun isTable(index: Int): Boolean =
-        index + 1 < lines.size && lines[index].contains('|') && tableDividerPattern.matches(lines[index + 1].trim())
+    fun isTable(index: Int): Boolean = index + 1 < lines.size && lines[index].contains('|') && tableDividerPattern.matches(lines[index + 1].trim())
 
     fun isBlockStart(index: Int): Boolean {
         val line = lines[index].trim()
@@ -203,7 +230,12 @@ private fun parseReleaseNotes(markdown: String): List<ReleaseNoteBlock> {
     }
 
     fun tableCells(line: String): List<String> =
-        line.trim().removePrefix("|").removeSuffix("|").split('|').map { it.trim().replace("\\|", "|") }
+        line
+            .trim()
+            .removePrefix("|")
+            .removeSuffix("|")
+            .split('|')
+            .map { it.trim().replace("\\|", "|") }
 
     var index = 0
     while (index < lines.size) {
@@ -307,21 +339,25 @@ private fun inlineMarkdown(
                     append(inlineMarkdown(groups[1], linkColor))
                     pop()
                 }
+
                 groups[3].isNotEmpty() || groups[4].isNotEmpty() -> {
                     pushStyle(SpanStyle(fontWeight = FontWeight.SemiBold))
                     append(if (groups[3].isNotEmpty()) groups[3] else groups[4])
                     pop()
                 }
+
                 groups[5].isNotEmpty() -> {
                     pushStyle(SpanStyle(textDecoration = TextDecoration.LineThrough))
                     append(groups[5])
                     pop()
                 }
+
                 groups[6].isNotEmpty() -> {
                     pushStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = linkColor.copy(alpha = 0.10f)))
                     append(groups[6])
                     pop()
                 }
+
                 groups[7].isNotEmpty() || groups[8].isNotEmpty() -> {
                     pushStyle(SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic))
                     append(if (groups[7].isNotEmpty()) groups[7] else groups[8])

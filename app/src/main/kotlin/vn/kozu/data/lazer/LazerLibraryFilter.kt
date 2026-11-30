@@ -15,12 +15,19 @@ enum class LazerStatusFilter {
         when (this) {
             // osu! defines Has Leaderboard as Ranked, Approved, Qualified, and Loved.
             HAS_LEADERBOARD -> status in HAS_LEADERBOARD_STATUSES
+
             RANKED -> status == STATUS_RANKED || status == STATUS_APPROVED
+
             QUALIFIED -> status == STATUS_QUALIFIED
+
             LOVED -> status == STATUS_LOVED
+
             PENDING -> status == STATUS_PENDING
+
             WIP -> status == STATUS_WIP
+
             GRAVEYARD -> status == STATUS_GRAVEYARD
+
             LOCAL -> status <= STATUS_UNKNOWN
         }
 

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -18,16 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import java.text.DateFormat
-import java.util.Date
-import vn.kozu.R
-import androidx.compose.runtime.mutableFloatStateOf
-import vn.kozu.ui.components.KozuSlider
-import vn.kozu.util.AppStrings
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import vn.kozu.R
+import vn.kozu.ui.components.KozuSlider
+import vn.kozu.util.AppStrings
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun OfflinePage(
@@ -61,10 +61,12 @@ fun OfflinePage(
                 listOf(
                     {
                         Column {
-                            Text(pluralStringResource(R.plurals.song_count_with_size, downloads.size, downloads.size, formatBytes(total)),
+                            Text(
+                                pluralStringResource(R.plurals.song_count_with_size, downloads.size, downloads.size, formatBytes(total)),
                                 style = MaterialTheme.typography.titleLarge,
                             )
-                            Text(if (outdated > 0) pluralStringResource(R.plurals.update_needed_count, outdated, outdated) else stringResource(R.string.everything_is_up_to_date),
+                            Text(
+                                if (outdated > 0) pluralStringResource(R.plurals.update_needed_count, outdated, outdated) else stringResource(R.string.everything_is_up_to_date),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -96,7 +98,8 @@ fun OfflinePage(
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.public_mirror_downloads), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.downloads_use_the_same_public_mirror_sources_for_gue),
+                            Text(
+                                stringResource(R.string.downloads_use_the_same_public_mirror_sources_for_gue),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -120,7 +123,8 @@ fun OfflinePage(
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(R.string.sync_library), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.offline_sync_summary, lastSync),
+                            Text(
+                                stringResource(R.string.offline_sync_summary, lastSync),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
