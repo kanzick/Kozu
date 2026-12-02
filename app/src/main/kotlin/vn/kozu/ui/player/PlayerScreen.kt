@@ -214,6 +214,7 @@ fun PlayerScreen(
                                 )
                             }
                         runCatching { context.startActivity(Intent.createChooser(send, null)) }
+                            .fold(onSuccess = {}, onFailure = {})
                     },
                     onArtist = { onArtistClick(artistName) },
                     onMapper = { onMapperClick(beatmap.mapper) },

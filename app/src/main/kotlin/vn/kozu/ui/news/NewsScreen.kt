@@ -253,6 +253,7 @@ fun NewsScreen(
 
     val openExternal: (String) -> Unit = { url ->
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .fold(onSuccess = {}, onFailure = {})
     }
 
     Column(

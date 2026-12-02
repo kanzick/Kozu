@@ -112,11 +112,20 @@ class AppContainer(
             settings.settings
                 .map { it.autoCleanCache to it.streamCacheMb }
                 .distinctUntilChanged()
-                .collect { runCatching { cacheCleaner.cleanIfNeeded() } }
+                .collect {
+                    runCatching { cacheCleaner.cleanIfNeeded() }
+                        .fold(onSuccess = {}, onFailure = {})
+                }
         }
         streams.localAudio = localMusic::uriFor
         streams.localArtwork = localMusic::artworkFor
-        scope.launch { runCatching { lazerExporter.cleanup(maxAgeMs = 24L * 60L * 60L * 1000L) } }
-        scope.launch { runCatching { localMusic.autoScanIfNeeded() } }
+        scope.launch {
+            runCatching { lazerExporter.cleanup(maxAgeMs = 24L * 60L * 60L * 1000L) }
+                .fold(onSuccess = {}, onFailure = {})
+        }
+        scope.launch {
+            runCatching { localMusic.autoScanIfNeeded() }
+                .fold(onSuccess = {}, onFailure = {})
+        }
     }
 }
