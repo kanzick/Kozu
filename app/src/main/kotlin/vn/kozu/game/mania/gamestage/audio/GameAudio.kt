@@ -153,7 +153,7 @@ class GameAudio {
                     it.setOnCompletionListener(null)
                     it.setOnErrorListener(null)
                     it.release()
-                }
+                }.fold(onSuccess = {}, onFailure = {})
             }
             player = null
             thread.quitSafely()

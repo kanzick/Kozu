@@ -472,12 +472,14 @@ class LazerImporter(
             .ifBlank { fileName }
 
     private fun displayName(uri: Uri): String {
-        runCatching {
+        try {
             appContext.contentResolver
                 .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { cursor ->
                     if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { return it }
                 }
+        } catch (_: Throwable) {
+            // Fall back to the URI path when the provider cannot be queried.
         }
         return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "beatmap.osz"
     }

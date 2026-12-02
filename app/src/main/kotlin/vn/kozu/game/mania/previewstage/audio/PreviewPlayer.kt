@@ -107,11 +107,11 @@ class PreviewPlayer(
         runCatching {
             mp.setOnPreparedListener(null)
             mp.setOnSeekCompleteListener(null)
-        }
+        }.fold(onSuccess = {}, onFailure = {})
         runCatching {
             mp.setOnCompletionListener(null)
             mp.setOnErrorListener(null)
-        }
-        runCatching { mp.release() }
+        }.fold(onSuccess = {}, onFailure = {})
+        runCatching { mp.release() }.fold(onSuccess = {}, onFailure = {})
     }
 }

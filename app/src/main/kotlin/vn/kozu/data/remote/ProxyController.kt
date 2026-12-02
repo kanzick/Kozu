@@ -61,7 +61,11 @@ object ProxyController {
     val authenticator = Authenticator { _, response -> authenticate(current, response) }
 
     init {
-        runCatching { java.net.Authenticator.setDefault(SocksAuthenticator) }
+        try {
+            java.net.Authenticator.setDefault(SocksAuthenticator)
+        } catch (_: Throwable) {
+            // Installing the process-wide authenticator is best-effort.
+        }
     }
 
     fun update(settings: ProxySettings) {
@@ -135,7 +139,13 @@ object ProxyController {
     }
 
     private fun awaitReady() {
-        if (ready.count > 0L) runCatching { ready.await(1500, TimeUnit.MILLISECONDS) }
+        if (ready.count > 0L) {
+            try {
+                ready.await(1500, TimeUnit.MILLISECONDS)
+            } catch (_: Throwable) {
+                // Continue with the currently available proxy settings.
+            }
+        }
     }
 
     private fun selectFor(

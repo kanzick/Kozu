@@ -66,8 +66,16 @@ class ZipAudioDataSource(
                 cacheOutput = session.temporaryFile.outputStream().buffered()
             }
         } catch (e: Exception) {
-            runCatching { cacheOutput?.close() }
-            runCatching { session.input.close() }
+            try {
+                cacheOutput?.close()
+            } catch (_: Throwable) {
+                // Preserve the original open failure.
+            }
+            try {
+                session.input.close()
+            } catch (_: Throwable) {
+                // Preserve the original open failure.
+            }
             session.temporaryFile.delete()
             throw e
         }

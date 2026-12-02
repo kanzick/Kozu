@@ -734,7 +734,10 @@ fun PlayerVolumeBar(
             IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+                .fold(onSuccess = {}, onFailure = {})
+        }
     }
 
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -744,6 +747,7 @@ fun PlayerVolumeBar(
             onScrub = {
                 volume = it * max
                 runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, volume.roundToInt(), 0) }
+                    .fold(onSuccess = {}, onFailure = {})
             },
             onFinish = {},
             height = 5.dp,

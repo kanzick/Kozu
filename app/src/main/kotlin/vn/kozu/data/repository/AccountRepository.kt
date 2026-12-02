@@ -63,11 +63,21 @@ class AccountRepository(
         auth.completeLogin(code, state).fold(
             onSuccess = {
                 refreshProfile().fold(
-                    onSuccess = { _events.tryEmit(AppStrings.get(R.string.s_signed_in_as, it.username)) },
-                    onFailure = { _events.tryEmit(AppStrings.get(R.string.s_signed_in_but_the_profile_could_not_be)) },
+                    onSuccess = {
+                        _events.tryEmit(AppStrings.get(R.string.s_signed_in_as, it.username))
+                        Unit
+                    },
+                    onFailure = {
+                        _events.tryEmit(AppStrings.get(R.string.s_signed_in_but_the_profile_could_not_be))
+                        Unit
+                    },
                 )
+                Unit
             },
-            onFailure = { _events.tryEmit(it.message ?: AppStrings.get(R.string.s_osu_sign_in_failed)) },
+            onFailure = {
+                _events.tryEmit(it.message ?: AppStrings.get(R.string.s_osu_sign_in_failed))
+                Unit
+            },
         )
     }
 
@@ -124,6 +134,7 @@ class AccountRepository(
             onSuccess = { lastAutoRefresh = System.currentTimeMillis() },
             onFailure = {
                 _events.tryEmit(it.message ?: AppStrings.get(R.string.s_osu_profile_could_not_be_refreshed))
+                Unit
             },
         )
     }

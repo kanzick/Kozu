@@ -234,7 +234,10 @@ internal fun LazerLibrarySheet(
                             ShizukuState.STOPPED -> {
                                 context.packageManager
                                     .getLaunchIntentForPackage(ShizukuAccess.MANAGER_PACKAGE)
-                                    ?.let { runCatching { context.startActivity(it) } }
+                                    ?.let {
+                                        runCatching { context.startActivity(it) }
+                                            .fold(onSuccess = {}, onFailure = {})
+                                    }
                             }
 
                             ShizukuState.NEEDS_PERMISSION, ShizukuState.READY -> {
@@ -791,6 +794,7 @@ private fun openLink(
     uri: Uri,
 ) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .fold(onSuccess = {}, onFailure = {})
 }
 
 private fun accessMessage(
