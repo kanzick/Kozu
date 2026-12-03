@@ -122,6 +122,12 @@ android {
         aidl = true
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     lint {
         checkReleaseBuilds = false
         abortOnError = false
