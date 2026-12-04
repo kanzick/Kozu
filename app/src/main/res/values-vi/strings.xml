@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="game_skin">Skin</string>
+    <string name="game_skin_import">Nhập file .osk</string>
+    <string name="game_skin_default">Skin mặc định</string>
+    <string name="game_skin_error">Lỗi skin: %1$s</string>
     <string name="accent_color">Màu nhấn</string>
     <string name="accent_switches_to_custom">Chọn màu nhấn sẽ chuyển sang thiết lập màu nhấn tùy chỉnh.</string>
     <string name="account">Tài khoản</string>
@@ -1759,6 +1763,13 @@
     <string name="s_hit_sounds_ready_files">Hitsound đã sẵn sàng: %1$s tệp</string>
     <string name="s_preparing_audio">Đang chuẩn bị âm thanh…</string>
     <string name="s_audio_ready">Âm thanh đã sẵn sàng</string>
+    <string name="game_audio_sync_timeout">Không thể đồng bộ gameplay với âm thanh.</string>
+    <string name="game_score_legacy">Điểm cũ</string>
+    <string name="game_score_lazer">Điểm lazer</string>
+    <string name="game_score_rebuild">Điểm gameplay mới (thử nghiệm)</string>
+    <string name="game_back_to_pause">Dùng nút Quay lại của Android để tạm dừng.</string>
+    <string name="game_map_preferences_save_failed">Không thể lưu cài đặt Sort và Group.</string>
+    <string name="game_map_preferences_load_failed">Không thể tải cài đặt Sort và Group.</string>
     <string name="s_preparation_complete">Đã chuẩn bị xong</string>
     <string name="s_preparation_failed">Chuẩn bị thất bại: %1$s</string>
     <string name="s_could_not_play_this_map_preview">Không phát được bản nghe thử của map này</string>
@@ -1769,4 +1780,13 @@
     <string name="s_beatmap">Beatmap %1$s</string>
     <string name="s_could_not_refresh_the_osu_catalog">Không làm mới được danh mục osu!</string>
     <string name="s_play">Phát %1$s</string>
+    <string name="game_health_failed">Bạn đã hết máu</string>
+    <string name="game_mod_title">Mod Mania</string>
+    <string name="game_mod_easy">Dễ</string>
+    <string name="game_mod_hard">Khó</string>
+    <string name="game_mod_easy_description">HT: tốc độ 0,75× · NF: tiếp tục khi hết máu</string>
+    <string name="game_mod_hard_description">DT: tốc độ 1,5× · FL: đèn pin · HD: ẩn nốt. Mỗi mod cộng 0,2× trước khi giảm điểm bởi mod Easy.</string>
+    <string name="game_mod_hidden_combination">HD + FL ẩn toàn bộ nốt.</string>
+    <string name="game_mod_multiplier">Hệ số điểm: %.2f×</string>
+    <string name="game_mod_clear">Xóa chọn</string>
 </resources>

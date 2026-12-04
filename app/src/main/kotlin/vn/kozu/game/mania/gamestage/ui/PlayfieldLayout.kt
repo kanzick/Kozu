@@ -1,6 +1,7 @@
 package vn.kozu.game.mania.gamestage.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -34,6 +35,12 @@ class PlayfieldLayout(
         const val LANDSCAPE_FIELD_WIDTH_FRACTION = 0.84f
         val LANDSCAPE_EXPANDED_KEY_RANGE = 4..6
     }
+}
+
+internal fun judgementKeyBounds(left: Float, width: Float, judgeY: Float, height: Float): Rect {
+    val diameter = min(width * 0.88f, (height - judgeY).coerceAtLeast(0f) * 1.8f)
+    val centerX = left + width / 2f
+    return Rect(centerX - diameter / 2f, judgeY - diameter / 2f, centerX + diameter / 2f, judgeY + diameter / 2f)
 }
 
 internal fun DrawScope.drawJudgmentXLine(
@@ -81,6 +88,7 @@ internal object PlayColors {
 
     fun rank(rank: String): Color =
         when (rank) {
+            "SSH", "XH", "SH" -> Color(0xFFD8E1ED)
             "SS" -> Color(0xFFFFE066)
             "S" -> Color(0xFFFFC94D)
             "A" -> Color(0xFF7CE08A)

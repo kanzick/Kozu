@@ -128,6 +128,8 @@ android {
         }
     }
 
+    sourceSets.getByName("test").kotlin.directories.add("src/gameplayTest/kotlin")
+
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -193,5 +195,8 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    // Robolectric's bundled ASM cannot read Java 27 classes.
+    testImplementation("org.ow2.asm:asm:9.10.1")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

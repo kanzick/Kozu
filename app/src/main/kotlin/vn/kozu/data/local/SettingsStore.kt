@@ -177,6 +177,8 @@ class SettingsStore(
         val libraryCustomOrder = stringPreferencesKey("library_custom_order_v1")
         val librarySortMode = stringPreferencesKey("library_sort_mode")
         val librarySortAscending = booleanPreferencesKey("library_sort_ascending")
+        val gameMapSort = stringPreferencesKey("game_map_sort")
+        val gameMapGroup = stringPreferencesKey("game_map_group")
         val appearance = stringPreferencesKey("appearance_json")
     }
 
@@ -212,6 +214,17 @@ class SettingsStore(
             prefs[Keys.librarySortMode] = mode.takeIf { it in allowed } ?: "recent"
             prefs[Keys.librarySortAscending] = ascending
         }
+    }
+
+    val gameMapListPreferences: Flow<Pair<String?, String?>> =
+        store.data.map { prefs -> prefs[Keys.gameMapSort] to prefs[Keys.gameMapGroup] }.distinctUntilChanged()
+
+    suspend fun setGameMapSort(value: String) {
+        store.edit { it[Keys.gameMapSort] = value }
+    }
+
+    suspend fun setGameMapGroup(value: String) {
+        store.edit { it[Keys.gameMapGroup] = value }
     }
 
     val libraryCustomOrders: Flow<Map<String, List<Long>>> =

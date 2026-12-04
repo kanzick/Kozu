@@ -10,8 +10,12 @@ class AudioAnchor(
 }
 
 class GameClock(
+    private val rate: Double = 1.0,
     private val nanoSource: () -> Long = System::nanoTime,
 ) {
+    init {
+        require(rate.isFinite() && rate > 0.0)
+    }
     private var baseNano = 0L
     private var baseTimeMs = 0.0
     private var started = false
@@ -31,12 +35,13 @@ class GameClock(
         baseNano = nanoSource()
         baseTimeMs = startTimeMs
         started = true
+        paused = false
         audioMode = withAudio
         audioLocked = false
         audioStartRequested = false
     }
 
-    private fun rawTime(nano: Long): Double = baseTimeMs + (nano - baseNano) / 1_000_000.0
+    private fun rawTime(nano: Long): Double = baseTimeMs + (nano - baseNano) / 1_000_000.0 * rate
 
     fun timeAt(nano: Long): Double {
         if (!started) return baseTimeMs
@@ -48,7 +53,7 @@ class GameClock(
     fun now(): Double = timeAt(nanoSource())
 
     fun shouldStartAudio(leadMs: Double = 0.0): Boolean {
-        if (!started || !audioMode || audioStartRequested) return false
+        if (!started || paused || !audioMode || audioStartRequested) return false
         if (rawTime(nanoSource()) < -leadMs) return false
         audioStartRequested = true
         return true
@@ -77,7 +82,7 @@ class GameClock(
     }
 
     fun onAudioAnchor(anchor: AudioAnchor) {
-        if (!started || !audioMode) return
+        if (!started || paused || !audioMode) return
         val nano = nanoSource()
         val desired = anchor.mediaTimeAt(nano)
         if (!audioLocked) {

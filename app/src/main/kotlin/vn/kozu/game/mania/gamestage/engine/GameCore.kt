@@ -3,18 +3,23 @@ package vn.kozu.game.mania.gamestage.engine
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.scoring.ScoreTracker
+import vn.kozu.game.mania.gamestage.scoring.HitWindows
+import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.game.mania.gamestage.mods.GameMod
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import kotlin.math.max
+import kotlin.math.roundToLong
 
 class GameCore(
     val chart: ManiaChart,
     val settings: GameSettings,
     nanoSource: () -> Long = System::nanoTime,
     listener: JudgementEngine.Listener,
+    val mods: GameMods = GameMods(),
 ) {
-    val clock = GameClock(nanoSource)
-    val tracker = ScoreTracker(chart.totalNotes)
-    val engine = JudgementEngine(chart, tracker, listener)
+    val clock = GameClock(mods.rate, nanoSource)
+    val tracker = ScoreTracker(chart.totalNotes + chart.holdCount)
+    val engine = JudgementEngine(chart, tracker, listener, HitWindows(chart.overallDifficulty, mods.rate))
 
     val travelMs: Double = NoteScroll.travelTimeMs(settings.speed)
 
@@ -33,7 +38,7 @@ class GameCore(
 
     fun frame(): Double {
         val judgmentTime = clock.now() - nodeOffsetMs - judgmentOffsetMs
-        engine.advance(judgmentTime - EVENT_GRACE_MS)
+        engine.advance(judgmentTime - EVENT_GRACE_MS * mods.rate)
         return chartTimeNow()
     }
 
@@ -58,7 +63,15 @@ class GameCore(
 
     fun result(): GameResult {
         engine.finish()
-        return tracker.result()
+        val result = tracker.result()
+        val rank = if (GameMod.HD in mods.enabled || GameMod.FL in mods.enabled) {
+            when (result.rank) {
+                "SS" -> "SSH"
+                "S" -> "SH"
+                else -> result.rank
+            }
+        } else result.rank
+        return result.copy(score = (result.score * mods.scoreMultiplier).roundToLong(), rank = rank, mods = mods)
     }
 
     companion object {

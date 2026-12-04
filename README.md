@@ -70,6 +70,8 @@
       <ul>
         <li>Play local osu!mania charts from downloaded or imported beatmaps.</li>
         <li>Choose difficulties and adjust gameplay settings.</li>
+        <li>Import and select Mania <code>.osk</code> skins. PNG note, hold and key images are supported; animated skins currently use their first frame.</li>
+        <li>View legacy, lazer, and experimental rebuilt gameplay scores separately in the chart details. The rebuilt rules are inspired by lazer but are not yet fully verified.</li>
         <li>Keep local scores, personal bests, and play history.</li>
         <li>Import Mania charts alongside music from osu!lazer.</li>
       </ul>

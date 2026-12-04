@@ -29,8 +29,10 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.GameStageModule
+import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
+import vn.kozu.game.mania.previewstage.model.ScoringRule
 import vn.kozu.game.mania.previewstage.model.SongEntry
 
 @Composable
@@ -38,13 +40,17 @@ fun LeaderboardDialog(
     game: GameStageModule,
     song: SongEntry,
     difficulty: DifficultyRecord,
+    scoringRule: ScoringRule,
+    mods: GameMods,
     onDismiss: () -> Unit,
 ) {
     var rows by remember { mutableStateOf<List<ScoreRecord>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(song.songId, difficulty.version) {
+    LaunchedEffect(song.songId, difficulty.version, scoringRule) {
+        rows = null
+        error = null
         try {
-            rows = game.leaderboard(song, difficulty)
+            rows = game.leaderboard(song, difficulty, scoringRule = scoringRule, mods = mods)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -61,6 +67,12 @@ fun LeaderboardDialog(
             Column(Modifier.padding(16.dp)) {
                 Text(stringResource(R.string.leaderboard), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("${difficulty.title} [${difficulty.version}]", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (mods.enabled.isNotEmpty()) Text(mods.storageKey, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(when (scoringRule) {
+                    ScoringRule.LEGACY -> R.string.game_score_legacy
+                    ScoringRule.LAZER -> R.string.game_score_lazer
+                    ScoringRule.REBUILD -> R.string.game_score_rebuild
+                }))
                 Column(Modifier.weight(1f).padding(top = 8.dp)) {
                     val list = rows
                     val currentError = error

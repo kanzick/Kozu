@@ -3,6 +3,7 @@
 package vn.kozu.game.mania.previewstage.ui
 
 import android.content.res.Resources
+import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -73,13 +74,13 @@ import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.game.mania.previewstage.model.StartupReport
+import vn.kozu.game.mania.skin.SkinStore
 import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.KozuSearchField
 import vn.kozu.ui.components.LocalAppSettings
-import vn.kozu.ui.components.SectionHeader
 import vn.kozu.ui.components.bounceClick
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -122,6 +123,10 @@ fun PreviewStageScreen(
     onAddMaps: () -> Unit,
     customOrderIds: List<Long> = emptyList(),
     onReorderCharts: (List<Long>) -> Unit = {},
+    mapListPreferences: Pair<String?, String?>?,
+    mapListPreferencesError: String?,
+    onMapSortChange: (String) -> Unit,
+    onMapGroupChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     onDifficultyClick: ((SongEntry, DifficultyRecord) -> Unit)? = null,
@@ -133,6 +138,8 @@ fun PreviewStageScreen(
     scorePlayerKey: String = "",
     openSongId: Long? = null,
     onOpenSongHandled: (Long) -> Unit = {},
+    onModsClick: () -> Unit = {},
+    selectedModsLabel: String = "",
 ) {
     val listState = rememberLazyListState()
     var report by remember { mutableStateOf<StartupReport?>(null) }
@@ -145,12 +152,15 @@ fun PreviewStageScreen(
     var localCustomOrder by remember(customOrderIds) { mutableStateOf(customOrderIds) }
     val compactRows = LocalAppSettings.current.libraryDensity == LibraryDensity.COMPACT
     val context = LocalContext.current
+    val skinStore = remember(module) { SkinStore(module.paths.root) }
     val resources = context.resources
     val songs by module.catalog.entries.collectAsState()
     var expandedId by remember { mutableStateOf<Long?>(null) }
     var requestedScrollSongId by remember { mutableStateOf<Long?>(null) }
     var sort by remember { mutableStateOf(MapSort.DEFAULT) }
     var group by remember { mutableStateOf(MapGroup.NONE) }
+    var preferencesLoaded by remember { mutableStateOf(false) }
+    var hasSortPreference by remember { mutableStateOf(false) }
     var showSortOptions by remember(compactRows) { mutableStateOf(!compactRows) }
     var showGroupOptions by remember(compactRows) { mutableStateOf(!compactRows) }
     var expandedGroups by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -242,9 +252,25 @@ fun PreviewStageScreen(
             )
         }
 
-    LaunchedEffect(customOrderIds) {
+    LaunchedEffect(mapListPreferences) {
+        val saved = mapListPreferences ?: return@LaunchedEffect
+        if (!preferencesLoaded) {
+            hasSortPreference = saved.first != null
+            sort = MapSort.entries.firstOrNull { it.name == saved.first } ?: MapSort.DEFAULT
+            group = MapGroup.entries.firstOrNull { it.name == saved.second } ?: MapGroup.NONE
+            if (saved.first != null && MapSort.entries.none { it.name == saved.first }) {
+                Log.w("PreviewStageScreen", "Unknown saved map sort: ${saved.first}")
+            }
+            if (saved.second != null && MapGroup.entries.none { it.name == saved.second }) {
+                Log.w("PreviewStageScreen", "Unknown saved map group: ${saved.second}")
+            }
+            preferencesLoaded = true
+        }
+    }
+
+    LaunchedEffect(customOrderIds, preferencesLoaded) {
         localCustomOrder = customOrderIds
-        if (customOrderIds.isNotEmpty() && sort == MapSort.DEFAULT) {
+        if (preferencesLoaded && !hasSortPreference && customOrderIds.isNotEmpty() && sort == MapSort.DEFAULT) {
             sort = MapSort.CUSTOM
         }
     }
@@ -282,13 +308,14 @@ fun PreviewStageScreen(
     }
 
     val canReorderSongs =
-        group == MapGroup.NONE && searchQuery.isBlank() &&
+        preferencesLoaded && group == MapGroup.NONE && searchQuery.isBlank() &&
             listItems.isNotEmpty() && listItems.all { it is ChartListItem.Song }
     val chartItemsStartIndex =
-        1 +
+        2 +
             (if (report != null && error == null) 1 else 0) +
             (if (report != null && error == null && songs.isNotEmpty()) 1 else 0) +
             (if (deleteError != null) 1 else 0) +
+            (if (mapListPreferencesError != null) 1 else 0) +
             (if (metadataErrors.values.distinct().isNotEmpty()) 1 else 0) +
             (if (scoreErrors.values.distinct().isNotEmpty()) 1 else 0) +
             (if (report?.failed?.isNotEmpty() == true) 1 else 0)
@@ -308,12 +335,17 @@ fun PreviewStageScreen(
                         expandedId = null
                         module.stopPreview()
                     }
+                    if (!hasSortPreference || mapListPreferences?.first != MapSort.CUSTOM.name) {
+                        hasSortPreference = true
+                        onMapSortChange(MapSort.CUSTOM.name)
+                    }
                     onReorderCharts(reordered)
                 }
             },
         )
 
-    LaunchedEffect(openSongId, songs) {
+    LaunchedEffect(openSongId, songs, preferencesLoaded, mapListPreferencesError) {
+        if (!preferencesLoaded && mapListPreferencesError == null) return@LaunchedEffect
         val songId = openSongId ?: return@LaunchedEffect
         val song = songs.firstOrNull { it.songId == songId } ?: return@LaunchedEffect
         searchQuery = ""
@@ -502,13 +534,23 @@ fun PreviewStageScreen(
             verticalArrangement = Arrangement.spacedBy(if (compactRows) 6.dp else 12.dp),
         ) {
             item(key = "header") {
-                SectionHeader(
-                    title = stringResource(R.string.your_charts),
-                    subtitle =
-                        report?.let {
-                            stringResource(R.string.game_maps_and_difficulties, songs.size, it.loadedDifficulties)
-                        } ?: stringResource(R.string.loading_your_mania_charts),
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.your_charts), style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            report?.let { stringResource(R.string.game_maps_and_difficulties, songs.size, it.loadedDifficulties) }
+                                ?: stringResource(R.string.loading_your_mania_charts),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = onModsClick) {
+                        Text(if (selectedModsLabel.isEmpty()) "Mode" else "Mode · $selectedModsLabel")
+                    }
+                }
             }
 
             if (report != null && error == null) {
@@ -576,12 +618,17 @@ fun PreviewStageScreen(
                                 MapSort.entries.forEach { option ->
                                     FilterChip(
                                         selected = sort == option,
+                                        enabled = preferencesLoaded,
                                         onClick = {
                                             if (sort != option) {
                                                 expandedId = null
                                                 expandedGroups = emptySet()
                                                 module.stopPreview()
                                                 sort = option
+                                            }
+                                            if (!hasSortPreference || mapListPreferences?.first != option.name) {
+                                                hasSortPreference = true
+                                                onMapSortChange(option.name)
                                             }
                                         },
                                         label = { Text(stringResource(option.labelRes)) },
@@ -607,8 +654,10 @@ fun PreviewStageScreen(
                                 MapGroup.entries.forEach { option ->
                                     FilterChip(
                                         selected = group == option,
+                                        enabled = preferencesLoaded,
                                         onClick = {
                                             group = option
+                                            onMapGroupChange(option.name)
                                             expandedId = null
                                             expandedGroups = emptySet()
                                         },
@@ -617,6 +666,23 @@ fun PreviewStageScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            item(key = "skin-controls") {
+                SkinSelector(skinStore)
+            }
+
+            mapListPreferencesError?.let { message ->
+                item(key = "map-preferences-error") {
+                    Surface(
+                        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ) {
+                        Text(message, modifier = Modifier.padding(12.dp))
                     }
                 }
             }

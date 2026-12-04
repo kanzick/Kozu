@@ -57,6 +57,12 @@ data class SongEntry(
     val displayArtist: String get() = difficulties.firstOrNull()?.artist.orEmpty()
 }
 
+enum class ScoringRule(val storageKey: String) {
+    LEGACY("legacy"),
+    LAZER("lazer"),
+    REBUILD("rebuild_v1"),
+}
+
 data class ScoreRecord(
     val playerName: String,
     val songId: Long,
@@ -67,6 +73,8 @@ data class ScoreRecord(
     val trueCombo: Int? = null,
     val maxCombo: Int? = null,
     val playedAt: Long = 0L,
+    val scoringRule: ScoringRule = ScoringRule.LEGACY,
+    val mods: String = "",
 )
 
 data class ImportFailure(

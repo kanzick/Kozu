@@ -9,31 +9,35 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +56,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -59,8 +64,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -79,8 +82,6 @@ import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.scoring.Judgement
 import vn.kozu.game.mania.gamestage.session.GameSession
 import vn.kozu.util.AppStrings
-import kotlin.coroutines.resume
-import kotlin.math.max
 
 private tailrec fun Context.findActivity(): Activity? =
     when (this) {
@@ -145,13 +146,15 @@ fun PlayScreen(
     val engine = session.core.engine
     val travelMs = session.core.travelMs
     val playType = session.settings.playType
-    val dimAlpha = session.settings.backgroundDim / 100f
-    val colors = MaterialTheme.colorScheme
+    val notePrimary = Color(0xFF80C8FF)
+    val noteSecondary = Color(0xFFFFDB7A)
+    val laneLine = Color.White
+    val laneBackground = Color(0xFF181C24)
     val firstVisible = remember(session) { IntArray(chart.keys) }
     val touchRouter = remember(session) { arrayOfNulls<TouchInputRouter>(1) }
     val touchRadiusPx = with(LocalDensity.current) { 24.dp.toPx() }
 
-    Box(Modifier.fillMaxSize().background(colors.background)) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF080B10))) {
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -222,20 +225,6 @@ fun PlayScreen(
             val t = drawTime[0]
             val layout = PlayfieldLayout(w, h, chart.keys)
 
-            val bg = session.background
-            if (bg != null) {
-                val scale = max(w / bg.width, h / bg.height)
-                val srcW = (w / scale).toInt().coerceIn(1, bg.width)
-                val srcH = (h / scale).toInt().coerceIn(1, bg.height)
-                drawImage(
-                    image = bg,
-                    srcOffset = IntOffset((bg.width - srcW) / 2, (bg.height - srcH) / 2),
-                    srcSize = IntSize(srcW, srcH),
-                    dstSize = IntSize(w.toInt(), h.toInt()),
-                )
-            }
-            drawRect(Color.Black.copy(alpha = if (bg == null) 0.82f else dimAlpha))
-
             when (playType) {
                 Portrait -> {
                     drawPortraitPlayfield(
@@ -245,11 +234,14 @@ fun PlayScreen(
                         nowMs = t,
                         travelMs = travelMs,
                         firstVisible = firstVisible,
-                        primary = colors.primary,
-                        tertiary = colors.tertiary,
-                        onSurface = colors.onSurface,
-                        surface = colors.surface,
+                        primary = notePrimary,
+                        tertiary = noteSecondary,
+                        onSurface = laneLine,
+                        surface = laneBackground,
                         judgementLineHeight = 4.dp.toPx(),
+                        skin = session.skin,
+                        mods = session.mods,
+                        combo = session.combo,
                     )
                 }
 
@@ -261,11 +253,14 @@ fun PlayScreen(
                         t,
                         travelMs,
                         firstVisible,
-                        colors.primary,
-                        colors.tertiary,
-                        colors.onSurface,
-                        colors.surface,
+                        notePrimary,
+                        noteSecondary,
+                        laneLine,
+                        laneBackground,
                         4.dp.toPx(),
+                        session.skin,
+                        session.mods,
+                        session.combo,
                     )
                 }
 
@@ -277,37 +272,32 @@ fun PlayScreen(
                         t,
                         travelMs,
                         firstVisible,
-                        colors.primary,
-                        colors.tertiary,
-                        colors.onSurface,
-                        colors.surface,
+                        notePrimary,
+                        noteSecondary,
+                        laneLine,
+                        laneBackground,
                         4.dp.toPx(),
+                        session.skin,
+                        session.mods,
+                        session.combo,
                     )
                 }
             }
 
-            val progress = (t / max(1.0, chart.lastEventTimeMs.toDouble())).coerceIn(0.0, 1.0).toFloat()
-            drawRect(colors.onSurface.copy(alpha = 0.28f), Offset(0f, 0f), Size(w, 4.dp.toPx()))
-            drawRect(colors.primary, Offset(0f, 0f), Size(w * progress, 4.dp.toPx()))
-        }
-
-        if (phase == GameSession.Phase.PLAYING || phase == GameSession.Phase.FINISHED) {
-            Hud(session)
         }
 
         if (phase == GameSession.Phase.PLAYING) {
-            Surface(
-                modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+            LinearProgressIndicator(
+                progress = { session.health.toFloat() },
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp).fillMaxWidth(0.45f),
+                color = if (session.health < 0.25) Color(0xFFFF6464) else Color(0xFF80E4A1),
+                trackColor = Color(0xAA333333),
+            )
+            IconButton(
+                onClick = session::pause,
+                modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape),
             ) {
-                IconButton(onClick = session::pause) {
-                    Icon(
-                        Icons.Rounded.Pause,
-                        contentDescription = stringResource(R.string.pause_game),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+                Icon(Icons.Rounded.Pause, contentDescription = stringResource(R.string.pause_game), tint = Color.White)
             }
         }
 
@@ -369,6 +359,16 @@ fun PlayScreen(
             }
 
             GameSession.Phase.FAILED -> {
+                if (session.failedHealth) {
+                    Column(
+                        Modifier.align(Alignment.Center).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(stringResource(R.string.game_health_failed), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Button(onClick = onRestart) { Text(stringResource(R.string.retry)) }
+                        TextButton(onClick = onQuit) { Text(stringResource(R.string.back)) }
+                    }
+                }
                 session.error?.let { msg ->
                     Column(
                         Modifier.align(Alignment.Center).padding(24.dp),
@@ -397,6 +397,7 @@ private fun PreparationPanel(
         modifier =
             modifier
                 .fillMaxWidth()
+                .heightIn(max = 700.dp)
                 .widthIn(max = 600.dp)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
@@ -407,42 +408,47 @@ private fun PreparationPanel(
         Column(
             modifier =
                 Modifier
-                    .padding(24.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .padding(24.dp),
             horizontalAlignment = Alignment.Start,
         ) {
-            Text(
-                text = if (ready) stringResource(R.string.ready_to_play) else stringResource(R.string.preparing_chart),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "${session.difficulty.artist} — ${session.difficulty.title}",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                "${session.difficulty.version} • ${session.chart.keys}K • ${session.chart.notes.size} notes",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.preparation_log),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(6.dp))
-            session.preparationLog.forEach { entry ->
+            Column(
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.Start,
+            ) {
                 Text(
-                    "›  $entry",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    text = if (ready) stringResource(R.string.ready_to_play) else stringResource(R.string.preparing_chart),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
                 )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${session.difficulty.artist} — ${session.difficulty.title}",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    "${session.difficulty.version} • ${session.chart.keys}K • ${session.chart.notes.size} notes",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    stringResource(R.string.preparation_log),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(6.dp))
+                session.preparationLog.forEach { entry ->
+                    Text(
+                        "›  $entry",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 2.dp),
+                    )
+                }
             }
             if (ready) {
                 Spacer(Modifier.height(20.dp))
+                Text(stringResource(R.string.game_back_to_pause), style = MaterialTheme.typography.bodySmall)
                 Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
                     Text(AppStrings.get(R.string.s_start), fontWeight = FontWeight.Bold)
                 }
@@ -477,7 +483,17 @@ private fun Hud(session: GameSession) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             session.lastJudgement?.let { j ->
-                Text(j.label, color = PlayColors.judgement(j), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                val skin = session.skin
+                val image = skin?.judgements?.get(j)?.let { skin.frame(it, (1f - flash.value) * 500.0, fps = 20) }
+                if (image != null) {
+                    Image(
+                        bitmap = image.asImageBitmap(),
+                        contentDescription = j.label,
+                        modifier = Modifier.width(148.dp).aspectRatio(image.width.toFloat() / image.height),
+                    )
+                } else {
+                    Text(j.label, color = PlayColors.judgement(j), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                }
             }
         }
         if (session.combo > 1) {
@@ -541,7 +557,8 @@ private fun ErrorHitMeter(
                     Triple(windows.perfect, windows.great, Judgement.GREAT),
                     Triple(windows.great, windows.good, Judgement.GOOD),
                     Triple(windows.good, windows.ok, Judgement.OK),
-                    Triple(windows.ok, miss, Judgement.MISS),
+                    Triple(windows.ok, windows.meh, Judgement.MEH),
+                    Triple(windows.meh, miss, Judgement.MISS),
                 )
             zones.forEach { (start, end, judgement) ->
                 val left = xAt(start)

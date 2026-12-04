@@ -12,3 +12,4 @@ local.properties
 .vscode
 /graphify-out
 /app/src/test
+/osu.Game.Rulesets.Mania

@@ -1,7 +1,9 @@
 package vn.kozu.game.mania.gamestage.playtype
 
+import android.graphics.Bitmap
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -9,9 +11,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
 import vn.kozu.game.mania.gamestage.engine.NoteScroll
+import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.game.mania.gamestage.ui.PlayColors
 import vn.kozu.game.mania.gamestage.ui.PlayfieldLayout
 import vn.kozu.game.mania.gamestage.ui.drawJudgmentXLine
+import vn.kozu.game.mania.gamestage.ui.judgementKeyBounds
+import vn.kozu.game.mania.skin.ManiaSkin
 import kotlin.math.max
 import kotlin.math.min
 
@@ -32,6 +37,10 @@ internal fun DrawScope.drawPortraitPlayfield(
     onSurface: Color,
     surface: Color,
     judgementLineHeight: Float,
+    skin: ManiaSkin?,
+    circularNotes: Boolean = true,
+    mods: GameMods = GameMods(),
+    combo: Int = 0,
 ) {
     val height = size.height
     drawRoundRect(
@@ -42,7 +51,7 @@ internal fun DrawScope.drawPortraitPlayfield(
     )
     for (boundary in 0..chart.keys) {
         val x = layout.left + boundary * layout.columnWidth
-        drawRect(onSurface.copy(alpha = 0.16f), Offset(x - 1f, 0f), Size(2f, height))
+        drawRect(onSurface.copy(alpha = 0.3f), Offset(x - 1f, 0f), Size(2f, height))
     }
 
     for (column in 0 until chart.keys) {
@@ -53,20 +62,32 @@ internal fun DrawScope.drawPortraitPlayfield(
                 Size(layout.columnWidth, height * 0.2f),
             )
         }
+        val left = layout.columnX(column)
+        val image = skin?.columns?.get(column)?.let { if (engine.keyDown[column]) it.keyDown else it.key }
+        if (image != null) {
+            val bounds = judgementKeyBounds(left, layout.columnWidth, layout.judgeY, height)
+            val frame = skin.frame(image, nowMs)
+            drawSkinKey(frame, skin.keyBounds(frame), bounds)
+        } else {
+            drawJudgmentXLine(left, left + layout.columnWidth, layout.judgeY, onSurface, judgementLineHeight)
+        }
     }
 
+    drawModNotes(mods, combo, layout.judgeY, chart.breaks.any { nowMs >= it.startMs && nowMs <= it.endMs }) {
     val pad = layout.columnWidth * NOTE_PADDING
     val noteWidth = layout.columnWidth - pad * 2
     for (column in 0 until chart.keys) {
         val ids = chart.columns[column]
         val x = layout.columnX(column) + pad
         val color = PlayColors.noteColor(column, chart.keys, primary, tertiary)
+        val skinColumn = skin?.columns?.get(column)
         var index = firstVisible[column]
         while (index < ids.size) {
             val id = ids[index]
             val note = chart.notes[id]
             val state = engine.state[id]
-            val radius = CornerRadius(min(noteWidth * 0.28f, layout.noteHeight * 0.45f))
+            val noteHeight = if (circularNotes) noteWidth else layout.noteHeight
+            val radius = CornerRadius(if (circularNotes) noteWidth / 2f else min(noteWidth * 0.28f, noteHeight * 0.45f))
             if (state == JudgementEngine.STATE_DONE) {
                 if (index == firstVisible[column]) firstVisible[column]++
                 index++
@@ -76,57 +97,60 @@ internal fun DrawScope.drawPortraitPlayfield(
 
             val headY = NoteScroll.yAt(note.timeMs.toDouble(), nowMs, travelMs, layout.judgmentXlineY)
             if (!note.isHold) {
-                if (headY - layout.noteHeight < height && headY > 0f) {
-                    val topLeft = Offset(x, headY - layout.noteHeight)
-                    val noteSize = Size(noteWidth, layout.noteHeight)
-                    drawRoundRect(color, topLeft, noteSize, radius)
-                    drawRoundRect(
-                        Color.White.copy(alpha = 0.32f),
-                        topLeft,
-                        noteSize,
-                        radius,
-                        style = Stroke(width = (layout.columnWidth * 0.035f).coerceAtLeast(1f)),
-                    )
+                val image = skinColumn?.note?.let { skin.frame(it, nowMs) }
+                val noteTop = if (circularNotes) headY - noteHeight / 2f else headY - noteHeight
+                if (noteTop < height && noteTop + noteHeight > 0f) {
+                    drawFlatNote(image, x, noteTop, noteWidth, noteHeight, radius, circularNotes, color, layout.columnWidth)
                 }
             } else {
                 val holding = state == JudgementEngine.STATE_HOLDING
                 val tailY = NoteScroll.yAt(note.endTimeMs.toDouble(), nowMs, travelMs, layout.judgmentXlineY)
                 val headDrawY = if (holding) min(headY, layout.judgmentXlineY) else headY
                 val bodyColor = if (engine.broken[id]) PlayColors.broken else color
-                val top = max(tailY - layout.noteHeight, 0f)
-                val bottom = min(headDrawY, height)
-                if (bottom > top) {
-                    drawRoundRect(
-                        color = bodyColor.copy(alpha = if (holding) 0.85f else 0.55f),
-                        topLeft = Offset(x + noteWidth * 0.15f, top),
-                        size = Size(noteWidth * 0.7f, bottom - top),
-                        cornerRadius = CornerRadius(noteWidth * 0.18f),
+                val image = skinColumn?.note?.let { skin.frame(it, nowMs) }
+                val appearance = image?.let { skin.noteAppearance(it) }
+                val fill = appearance?.color ?: bodyColor
+                val bodyLeft = if (image != null && appearance != null) x + appearance.bounds.left.toFloat() / image.width * noteWidth else x
+                val bodyRight = if (image != null && appearance != null) x + appearance.bounds.right.toFloat() / image.width * noteWidth else x + noteWidth
+                val top = tailY
+                val defaultTop = max(top, 0f)
+                val defaultBottom = min(headDrawY, height)
+                if (defaultBottom > defaultTop) {
+                    drawRect(
+                        color = fill.copy(alpha = if (engine.broken[id]) 0.5f else 1f),
+                        topLeft = Offset(bodyLeft, defaultTop),
+                        size = Size(bodyRight - bodyLeft, defaultBottom - defaultTop),
                     )
                 }
-                drawRoundRect(
-                    color = bodyColor,
-                    topLeft = Offset(x, headDrawY - layout.noteHeight),
-                    size = Size(noteWidth, layout.noteHeight),
-                    cornerRadius = radius,
-                )
-                drawRoundRect(
-                    color = bodyColor.copy(alpha = 0.92f),
-                    topLeft = Offset(x, tailY - layout.noteHeight),
-                    size = Size(noteWidth, layout.noteHeight * 0.7f),
-                    cornerRadius = radius,
-                )
+                val alpha = if (engine.broken[id]) 0.5f else 1f
+                val tailTop = if (circularNotes) tailY - noteHeight / 2f else tailY - noteHeight
+                val headTop = if (circularNotes) headDrawY - noteHeight / 2f else headDrawY - noteHeight
+                drawFlatNote(image, x, tailTop, noteWidth, noteHeight, radius, circularNotes, bodyColor, layout.columnWidth, alpha)
+                drawFlatNote(image, x, headTop, noteWidth, noteHeight, radius, circularNotes, bodyColor, layout.columnWidth, alpha)
             }
             index++
         }
     }
 
-    drawJudgmentXLine(
-        left = layout.left,
-        right = layout.right,
-        y = layout.judgmentXlineY,
-        color = primary,
-        thickness = judgementLineHeight,
-    )
+    }
+}
+
+private fun DrawScope.drawFlatNote(
+    image: Bitmap?, x: Float, top: Float, width: Float, height: Float, radius: CornerRadius,
+    circular: Boolean, color: Color, columnWidth: Float, alpha: Float = 1f,
+) {
+    if (image != null) {
+        if (circular) drawCircularSkin(image, Rect(x, top, x + width, top + height), alpha)
+        else drawSkinRect(image, x, top, x + width, top + height, alpha)
+    } else {
+        val topLeft = Offset(x, top)
+        val noteSize = Size(width, height)
+        drawRoundRect(color, topLeft, noteSize, radius)
+        drawRoundRect(
+            Color.White.copy(alpha = 0.32f), topLeft, noteSize, radius,
+            style = Stroke(width = (columnWidth * 0.035f).coerceAtLeast(1f)),
+        )
+    }
 }
 
 private const val NOTE_PADDING = 0.06f

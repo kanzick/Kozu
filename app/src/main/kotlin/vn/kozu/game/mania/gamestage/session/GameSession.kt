@@ -1,7 +1,6 @@
 package vn.kozu.game.mania.gamestage.session
 
 import android.os.SystemClock
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -9,7 +8,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -22,16 +20,21 @@ import vn.kozu.game.mania.gamestage.chart.ChartNote
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.GameCore
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
-import vn.kozu.game.mania.gamestage.media.BackgroundLoader
+import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.game.mania.gamestage.mods.GameMod
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.scoring.Judgement
+import vn.kozu.game.mania.gamestage.scoring.ManiaHealth
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.SongEntry
+import vn.kozu.game.mania.skin.ManiaSkin
+import vn.kozu.game.mania.skin.SkinStore
 import vn.kozu.util.AppStrings
 import java.io.File
 import java.io.IOException
 import kotlin.coroutines.resume
+import kotlin.math.roundToLong
 
 class GameSession(
     val song: SongEntry,
@@ -39,6 +42,8 @@ class GameSession(
     val chart: ManiaChart,
     val settings: GameSettings,
     private val defaultHitFile: File,
+    private val skins: SkinStore,
+    val mods: GameMods = GameMods(),
 ) : JudgementEngine.Listener {
     enum class Phase { LOADING, READY, PLAYING, PAUSED, FINISHED, FAILED }
 
@@ -47,7 +52,7 @@ class GameSession(
         val judgement: Judgement,
     )
 
-    val core = GameCore(chart, settings, listener = this)
+    val core = GameCore(chart, settings, listener = this, mods = mods)
     private val audio = GameAudio()
     private val hitSounds = HitSoundPlayer()
 
@@ -55,7 +60,7 @@ class GameSession(
         private set
     var error by mutableStateOf<String?>(null)
         private set
-    var background by mutableStateOf<ImageBitmap?>(null)
+    internal var skin by mutableStateOf<ManiaSkin?>(null)
         private set
     var preparationLog by mutableStateOf<List<String>>(emptyList())
         private set
@@ -65,6 +70,10 @@ class GameSession(
     var combo by mutableIntStateOf(0)
         private set
     var accuracy by mutableDoubleStateOf(1.0)
+        private set
+    var health by mutableDoubleStateOf(1.0)
+        private set
+    var failedHealth by mutableStateOf(false)
         private set
     var lastJudgement by mutableStateOf<Judgement?>(null)
         private set
@@ -80,6 +89,7 @@ class GameSession(
     private var lastAnchor: Any? = null
     private var audioRequestNano = 0L
     private var released = false
+    private lateinit var healthProcessor: ManiaHealth
 
     suspend fun prepare() {
         try {
@@ -87,19 +97,12 @@ class GameSession(
             logPreparation(AppStrings.get(R.string.s_mode_mania_keys_notes, chart.keys, chart.notes.size))
             logPreparation(AppStrings.get(R.string.s_audio_file, difficulty.audioFilename))
 
+            val recovery = withContext(Dispatchers.Default) { ManiaHealth.recoveryMultiplier(chart) }
+            healthProcessor = ManiaHealth(chart.hpDrain, recovery)
+            skin = withContext(Dispatchers.IO) {
+                skins.selectedId()?.let { ManiaSkin.load(skins.directory(it), chart.keys) }
+            }
             val audioFile = difficulty.audioFile(song.folder) ?: throw IOException(AppStrings.get(R.string.s_audio_file_could_not_be_found, difficulty.audioFilename))
-            logPreparation(AppStrings.get(R.string.s_loading_background_image))
-            val backgroundFile = difficulty.backgroundFile(song.folder)
-            background =
-                withContext(Dispatchers.IO) {
-                    backgroundFile?.let {
-                        runCatching { BackgroundLoader.load(it, 1280, 720) }
-                            .onFailure { error -> Log.w(TAG, "Could not load background for ${difficulty.osuFile}", error) }
-                            .getOrNull()
-                    }
-                }
-            logPreparation(if (background != null) AppStrings.get(R.string.s_background_image_ready) else AppStrings.get(R.string.s_no_background_image))
-
             logPreparation(AppStrings.get(R.string.s_preparing_hit_sounds))
             val loadedSounds = buildSounds()
             logPreparation(AppStrings.get(R.string.s_hit_sounds_ready_files, loadedSounds))
@@ -107,7 +110,9 @@ class GameSession(
             logPreparation(AppStrings.get(R.string.s_preparing_audio))
             val err =
                 suspendCancellableCoroutine<String?> { cont ->
-                    audio.prepare(audioFile, settings.musicVolume / 100f) { if (cont.isActive) cont.resume(it) }
+                    audio.prepare(audioFile, settings.musicVolume / 100f, mods.rate.toFloat()) {
+                        if (cont.isActive) cont.resume(it)
+                    }
                 }
             if (err != null) throw IOException(err)
             logPreparation(AppStrings.get(R.string.s_audio_ready))
@@ -204,40 +209,65 @@ class GameSession(
         judgement: Judgement,
         errorMs: Double,
     ) {
-        score = core.tracker.score
+        if (phase != Phase.PLAYING) return
+        health = healthProcessor.apply(judgement, note.isHold)
+        score = (core.tracker.score * mods.scoreMultiplier).roundToLong()
         combo = core.tracker.combo
         accuracy = core.tracker.accuracy
         lastJudgement = judgement
         hitErrorSamples.add(HitErrorSample(errorMs, judgement))
         if (hitErrorSamples.size > MAX_HIT_ERROR_SAMPLES) hitErrorSamples.removeAt(0)
         judgementSeq++
+        if (health <= 0.0 && GameMod.NF !in mods.enabled) {
+            failedHealth = true
+            phase = Phase.FAILED
+            release()
+        }
+    }
+
+    override fun onComboBreak(note: ChartNote) {
+        score = (core.tracker.score * mods.scoreMultiplier).roundToLong()
+        combo = core.tracker.combo
+        accuracy = core.tracker.accuracy
     }
 
     fun frame(): Double {
         if (phase != Phase.PLAYING) return core.chartTimeNow()
+        val audioError = audio.failure
+        if (audioError != null) {
+            failAudio(audioError)
+            return core.chartTimeNow()
+        }
         val a = audio.anchor
         if (a != null && a !== lastAnchor) {
             lastAnchor = a
             val firstLock = !core.clock.isAudioLocked
             core.clock.onAudioAnchor(a)
             if (firstLock && a.precise && audioRequestNano != 0L) {
-                val audioZeroNano = a.systemNano - (a.mediaTimeMs * 1e6).toLong()
+                val audioZeroNano = a.systemNano - (a.mediaTimeMs / a.rate * 1e6).toLong()
                 learnedLatencyMs = ((audioZeroNano - audioRequestNano) / 1e6).coerceIn(0.0, 500.0)
             }
         }
-        if (audioRequestNano == 0L && core.clock.shouldStartAudio(learnedLatencyMs)) {
+        if (audioRequestNano == 0L && core.clock.shouldStartAudio(learnedLatencyMs * mods.rate)) {
             audioRequestNano = System.nanoTime()
             audio.start()
         }
-        if (core.clock.isWaitingForAudio &&
-            (audio.failure != null || System.nanoTime() - audioRequestNano > 3_000_000_000L)
+        if (core.clock.isWaitingForAudio && audioRequestNano != 0L &&
+            System.nanoTime() - audioRequestNano > 3_000_000_000L
         ) {
-            core.clock.giveUpOnAudio()
+            failAudio(AppStrings.get(R.string.game_audio_sync_timeout))
+            return core.chartTimeNow()
         }
 
         val t = core.frame()
-        if (core.isFinished()) finish()
+        if (phase == Phase.PLAYING && core.isFinished()) finish()
         return t
+    }
+
+    private fun failAudio(message: String) {
+        error = message
+        phase = Phase.FAILED
+        release()
     }
 
     fun eventNano(uptimeMillis: Long): Long = System.nanoTime() - (SystemClock.uptimeMillis() - uptimeMillis) * 1_000_000L
@@ -278,7 +308,6 @@ class GameSession(
     }
 
     private companion object {
-        const val TAG = "GameSession"
         const val MAX_HIT_ERROR_SAMPLES = 40
 
         @Volatile var learnedLatencyMs = 0.0

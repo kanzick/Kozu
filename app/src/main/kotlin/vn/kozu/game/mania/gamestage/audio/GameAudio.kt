@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.util.Log
 import vn.kozu.game.mania.gamestage.engine.AudioAnchor
 import java.io.File
 
@@ -18,6 +19,7 @@ class GameAudio {
     private var startedNano = 0L
     private var gotTimestamp = false
     private var polling = false
+    private var playbackRate = 1f
 
     @Volatile private var pauseRequested = false
     private var resumeAfterPause = false
@@ -34,11 +36,14 @@ class GameAudio {
     fun prepare(
         file: File,
         volume: Float,
+        rate: Float = 1f,
         onDone: (String?) -> Unit,
     ) {
+        require(rate.isFinite() && rate > 0f)
         handler.post {
+            var mp: MediaPlayer? = null
             try {
-                val mp = MediaPlayer()
+                mp = MediaPlayer()
                 mp.setAudioAttributes(
                     AudioAttributes
                         .Builder()
@@ -48,6 +53,7 @@ class GameAudio {
                 )
                 mp.setDataSource(file.absolutePath)
                 mp.prepare()
+                playbackRate = rate
                 mp.setVolume(volume, volume)
                 mp.setOnCompletionListener { completed = true }
                 mp.setOnErrorListener { _, what, extra ->
@@ -57,6 +63,11 @@ class GameAudio {
                 player = mp
                 main.post { onDone(null) }
             } catch (e: Exception) {
+                try {
+                    mp?.release()
+                } catch (releaseError: Exception) {
+                    e.addSuppressed(releaseError)
+                }
                 val msg = e.message ?: e.javaClass.simpleName
                 main.post { onDone(msg) }
             }
@@ -70,6 +81,9 @@ class GameAudio {
                 mp.seekTo(0)
                 startedNano = System.nanoTime()
                 mp.start()
+                if (playbackRate != 1f) {
+                    mp.playbackParams = mp.playbackParams.setSpeed(playbackRate).setPitch(1f)
+                }
                 if (!polling) {
                     polling = true
                     handler.post(poll)
@@ -136,9 +150,13 @@ class GameAudio {
                         System.nanoTime() - startedNano > COARSE_FALLBACK_DELAY_MS * 1_000_000L &&
                         mp.isPlaying
                     ) {
-                        anchor = AudioAnchor(mp.currentPosition.toDouble(), System.nanoTime(), 1.0, precise = false)
+                        anchor = AudioAnchor(mp.currentPosition.toDouble(), System.nanoTime(), playbackRate.toDouble(), precise = false)
                     }
                 } catch (e: Exception) {
+                    failure = e.message ?: e.javaClass.simpleName
+                    Log.e("GameAudio", "Could not read the audio playback position", e)
+                    polling = false
+                    return
                 }
                 handler.postDelayed(this, POLL_MS)
             }
