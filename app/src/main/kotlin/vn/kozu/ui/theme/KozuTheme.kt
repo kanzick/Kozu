@@ -35,23 +35,14 @@ fun KozuTheme(
 ) {
     val context = LocalContext.current
     val dynamicAvailable = useSystemDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-    val colorScheme =
+    val target =
         remember(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed, dynamicAvailable) {
             if (dynamicAvailable) {
                 systemDynamicScheme(context, darkTheme, amoled)
             } else {
-                kozuColorScheme(
-                    seed,
-                    darkTheme,
-                    amoled,
-                    paletteStyle,
-                    secondarySeed,
-                    tertiarySeed,
-                )
+                kozuColorScheme(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed)
             }
         }
-
     val typography =
         remember(appFont, appearance.fontWeightShift, appearance.fontWidth, appearance.fontRoundness) {
             typographyFor(appFont, appearance)
@@ -59,7 +50,7 @@ fun KozuTheme(
 
     if (appStyle == AppStyle.EXPRESSIVE) {
         MaterialExpressiveTheme(
-            colorScheme = colorScheme,
+            colorScheme = target,
             shapes = KozuShapes,
             typography = typography,
         ) {
@@ -67,7 +58,7 @@ fun KozuTheme(
         }
     } else {
         MaterialTheme(
-            colorScheme = colorScheme,
+            colorScheme = target,
             shapes = Shapes(),
             typography = typography,
         ) {
@@ -83,10 +74,8 @@ private fun systemDynamicScheme(
     amoled: Boolean,
 ): ColorScheme {
     if (!dark) return dynamicLightColorScheme(context)
-
     val scheme = dynamicDarkColorScheme(context)
     if (!amoled) return scheme
-
     return scheme.copy(
         background = Color.Black,
         surface = Color.Black,
