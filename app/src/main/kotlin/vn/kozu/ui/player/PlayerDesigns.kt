@@ -71,7 +71,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -88,15 +87,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import kotlinx.coroutines.flow.StateFlow
 import vn.kozu.R
+import vn.kozu.data.localmusic.isLocalAudio
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.player.RepeatState
-import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.WavySlider
@@ -236,72 +232,48 @@ private fun PlayerArt(
     size: Dp,
     modifier: Modifier = Modifier,
     shape: Shape = ui.artShape,
-    original: Boolean = ui.useOriginalArtwork,
 ) {
-    val artModifier =
-        modifier
-            .size(size)
-            .graphicsLayer {
-                scaleX = ui.coverScale
-                scaleY = ui.coverScale
-            }
-    if (original) {
-        FullBeatmapArt(
-            beatmap = ui.beatmap,
-            shape = shape,
-            followGlobalShape = false,
-            wrapToImage = true,
-            modifier = artModifier,
-        )
-    } else {
-        BeatmapArt(
-            beatmap = ui.beatmap,
-            shape = shape,
-            large = false,
-            followGlobalShape = false,
-            modifier = artModifier,
-        )
-    }
+    FullBeatmapArt(
+        beatmap = ui.beatmap,
+        shape = shape,
+        followGlobalShape = false,
+        wrapToImage = false,
+        forceHighQuality = true,
+        fillLetterbox = true,
+        blurRadius = if (ui.beatmap.isLocalAudio) 12.dp else 24.dp,
+        allowRemoteBackground = true,
+        modifier =
+            modifier
+                .size(size)
+                .graphicsLayer {
+                    scaleX = ui.coverScale
+                    scaleY = ui.coverScale
+                },
+    )
 }
 
 @Composable
 private fun FullBleedArt(
     ui: PlayerUi,
     modifier: Modifier = Modifier,
+    backgroundOnly: Boolean = false,
 ) {
-    val context = LocalContext.current
-    val request =
-        remember(ui.beatmap.id) {
-            ImageRequest
-                .Builder(context)
-                .data(ui.beatmap.artUrl.ifBlank { ui.beatmap.thumbUrl })
-                .crossfade(300)
-                .build()
-        }
-    val colors = MaterialTheme.colorScheme
-    Box(modifier = modifier) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer)),
-            ),
-        )
-        Icon(
-            imageVector = Icons.Rounded.MusicNote,
-            contentDescription = null,
-            tint = colors.onPrimaryContainer.copy(alpha = 0.45f),
-            modifier = Modifier.align(Alignment.Center).size(64.dp),
-        )
-        AsyncImage(
-            model = request,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = ui.coverScale
-                    scaleY = ui.coverScale
-                },
-        )
-    }
+    FullBeatmapArt(
+        beatmap = ui.beatmap,
+        modifier =
+            modifier.graphicsLayer {
+                scaleX = ui.coverScale
+                scaleY = ui.coverScale
+            },
+        shape = RoundedCornerShape(0.dp),
+        followGlobalShape = false,
+        wrapToImage = false,
+        forceHighQuality = true,
+        fillLetterbox = true,
+        allowRemoteBackground = true,
+        backgroundOnly = backgroundOnly,
+        blurRadius = if (ui.beatmap.isLocalAudio) 18.dp else 24.dp,
+    )
 }
 
 @Composable
@@ -335,14 +307,13 @@ private fun ArtBox(
     modifier: Modifier = Modifier,
     hPad: Dp = 32.dp,
     shape: Shape = ui.artShape,
-    original: Boolean = ui.useOriginalArtwork,
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth().playerSwipe(ui),
         contentAlignment = Alignment.Center,
     ) {
         val side = minOf(maxWidth - hPad * 2, maxHeight)
-        PlayerArt(ui, side.coerceAtLeast(80.dp), shape = shape, original = original)
+        PlayerArt(ui, side.coerceAtLeast(80.dp), shape = shape)
     }
 }
 
@@ -364,7 +335,14 @@ private fun PlayerHeader(
                 .bounceClick(pressedScale = 0.98f, onClick = ui.onClose),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.headlineSmall, color = main)
+        Text(
+            text = stringResource(R.string.now_playing),
+            style = MaterialTheme.typography.headlineSmall,
+            color = main,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(
             text = ui.title,
             style = MaterialTheme.typography.titleMedium,
@@ -1442,30 +1420,35 @@ private fun TrayKey(
 @Composable
 private fun BlurFadeArt(ui: PlayerUi) {
     Box(Modifier.fillMaxSize()) {
-        FullBleedArt(ui, Modifier.fillMaxSize())
-        FullBleedArt(
-            ui,
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.verticalGradient(0.30f to Color.Transparent, 0.62f to Color.Black),
-                        blendMode = BlendMode.DstIn,
-                    )
-                }.blur(32.dp, BlurredEdgeTreatment.Unbounded),
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.28f),
-                    0.2f to Color.Transparent,
-                    0.55f to Color.Transparent,
-                    1f to Color.Black.copy(alpha = 0.5f),
+        if (ui.beatmap.isLocalAudio) {
+            FullBleedArt(ui, Modifier.fillMaxSize(), backgroundOnly = true)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.14f)))
+        } else {
+            FullBleedArt(ui, Modifier.fillMaxSize())
+            FullBleedArt(
+                ui,
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            Brush.verticalGradient(0.30f to Color.Transparent, 0.62f to Color.Black),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }.blur(32.dp, BlurredEdgeTreatment.Unbounded),
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.28f),
+                        0.2f to Color.Transparent,
+                        0.55f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.5f),
+                    ),
                 ),
-            ),
-        )
+            )
+        }
     }
 }
 
@@ -1480,8 +1463,13 @@ private fun ImmersiveDesign(
     val whiteMuted = Color.White.copy(alpha = 0.72f)
     Box(Modifier.fillMaxSize()) {
         if (extended) {
-            FullBleedArt(ui, Modifier.fillMaxSize().blur(46.dp, BlurredEdgeTreatment.Unbounded))
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+            if (ui.beatmap.isLocalAudio) {
+                FullBleedArt(ui, Modifier.fillMaxSize(), backgroundOnly = true)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.16f)))
+            } else {
+                FullBleedArt(ui, Modifier.fillMaxSize().blur(46.dp, BlurredEdgeTreatment.Unbounded))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+            }
         } else {
             BlurFadeArt(ui)
         }
@@ -1644,11 +1632,13 @@ private fun MaterialExtendedDesign(ui: PlayerUi) {
             Btn(at(R.drawable.at_expand_more), stringResource(R.string.close_player), ui.onClose, size = 56.dp, iconSize = 28.dp, container = container, content = p.cream)
             Text(
                 text = stringResource(R.string.now_playing),
-                fontSize = 24.sp,
+                fontSize = if (ui.compact) 18.sp else 20.sp,
                 color = p.cream,
                 maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
             )
             Btn(
                 at(R.drawable.at_bedtime),
@@ -1662,7 +1652,7 @@ private fun MaterialExtendedDesign(ui: PlayerUi) {
             Spacer(Modifier.width(12.dp))
             Btn(at(R.drawable.at_queue_music), stringResource(R.string.queue), ui.onQueue, size = 56.dp, iconSize = 26.dp, container = container, content = p.cream)
         }
-        ArtBox(ui, Modifier.weight(1f), hPad = 27.dp, shape = RoundedCornerShape(36.dp), original = false)
+        ArtBox(ui, Modifier.weight(1f), hPad = 27.dp, shape = RoundedCornerShape(36.dp))
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
@@ -1809,7 +1799,6 @@ private fun EditorialDesign(ui: PlayerUi) {
                 Modifier.weight(1f),
                 hPad = 60.dp,
                 shape = if (ui.useOriginalArtwork) ui.artShape else KozuCookies.Flower8,
-                original = false,
             )
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(

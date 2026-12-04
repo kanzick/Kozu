@@ -47,7 +47,16 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-        setTheme(if (dark) R.style.Theme_Kozu_Dark else R.style.Theme_Kozu_Light)
+        val amoled =
+            getSharedPreferences("kozu_theme_sync", Context.MODE_PRIVATE)
+                .getBoolean("amoled", false)
+        setTheme(
+            when {
+                dark && amoled -> R.style.Theme_Kozu_PureBlack
+                dark -> R.style.Theme_Kozu_Dark
+                else -> R.style.Theme_Kozu_Light
+            },
+        )
     }
 
     override fun onNewIntent(intent: Intent) {

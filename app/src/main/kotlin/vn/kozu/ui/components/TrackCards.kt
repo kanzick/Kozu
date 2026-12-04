@@ -27,6 +27,7 @@ import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
+import vn.kozu.domain.model.isLocal
 import vn.kozu.util.AppStrings
 
 @Composable
@@ -40,6 +41,7 @@ fun CoverCard(
     badge: String? = null,
     rank: Int? = null,
     showPlay: Boolean = false,
+    allowMarquee: Boolean = true,
 ) {
     val nowPlaying = LocalNowPlaying.current
     val isCurrent = nowPlaying.beatmapId == beatmap.id
@@ -117,8 +119,8 @@ fun CoverCard(
             color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier.padding(horizontal = 4.dp).loopingMarquee(),
+            overflow = if (beatmap.isLocal || !allowMarquee) TextOverflow.Ellipsis else TextOverflow.Clip,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).then(if (beatmap.isLocal || !allowMarquee) Modifier else Modifier.loopingMarquee()),
         )
         Text(
             text = beatmap.displayArtist(LocalAppSettings.current.preferUnicode),
@@ -126,8 +128,8 @@ fun CoverCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier.padding(horizontal = 4.dp).loopingMarquee(),
+            overflow = if (beatmap.isLocal || !allowMarquee) TextOverflow.Ellipsis else TextOverflow.Clip,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).then(if (beatmap.isLocal || !allowMarquee) Modifier else Modifier.loopingMarquee()),
         )
     }
 }

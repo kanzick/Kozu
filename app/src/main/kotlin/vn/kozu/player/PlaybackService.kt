@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import vn.kozu.KozuApplication
 import vn.kozu.MainActivity
 import vn.kozu.R
@@ -76,6 +77,7 @@ class PlaybackService : MediaSessionService() {
     private var audioEffects: AudioEffectsController? = null
     private var crossfade: CrossfadeController? = null
     private var tickerJob: Job? = null
+    private var playbackSessionSaveJob: Job? = null
     private var audioManager: AudioManager? = null
     private var currentSettings = AppSettings()
     private var equalizerErrorReported = false
@@ -153,7 +155,7 @@ class PlaybackService : MediaSessionService() {
                 player: Player,
                 events: Player.Events,
             ) {
-                savePlaybackSession(player)
+                schedulePlaybackSessionSave(player)
             }
         }
 
@@ -267,7 +269,7 @@ class PlaybackService : MediaSessionService() {
         scope.launch {
             while (true) {
                 delay(5_000L)
-                this@PlaybackService.player?.let(::savePlaybackSession)
+                this@PlaybackService.player?.let(::schedulePlaybackSessionSave)
             }
         }
 
@@ -587,6 +589,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        playbackSessionSaveJob?.cancel()
+        playbackSessionSaveJob = null
         scope.cancel()
         tickerJob = null
         audioManager?.unregisterAudioDeviceCallback(audioDeviceCallback)
@@ -634,19 +638,58 @@ class PlaybackService : MediaSessionService() {
         player.prepare()
     }
 
+    private fun schedulePlaybackSessionSave(player: Player) {
+        if (this.player !== player) return
+        playbackSessionSaveJob?.cancel()
+        playbackSessionSaveJob =
+            scope.launch {
+                delay(SESSION_SAVE_DEBOUNCE_MS)
+                if (this@PlaybackService.player !== player) return@launch
+                val mediaItems = List(player.mediaItemCount) { index -> player.getMediaItemAt(index) }
+                val currentIndex = player.currentMediaItemIndex
+                val positionMs = player.currentPosition
+                val shuffleEnabled = player.shuffleModeEnabled
+                val repeatMode = player.repeatMode
+                withContext(Dispatchers.IO) {
+                    val queue = ArrayList<vn.kozu.domain.model.Beatmap>(mediaItems.size)
+                    var queueIndex = 0
+                    mediaItems.forEachIndexed { index, item ->
+                        val beatmap = item.toBeatmap() ?: return@forEachIndexed
+                        if (index == currentIndex) queueIndex = queue.size
+                        queue += beatmap
+                    }
+                    playbackSessionStore.save(
+                        PlaybackSessionSnapshot(
+                            queue = queue,
+                            queueIndex = queueIndex,
+                            positionMs = positionMs,
+                            shuffleEnabled = shuffleEnabled,
+                            repeatMode = repeatMode,
+                        ),
+                    )
+                }
+            }
+    }
+
     private fun savePlaybackSession(player: Player) {
-        val queue =
-            List(player.mediaItemCount) { index ->
-                player.getMediaItemAt(index).toBeatmap()
-            }.filterNotNull()
-        playbackSessionStore.save(
-            PlaybackSessionSnapshot(
-                queue = queue,
-                queueIndex = player.currentMediaItemIndex.coerceAtLeast(0),
-                positionMs = player.currentPosition,
-                shuffleEnabled = player.shuffleModeEnabled,
-                repeatMode = player.repeatMode,
-            ),
+        playbackSessionSaveJob?.cancel()
+        playbackSessionStore.save(playbackSessionSnapshot(player))
+    }
+
+    private fun playbackSessionSnapshot(player: Player): PlaybackSessionSnapshot {
+        val queue = ArrayList<vn.kozu.domain.model.Beatmap>(player.mediaItemCount)
+        var queueIndex = 0
+        for (index in 0 until player.mediaItemCount) {
+            val beatmap = player.getMediaItemAt(index).toBeatmap() ?: continue
+            if (index == player.currentMediaItemIndex) queueIndex = queue.size
+            queue += beatmap
+        }
+        return PlaybackSessionSnapshot(
+            queue = queue,
+            queueIndex = queueIndex,
+            positionMs = player.currentPosition,
+            shuffleEnabled = player.shuffleModeEnabled,
+            repeatMode = player.repeatMode,
         )
     }
 
@@ -664,6 +707,7 @@ class PlaybackService : MediaSessionService() {
         private const val RAMP_TICK_MS = 40L
         private const val PLAYING_TICK_MS = 250L
         private const val IDLE_TICK_MS = 500L
+        private const val SESSION_SAVE_DEBOUNCE_MS = 450L
 
         fun mediaCacheBytes(context: android.content.Context): Long {
             val directory =

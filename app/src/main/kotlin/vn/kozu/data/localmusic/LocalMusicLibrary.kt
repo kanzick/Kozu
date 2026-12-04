@@ -49,6 +49,7 @@ import vn.kozu.data.local.SettingsStore
 import vn.kozu.util.AppStrings
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 data class LocalScanProgress(
     val running: Boolean = false,
@@ -183,7 +184,10 @@ class LocalMusicLibrary(
                                 resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             } catch (_: Exception) {
                             }
-                            _progress.value = LocalScanProgress(running = true, processed = index + 1, total = uris.size)
+                            val processed = index + 1
+                            if (processed == 1 || processed == uris.size || processed % progressStep(uris.size) == 0) {
+                                _progress.value = LocalScanProgress(running = true, processed = processed, total = uris.size)
+                            }
                             readTrack(uri, LocalTrackOrigin.FILE, minDurationMs = 0L)
                         }
                     }
@@ -279,6 +283,7 @@ class LocalMusicLibrary(
             _progress.value = LocalScanProgress(running = true, total = documents.size)
             val semaphore = Semaphore(METADATA_PARALLELISM)
             val counter = AtomicInteger()
+            val lastProgressAt = AtomicLong(0L)
             val output = ArrayList<LocalTrack>(documents.size)
             // Bound the number of outstanding coroutines for folders with tens of thousands of files.
             for (start in documents.indices step SCAN_BATCH_SIZE) {
@@ -293,8 +298,17 @@ class LocalMusicLibrary(
                                         val existing = known[document.toString()]
                                         val track = existing ?: readTrack(document, LocalTrackOrigin.FOLDER, minDurationMs)
                                         val processed = counter.incrementAndGet()
-                                        _progress.value =
-                                            LocalScanProgress(running = true, processed = processed, total = documents.size)
+                                        val now = SystemClock.elapsedRealtime()
+                                        if (processed == 1 || processed == documents.size || now - lastProgressAt.get() >= PROGRESS_UPDATE_INTERVAL_MS) {
+                                            lastProgressAt.set(now)
+                                            _progress.update { current ->
+                                                if (current.total != documents.size || processed >= current.processed) {
+                                                    LocalScanProgress(running = true, processed = processed, total = documents.size)
+                                                } else {
+                                                    current
+                                                }
+                                            }
+                                        }
                                         track
                                     }
                                 }
@@ -460,7 +474,7 @@ class LocalMusicLibrary(
         withContext(Dispatchers.IO) {
             val track = byId[id] ?: return@withContext null
             val directory = File(appContext.cacheDir, ART_DIRECTORY).also { it.mkdirs() }
-            val target = File(directory, "$id.jpg")
+            val target = File(directory, "$id-v3.png")
             if (target.isFile && target.length() > 0L) return@withContext target
             if (id in missingArtwork) return@withContext null
             val bitmap = loadArtwork(track)
@@ -469,41 +483,66 @@ class LocalMusicLibrary(
                 return@withContext null
             }
             try {
-                target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-                target
+                val temporary = File.createTempFile("$id-v3-", ".part", directory)
+                try {
+                    val written = temporary.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    if (!written || temporary.length() == 0L) return@withContext null
+                    if (!target.exists() && !temporary.renameTo(target)) {
+                        runCatching { temporary.copyTo(target, overwrite = false) }
+                    }
+                    target.takeIf { it.isFile && it.length() > 0L }
+                } finally {
+                    temporary.delete()
+                }
             } catch (_: Exception) {
-                target.delete()
-                null
+                target.takeIf { it.isFile && it.length() > 0L }
             } finally {
                 bitmap.recycle()
             }
         }
 
     private fun loadArtwork(track: LocalTrack): Bitmap? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && track.mediaStoreId > 0L) {
-            try {
-                return resolver.loadThumbnail(track.contentUri, Size(ART_SIZE, ART_SIZE), null)
-            } catch (_: Exception) {
-            }
-        }
         val retriever = MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(appContext, track.contentUri)
-            retriever.embeddedPicture?.let { bytes ->
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                var sample = 1
-                while (bounds.outWidth / sample > ART_SIZE * 2) sample *= 2
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-            }
-        } catch (_: Exception) {
-            null
-        } finally {
+        val embedded =
             try {
-                retriever.release()
+                retriever.setDataSource(appContext, track.contentUri)
+                retriever.embeddedPicture
             } catch (_: Exception) {
+                null
+            } finally {
+                try {
+                    retriever.release()
+                } catch (_: Exception) {
+                }
+            }
+        embedded?.let(::decodeEmbeddedArtwork)?.let { return it }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && track.mediaStoreId > 0L) {
+            return try {
+                resolver.loadThumbnail(track.contentUri, Size(ART_SIZE, ART_SIZE), null)
+            } catch (_: Exception) {
+                null
             }
         }
+        return null
+    }
+
+    private fun decodeEmbeddedArtwork(bytes: ByteArray): Bitmap? {
+        if (bytes.isEmpty()) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > ART_MAX_DIMENSION) sample *= 2
+        return BitmapFactory.decodeByteArray(
+            bytes,
+            0,
+            bytes.size,
+            BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inScaled = false
+            },
+        )
     }
 
     fun launchRescan() {
@@ -515,13 +554,18 @@ class LocalMusicLibrary(
         private const val STORE_FILE = "local_music.json"
         private const val ART_DIRECTORY = "local-art"
         private const val ART_SIZE = 640
+        private const val ART_MAX_DIMENSION = 1600
         private const val AUTO_SCAN_INTERVAL_MS = 10L * 60L * 1000L
         private const val METADATA_PARALLELISM = 4
         private const val SCAN_BATCH_SIZE = 128
         private const val MIN_SCAN_INDICATOR_MS = 850L
+        private const val PROGRESS_UPDATE_INTERVAL_MS = 120L
+        private const val MAX_PROGRESS_UPDATES = 100
         private const val MAX_DEPTH = 12
         private const val MAX_FILES = 50_000
         private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "ogg", "oga", "opus", "wav", "wma", "amr", "mka", "3gp")
+
+        private fun progressStep(total: Int): Int = (total / MAX_PROGRESS_UPDATES).coerceAtLeast(1)
 
         fun hasAudioPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(context, audioPermission()) == PackageManager.PERMISSION_GRANTED
 

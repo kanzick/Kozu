@@ -1,6 +1,7 @@
 package vn.kozu.data.mirror
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.ResponseBody
 import org.json.JSONObject
 import vn.kozu.R
 import vn.kozu.data.local.DownloadsStore
@@ -709,11 +711,12 @@ class StreamResolver(
                         if (local.isFile && local.length() > 0L) return@withContext local
                     }
                 }
-                val cached = File(backgroundDir, "$id.img")
-                if (cached.isFile && cached.length() > 0L) {
+                val cached = File(backgroundDir, "$id-v2.img")
+                if (cached.isFile && isImageFile(cached)) {
                     cached.setLastModified(System.currentTimeMillis())
                     return@withContext cached
                 }
+                File(backgroundDir, "$id.img").delete()
                 if (!allowRemote) return@withContext null
                 val now = System.currentTimeMillis()
                 if ((backgroundMissUntil[id] ?: 0L) > now) return@withContext null
@@ -731,6 +734,9 @@ class StreamResolver(
         id: Long,
         target: File,
     ): File? {
+        if (current.activeMirrors.any { it.id == "hinai" }) {
+            fetchHinaiBackground(id, target)?.let { return it }
+        }
         val known =
             archiveCandidates.entries
                 .filter { it.key.startsWith("$id:") }
@@ -801,6 +807,90 @@ class StreamResolver(
         return null
     }
 
+    private fun fetchHinaiBackground(
+        id: Long,
+        target: File,
+    ): File? {
+        backgroundDir.mkdirs()
+        val endpoints =
+            listOf(
+                "https://mirror.hinamizawa.ai/v3/osu/beatmaps/bg/$id",
+                "https://mirror.hinamizawa.ai/api/v2/josu/bg/$id",
+            )
+        for (endpoint in endpoints) {
+            val temporary = File.createTempFile("$id-hinai-", ".part", backgroundDir)
+            try {
+                val request =
+                    Request
+                        .Builder()
+                        .url(endpoint)
+                        .header("Accept", "image/*")
+                        .header("User-Agent", USER_AGENT)
+                        .get()
+                        .build()
+                val downloaded =
+                    dataClient.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) return@use false
+                        writeBackgroundImage(response.body, temporary)
+                    }
+                if (!downloaded) continue
+                if (target.isFile && isImageFile(target)) return target
+                if (!temporary.renameTo(target)) {
+                    temporary.copyTo(target, overwrite = true)
+                    temporary.delete()
+                }
+                if (isImageFile(target)) {
+                    target.setLastModified(System.currentTimeMillis())
+                    Log.i(TAG, "Background for $id came from Hinai")
+                    pruneBackgrounds()
+                    return target
+                }
+                target.delete()
+            } catch (e: Exception) {
+                Log.d(TAG, "Hinai background failed for $id: ${e.message}")
+            } finally {
+                temporary.delete()
+            }
+        }
+        return null
+    }
+
+    private fun writeBackgroundImage(
+        body: ResponseBody,
+        target: File,
+    ): Boolean {
+        if (body.contentType()?.type != "image") return false
+        val length = body.contentLength()
+        if (length == 0L || length > BACKGROUND_MAX_BYTES) return false
+        body.byteStream().use { input ->
+            target.outputStream().buffered().use { output ->
+                val buffer = ByteArray(16 * 1024)
+                var total = 0L
+                var valid = true
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count == 0) continue
+                    total += count
+                    if (total > BACKGROUND_MAX_BYTES) {
+                        valid = false
+                        break
+                    }
+                    output.write(buffer, 0, count)
+                }
+                if (!valid) target.delete()
+            }
+        }
+        return target.isFile && target.length() <= BACKGROUND_MAX_BYTES && isImageFile(target)
+    }
+
+    private fun isImageFile(file: File): Boolean {
+        if (!file.isFile || file.length() < 128L) return false
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, options)
+        return options.outWidth > 0 && options.outHeight > 0
+    }
+
     private fun downloadBackgroundEntry(
         id: Long,
         mirror: Mirror,
@@ -809,15 +899,19 @@ class StreamResolver(
         target: File,
     ): File? {
         backgroundDir.mkdirs()
-        val temporary = File(backgroundDir, "$id.part")
-        temporary.delete()
-        RemoteZip.extract(HttpRangeSource(dataClient, url, mirror.referer), image, temporary)
-        if (!temporary.renameTo(target)) {
-            temporary.copyTo(target, overwrite = true)
+        val temporary = File.createTempFile("$id-archive-", ".part", backgroundDir)
+        try {
+            RemoteZip.extract(HttpRangeSource(dataClient, url, mirror.referer), image, temporary)
+            if (!isImageFile(temporary)) return null
+            if (target.isFile && isImageFile(target)) return target
+            if (!temporary.renameTo(target)) {
+                temporary.copyTo(target, overwrite = true)
+            }
+            pruneBackgrounds()
+            return target.takeIf(::isImageFile)
+        } finally {
             temporary.delete()
         }
-        pruneBackgrounds()
-        return target.takeIf { it.isFile && it.length() > 0L }
     }
 
     private fun pickBackgroundEntry(

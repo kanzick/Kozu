@@ -229,6 +229,8 @@ enum class AppFont(
     GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google_sans_flex),
     GOOGLE_SANS("google_sans", R.string.app_font_google_sans),
     KOZU("kozu", R.string.app_font_kozu),
+    COMFORTAA("comfortaa", R.string.app_font_comfortaa),
+    NUNITO("nunito", R.string.app_font_nunito),
     ROBOTO("roboto", R.string.app_font_roboto),
     SYSTEM("system", R.string.app_font_system),
     ;
