@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -54,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -72,11 +75,14 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.domain.model.displayArtist
+import vn.kozu.domain.model.displayTitle
 import vn.kozu.domain.model.ListeningStats
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.domain.model.QuickPicksLayout
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.CoverCard
+import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.NewsAction
@@ -208,6 +214,21 @@ fun HomeScreen(
                     }
                 }
 
+                if (appSettings.showQuickPicks && ui.quickPicks.isNotEmpty()) {
+                    item(key = "quick-picks") {
+                        Column {
+                            Spacer(Modifier.height(28.dp))
+                            SectionHeader(title = stringResource(R.string.quick_picks))
+                            Spacer(Modifier.height(14.dp))
+                            QuickPicks(
+                                picks = ui.quickPicks,
+                                layout = appSettings.quickPicksLayout,
+                                onPlay = { index -> actions.play(ui.quickPicks, index) },
+                            )
+                        }
+                    }
+                }
+
                 if (appSettings.showMixCard) {
                     item(key = "mix") {
                         var playedOrder by remember(ui.mix) { mutableStateOf<List<Beatmap>?>(null) }
@@ -219,24 +240,6 @@ fun HomeScreen(
                                 onShuffle = {
                                     playedOrder = actions.playShuffledWithOrder(ui.mix)
                                 },
-                            )
-                        }
-                    }
-                }
-
-                if (appSettings.showQuickPicks && ui.quickPicks.isNotEmpty()) {
-                    item(key = "quick-picks") {
-                        Column {
-                            Spacer(Modifier.height(32.dp))
-                            SectionHeader(
-                                title = stringResource(R.string.quick_picks),
-                                subtitle = stringResource(R.string.quick_picks_subtitle),
-                            )
-                            Spacer(Modifier.height(14.dp))
-                            QuickPicks(
-                                picks = ui.quickPicks,
-                                layout = appSettings.quickPicksLayout,
-                                onPlay = { index -> actions.play(ui.quickPicks, index) },
                             )
                         }
                     }
@@ -619,15 +622,21 @@ private fun QuickPicks(
 ) {
     when (layout) {
         QuickPicksLayout.CAROUSEL -> {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                itemsIndexed(picks, key = { _, beatmap -> "pick-${beatmap.id}" }) { index, beatmap ->
-                    CoverCard(
-                        beatmap = beatmap,
-                        onClick = { onPlay(index) },
-                    )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val cardWidth = (maxWidth * 0.76f).coerceAtMost(380.dp).coerceAtLeast(220.dp).coerceAtMost(maxWidth - 40.dp)
+                val cardHeight = cardWidth * 1.28f
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().height(cardHeight),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    itemsIndexed(picks, key = { _, beatmap -> "pick-${beatmap.id}" }) { index, beatmap ->
+                        QuickPickHeroCard(
+                            beatmap = beatmap,
+                            width = cardWidth,
+                            onClick = { onPlay(index) },
+                        )
+                    }
                 }
             }
         }
@@ -657,6 +666,71 @@ private fun QuickPicks(
                         onClick = { onPlay(index) },
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickPickHeroCard(
+    beatmap: Beatmap,
+    width: Dp,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(30.dp)
+    val settings = LocalAppSettings.current
+    Box(
+        modifier =
+            Modifier
+                .width(width)
+                .height(width * 1.28f)
+                .clip(shape)
+                .bounceClick(onClick = onClick),
+    ) {
+        FullBeatmapArt(
+            beatmap = beatmap,
+            modifier = Modifier.fillMaxSize(),
+            shape = shape,
+            followGlobalShape = false,
+            wrapToImage = false,
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f)),
+                        startY = 120f,
+                    ),
+                ),
+        )
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 82.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = beatmap.displayTitle(settings.preferUnicode),
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = beatmap.displayArtist(settings.preferUnicode),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color.White.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Surface(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp).size(58.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.play), modifier = Modifier.size(30.dp))
             }
         }
     }

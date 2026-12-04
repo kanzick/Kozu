@@ -1049,6 +1049,8 @@
     <string name="app_font_google_sans_flex">Google Sans Flex (Bo tròn)</string>
     <string name="app_font_google_sans">Google Sans</string>
     <string name="app_font_kozu">Quicksand</string>
+    <string name="app_font_comfortaa">Comfortaa</string>
+    <string name="app_font_nunito">Nunito</string>
     <string name="app_font_roboto">Roboto / Sans Serif</string>
     <string name="app_font_system">Mặc định hệ thống</string>
     <string name="library_navigation_mode_compact">Tab vuốt gọn</string>
@@ -1789,4 +1791,5 @@
     <string name="game_mod_hidden_combination">HD + FL ẩn toàn bộ nốt.</string>
     <string name="game_mod_multiplier">Hệ số điểm: %.2f×</string>
     <string name="game_mod_clear">Xóa chọn</string>
+    <string name="show_more_licenses">Hiện thêm (%1$d)</string>
 </resources>

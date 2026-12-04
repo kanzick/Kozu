@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
@@ -38,6 +40,7 @@ import vn.kozu.data.download.DownloadStatus
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
+import vn.kozu.domain.model.isLocal
 import vn.kozu.ui.theme.isCompactLayout
 import vn.kozu.util.AppStrings
 
@@ -54,6 +57,7 @@ fun TrackRow(
     showDownloadBadge: Boolean = true,
     subtitleSuffix: String? = null,
     onArtworkClick: (() -> Unit)? = null,
+    allowMarquee: Boolean = true,
 ) {
     val nowPlaying = LocalNowPlaying.current
     val favorites = LocalFavoriteIds.current
@@ -118,15 +122,18 @@ fun TrackRow(
                 }
             }
             Spacer(Modifier.width(if (compact) 10.dp else 14.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 2.dp)) {
+            Column(
+                Modifier.weight(1f).widthIn(min = 0.dp).clipToBounds(),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 2.dp),
+            ) {
                 Text(
                     text = beatmap.displayTitle(LocalAppSettings.current.preferUnicode),
                     style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                     color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier.loopingMarquee(),
+                    overflow = if (beatmap.isLocal || !allowMarquee) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    modifier = if (beatmap.isLocal || !allowMarquee) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().loopingMarquee(),
                 )
                 Text(
                     text = beatmap.displayArtist(LocalAppSettings.current.preferUnicode) + subtitleSuffix.orEmpty(),
@@ -134,8 +141,8 @@ fun TrackRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier.loopingMarquee(),
+                    overflow = if (beatmap.isLocal || !allowMarquee) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    modifier = if (beatmap.isLocal || !allowMarquee) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().loopingMarquee(),
                 )
                 if (showDownloadBadge && !compact) {
                     DownloadBadge(
@@ -143,6 +150,7 @@ fun TrackRow(
                         isOutdated = beatmap.id in downloads.outdated,
                         status = downloads.active[beatmap.id],
                         mapper = if (LocalAppSettings.current.showMapper) beatmap.mapper else "",
+                        allowMarquee = allowMarquee && !beatmap.isLocal,
                     )
                 } else if (showDownloadBadge && (downloads.active[beatmap.id] != null || beatmap.id in downloads.downloaded)) {
                     DownloadBadge(
@@ -150,6 +158,7 @@ fun TrackRow(
                         isOutdated = beatmap.id in downloads.outdated,
                         status = downloads.active[beatmap.id],
                         mapper = "",
+                        allowMarquee = allowMarquee && !beatmap.isLocal,
                     )
                 }
                 details?.invoke()
@@ -186,6 +195,7 @@ private fun DownloadBadge(
     isOutdated: Boolean,
     status: DownloadStatus?,
     mapper: String,
+    allowMarquee: Boolean,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -243,8 +253,8 @@ private fun DownloadBadge(
                     color = muted,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier.loopingMarquee(),
+                    overflow = if (allowMarquee) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = if (allowMarquee) Modifier.fillMaxWidth().loopingMarquee() else Modifier.fillMaxWidth(),
                 )
             }
         }

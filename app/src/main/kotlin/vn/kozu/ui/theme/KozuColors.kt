@@ -4,7 +4,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import vn.kozu.domain.model.PaletteStyle
 
 val OsuPink = Color(0xFFFF66AA)
@@ -163,47 +162,3 @@ fun kozuColorScheme(
         )
     }
 }
-
-internal fun lerpColorScheme(
-    a: ColorScheme,
-    b: ColorScheme,
-    fraction: Float,
-): ColorScheme =
-    a.copy(
-        primary = lerp(a.primary, b.primary, fraction),
-        onPrimary = lerp(a.onPrimary, b.onPrimary, fraction),
-        primaryContainer = lerp(a.primaryContainer, b.primaryContainer, fraction),
-        onPrimaryContainer = lerp(a.onPrimaryContainer, b.onPrimaryContainer, fraction),
-        inversePrimary = lerp(a.inversePrimary, b.inversePrimary, fraction),
-        secondary = lerp(a.secondary, b.secondary, fraction),
-        onSecondary = lerp(a.onSecondary, b.onSecondary, fraction),
-        secondaryContainer = lerp(a.secondaryContainer, b.secondaryContainer, fraction),
-        onSecondaryContainer = lerp(a.onSecondaryContainer, b.onSecondaryContainer, fraction),
-        tertiary = lerp(a.tertiary, b.tertiary, fraction),
-        onTertiary = lerp(a.onTertiary, b.onTertiary, fraction),
-        tertiaryContainer = lerp(a.tertiaryContainer, b.tertiaryContainer, fraction),
-        onTertiaryContainer = lerp(a.onTertiaryContainer, b.onTertiaryContainer, fraction),
-        background = lerp(a.background, b.background, fraction),
-        onBackground = lerp(a.onBackground, b.onBackground, fraction),
-        surface = lerp(a.surface, b.surface, fraction),
-        onSurface = lerp(a.onSurface, b.onSurface, fraction),
-        surfaceVariant = lerp(a.surfaceVariant, b.surfaceVariant, fraction),
-        onSurfaceVariant = lerp(a.onSurfaceVariant, b.onSurfaceVariant, fraction),
-        surfaceTint = lerp(a.surfaceTint, b.surfaceTint, fraction),
-        inverseSurface = lerp(a.inverseSurface, b.inverseSurface, fraction),
-        inverseOnSurface = lerp(a.inverseOnSurface, b.inverseOnSurface, fraction),
-        error = lerp(a.error, b.error, fraction),
-        onError = lerp(a.onError, b.onError, fraction),
-        errorContainer = lerp(a.errorContainer, b.errorContainer, fraction),
-        onErrorContainer = lerp(a.onErrorContainer, b.onErrorContainer, fraction),
-        outline = lerp(a.outline, b.outline, fraction),
-        outlineVariant = lerp(a.outlineVariant, b.outlineVariant, fraction),
-        scrim = lerp(a.scrim, b.scrim, fraction),
-        surfaceBright = lerp(a.surfaceBright, b.surfaceBright, fraction),
-        surfaceDim = lerp(a.surfaceDim, b.surfaceDim, fraction),
-        surfaceContainer = lerp(a.surfaceContainer, b.surfaceContainer, fraction),
-        surfaceContainerHigh = lerp(a.surfaceContainerHigh, b.surfaceContainerHigh, fraction),
-        surfaceContainerHighest = lerp(a.surfaceContainerHighest, b.surfaceContainerHighest, fraction),
-        surfaceContainerLow = lerp(a.surfaceContainerLow, b.surfaceContainerLow, fraction),
-        surfaceContainerLowest = lerp(a.surfaceContainerLowest, b.surfaceContainerLowest, fraction),
-    )

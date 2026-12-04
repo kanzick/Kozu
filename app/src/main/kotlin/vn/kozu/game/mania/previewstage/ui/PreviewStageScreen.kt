@@ -48,7 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,7 +154,7 @@ fun PreviewStageScreen(
     val context = LocalContext.current
     val skinStore = remember(module) { SkinStore(module.paths.root) }
     val resources = context.resources
-    val songs by module.catalog.entries.collectAsState()
+    val songs by module.catalog.entries.collectAsStateWithLifecycle()
     var expandedId by remember { mutableStateOf<Long?>(null) }
     var requestedScrollSongId by remember { mutableStateOf<Long?>(null) }
     var sort by remember { mutableStateOf(MapSort.DEFAULT) }
@@ -201,56 +201,62 @@ fun PreviewStageScreen(
             }
         }
     }
-    val visibleSongs =
-        remember(songs, searchQuery) {
-            val query = searchQuery.trim()
-            if (query.isEmpty()) {
-                songs
-            } else {
-                songs.filter { song ->
-                    song.displayTitle.contains(query, ignoreCase = true) ||
-                        song.difficulties.any { difficulty ->
-                            difficulty.title.contains(query, ignoreCase = true) ||
-                                difficulty.titleUnicode.contains(query, ignoreCase = true) ||
-                                difficulty.artist.contains(query, ignoreCase = true) ||
-                                difficulty.artistUnicode.contains(query, ignoreCase = true) ||
-                                difficulty.creator.contains(query, ignoreCase = true) ||
-                                difficulty.version.contains(query, ignoreCase = true)
-                        }
-                }
-            }
-        }
+    var visibleSongs by remember { mutableStateOf(songs) }
+    var listItems by remember { mutableStateOf<List<ChartListItem>>(emptyList()) }
 
-    val listItems =
-        remember(
-            resources,
-            visibleSongs,
-            sort,
-            group,
-            expandedGroups,
-            bpms,
-            lengths,
-            rankedDates,
-            bestScoresBySong,
-            latestPlayedAtBySong,
-            osuUsername,
-            localCustomOrder,
-        ) {
-            buildChartListItems(
-                songs = visibleSongs,
-                sort = sort,
-                customOrderIds = localCustomOrder,
-                group = group,
-                expandedGroups = expandedGroups,
-                bpms = bpms,
-                lengths = lengths,
-                rankedDates = rankedDates,
-                bestScores = bestScoresBySong,
-                latestPlayedAt = latestPlayedAtBySong,
-                osuUsername = osuUsername,
-                resources = resources,
-            )
-        }
+    LaunchedEffect(
+        songs,
+        searchQuery,
+        resources,
+        sort,
+        group,
+        expandedGroups,
+        bpms,
+        lengths,
+        rankedDates,
+        bestScoresBySong,
+        latestPlayedAtBySong,
+        osuUsername,
+        localCustomOrder,
+    ) {
+        val result =
+            withContext(Dispatchers.Default) {
+                val query = searchQuery.trim()
+                val filtered =
+                    if (query.isEmpty()) {
+                        songs
+                    } else {
+                        songs.filter { song ->
+                            song.displayTitle.contains(query, ignoreCase = true) ||
+                                song.difficulties.any { difficulty ->
+                                    difficulty.title.contains(query, ignoreCase = true) ||
+                                        difficulty.titleUnicode.contains(query, ignoreCase = true) ||
+                                        difficulty.artist.contains(query, ignoreCase = true) ||
+                                        difficulty.artistUnicode.contains(query, ignoreCase = true) ||
+                                        difficulty.creator.contains(query, ignoreCase = true) ||
+                                        difficulty.version.contains(query, ignoreCase = true)
+                                }
+                        }
+                    }
+                filtered to
+                    buildChartListItems(
+                        songs = filtered,
+                        sort = sort,
+                        customOrderIds = localCustomOrder,
+                        group = group,
+                        expandedGroups = expandedGroups,
+                        bpms = bpms,
+                        lengths = lengths,
+                        rankedDates = rankedDates,
+                        bestScores = bestScoresBySong,
+                        latestPlayedAt = latestPlayedAtBySong,
+                        osuUsername = osuUsername,
+                        resources = resources,
+                    )
+            }
+        visibleSongs = result.first
+        listItems = result.second
+    }
 
     LaunchedEffect(mapListPreferences) {
         val saved = mapListPreferences ?: return@LaunchedEffect
@@ -477,16 +483,22 @@ fun PreviewStageScreen(
     LaunchedEffect(songs, sort == MapSort.DATE_RANKED, loadRankedAt) {
         if (sort != MapSort.DATE_RANKED) return@LaunchedEffect
         val loader = loadRankedAt ?: return@LaunchedEffect
+        val loaded = mutableMapOf<Long, Long>()
+        val failures = mutableMapOf<Long, String>()
         for (song in songs.filter { it.songId !in rankedDates }) {
             try {
-                rankedDates = rankedDates + (song.songId to loader(song))
-                metadataErrors = metadataErrors - song.songId
+                loaded[song.songId] = loader(song)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                metadataErrors = metadataErrors + (song.songId to (e.message ?: context.getString(R.string.game_load_ranked_date_failed)))
+                failures[song.songId] = e.message ?: context.getString(R.string.game_load_ranked_date_failed)
             }
         }
+        if (loaded.isNotEmpty()) {
+            rankedDates = rankedDates + loaded
+            metadataErrors = metadataErrors - loaded.keys
+        }
+        if (failures.isNotEmpty()) metadataErrors = metadataErrors + failures
     }
     LaunchedEffect(
         songs,
@@ -499,23 +511,30 @@ fun PreviewStageScreen(
     ) {
         val needsBest = sort.perDifficulty || group.perDifficulty
         val needsLatest = sort == MapSort.LAST_PLAYED || group == MapGroup.LAST_PLAYED
-        for (s in songs) {
+        val loadedBest = mutableMapOf<Long, Map<String, ScoreRecord>>()
+        val loadedLatest = mutableMapOf<Long, Map<String, Long>>()
+        val successfulIds = mutableSetOf<Long>()
+        val failures = mutableMapOf<Long, String>()
+        for (song in songs) {
             try {
                 if (needsBest) {
                     val loader = loadBestScores ?: continue
-                    bestScoresBySong = bestScoresBySong + (s.songId to loader(s))
+                    loadedBest[song.songId] = loader(song)
                 }
                 if (needsLatest) {
                     val loader = loadLatestPlayedAt ?: continue
-                    latestPlayedAtBySong = latestPlayedAtBySong + (s.songId to loader(s))
+                    loadedLatest[song.songId] = loader(song)
                 }
-                scoreErrors = scoreErrors - s.songId
+                if (needsBest || needsLatest) successfulIds += song.songId
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                scoreErrors = scoreErrors + (s.songId to (e.message ?: context.getString(R.string.game_load_scores_failed)))
+                failures[song.songId] = e.message ?: context.getString(R.string.game_load_scores_failed)
             }
         }
+        if (loadedBest.isNotEmpty()) bestScoresBySong = bestScoresBySong + loadedBest
+        if (loadedLatest.isNotEmpty()) latestPlayedAtBySong = latestPlayedAtBySong + loadedLatest
+        scoreErrors = (scoreErrors - successfulIds) + failures
     }
     DisposableEffect(module) { onDispose { module.stopPreview() } }
 

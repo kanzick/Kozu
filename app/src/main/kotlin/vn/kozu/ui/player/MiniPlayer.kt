@@ -72,7 +72,6 @@ import vn.kozu.domain.model.MiniPlayerProgress
 import vn.kozu.domain.model.MiniPlayerStyle
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
-import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.KozuIcons
 import vn.kozu.ui.components.LocalAppSettings
@@ -691,28 +690,20 @@ private fun MiniArtwork(
             }
         }
 
-        val appearance = LocalAppSettings.current.appearance
-        val effectiveShape =
-            if (appearance.miniArtShape == ArtworkShape.DEFAULT) appearance.artworkShape else appearance.miniArtShape
-        if (effectiveShape == ArtworkShape.SQUARE) {
-            FullBeatmapArt(
-                beatmap = beatmap,
-                modifier = Modifier.size(inner),
-                shape = shape,
-                followGlobalShape = false,
-                wrapToImage = true,
-            )
-        } else {
-            BeatmapArt(
-                beatmap = beatmap,
-                modifier =
-                    Modifier
-                        .size(inner)
-                        .graphicsLayer { rotationZ = if (spinning) spinDegrees else 0f },
-                shape = shape,
-                followGlobalShape = false,
-            )
-        }
+        FullBeatmapArt(
+            beatmap = beatmap,
+            modifier =
+                Modifier
+                    .size(inner)
+                    .graphicsLayer { rotationZ = if (spinning) spinDegrees else 0f },
+            shape = shape,
+            followGlobalShape = false,
+            wrapToImage = false,
+            forceHighQuality = true,
+            fillLetterbox = true,
+            blurRadius = 4.dp,
+            allowRemoteBackground = true,
+        )
     }
 }
 

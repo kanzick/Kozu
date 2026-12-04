@@ -1056,6 +1056,8 @@
     <string name="app_font_google_sans_flex">Google Sans Flex (Rounded)</string>
     <string name="app_font_google_sans">Google Sans</string>
     <string name="app_font_kozu">Quicksand</string>
+    <string name="app_font_comfortaa">Comfortaa</string>
+    <string name="app_font_nunito">Nunito</string>
     <string name="app_font_roboto">Roboto / Sans Serif</string>
     <string name="app_font_system">System default</string>
     <string name="library_navigation_mode_compact">Compact swipe tabs</string>
@@ -1803,4 +1805,5 @@
     <string name="game_mod_hidden_combination">HD + FL hides every note.</string>
     <string name="game_mod_multiplier">Score multiplier: %.2f×</string>
     <string name="game_mod_clear">Clear</string>
+    <string name="show_more_licenses">Show more (%1$d)</string>
 </resources>
