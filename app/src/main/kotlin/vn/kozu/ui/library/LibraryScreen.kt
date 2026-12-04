@@ -116,6 +116,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -1259,6 +1260,7 @@ private fun TrackCollection(
     emptyTitle: String,
     emptyMessage: String,
     onReorder: (List<Long>) -> Unit,
+    allowMarquee: Boolean = true,
 ) {
     val actions = LocalTrackActions.current
     var orderedTracks by remember(tracks.map { it.id }) { mutableStateOf(tracks) }
@@ -1302,6 +1304,7 @@ private fun TrackCollection(
                             size = if (compactRows) 136.dp else 156.dp,
                             shape = RoundedCornerShape(if (compactRows) 28.dp else 34.dp),
                             onClick = { actions.play(orderedTracks, index) },
+                            allowMarquee = allowMarquee,
                         )
                         Surface(
                             modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).draggableHandle(),
@@ -1344,6 +1347,7 @@ private fun TrackCollection(
                         shape = RoundedCornerShape(if (compactRows) 16.dp else 22.dp),
                         modifier = Modifier,
                         onClick = { actions.play(orderedTracks, index) },
+                        allowMarquee = allowMarquee,
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -1814,6 +1818,7 @@ private fun LocalPane(
 
         AnimatedContent(
             targetState = ui.local.isEmpty() && progress.running,
+            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
             label = "local-scan-empty-state",
         ) { scanningEmptyLibrary ->
@@ -1852,44 +1857,49 @@ private fun LocalPane(
                 }
 
                 else -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        AssistChip(
-                            onClick = onScanDevice,
-                            label = { Text(stringResource(if (hasPermission) R.string.local_scan_device else R.string.local_allow_access)) },
-                            leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        )
-                        AssistChip(
-                            onClick = onPickFolder,
-                            label = { Text(stringResource(R.string.local_add_folder)) },
-                            leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        )
-                        AssistChip(
-                            onClick = onPickFiles,
-                            label = { Text(stringResource(R.string.local_add_files)) },
-                            leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        )
-                        if (ui.localFolders.isNotEmpty()) {
+                    Column(Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             AssistChip(
-                                onClick = { foldersOpen = true },
-                                label = { Text(stringResource(R.string.local_folders_count, ui.localFolders.size)) },
+                                onClick = onScanDevice,
+                                label = { Text(stringResource(if (hasPermission) R.string.local_scan_device else R.string.local_allow_access)) },
+                                leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            )
+                            AssistChip(
+                                onClick = onPickFolder,
+                                label = { Text(stringResource(R.string.local_add_folder)) },
+                                leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            )
+                            AssistChip(
+                                onClick = onPickFiles,
+                                label = { Text(stringResource(R.string.local_add_files)) },
+                                leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            )
+                            if (ui.localFolders.isNotEmpty()) {
+                                AssistChip(
+                                    onClick = { foldersOpen = true },
+                                    label = { Text(stringResource(R.string.local_folders_count, ui.localFolders.size)) },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            TrackCollection(
+                                tracks = ui.local,
+                                grid = ui.grid,
+                                compactRows = compactRows,
+                                listState = listState,
+                                bottomPadding = bottomPadding,
+                                emptyIcon = Icons.Rounded.LibraryMusic,
+                                emptyTitle = stringResource(R.string.local_empty_title),
+                                emptyMessage = stringResource(R.string.local_empty_message),
+                                onReorder = onReorder,
+                                allowMarquee = false,
                             )
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
-                    TrackCollection(
-                        tracks = ui.local,
-                        grid = ui.grid,
-                        compactRows = compactRows,
-                        listState = listState,
-                        bottomPadding = bottomPadding,
-                        emptyIcon = Icons.Rounded.LibraryMusic,
-                        emptyTitle = stringResource(R.string.local_empty_title),
-                        emptyMessage = stringResource(R.string.local_empty_message),
-                        onReorder = onReorder,
-                    )
                 }
             }
         }
