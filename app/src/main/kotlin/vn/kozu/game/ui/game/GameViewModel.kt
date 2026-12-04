@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -29,6 +30,7 @@ import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.ui.containerFactory
 import vn.kozu.util.AppStrings
 import java.io.File
+import java.io.IOException
 
 data class GameMapDownloadState(
     val progress: Float? = null,
@@ -71,6 +73,43 @@ class GameViewModel(
         container.settings.libraryCustomOrders
             .map { it[GAME_ORDER_KEY].orEmpty() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _mapListPreferences = MutableStateFlow<Pair<String?, String?>?>(null)
+    val mapListPreferences: StateFlow<Pair<String?, String?>?> = _mapListPreferences.asStateFlow()
+    private val _mapListPreferencesError = MutableStateFlow<String?>(null)
+    val mapListPreferencesError: StateFlow<String?> = _mapListPreferencesError.asStateFlow()
+    private var mapSortError: String? = null
+    private var mapGroupError: String? = null
+
+    private fun updateMapPreferencesError() {
+        _mapListPreferencesError.value = listOfNotNull(mapSortError, mapGroupError).distinct().joinToString("\n").takeIf { it.isNotEmpty() }
+    }
+
+    fun saveMapSort(value: String) {
+        _mapListPreferences.update { it?.copy(first = value) }
+        viewModelScope.launch {
+            try {
+                container.settings.setGameMapSort(value)
+                mapSortError = null
+            } catch (e: IOException) {
+                mapSortError = e.message ?: AppStrings.get(R.string.game_map_preferences_save_failed)
+            }
+            updateMapPreferencesError()
+        }
+    }
+
+    fun saveMapGroup(value: String) {
+        _mapListPreferences.update { it?.copy(second = value) }
+        viewModelScope.launch {
+            try {
+                container.settings.setGameMapGroup(value)
+                mapGroupError = null
+            } catch (e: IOException) {
+                mapGroupError = e.message ?: AppStrings.get(R.string.game_map_preferences_save_failed)
+            }
+            updateMapPreferencesError()
+        }
+    }
 
     fun saveCustomOrder(ids: List<Long>) {
         val normalized =
@@ -118,6 +157,13 @@ class GameViewModel(
     private var lastRequestedCustomOrder: List<Long> = emptyList()
 
     init {
+        viewModelScope.launch {
+            try {
+                _mapListPreferences.value = container.settings.gameMapListPreferences.first()
+            } catch (e: IOException) {
+                _mapListPreferencesError.value = e.message ?: AppStrings.get(R.string.game_map_preferences_load_failed)
+            }
+        }
         viewModelScope.launch {
             previewModule.catalog.entries.collect { entries ->
                 val localIds = entries.mapTo(mutableSetOf()) { it.songId }

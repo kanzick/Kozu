@@ -1,11 +1,15 @@
 package vn.kozu.game.mania.gamestage.chart
 
+import kotlin.math.round
+
 class ChartParseException(
     message: String,
 ) : Exception(message)
 
 object ManiaChartParser {
     const val MAX_KEYS = 20
+
+    private data class SourceLine(val number: Int, val text: String)
 
     private class Timing(
         val time: Double,
@@ -19,11 +23,12 @@ object ManiaChartParser {
     fun parse(text: String): ManiaChart {
         val general = HashMap<String, String>()
         val difficulty = HashMap<String, String>()
-        val timingLines = ArrayList<String>()
-        val objectLines = ArrayList<String>()
+        val timingLines = ArrayList<SourceLine>()
+        val objectLines = ArrayList<SourceLine>()
+        val eventLines = ArrayList<SourceLine>()
 
         var section: String? = null
-        for (raw in text.removePrefix("\uFEFF").lineSequence()) {
+        for ((index, raw) in text.removePrefix("\uFEFF").lineSequence().withIndex()) {
             val line = raw.trim()
             if (line.isEmpty() || line.startsWith("//")) continue
             if (line.startsWith("[") && line.endsWith("]")) {
@@ -33,16 +38,21 @@ object ManiaChartParser {
             when (section) {
                 "General" -> putKeyValue(general, line)
                 "Difficulty" -> putKeyValue(difficulty, line)
-                "TimingPoints" -> timingLines += line
-                "HitObjects" -> objectLines += line
+                "TimingPoints" -> timingLines += SourceLine(index + 1, line)
+                "HitObjects" -> objectLines += SourceLine(index + 1, line)
+                "Events" -> eventLines += SourceLine(index + 1, line)
             }
         }
 
-        val mode = general["Mode"]?.toDoubleOrNull()?.toInt() ?: 0
-        if (mode != 3) throw ChartParseException("This is not a Mania chart (Mode=$mode)")
-        val keys = (difficulty["CircleSize"]?.toDoubleOrNull() ?: 4.0).toInt().coerceIn(1, MAX_KEYS)
-        val od = (difficulty["OverallDifficulty"]?.toDoubleOrNull() ?: 5.0).coerceIn(0.0, 10.0)
-        val hp = (difficulty["HPDrainRate"]?.toDoubleOrNull() ?: 5.0).coerceIn(0.0, 10.0)
+        val mode = general["Mode"]?.let { finiteNumber(it, "Mode") } ?: 0.0
+        if (mode != 3.0) throw ChartParseException("This is not a Mania chart (Mode=$mode)")
+        val roundedKeys = round(difficulty["CircleSize"]?.let { finiteNumber(it, "CircleSize") } ?: 4.0)
+        if (roundedKeys < 1 || roundedKeys > MAX_KEYS) {
+            throw ChartParseException("Unsupported Mania key count: $roundedKeys")
+        }
+        val keys = roundedKeys.toInt().let { if (it > 10) (it / 2) * 2 else it }
+        val od = (difficulty["OverallDifficulty"]?.let { finiteNumber(it, "OverallDifficulty") } ?: 5.0).coerceIn(0.0, 10.0)
+        val hp = (difficulty["HPDrainRate"]?.let { finiteNumber(it, "HPDrainRate") } ?: 5.0).coerceIn(0.0, 10.0)
         val defaultSet =
             when (general["SampleSet"]?.trim()?.lowercase()) {
                 "soft" -> 2
@@ -59,21 +69,32 @@ object ManiaChartParser {
             overallDifficulty = od,
             hpDrain = hp,
             audioFilename = general["AudioFilename"].orEmpty(),
-            audioLeadInMs = general["AudioLeadIn"]?.toDoubleOrNull()?.toInt() ?: 0,
+            audioLeadInMs = general["AudioLeadIn"]?.let { intTime(it, "AudioLeadIn") } ?: 0,
             bpm = firstBpmPoint?.let { 60000.0 / it.beatLength } ?: 0.0,
             notes = notes,
+            breaks = parseBreaks(eventLines),
         )
     }
 
+    private fun parseBreaks(lines: List<SourceLine>): List<ChartBreak> =
+        lines.mapNotNull { line ->
+            val fields = line.text.split(',')
+            if (fields.firstOrNull()?.trim() !in setOf("2", "Break")) return@mapNotNull null
+            val start = intTime(fields.getOrNull(1), "break start at line ${line.number}")
+            val end = intTime(fields.getOrNull(2), "break end at line ${line.number}")
+            if (end < start) throw ChartParseException("Break end must not precede its start at line ${line.number}")
+            ChartBreak(start, end)
+        }.sortedBy { it.endMs }
+
     private fun parseTimings(
-        lines: List<String>,
+        lines: List<SourceLine>,
         defaultSet: Int,
     ): List<Timing> {
         val out = ArrayList<Timing>()
         for (line in lines) {
-            val p = line.split(',')
-            val time = p.getOrNull(0)?.trim()?.toDoubleOrNull() ?: continue
-            val beat = p.getOrNull(1)?.trim()?.toDoubleOrNull() ?: continue
+            val p = line.text.split(',')
+            val time = finiteNumber(p.getOrNull(0), "timing point time at line ${line.number}")
+            val beat = finiteNumber(p.getOrNull(1), "beat length at line ${line.number}")
             val set =
                 p
                     .getOrNull(3)
@@ -101,7 +122,7 @@ object ManiaChartParser {
         if (timings.isEmpty()) return null
         var lo = 0
         var hi = timings.size - 1
-        var ans = 0
+        var ans = -1
         while (lo <= hi) {
             val mid = (lo + hi) ushr 1
             if (timings[mid].time <= time) {
@@ -111,7 +132,7 @@ object ManiaChartParser {
                 hi = mid - 1
             }
         }
-        return timings[ans]
+        return if (ans < 0) null else timings[ans]
     }
 
     private class RawNote(
@@ -122,32 +143,31 @@ object ManiaChartParser {
     )
 
     private fun parseObjects(
-        lines: List<String>,
+        lines: List<SourceLine>,
         keys: Int,
         timings: List<Timing>,
         defaultSet: Int,
     ): List<ChartNote> {
         val raws = ArrayList<RawNote>(lines.size)
         for (line in lines) {
-            val p = line.split(',')
-            if (p.size < 5) continue
-            val x = p[0].trim().toDoubleOrNull() ?: continue
-            val time = p[2].trim().toDoubleOrNull()?.toInt() ?: continue
-            val type = p[3].trim().toIntOrNull() ?: continue
-            val hitSound = p[4].trim().toIntOrNull() ?: 0
+            val p = line.text.split(',')
+            if (p.size < 5) throw ChartParseException("Invalid hit object at line ${line.number}")
+            val x = finiteNumber(p[0], "hit object x at line ${line.number}")
+            val time = intTime(p[2], "hit object time at line ${line.number}")
+            val type = p[3].trim().toIntOrNull()
+                ?: throw ChartParseException("Invalid hit object type at line ${line.number}")
+            val hitSound = p[4].trim().toIntOrNull()
+                ?: throw ChartParseException("Invalid hitsound at line ${line.number}")
             val isHold = (type and 128) != 0
             val isNote = (type and 1) != 0
-            if (!isHold && !isNote) continue
+            if (!isHold && !isNote) throw ChartParseException("Unsupported hit object type at line ${line.number}: $type")
 
             val extras = p.getOrNull(5)?.split(':').orEmpty()
             val end: Int
             val fields: List<String>
             if (isHold) {
-                end = extras
-                    .getOrNull(0)
-                    ?.trim()
-                    ?.toDoubleOrNull()
-                    ?.toInt() ?: time
+                end = intTime(extras.getOrNull(0), "hold end time at line ${line.number}")
+                if (end <= time) throw ChartParseException("Hold end must be after its start at line ${line.number}")
                 fields = extras.drop(1)
             } else {
                 end = time
@@ -183,6 +203,18 @@ object ManiaChartParser {
     }
 
     private fun List<String>.intAt(i: Int): Int? = getOrNull(i)?.trim()?.toIntOrNull()
+
+    private fun finiteNumber(value: String?, name: String): Double {
+        val number = value?.trim()?.toDoubleOrNull()
+        if (number == null || !number.isFinite()) throw ChartParseException("Invalid $name")
+        return number
+    }
+
+    private fun intTime(value: String?, name: String): Int {
+        val number = finiteNumber(value, name)
+        if (number < Int.MIN_VALUE || number > Int.MAX_VALUE) throw ChartParseException("Invalid $name")
+        return number.toInt()
+    }
 
     private fun putKeyValue(
         into: MutableMap<String, String>,

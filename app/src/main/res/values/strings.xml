@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="game_skin">Skin</string>
+    <string name="game_skin_import">Import .osk</string>
+    <string name="game_skin_default">Default skin</string>
+    <string name="game_skin_error">Skin error: %1$s</string>
     <string name="accent_color">Accent color</string>
     <string name="accent_switches_to_custom">Choosing an accent switches to the Custom accent preset.</string>
     <string name="account">Account</string>
@@ -1775,6 +1779,13 @@
     <string name="s_hit_sounds_ready_files">Hit sounds ready: %1$s files</string>
     <string name="s_preparing_audio">Preparing audio…</string>
     <string name="s_audio_ready">Audio ready</string>
+    <string name="game_audio_sync_timeout">Could not synchronize gameplay with the audio.</string>
+    <string name="game_score_legacy">Legacy scores</string>
+    <string name="game_score_lazer">Lazer scores</string>
+    <string name="game_score_rebuild">Rebuilt gameplay scores (experimental)</string>
+    <string name="game_back_to_pause">Use Android Back to pause.</string>
+    <string name="game_map_preferences_save_failed">Could not save Sort and Group settings.</string>
+    <string name="game_map_preferences_load_failed">Could not load Sort and Group settings.</string>
     <string name="s_preparation_complete">Preparation complete</string>
     <string name="s_preparation_failed">Preparation failed: %1$s</string>
     <string name="s_could_not_play_this_map_preview">Could not play this map preview</string>
@@ -1785,5 +1796,14 @@
     <string name="s_beatmap">Beatmap %1$s</string>
     <string name="s_could_not_refresh_the_osu_catalog">Could not refresh the osu! catalog</string>
     <string name="s_play">Play %1$s</string>
+    <string name="game_health_failed">You ran out of health</string>
+    <string name="game_mod_title">Mania mods</string>
+    <string name="game_mod_easy">Easy</string>
+    <string name="game_mod_hard">Hard</string>
+    <string name="game_mod_easy_description">HT: 0.75× speed · NF: continue at zero health</string>
+    <string name="game_mod_hard_description">DT: 1.5× speed · FL: flashlight · HD: hidden. Each adds 0.2× before Easy reductions.</string>
+    <string name="game_mod_hidden_combination">HD + FL hides every note.</string>
+    <string name="game_mod_multiplier">Score multiplier: %.2f×</string>
+    <string name="game_mod_clear">Clear</string>
     <string name="show_more_licenses">Show more (%1$d)</string>
 </resources>

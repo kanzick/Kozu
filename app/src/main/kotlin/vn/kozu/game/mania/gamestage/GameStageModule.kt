@@ -7,6 +7,7 @@ import vn.kozu.R
 import vn.kozu.game.mania.gamestage.audio.DefaultHitsound
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.chart.ManiaChartParser
+import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.session.GameSession
 import vn.kozu.game.mania.gamestage.settings.GameSettings
@@ -14,8 +15,10 @@ import vn.kozu.game.mania.gamestage.settings.SettingsStore
 import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
+import vn.kozu.game.mania.previewstage.model.ScoringRule
 import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.game.mania.previewstage.storage.ScoreDatabase
+import vn.kozu.game.mania.skin.SkinStore
 import vn.kozu.util.AppStrings
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -34,6 +37,7 @@ class GameStageModule private constructor(
     val dataDir: File = File(preview.paths.root, "gamestage")
     private val store = SettingsStore(File(dataDir, "settings.properties"))
     private val defaultHitFile = File(dataDir, "default_hit.wav")
+    private val skins = SkinStore(preview.paths.root)
 
     @Volatile var settings: GameSettings = GameSettings()
         private set
@@ -87,7 +91,8 @@ class GameStageModule private constructor(
         song: SongEntry,
         difficulty: DifficultyRecord,
         chart: ManiaChart,
-    ): GameSession = GameSession(song, difficulty, chart, settings, defaultHitFile)
+        mods: GameMods = GameMods(),
+    ): GameSession = GameSession(song, difficulty, chart, settings, defaultHitFile, skins, mods)
 
     private suspend fun scoreDb(): ScoreDatabase {
         preview.start()
@@ -97,23 +102,27 @@ class GameStageModule private constructor(
     suspend fun bestScore(
         song: SongEntry,
         difficulty: DifficultyRecord,
-    ): ScoreRecord? = withContext(Dispatchers.IO) { scoreDb().bestScore(song.songId, difficulty.version, settings.playerName) }
+        scoringRule: ScoringRule = ScoringRule.REBUILD,
+        mods: GameMods = GameMods(),
+    ): ScoreRecord? = withContext(Dispatchers.IO) { scoreDb().bestScore(song.songId, difficulty.version, settings.playerName, scoringRule, mods.storageKey) }
 
     suspend fun bestScores(song: SongEntry): Map<String, ScoreRecord> =
         withContext(Dispatchers.IO) {
-            scoreDb().bestScores(song.songId, settings.playerName).associateBy { it.difficulty }
+            scoreDb().bestScores(song.songId, settings.playerName, ScoringRule.REBUILD).associateBy { it.difficulty }
         }
 
     suspend fun latestPlayedAt(song: SongEntry): Map<String, Long> =
         withContext(Dispatchers.IO) {
-            scoreDb().latestPlayedAt(song.songId, settings.playerName)
+            scoreDb().latestPlayedAt(song.songId, settings.playerName, ScoringRule.REBUILD)
         }
 
     suspend fun leaderboard(
         song: SongEntry,
         difficulty: DifficultyRecord,
         limit: Int = 50,
-    ): List<ScoreRecord> = withContext(Dispatchers.IO) { scoreDb().topScores(song.songId, difficulty.version, limit) }
+        scoringRule: ScoringRule = ScoringRule.REBUILD,
+        mods: GameMods = GameMods(),
+    ): List<ScoreRecord> = withContext(Dispatchers.IO) { scoreDb().topScores(song.songId, difficulty.version, limit, scoringRule, mods.storageKey) }
 
     suspend fun submitResult(
         song: SongEntry,
@@ -123,7 +132,7 @@ class GameStageModule private constructor(
         withContext(Dispatchers.IO) {
             val db = scoreDb()
             val name = settings.playerName
-            val previous = db.bestScore(song.songId, difficulty.version, name)
+            val previous = db.bestScore(song.songId, difficulty.version, name, ScoringRule.REBUILD, result.mods.storageKey)
             val recorded =
                 db.insert(
                     ScoreRecord(
@@ -135,6 +144,8 @@ class GameStageModule private constructor(
                         rank = result.rank,
                         trueCombo = result.trueCombo,
                         maxCombo = result.maxCombo,
+                        scoringRule = ScoringRule.REBUILD,
+                        mods = result.mods.storageKey,
                     ),
                 )
             val isNewBest =

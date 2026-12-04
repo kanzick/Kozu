@@ -41,6 +41,8 @@ class ChartNote(
     val isHold: Boolean get() = endTimeMs > timeMs
 }
 
+data class ChartBreak(val startMs: Int, val endMs: Int)
+
 class ManiaChart(
     val keys: Int,
     val overallDifficulty: Double,
@@ -49,6 +51,7 @@ class ManiaChart(
     val audioLeadInMs: Int,
     val bpm: Double,
     val notes: List<ChartNote>,
+    val breaks: List<ChartBreak> = emptyList(),
 ) {
     val columns: Array<IntArray>
 

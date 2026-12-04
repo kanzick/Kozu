@@ -38,6 +38,8 @@ fun GameScreen(
     val osuUsername by viewModel.osuUsername.collectAsStateWithLifecycle()
     val requestedMapId by viewModel.requestedMapId.collectAsStateWithLifecycle()
     val customOrderIds by viewModel.customOrderIds.collectAsStateWithLifecycle()
+    val mapListPreferences by viewModel.mapListPreferences.collectAsStateWithLifecycle()
+    val mapListPreferencesError by viewModel.mapListPreferencesError.collectAsStateWithLifecycle()
     Column(modifier.fillMaxSize()) {
         if (!gameplayActive) {
             ScreenHeader(
@@ -61,6 +63,10 @@ fun GameScreen(
             onAddMaps = { onOpenAllBeatmapsFromPreview(viewModel) },
             customOrderIds = customOrderIds,
             onReorderCharts = viewModel::saveCustomOrder,
+            mapListPreferences = mapListPreferences,
+            mapListPreferencesError = mapListPreferencesError,
+            onMapSortChange = viewModel::saveMapSort,
+            onMapGroupChange = viewModel::saveMapGroup,
             onGameplayChanged = {
                 gameplayActive = it
                 onGameplayChanged(it)

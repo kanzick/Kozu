@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +52,7 @@ import vn.kozu.R
 import vn.kozu.game.mania.gamestage.GameStageModule
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.NoteScroll
+import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.game.mania.gamestage.media.BackgroundLoader
 import vn.kozu.game.mania.gamestage.playtype.Landscape3DPerspective
 import vn.kozu.game.mania.gamestage.playtype.LandscapeVerticalScrolling
@@ -56,12 +60,14 @@ import vn.kozu.game.mania.gamestage.playtype.Portrait
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
+import vn.kozu.game.mania.previewstage.model.ScoringRule
 import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.ui.components.KozuSlider
 import vn.kozu.util.AppStrings
 import java.util.Locale
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SongInfoDialog(
     game: GameStageModule,
@@ -70,6 +76,7 @@ fun SongInfoDialog(
     settings: GameSettings,
     settingsError: String?,
     refreshKey: Int,
+    mods: GameMods,
     onSettingsChange: (GameSettings) -> Unit,
     onSettingsCommit: (GameSettings) -> Unit,
     onPlay: (ManiaChart) -> Unit,
@@ -80,6 +87,7 @@ fun SongInfoDialog(
     var best by remember(song.songId, difficulty.osuFile, refreshKey) { mutableStateOf<ScoreRecord?>(null) }
     var bestLoaded by remember(song.songId, difficulty.osuFile, refreshKey) { mutableStateOf(false) }
     var bestError by remember(song.songId, difficulty.osuFile, refreshKey) { mutableStateOf<String?>(null) }
+    var scoringRule by remember(song.songId, difficulty.osuFile) { mutableStateOf(ScoringRule.REBUILD) }
     var header by remember(song.songId, difficulty.osuFile) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var showLeaderboard by remember { mutableStateOf(false) }
 
@@ -98,9 +106,11 @@ fun SongInfoDialog(
                 difficulty.backgroundFile(song.folder)?.let { runCatching { BackgroundLoader.load(it, 720, 405) }.getOrNull() }
             }
     }
-    LaunchedEffect(song.songId, difficulty.osuFile, refreshKey, settings.playerName) {
+    LaunchedEffect(song.songId, difficulty.osuFile, refreshKey, settings.playerName, scoringRule) {
+        bestLoaded = false
+        best = null
         try {
-            best = game.bestScore(song, difficulty)
+            best = game.bestScore(song, difficulty, scoringRule, if (scoringRule == ScoringRule.REBUILD) mods else GameMods())
             bestError = null
         } catch (e: CancellationException) {
             throw e
@@ -169,6 +179,21 @@ fun SongInfoDialog(
                         Text(stats, style = MaterialTheme.typography.bodyMedium)
                         chartError?.let { Text(stringResource(R.string.could_not_read_chart, it), color = MaterialTheme.colorScheme.error) }
                         Spacer(Modifier.height(8.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ScoringRule.entries.forEach { rule ->
+                                FilterChip(
+                                    selected = scoringRule == rule,
+                                    onClick = { scoringRule = rule },
+                                    label = {
+                                        Text(stringResource(when (rule) {
+                                            ScoringRule.LEGACY -> R.string.game_score_legacy
+                                            ScoringRule.LAZER -> R.string.game_score_lazer
+                                            ScoringRule.REBUILD -> R.string.game_score_rebuild
+                                        }))
+                                    },
+                                )
+                            }
+                        }
                         val b = best
                         val currentBestError = bestError
                         Text(
@@ -213,7 +238,7 @@ fun SongInfoDialog(
     }
 
     if (showLeaderboard) {
-        LeaderboardDialog(game, song, difficulty, onDismiss = { showLeaderboard = false })
+        LeaderboardDialog(game, song, difficulty, scoringRule, if (scoringRule == ScoringRule.REBUILD) mods else GameMods(), onDismiss = { showLeaderboard = false })
     }
 }
 
@@ -283,17 +308,6 @@ private fun SettingsPanel(
         onChange = { onChange(s.copy(speed = it.toDouble()).coerced()) },
         onFinished = { onCommit(s) },
         onStep = { dir -> onCommit(s.copy(speed = s.speed + dir * 0.1).coerced().also(onChange)) },
-    )
-
-    Text(stringResource(R.string.background), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-    SettingSlider(
-        AppStrings.get(R.string.s_background_dim_0_clear_100_dark),
-        "${s.backgroundDim}",
-        s.backgroundDim.toFloat(),
-        0f..100f,
-        99,
-        onChange = { onChange(s.copy(backgroundDim = it.roundToInt()).coerced()) },
-        onFinished = { onCommit(s) },
     )
 
     Text(stringResource(R.string.timing), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))

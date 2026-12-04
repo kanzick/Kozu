@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.GameStageModule
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
+import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.game.mania.gamestage.playtype.Portrait
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.session.GameSession
@@ -49,6 +50,7 @@ private class Selection(
     val song: SongEntry,
     val difficulty: DifficultyRecord,
     val chart: ManiaChart? = null,
+    val mods: GameMods = GameMods(),
 )
 
 private tailrec fun Context.findActivity(): Activity? =
@@ -71,6 +73,10 @@ fun GameStageHost(
     onAddMaps: () -> Unit,
     customOrderIds: List<Long> = emptyList(),
     onReorderCharts: (List<Long>) -> Unit = {},
+    mapListPreferences: Pair<String?, String?>?,
+    mapListPreferencesError: String?,
+    onMapSortChange: (String) -> Unit,
+    onMapGroupChange: (String) -> Unit,
     onGameplayChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -113,15 +119,17 @@ fun GameStageHost(
     var session by remember { mutableStateOf<GameSession?>(null) }
     var result by remember { mutableStateOf<ResultData?>(null) }
     var scoreRefresh by remember { mutableIntStateOf(0) }
+    var selectedMods by remember { mutableStateOf(GameMods()) }
+    var showMods by remember { mutableStateOf(false) }
 
     fun startPlay(
         sel: Selection,
         chart: ManiaChart,
     ) {
         preview.stopPreview()
-        playing = Selection(sel.song, sel.difficulty, chart)
+        playing = Selection(sel.song, sel.difficulty, chart, sel.mods)
         result = null
-        session = game.newSession(sel.song, sel.difficulty, chart)
+        session = game.newSession(sel.song, sel.difficulty, chart, sel.mods)
         popup = null
     }
 
@@ -131,7 +139,7 @@ fun GameStageHost(
         result = null
         playing = null
         scoreRefresh++
-        popup = sel?.let { Selection(it.song, it.difficulty) }
+        popup = sel?.let { Selection(it.song, it.difficulty, mods = it.mods) }
     }
 
     fun stopGameplay() {
@@ -223,8 +231,12 @@ fun GameStageHost(
                     onAddMaps = onAddMaps,
                     customOrderIds = customOrderIds,
                     onReorderCharts = onReorderCharts,
+                    mapListPreferences = mapListPreferences,
+                    mapListPreferencesError = mapListPreferencesError,
+                    onMapSortChange = onMapSortChange,
+                    onMapGroupChange = onMapGroupChange,
                     contentPadding = contentPadding,
-                    onDifficultyClick = { song, diff -> popup = Selection(song, diff) },
+                    onDifficultyClick = { song, diff -> popup = Selection(song, diff, mods = selectedMods) },
                     loadBestScores = game::bestScores,
                     loadLatestPlayedAt = game::latestPlayedAt,
                     loadRankedAt = loadRankedAt,
@@ -233,7 +245,16 @@ fun GameStageHost(
                     scorePlayerKey = playerName,
                     openSongId = requestedMapId,
                     onOpenSongHandled = onMapOpenHandled,
+                    onModsClick = { showMods = true },
+                    selectedModsLabel = selectedMods.storageKey,
                 )
+                if (showMods) {
+                    ModSelectionDialog(
+                        mods = selectedMods,
+                        onChange = { selectedMods = it },
+                        onDismiss = { showMods = false },
+                    )
+                }
                 initializationError?.let { message ->
                     Surface(
                         modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
@@ -255,6 +276,7 @@ fun GameStageHost(
                         settings = settings,
                         settingsError = settingsError,
                         refreshKey = scoreRefresh,
+                        mods = sel.mods,
                         onSettingsChange = { settings = it },
                         onSettingsCommit = { s ->
                             scope.launch {

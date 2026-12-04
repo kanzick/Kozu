@@ -57,6 +57,9 @@ fun ResultScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("${difficulty.title} [${difficulty.version}]", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+            if (r.mods.enabled.isNotEmpty()) {
+                Text(r.mods.storageKey, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
             Spacer(Modifier.height(8.dp))
             Text(r.rank, color = PlayColors.rank(r.rank), fontSize = 96.sp, fontWeight = FontWeight.ExtraBold)
             Text("%,d".format(r.score), color = MaterialTheme.colorScheme.onSurface, fontSize = 40.sp, fontWeight = FontWeight.Bold)

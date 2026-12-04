@@ -1,56 +1,43 @@
 package vn.kozu.game.mania.gamestage.scoring
 
 import kotlin.math.abs
-import kotlin.math.roundToInt
+import kotlin.math.floor
 
-enum class Judgement(
-    val label: String,
-    val hitValue: Int,
-    val bonusValue: Int,
-    val hitBonus: Double,
-    val hitPunishment: Double,
-    val accuracySixths: Int,
-) {
-    PERFECT("MAX", 320, 32, 2.0, 0.0, 6),
-    GREAT("300", 300, 32, 1.0, 0.0, 6),
-    GOOD("200", 200, 16, 0.0, 8.0, 4),
-    OK("100", 100, 8, 0.0, 24.0, 2),
-    MEH("50", 50, 4, 0.0, 44.0, 1),
-    MISS("MISS", 0, 0, 0.0, Double.POSITIVE_INFINITY, 0),
-    ;
-
-    val breaksCombo: Boolean get() = this == MISS
+enum class Judgement(val label: String, val baseScore: Int) {
+    PERFECT("MAX", 305),
+    GREAT("300", 300),
+    GOOD("200", 200),
+    OK("100", 100),
+    MEH("50", 50),
+    MISS("MISS", 0),
 }
 
-class HitWindows(
-    overallDifficulty: Double,
-) {
+class HitWindows(overallDifficulty: Double, private val speedMultiplier: Double = 1.0) {
+    init {
+        require(speedMultiplier.isFinite() && speedMultiplier > 0.0)
+    }
     private val od = overallDifficulty.coerceIn(0.0, 10.0)
 
-    val perfect: Double = 16.0
-    val great: Double = (64.0 - 3.0 * od).toInt().toDouble()
-    val good: Double = (97.0 - 3.0 * od).toInt().toDouble()
-    val ok: Double = (127.0 - 3.0 * od).toInt().toDouble()
-    val meh: Double = (151.0 - 3.0 * od).toInt().toDouble()
-    val miss: Double = (188.0 - 3.0 * od).toInt().toDouble()
+    val perfect = window(22.4, 19.4, 13.9)
+    val great = window(64.0, 49.0, 34.0)
+    val good = window(97.0, 82.0, 67.0)
+    val ok = window(127.0, 112.0, 97.0)
+    val meh = window(151.0, 136.0, 121.0)
+    val miss = window(188.0, 173.0, 158.0)
 
-    fun roundedErrorMs(errorMs: Double): Int {
-        val roundedMagnitude = abs(errorMs).roundToInt()
-        return if (errorMs < 0.0) -roundedMagnitude else roundedMagnitude
-    }
-
-    fun classify(
-        absError: Double,
-        late: Boolean,
-    ): Judgement {
-        val roundedError = abs(absError).roundToInt().toDouble()
-        return when {
-            roundedError <= perfect -> Judgement.PERFECT
-            roundedError <= great -> Judgement.GREAT
-            roundedError <= good -> Judgement.GOOD
-            roundedError <= ok -> Judgement.OK
-            !late && roundedError <= meh -> Judgement.MEH
-            else -> Judgement.MISS
+    fun classify(errorMs: Double): Judgement? =
+        when (abs(errorMs)) {
+            in 0.0..perfect -> Judgement.PERFECT
+            in 0.0..great -> Judgement.GREAT
+            in 0.0..good -> Judgement.GOOD
+            in 0.0..ok -> Judgement.OK
+            in 0.0..meh -> Judgement.MEH
+            in 0.0..miss -> Judgement.MISS
+            else -> null
         }
+
+    private fun window(low: Double, middle: Double, high: Double): Double {
+        val value = if (od <= 5.0) low + (middle - low) * od / 5.0 else middle + (high - middle) * (od - 5.0) / 5.0
+        return floor(value * speedMultiplier) + 0.5
     }
 }

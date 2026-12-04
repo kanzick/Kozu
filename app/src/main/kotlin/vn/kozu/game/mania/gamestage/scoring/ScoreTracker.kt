@@ -1,8 +1,10 @@
 package vn.kozu.game.mania.gamestage.scoring
 
+import kotlin.math.ln
 import kotlin.math.max
-import kotlin.math.roundToLong
-import kotlin.math.sqrt
+import kotlin.math.min
+import kotlin.math.pow
+import vn.kozu.game.mania.gamestage.mods.GameMods
 
 data class GameResult(
     val score: Long,
@@ -17,16 +19,16 @@ data class GameResult(
     val ok: Int,
     val meh: Int,
     val miss: Int,
+    val mods: GameMods = GameMods(),
 ) {
     val accuracyPercent: Double get() = accuracy * 100.0
 }
 
-class ScoreTracker(
-    val totalNotes: Int,
-) {
+class ScoreTracker(val totalNotes: Int) {
     private val counts = IntArray(Judgement.entries.size)
-    private var bonus = 100.0
-    private var exactScore = 0.0
+    private val maximumComboScore: Double
+    private var baseScore = 0L
+    private var comboScore = 0.0
 
     var combo: Int = 0
         private set
@@ -37,38 +39,49 @@ class ScoreTracker(
 
     init {
         require(totalNotes > 0) { "totalNotes must be > 0" }
+        maximumComboScore = (1..totalNotes).sumOf { 300.0 * comboWeight(it) }
     }
 
-    fun count(j: Judgement): Int = counts[j.ordinal]
+    fun count(judgement: Judgement): Int = counts[judgement.ordinal]
 
-    fun apply(j: Judgement) {
-        counts[j.ordinal]++
+    fun apply(judgement: Judgement) {
+        check(judged < totalNotes) { "More judgements than chart scoring objects" }
+        counts[judgement.ordinal]++
         judged++
+        baseScore += judgement.baseScore
+        combo = if (judgement == Judgement.MISS) 0 else combo + 1
+        maxCombo = max(maxCombo, combo)
+        val comboValue = if (judgement == Judgement.PERFECT) 300 else judgement.baseScore
+        comboScore += comboValue * comboWeight(combo)
+    }
 
-        bonus =
-            if (j == Judgement.MISS) {
-                0.0
-            } else {
-                (bonus + j.hitBonus - j.hitPunishment).coerceIn(0.0, 100.0)
-            }
+    fun breakCombo() {
+        combo = 0
+    }
 
-        if (j.breaksCombo) {
-            combo = 0
-        } else {
-            combo++
-            maxCombo = max(maxCombo, combo)
+    val accuracy: Double get() = if (judged == 0) 1.0 else baseScore.toDouble() / (305.0 * judged)
+
+    val score: Long
+        get() {
+            val accuracy = accuracy
+            val total = 150_000.0 * comboScore / maximumComboScore +
+                850_000.0 * accuracy.pow(2.0 + 2.0 * accuracy) * judged / totalNotes
+            return Math.rint(total).toLong()
         }
 
-        val unit = MAX_SCORE * 0.5 / totalNotes
-        exactScore += unit * (j.hitValue / 320.0) + unit * (j.bonusValue * sqrt(bonus) / 320.0)
-    }
-
-    val score: Long get() = exactScore.roundToLong()
-
-    val accuracy: Double
-        get() = if (judged == 0) 1.0 else weightedSixths().toDouble() / (6.0 * judged)
-
-    val rank: String get() = rankFor(weightedSixths(), judged)
+    val rank: String
+        get() {
+            val accuracy = accuracy
+            val hasImperfect = count(Judgement.GOOD) + count(Judgement.OK) + count(Judgement.MEH) + count(Judgement.MISS) > 0
+            return when {
+                accuracy == 1.0 -> "SS"
+                accuracy >= 0.95 -> if (hasImperfect) "S" else "SS"
+                accuracy >= 0.90 -> "A"
+                accuracy >= 0.80 -> "B"
+                accuracy >= 0.70 -> "C"
+                else -> "D"
+            }
+        }
 
     fun result(): GameResult =
         GameResult(
@@ -86,30 +99,6 @@ class ScoreTracker(
             miss = count(Judgement.MISS),
         )
 
-    private fun weightedSixths(): Long {
-        var sum = 0L
-        for (j in Judgement.entries) sum += counts[j.ordinal].toLong() * j.accuracySixths
-        return sum
-    }
-
-    companion object {
-        const val MAX_SCORE = 1_000_000.0
-
-        fun rankFor(
-            weightedSixths: Long,
-            judged: Int,
-        ): String {
-            if (judged <= 0) return "D"
-            val full = 6L * judged
-            val v = weightedSixths * 100
-            return when {
-                weightedSixths == full -> "SS"
-                v > 95 * full -> "S"
-                v > 90 * full -> "A"
-                v > 80 * full -> "B"
-                v > 70 * full -> "C"
-                else -> "D"
-            }
-        }
-    }
+    private fun comboWeight(value: Int): Double =
+        if (value <= 0) 0.5 else min(max(0.5, ln(value.toDouble()) / ln(4.0)), ln(400.0) / ln(4.0))
 }

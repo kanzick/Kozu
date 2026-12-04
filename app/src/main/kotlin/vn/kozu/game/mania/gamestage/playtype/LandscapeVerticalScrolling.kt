@@ -16,8 +16,10 @@ import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
+import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.gamestage.ui.PlayfieldLayout
+import vn.kozu.game.mania.skin.ManiaSkin
 import vn.kozu.util.AppStrings
 
 object LandscapeVerticalScrolling : PlayType(
@@ -37,6 +39,9 @@ internal fun DrawScope.drawLandscapeVerticalScrolling(
     onSurface: Color,
     surface: Color,
     judgementLineHeight: Float,
+    skin: ManiaSkin?,
+    mods: GameMods = GameMods(),
+    combo: Int = 0,
 ) = drawPortraitPlayfield(
     chart = chart,
     engine = engine,
@@ -49,6 +54,10 @@ internal fun DrawScope.drawLandscapeVerticalScrolling(
     onSurface = onSurface,
     surface = surface,
     judgementLineHeight = judgementLineHeight,
+    skin = skin,
+    circularNotes = true,
+    mods = mods,
+    combo = combo,
 )
 
 @Composable

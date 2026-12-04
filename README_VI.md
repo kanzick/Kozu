@@ -71,6 +71,8 @@
       <ul>
         <li>Chơi osu!mania cục bộ từ beatmap đã tải hoặc nhập vào.</li>
         <li>Chọn độ khó và điều chỉnh thiết lập gameplay.</li>
+        <li>Nhập và chọn skin Mania <code>.osk</code>. Hỗ trợ ảnh PNG cho note, hold và phím; skin động hiện chỉ dùng khung hình đầu tiên.</li>
+        <li>Xem riêng điểm cũ, điểm lazer và điểm gameplay mới thử nghiệm trong thông tin bài. Luật mới dựa theo lazer nhưng chưa được xác minh đầy đủ.</li>
         <li>Lưu điểm số, thành tích cá nhân tốt nhất và lịch sử chơi.</li>
         <li>Nhập chart Mania cùng beatmap từ osu!lazer.</li>
       </ul>
