@@ -9,4 +9,7 @@
     <style name="Theme.Kozu.Dark" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#FF1D1215</item>
     </style>
+    <style name="Theme.Kozu.PureBlack" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF000000</item>
+    </style>
 </resources>
