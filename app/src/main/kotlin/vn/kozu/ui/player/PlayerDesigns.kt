@@ -89,6 +89,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import vn.kozu.R
+import vn.kozu.data.localmusic.isLocalAudio
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.player.RepeatState
@@ -239,6 +240,7 @@ private fun PlayerArt(
         wrapToImage = false,
         forceHighQuality = true,
         fillLetterbox = true,
+        blurRadius = if (ui.beatmap.isLocalAudio) 12.dp else 24.dp,
         allowRemoteBackground = true,
         modifier =
             modifier
@@ -254,6 +256,7 @@ private fun PlayerArt(
 private fun FullBleedArt(
     ui: PlayerUi,
     modifier: Modifier = Modifier,
+    backgroundOnly: Boolean = false,
 ) {
     FullBeatmapArt(
         beatmap = ui.beatmap,
@@ -268,6 +271,8 @@ private fun FullBleedArt(
         forceHighQuality = true,
         fillLetterbox = true,
         allowRemoteBackground = true,
+        backgroundOnly = backgroundOnly,
+        blurRadius = if (ui.beatmap.isLocalAudio) 18.dp else 24.dp,
     )
 }
 
@@ -1415,30 +1420,35 @@ private fun TrayKey(
 @Composable
 private fun BlurFadeArt(ui: PlayerUi) {
     Box(Modifier.fillMaxSize()) {
-        FullBleedArt(ui, Modifier.fillMaxSize())
-        FullBleedArt(
-            ui,
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.verticalGradient(0.30f to Color.Transparent, 0.62f to Color.Black),
-                        blendMode = BlendMode.DstIn,
-                    )
-                }.blur(32.dp, BlurredEdgeTreatment.Unbounded),
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.28f),
-                    0.2f to Color.Transparent,
-                    0.55f to Color.Transparent,
-                    1f to Color.Black.copy(alpha = 0.5f),
+        if (ui.beatmap.isLocalAudio) {
+            FullBleedArt(ui, Modifier.fillMaxSize(), backgroundOnly = true)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.14f)))
+        } else {
+            FullBleedArt(ui, Modifier.fillMaxSize())
+            FullBleedArt(
+                ui,
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            Brush.verticalGradient(0.30f to Color.Transparent, 0.62f to Color.Black),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }.blur(32.dp, BlurredEdgeTreatment.Unbounded),
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.28f),
+                        0.2f to Color.Transparent,
+                        0.55f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.5f),
+                    ),
                 ),
-            ),
-        )
+            )
+        }
     }
 }
 
@@ -1453,8 +1463,13 @@ private fun ImmersiveDesign(
     val whiteMuted = Color.White.copy(alpha = 0.72f)
     Box(Modifier.fillMaxSize()) {
         if (extended) {
-            FullBleedArt(ui, Modifier.fillMaxSize().blur(46.dp, BlurredEdgeTreatment.Unbounded))
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+            if (ui.beatmap.isLocalAudio) {
+                FullBleedArt(ui, Modifier.fillMaxSize(), backgroundOnly = true)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.16f)))
+            } else {
+                FullBleedArt(ui, Modifier.fillMaxSize().blur(46.dp, BlurredEdgeTreatment.Unbounded))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+            }
         } else {
             BlurFadeArt(ui)
         }

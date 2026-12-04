@@ -115,6 +115,7 @@ fun FullBeatmapArt(
     fillLetterbox: Boolean = false,
     blurRadius: Dp = 24.dp,
     allowRemoteBackground: Boolean = false,
+    backgroundOnly: Boolean = false,
 ) {
     val appSettings = LocalAppSettings.current
     val artShape = if (followGlobalShape) resolveArtworkShape(shape) else shape
@@ -163,12 +164,14 @@ fun FullBeatmapArt(
                     .background(Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer))),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.MusicNote,
-                contentDescription = null,
-                tint = colors.onPrimaryContainer.copy(alpha = 0.55f),
-                modifier = Modifier.size(56.dp),
-            )
+            if (!backgroundOnly) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.size(56.dp),
+                )
+            }
             if (!beatmap.isLocal || original != null) {
                 if (fillLetterbox && !wrapToImage) {
                     AsyncImage(
@@ -179,28 +182,30 @@ fun FullBeatmapArt(
                             Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
-                                .blur(effectiveBlurRadius, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+                                .blur(effectiveBlurRadius, edgeTreatment = BlurredEdgeTreatment.Rectangle),
                     )
                 }
-                AsyncImage(
-                    model = request,
-                    contentDescription = stringResource(R.string.cover_for, beatmap.title),
-                    contentScale = if (fillLetterbox || wrapToImage) ContentScale.Fit else ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    onSuccess = { success ->
-                        val size = success.painter.intrinsicSize
-                        if (size.isSpecified && size.width > 0f && size.height > 0f) {
-                            imageAspect = (size.width / size.height).coerceIn(FULL_ART_MIN_ASPECT, FULL_ART_MAX_ASPECT)
-                        }
-                    },
-                    onError = {
-                        if (original != null) {
-                            original = null
-                        } else if (stage < sources.lastIndex) {
-                            stage++
-                        }
-                    },
-                )
+                if (!backgroundOnly) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = stringResource(R.string.cover_for, beatmap.title),
+                        contentScale = if (fillLetterbox || wrapToImage) ContentScale.Fit else ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        onSuccess = { success ->
+                            val size = success.painter.intrinsicSize
+                            if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                                imageAspect = (size.width / size.height).coerceIn(FULL_ART_MIN_ASPECT, FULL_ART_MAX_ASPECT)
+                            }
+                        },
+                        onError = {
+                            if (original != null) {
+                                original = null
+                            } else if (stage < sources.lastIndex) {
+                                stage++
+                            }
+                        },
+                    )
+                }
             }
         }
     }
