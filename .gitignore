@@ -13,3 +13,4 @@ local.properties
 /graphify-out
 /app/src/test
 /osu.Game.Rulesets.Mania
+/app/src/gameplayTest
