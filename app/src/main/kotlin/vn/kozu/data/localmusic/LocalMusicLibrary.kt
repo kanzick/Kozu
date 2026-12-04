@@ -49,6 +49,7 @@ import vn.kozu.data.local.SettingsStore
 import vn.kozu.util.AppStrings
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 data class LocalScanProgress(
     val running: Boolean = false,
@@ -97,8 +98,7 @@ class LocalMusicLibrary(
 
     fun trackFor(id: Long): LocalTrack? = byId[id]
 
-    fun hasPermission(): Boolean =
-        ContextCompat.checkSelfPermission(appContext, audioPermission()) == PackageManager.PERMISSION_GRANTED
+    fun hasPermission(): Boolean = ContextCompat.checkSelfPermission(appContext, audioPermission()) == PackageManager.PERMISSION_GRANTED
 
     suspend fun autoScanIfNeeded() {
         val config = settings.settings.first()
@@ -127,8 +127,7 @@ class LocalMusicLibrary(
                 val folderTracks = ArrayList<LocalTrack>()
                 for (folder in _folders.value) {
                     val found = scanTree(Uri.parse(folder), minDuration)
-                    folderTracks += found
-                        ?: previous.filter { it.origin == LocalTrackOrigin.FOLDER && it.uri.startsWith(folder) }
+                    folderTracks += found ?: previous.filter { it.origin == LocalTrackOrigin.FOLDER && it.uri.startsWith(folder) }
                 }
                 val kept =
                     withContext(Dispatchers.IO) {
@@ -169,10 +168,7 @@ class LocalMusicLibrary(
 
     suspend fun removeFolder(tree: String) {
         _folders.update { it - tree }
-        publish(
-            _tracks.value.filterNot { it.origin == LocalTrackOrigin.FOLDER && it.uri.startsWith(tree) },
-            _folders.value
-        )
+        publish(_tracks.value.filterNot { it.origin == LocalTrackOrigin.FOLDER && it.uri.startsWith(tree) }, _folders.value)
     }
 
     suspend fun addFiles(uris: List<Uri>) {
@@ -188,8 +184,10 @@ class LocalMusicLibrary(
                                 resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             } catch (_: Exception) {
                             }
-                            _progress.value =
-                                LocalScanProgress(running = true, processed = index + 1, total = uris.size)
+                            val processed = index + 1
+                            if (processed == 1 || processed == uris.size || processed % progressStep(uris.size) == 0) {
+                                _progress.value = LocalScanProgress(running = true, processed = processed, total = uris.size)
+                            }
                             readTrack(uri, LocalTrackOrigin.FILE, minDurationMs = 0L)
                         }
                     }
@@ -238,13 +236,7 @@ class LocalMusicLibrary(
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?"
         val result = ArrayList<LocalTrack>()
         resolver
-            .query(
-                collection,
-                projection,
-                selection,
-                arrayOf(minDurationMs.toString()),
-                "${MediaStore.Audio.Media.DATE_ADDED} DESC"
-            )
+            .query(collection, projection, selection, arrayOf(minDurationMs.toString()), "${MediaStore.Audio.Media.DATE_ADDED} DESC")
             ?.use { cursor ->
                 val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
@@ -256,8 +248,7 @@ class LocalMusicLibrary(
                 val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
                 while (cursor.moveToNext()) {
                     val mediaId = cursor.getLong(idColumn)
-                    val uri =
-                        ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId).toString()
+                    val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId).toString()
                     val fallback = cursor.getString(nameColumn).orEmpty().substringBeforeLast('.')
                     result +=
                         LocalTrack(
@@ -292,6 +283,7 @@ class LocalMusicLibrary(
             _progress.value = LocalScanProgress(running = true, total = documents.size)
             val semaphore = Semaphore(METADATA_PARALLELISM)
             val counter = AtomicInteger()
+            val lastProgressAt = AtomicLong(0L)
             val output = ArrayList<LocalTrack>(documents.size)
             // Bound the number of outstanding coroutines for folders with tens of thousands of files.
             for (start in documents.indices step SCAN_BATCH_SIZE) {
@@ -304,15 +296,19 @@ class LocalMusicLibrary(
                                 async {
                                     semaphore.withPermit {
                                         val existing = known[document.toString()]
-                                        val track =
-                                            existing ?: readTrack(document, LocalTrackOrigin.FOLDER, minDurationMs)
+                                        val track = existing ?: readTrack(document, LocalTrackOrigin.FOLDER, minDurationMs)
                                         val processed = counter.incrementAndGet()
-                                        _progress.value =
-                                            LocalScanProgress(
-                                                running = true,
-                                                processed = processed,
-                                                total = documents.size
-                                            )
+                                        val now = SystemClock.elapsedRealtime()
+                                        if (processed == 1 || processed == documents.size || now - lastProgressAt.get() >= PROGRESS_UPDATE_INTERVAL_MS) {
+                                            lastProgressAt.set(now)
+                                            _progress.update { current ->
+                                                if (current.total != documents.size || processed >= current.processed) {
+                                                    LocalScanProgress(running = true, processed = processed, total = documents.size)
+                                                } else {
+                                                    current
+                                                }
+                                            }
+                                        }
                                         track
                                     }
                                 }
@@ -354,8 +350,7 @@ class LocalMusicLibrary(
                                 folders += id
                             }
 
-                            mime.startsWith("audio/") || name.substringAfterLast('.', "")
-                                .lowercase() in AUDIO_EXTENSIONS -> {
+                            mime.startsWith("audio/") || name.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS -> {
                                 found += DocumentsContract.buildDocumentUriUsingTree(tree, id)
                             }
                         }
@@ -383,13 +378,12 @@ class LocalMusicLibrary(
             LocalTrack(
                 id = LocalTrack.idFor(key),
                 uri = key,
-                title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE).cleanTag()
-                    .ifBlank { name.substringBeforeLast('.') },
+                title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE).cleanTag().ifBlank { name.substringBeforeLast('.') },
                 artist =
                     (
-                            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                                ?: retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)
-                            ).cleanTag(),
+                        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                            ?: retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)
+                    ).cleanTag(),
                 album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM).cleanTag(),
                 durationMs = duration,
                 addedAt = System.currentTimeMillis(),
@@ -462,8 +456,7 @@ class LocalMusicLibrary(
             if (!file.isFile) return
             val json = JSONObject(file.readText())
             val tracks = LocalTrack.parseList(json.optJSONArray("tracks"))
-            val folders =
-                json.optJSONArray("folders")?.let { array -> List(array.length()) { array.optString(it) } }.orEmpty()
+            val folders = json.optJSONArray("folders")?.let { array -> List(array.length()) { array.optString(it) } }.orEmpty()
             byId = tracks.associateBy { it.id }
             _tracks.value = tracks
             _folders.value = folders.filter { it.isNotBlank() }
@@ -474,11 +467,7 @@ class LocalMusicLibrary(
 
     private fun String?.cleanTag(): String {
         val value = this?.trim().orEmpty()
-        return if (value.equals("<unknown>", ignoreCase = true) || value.equals(
-                "unknown",
-                ignoreCase = true
-            )
-        ) "" else value
+        return if (value.equals("<unknown>", ignoreCase = true) || value.equals("unknown", ignoreCase = true)) "" else value
     }
 
     suspend fun artworkFor(id: Long): File? =
@@ -570,13 +559,15 @@ class LocalMusicLibrary(
         private const val METADATA_PARALLELISM = 4
         private const val SCAN_BATCH_SIZE = 128
         private const val MIN_SCAN_INDICATOR_MS = 850L
+        private const val PROGRESS_UPDATE_INTERVAL_MS = 120L
+        private const val MAX_PROGRESS_UPDATES = 100
         private const val MAX_DEPTH = 12
         private const val MAX_FILES = 50_000
-        private val AUDIO_EXTENSIONS =
-            setOf("mp3", "m4a", "aac", "flac", "ogg", "oga", "opus", "wav", "wma", "amr", "mka", "3gp")
+        private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "ogg", "oga", "opus", "wav", "wma", "amr", "mka", "3gp")
 
-        fun hasAudioPermission(context: Context): Boolean =
-            ContextCompat.checkSelfPermission(context, audioPermission()) == PackageManager.PERMISSION_GRANTED
+        private fun progressStep(total: Int): Int = (total / MAX_PROGRESS_UPDATES).coerceAtLeast(1)
+
+        fun hasAudioPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(context, audioPermission()) == PackageManager.PERMISSION_GRANTED
 
         fun audioPermission(): String =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
