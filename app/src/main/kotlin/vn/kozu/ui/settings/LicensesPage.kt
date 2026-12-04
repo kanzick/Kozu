@@ -202,7 +202,8 @@ fun LicensesPage(onBack: () -> Unit) {
                     }
                 }
             } else if (loadError != null) {
-                custom { shape -> LicenseNote(shape, loadError!!) }
+                val message = loadError.orEmpty()
+                custom { shape -> LicenseNote(shape, message) }
             } else if (dependencies.isEmpty()) {
                 custom { shape ->
                     LicenseNote(shape, AppStrings.get(R.string.s_the_generated_dependency_list_is_empty))
