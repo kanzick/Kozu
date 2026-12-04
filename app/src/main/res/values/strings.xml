@@ -1052,6 +1052,8 @@
     <string name="app_font_google_sans_flex">Google Sans Flex (Rounded)</string>
     <string name="app_font_google_sans">Google Sans</string>
     <string name="app_font_kozu">Quicksand</string>
+    <string name="app_font_comfortaa">Comfortaa</string>
+    <string name="app_font_nunito">Nunito</string>
     <string name="app_font_roboto">Roboto / Sans Serif</string>
     <string name="app_font_system">System default</string>
     <string name="library_navigation_mode_compact">Compact swipe tabs</string>
@@ -1783,4 +1785,5 @@
     <string name="s_beatmap">Beatmap %1$s</string>
     <string name="s_could_not_refresh_the_osu_catalog">Could not refresh the osu! catalog</string>
     <string name="s_play">Play %1$s</string>
+    <string name="show_more_licenses">Show more (%1$d)</string>
 </resources>
