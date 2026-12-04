@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -19,13 +20,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -106,27 +111,31 @@ fun FullBeatmapArt(
     shape: Shape = RoundedCornerShape(20.dp),
     followGlobalShape: Boolean = true,
     wrapToImage: Boolean = true,
+    forceHighQuality: Boolean = false,
+    fillLetterbox: Boolean = false,
+    blurRadius: Dp = 24.dp,
+    allowRemoteBackground: Boolean = false,
 ) {
     val appSettings = LocalAppSettings.current
     val artShape = if (followGlobalShape) resolveArtworkShape(shape) else shape
     val metered = LocalMetered.current
-    val quality = if (metered) appSettings.artworkQualityMobile else appSettings.artworkQualityWifi
+    val quality = if (forceHighQuality) ArtworkQuality.HIGH else if (metered) appSettings.artworkQualityMobile else appSettings.artworkQualityWifi
     val sources =
         remember(beatmap.id, quality) {
             when (quality) {
                 ArtworkQuality.LOW -> listOf("https://assets.ppy.sh/beatmaps/${beatmap.id}/covers/list.jpg")
-                else -> listOf(beatmap.fullArtUrl, beatmap.artUrl, beatmap.thumbUrl)
+                else -> listOf(beatmap.artUrl, beatmap.thumbUrl)
             }
         }
     var stage by remember(sources) { mutableStateOf(0) }
 
     var original by remember(beatmap.id) { mutableStateOf<File?>(null) }
     val resolver = LocalBackgroundResolver.current
-    val wantsFull = quality != ArtworkQuality.LOW
-    LaunchedEffect(beatmap.id, stage, wantsFull) {
+    val wantsFull = quality != ArtworkQuality.LOW || beatmap.isLocal
+    val canFetchRemoteBackground = allowRemoteBackground
+    LaunchedEffect(beatmap.id, wantsFull, resolver, canFetchRemoteBackground) {
         if (resolver == null || !wantsFull || original != null) return@LaunchedEffect
-
-        original = resolver(beatmap.id, stage > 0)
+        original = resolver(beatmap.id, canFetchRemoteBackground)
     }
     var imageAspect by remember(beatmap.id) { mutableStateOf(1f) }
     val aspect by animateFloatAsState(
@@ -136,6 +145,7 @@ fun FullBeatmapArt(
     val url = sources[stage.coerceIn(0, sources.lastIndex)]
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    val effectiveBlurRadius = if (LocalPerformanceMode.current) blurRadius.coerceAtMost(8.dp) else blurRadius
     val request =
         remember(url, original) {
             ImageRequest
@@ -148,8 +158,7 @@ fun FullBeatmapArt(
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier =
-                Modifier
-                    .aspectRatio(aspect)
+                (if (wrapToImage) Modifier.fillMaxWidth().aspectRatio(aspect) else Modifier.fillMaxSize())
                     .clip(artShape)
                     .background(Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer))),
             contentAlignment = Alignment.Center,
@@ -160,25 +169,39 @@ fun FullBeatmapArt(
                 tint = colors.onPrimaryContainer.copy(alpha = 0.55f),
                 modifier = Modifier.size(56.dp),
             )
-            AsyncImage(
-                model = request,
-                contentDescription = stringResource(R.string.cover_for, beatmap.title),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-                onSuccess = { success ->
-                    val size = success.painter.intrinsicSize
-                    if (size.isSpecified && size.width > 0f && size.height > 0f) {
-                        imageAspect = (size.width / size.height).coerceIn(FULL_ART_MIN_ASPECT, FULL_ART_MAX_ASPECT)
-                    }
-                },
-                onError = {
-                    if (original != null) {
-                        original = null
-                    } else if (stage < sources.lastIndex) {
-                        stage++
-                    }
-                },
-            )
+            if (!beatmap.isLocal || original != null) {
+                if (fillLetterbox && !wrapToImage) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
+                                .blur(effectiveBlurRadius, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+                    )
+                }
+                AsyncImage(
+                    model = request,
+                    contentDescription = stringResource(R.string.cover_for, beatmap.title),
+                    contentScale = if (fillLetterbox || wrapToImage) ContentScale.Fit else ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    onSuccess = { success ->
+                        val size = success.painter.intrinsicSize
+                        if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                            imageAspect = (size.width / size.height).coerceIn(FULL_ART_MIN_ASPECT, FULL_ART_MAX_ASPECT)
+                        }
+                    },
+                    onError = {
+                        if (original != null) {
+                            original = null
+                        } else if (stage < sources.lastIndex) {
+                            stage++
+                        }
+                    },
+                )
+            }
         }
     }
 }
