@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -96,6 +97,18 @@ private fun attributions() =
             url = "https://github.com/googlefonts/googlesans-flex",
         ),
         AttributionEntry(
+            name = "Comfortaa",
+            license = "SIL Open Font License 1.1",
+            description = "Comfortaa font family by The Comfortaa Project Authors.",
+            url = "https://github.com/alexeiva/comfortaa",
+        ),
+        AttributionEntry(
+            name = "Nunito",
+            license = "SIL Open Font License 1.1",
+            description = "Nunito font family by The Nunito Project Authors.",
+            url = "https://github.com/googlefonts/nunito",
+        ),
+        AttributionEntry(
             name = AppStrings.get(R.string.s_osu_api_and_assets),
             license = AppStrings.get(R.string.s_third_party_terms_and_creator_rights),
             description = AppStrings.get(R.string.kozu_accesses_beatmap_metadata_covers_and_previews_f),
@@ -122,6 +135,7 @@ fun LicensesPage(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var selectedDependency by remember { mutableStateOf<DependencyLicense?>(null) }
+    var visibleCount by remember { mutableIntStateOf(30) }
 
     LaunchedEffect(context) {
         loading = true
@@ -154,6 +168,7 @@ fun LicensesPage(onBack: () -> Unit) {
                 }
             }
         dependencies = result.getOrDefault(emptyList())
+        visibleCount = 30
         loadError =
             result.exceptionOrNull()?.let {
                 "Could not load generated dependency metadata: ${it.message ?: "unknown error"}"
@@ -201,8 +216,24 @@ fun LicensesPage(onBack: () -> Unit) {
                         )
                     }
                 }
-                dependencies.forEach { entry ->
+                dependencies.take(visibleCount).forEach { entry ->
                     custom { shape -> DependencyCard(shape, entry) { selectedDependency = entry } }
+                }
+                if (visibleCount < dependencies.size) {
+                    custom { shape ->
+                        SettingCard(
+                            setting = null,
+                            shape = shape,
+                            onClick = null,
+                        ) {
+                            TextButton(
+                                onClick = { visibleCount = (visibleCount + 30).coerceAtMost(dependencies.size) },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            ) {
+                                Text(stringResource(R.string.show_more_licenses, dependencies.size - visibleCount))
+                            }
+                        }
+                    }
                 }
             }
         }

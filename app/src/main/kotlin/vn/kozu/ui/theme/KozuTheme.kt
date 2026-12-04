@@ -50,7 +50,7 @@ fun KozuTheme(
                 kozuColorScheme(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed)
             }
         }
-    val animated = rememberAnimatedColorScheme(target)
+    val animated = rememberAnimatedColorScheme(target, enabled = !amoled)
     val typography =
         remember(appFont, appearance.fontWeightShift, appearance.fontWidth, appearance.fontRoundness) {
             typographyFor(appFont, appearance)
@@ -97,12 +97,18 @@ private fun systemDynamicScheme(
 }
 
 @Composable
-private fun rememberAnimatedColorScheme(target: ColorScheme): ColorScheme {
+private fun rememberAnimatedColorScheme(target: ColorScheme, enabled: Boolean): ColorScheme {
     var from by remember { mutableStateOf(target) }
     var to by remember { mutableStateOf(target) }
     val progress = remember { Animatable(1f) }
 
-    LaunchedEffect(target) {
+    LaunchedEffect(target, enabled) {
+        if (!enabled) {
+            from = target
+            to = target
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
         if (to === target) return@LaunchedEffect
         from = lerpColorScheme(from, to, progress.value)
         to = target
@@ -110,5 +116,5 @@ private fun rememberAnimatedColorScheme(target: ColorScheme): ColorScheme {
         progress.animateTo(1f, tween(durationMillis = 260, easing = FastOutSlowInEasing))
     }
 
-    return if (progress.value >= 1f) to else lerpColorScheme(from, to, progress.value)
+    return if (!enabled || progress.value >= 1f) target else lerpColorScheme(from, to, progress.value)
 }
