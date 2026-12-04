@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.Path.Companion.toOkioPath
 import vn.kozu.di.AppContainer
 import vn.kozu.util.AppLocaleManager
@@ -69,9 +70,12 @@ class KozuApplication :
                 .drop(1)
                 .debounce(IMAGE_CACHE_APPLY_DELAY_MS)
                 .collect { limitMb ->
-                    val previous = SingletonImageLoader.get(this@KozuApplication)
-                    SingletonImageLoader.setUnsafe(buildImageLoader(this@KozuApplication, limitMb))
-                    previous.shutdown()
+                    withContext(Dispatchers.IO) {
+                        val previous = SingletonImageLoader.get(this@KozuApplication)
+                        val next = buildImageLoader(this@KozuApplication, limitMb)
+                        SingletonImageLoader.setUnsafe(next)
+                        previous.shutdown()
+                    }
                 }
         }
     }
