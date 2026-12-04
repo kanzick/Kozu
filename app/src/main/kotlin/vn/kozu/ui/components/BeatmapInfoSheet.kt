@@ -116,16 +116,6 @@ fun BeatmapInfoSheet(
                     .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            BeatmapArt(
-                beatmap = shown,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(160.dp),
-                shape = RoundedCornerShape(28.dp),
-                large = true,
-            )
-
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(shown.title, style = MaterialTheme.typography.headlineSmall)
                 if (shown.titleUnicode.isNotBlank() && shown.titleUnicode != shown.title) {
