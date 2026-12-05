@@ -383,6 +383,10 @@ private fun KozuShell(
                     }
                 }
 
+                override fun togglePlayPause() {
+                    playback.togglePlayPause()
+                }
+
                 override fun playShuffled(queue: List<Beatmap>) {
                     playback.playShuffled(queue)
                     if (latestSettings.autoOpenPlayer) {

@@ -3,12 +3,16 @@ package vn.kozu.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.toPath
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -59,4 +63,23 @@ object KozuCookies {
     private val all = listOf(Soft9, Bold6, Flower8, Clover4)
 
     fun forIndex(index: Int): Shape = all[index.mod(all.size)]
+}
+
+class MorphShape(
+    private val morph: Morph,
+    private val progress: Float,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val path = morph.toPath(progress).asComposePath()
+        val bounds = morph.calculateBounds()
+        val matrix = Matrix()
+        matrix.scale(size.width / (bounds[2] - bounds[0]), size.height / (bounds[3] - bounds[1]))
+        matrix.translate(-bounds[0], -bounds[1])
+        path.transform(matrix)
+        return Outline.Generic(path)
+    }
 }
