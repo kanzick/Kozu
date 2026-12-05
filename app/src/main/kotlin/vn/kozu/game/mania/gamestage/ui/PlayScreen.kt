@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.SystemClock
+import android.util.Log
 import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -45,8 +46,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -65,12 +70,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import vn.kozu.R
+import vn.kozu.game.mania.gamestage.media.BackgroundLoader
 import vn.kozu.game.mania.gamestage.playtype.Landscape3DPerspective
 import vn.kozu.game.mania.gamestage.playtype.LandscapeProjection
 import vn.kozu.game.mania.gamestage.playtype.LandscapeVerticalScrolling
@@ -153,8 +163,30 @@ fun PlayScreen(
     val firstVisible = remember(session) { IntArray(chart.keys) }
     val touchRouter = remember(session) { arrayOfNulls<TouchInputRouter>(1) }
     val touchRadiusPx = with(LocalDensity.current) { 24.dp.toPx() }
+    var backgroundSize by remember(session) { mutableStateOf(IntSize.Zero) }
+    var background by remember(session) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(session, backgroundSize) {
+        if (backgroundSize.width <= 0 || backgroundSize.height <= 0) return@LaunchedEffect
+        val file = session.difficulty.backgroundFile(session.song.folder) ?: return@LaunchedEffect
+        background = withContext(Dispatchers.IO) {
+            try {
+                BackgroundLoader.load(file, backgroundSize.width, backgroundSize.height).also {
+                    if (it == null) Log.w("PlayScreen", "Cannot decode beatmap background: ${file.path}")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("PlayScreen", "Cannot load beatmap background: ${file.path}", e)
+                null
+            }
+        }
+    }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF080B10))) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF080B10)).onSizeChanged { backgroundSize = it }) {
+        background?.let {
+            Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = session.settings.backgroundDim.coerceIn(0, 100) / 100f)))
+        }
         Canvas(
             Modifier
                 .fillMaxSize()
