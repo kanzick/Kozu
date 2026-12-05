@@ -113,6 +113,7 @@ import vn.kozu.ui.components.PlaylistPickerSheet
 import vn.kozu.ui.components.TrackActions
 import vn.kozu.ui.components.TrackMenuSheet
 import vn.kozu.ui.components.rememberIsMetered
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.AllBeatmapsScreen
 import vn.kozu.ui.explore.ExploreScreen
 import vn.kozu.ui.game.GameScreen
@@ -206,6 +207,8 @@ fun KozuApp() {
         KozuShell(container = container, settings = settings)
     }
 }
+
+private fun MutableTransitionState<Boolean>.isFullyShown(): Boolean = currentState && targetState
 
 @Composable
 private fun KozuShell(
@@ -307,12 +310,12 @@ private fun KozuShell(
     val overlayScreenOpen = settingsOpen || allBeatmapsOpen || statsOpen || newsOpen
     val mainPageVisible =
         !(
-            settingsVisibility.currentState || settingsVisibility.targetState ||
-                allBeatmapsVisibility.currentState || allBeatmapsVisibility.targetState ||
-                statsVisibility.currentState || statsVisibility.targetState ||
-                newsVisibility.currentState || newsVisibility.targetState ||
-                playerVisibility.currentState || playerVisibility.targetState ||
-                personVisibility.currentState || personVisibility.targetState ||
+            settingsVisibility.isFullyShown() ||
+                allBeatmapsVisibility.isFullyShown() ||
+                statsVisibility.isFullyShown() ||
+                newsVisibility.isFullyShown() ||
+                playerVisibility.isFullyShown() ||
+                personVisibility.isFullyShown() ||
                 onboardingVisibility.currentState || onboardingVisibility.targetState
         )
     val overlayMiniInset = if (state.current != null) with(density) { overlayMiniPx.toDp() } else 0.dp
@@ -501,7 +504,7 @@ private fun KozuShell(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface),
+                .tonalBackdrop(),
         ) {
             if (mainPageVisible) {
                 TabHost(selected = tab) { current ->
@@ -682,7 +685,7 @@ private fun KozuShell(
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface)
+                            .tonalBackdrop()
                             .pointerInput(Unit) { detectTapGestures { } },
                     ) {
                         vn.kozu.ui.settings

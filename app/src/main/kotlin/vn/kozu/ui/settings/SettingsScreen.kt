@@ -14,7 +14,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,6 +81,7 @@ import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.scrollReveal
 import vn.kozu.ui.components.rememberSyncedTextFieldState
+import vn.kozu.ui.components.tonalBackdrop
 
 private val rootPageGroups =
     listOf(
@@ -143,7 +143,7 @@ fun SettingsScreen(
         highlight = null
     }
 
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    Box(modifier.fillMaxSize().tonalBackdrop()) {
         CompositionLocalProvider(LocalSettingsHighlight provides highlight) {
             AnimatedContent(
                 targetState = page,
@@ -442,7 +442,7 @@ private fun SettingsSearchOverlay(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
+                .tonalBackdrop()
                 .imePadding(),
     ) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
