@@ -1,6 +1,7 @@
 package vn.kozu.game.mania.skin
 
 import java.io.File
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
@@ -11,6 +12,19 @@ import java.util.UUID
 import java.util.zip.ZipInputStream
 
 data class SkinRecord(val id: String, val name: String)
+
+internal class SkinSizeLimit(private val description: String) {
+    private var bytes = 0L
+
+    fun add(count: Long) {
+        if (count < 0 || count > MAX_BYTES - bytes) throw IOException("$description exceeds 5 GiB")
+        bytes += count
+    }
+
+    private companion object {
+        const val MAX_BYTES = 5L * 1024L * 1024L * 1024L
+    }
+}
 
 class SkinStore(private val root: File) {
     private val skins = File(root, "skins")
@@ -92,10 +106,11 @@ class SkinStore(private val root: File) {
         val rootPath = destination.canonicalPath + File.separator
         val names = HashSet<String>()
         var count = 0
-        var bytes = 0L
-        var images = 0
+        val expandedSize = SkinSizeLimit("Extracted skin")
         val buffer = ByteArray(32 * 1024)
-        ZipInputStream(input.buffered()).use { zip ->
+        val limited = ArchiveSizeInputStream(input)
+        val buffered = limited.buffered()
+        ZipInputStream(buffered).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 if (++count > MAX_ENTRIES) throw IOException("Skin archive contains too many entries")
@@ -108,6 +123,7 @@ class SkinStore(private val root: File) {
                 if (!output.path.startsWith(rootPath)) throw IOException("Unsafe skin archive entry: ${entry.name}")
                 if (entry.isDirectory) {
                     ensureDirectory(output)
+                    if (zip.read(buffer) != -1) throw IOException("Skin archive directory contains data: $name")
                     continue
                 }
                 if (!names.add(name.lowercase(Locale.ROOT))) throw IOException("Duplicate skin archive entry: $name")
@@ -116,15 +132,30 @@ class SkinStore(private val root: File) {
                     while (true) {
                         val read = zip.read(buffer)
                         if (read < 0) break
-                        bytes += read
-                        if (bytes > MAX_BYTES) throw IOException("Skin archive is too large")
+                        expandedSize.add(read.toLong())
                         target.write(buffer, 0, read)
                     }
                 }
-                if (name.endsWith(".png", ignoreCase = true)) images++
             }
+            while (buffered.read(buffer) != -1) { }
         }
-        if (images == 0) throw IOException("Skin archive contains no PNG images")
+        if (count == 0) throw IOException("Skin archive contains no entries")
+    }
+
+    private class ArchiveSizeInputStream(input: InputStream) : FilterInputStream(input) {
+        private val size = SkinSizeLimit("Skin archive")
+
+        override fun read(): Int {
+            val value = `in`.read()
+            if (value != -1) size.add(1)
+            return value
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val read = `in`.read(buffer, offset, length)
+            if (read > 0) size.add(read.toLong())
+            return read
+        }
     }
 
     private fun readSkinName(assets: File): String? {
@@ -160,8 +191,7 @@ class SkinStore(private val root: File) {
 
     private companion object {
         val DRIVE_PATH = Regex("^[A-Za-z]:")
-        const val MAX_ENTRIES = 4096
-        const val MAX_BYTES = 128L * 1024L * 1024L
+        const val MAX_ENTRIES = 100_000
         const val MAX_INI_BYTES = 1024L * 1024L
     }
 }

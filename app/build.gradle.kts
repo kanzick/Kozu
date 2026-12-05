@@ -129,6 +129,7 @@ android {
     }
 
     sourceSets.getByName("test").kotlin.directories.add("src/gameplayTest/kotlin")
+    sourceSets.getByName("test").kotlin.directories.add("src/skinTest/kotlin")
 
     lint {
         checkReleaseBuilds = false

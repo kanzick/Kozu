@@ -298,6 +298,16 @@ private fun SettingsPanel(
         onFinished = { onCommit(s) },
     )
 
+    SettingSlider(
+        AppStrings.get(R.string.s_background_dim_0_clear_100_dark),
+        "${s.backgroundDim}%",
+        s.backgroundDim.toFloat(),
+        0f..100f,
+        99,
+        onChange = { onChange(s.copy(backgroundDim = it.roundToInt()).coerced()) },
+        onFinished = { onCommit(s) },
+    )
+
     Text(stringResource(R.string.speed), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
     SettingSlider(
         AppStrings.get(R.string.s_note_speed),
