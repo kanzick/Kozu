@@ -100,6 +100,7 @@ import vn.kozu.domain.model.OsuProfile
 import vn.kozu.domain.model.QuickPicksLayout
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.FullBeatmapArt
+import vn.kozu.ui.components.KozuContainedLoading
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalTrackActions
@@ -148,6 +149,8 @@ fun HomeScreen(
         }
     }
     val refreshing = ui.isRefreshing || isAppRefreshing
+    val isInitialLoading =
+        ui.isLoading && ui.quickPicks.isEmpty() && ui.mix.isEmpty() && ui.recent.isEmpty() && ui.madeForYou.isEmpty()
     val refreshRotation =
         if (refreshing) {
             val transition = rememberInfiniteTransition(label = "home-refresh")
@@ -218,98 +221,102 @@ fun HomeScreen(
                 )
             },
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().softTopEdge(listState),
-                contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
-            ) {
-                item(key = "greeting") { Greeting(name = ui.displayName) }
+            if (isInitialLoading) {
+                KozuContainedLoading()
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().softTopEdge(listState),
+                    contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
+                ) {
+                    item(key = "greeting") { Greeting(name = ui.displayName) }
 
-                ui.profile?.let { profile ->
-                    item(key = "osu-profile") {
-                        Column(Modifier.padding(top = 20.dp)) {
-                            OsuPulseCard(profile = profile)
+                    ui.profile?.let { profile ->
+                        item(key = "osu-profile") {
+                            Column(Modifier.padding(top = 20.dp)) {
+                                OsuPulseCard(profile = profile)
+                            }
                         }
                     }
-                }
 
-                if (appSettings.showQuickPicks && ui.quickPicks.isNotEmpty()) {
-                    item(key = "quick-picks") {
-                        Column {
-                            Spacer(Modifier.height(28.dp))
-                            SectionHeader(title = stringResource(R.string.quick_picks))
-                            Spacer(Modifier.height(14.dp))
-                            QuickPicks(
-                                picks = ui.quickPicks,
-                                layout = appSettings.quickPicksLayout,
-                                onPlay = { index -> actions.play(ui.quickPicks, index) },
-                                onTogglePlayPause = actions::togglePlayPause,
-                                onMore = actions::openMenu,
-                            )
+                    if (appSettings.showQuickPicks && ui.quickPicks.isNotEmpty()) {
+                        item(key = "quick-picks") {
+                            Column {
+                                Spacer(Modifier.height(28.dp))
+                                SectionHeader(title = stringResource(R.string.quick_picks))
+                                Spacer(Modifier.height(14.dp))
+                                QuickPicks(
+                                    picks = ui.quickPicks,
+                                    layout = appSettings.quickPicksLayout,
+                                    onPlay = { index -> actions.play(ui.quickPicks, index) },
+                                    onTogglePlayPause = actions::togglePlayPause,
+                                    onMore = actions::openMenu,
+                                )
+                            }
                         }
                     }
-                }
 
-                if (appSettings.showMixCard) {
-                    item(key = "mix") {
-                        var playedOrder by remember(ui.mix) { mutableStateOf<List<Beatmap>?>(null) }
-                        Column {
-                            Spacer(Modifier.height(28.dp))
-                            YourMixCard(
-                                mix = playedOrder ?: ui.mix,
-                                totalCount = ui.mix.size,
-                                onShuffle = {
-                                    playedOrder = actions.playShuffledWithOrder(ui.mix)
-                                },
-                            )
+                    if (appSettings.showMixCard) {
+                        item(key = "mix") {
+                            var playedOrder by remember(ui.mix) { mutableStateOf<List<Beatmap>?>(null) }
+                            Column {
+                                Spacer(Modifier.height(28.dp))
+                                YourMixCard(
+                                    mix = playedOrder ?: ui.mix,
+                                    totalCount = ui.mix.size,
+                                    onShuffle = {
+                                        playedOrder = actions.playShuffledWithOrder(ui.mix)
+                                    },
+                                )
+                            }
                         }
                     }
-                }
 
-                if (ui.recent.isNotEmpty()) {
-                    item(key = "recent") {
-                        Column {
-                            Spacer(Modifier.height(32.dp))
-                            SectionHeader(title = stringResource(R.string.recently_played))
-                            Spacer(Modifier.height(14.dp))
-                            RecentlyPlayedGrid(recent = ui.recent) { index -> actions.play(ui.recent, index) }
+                    if (ui.recent.isNotEmpty()) {
+                        item(key = "recent") {
+                            Column {
+                                Spacer(Modifier.height(32.dp))
+                                SectionHeader(title = stringResource(R.string.recently_played))
+                                Spacer(Modifier.height(14.dp))
+                                RecentlyPlayedGrid(recent = ui.recent) { index -> actions.play(ui.recent, index) }
+                            }
                         }
                     }
-                }
 
-                item(key = "stats") {
-                    Column {
-                        Spacer(Modifier.height(32.dp))
-                        ListeningStatsCard(
-                            stats = ui.stats,
-                            onOpenHistory = onOpenStats,
-                            onPlayTop = { top -> actions.play(listOf(top), 0) },
-                        )
-                    }
-                }
-
-                if (ui.madeForYou.isNotEmpty()) {
-                    item(key = "made-header") {
+                    item(key = "stats") {
                         Column {
                             Spacer(Modifier.height(32.dp))
-                            SectionHeader(
-                                title = stringResource(R.string.osu_updates),
-                                subtitle = stringResource(R.string.recently_updated_beatmaps),
-                                onAction = onOpenExplore,
+                            ListeningStatsCard(
+                                stats = ui.stats,
+                                onOpenHistory = onOpenStats,
+                                onPlayTop = { top -> actions.play(listOf(top), 0) },
                             )
-                            Spacer(Modifier.height(14.dp))
                         }
                     }
-                    itemsIndexed(ui.madeForYou, key = { _, b -> "made-${b.id}" }) { index, beatmap ->
-                        TrackRow(
-                            beatmap = beatmap,
-                            shape = segmentedShape(index, ui.madeForYou.size),
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = 20.dp)
-                                    .padding(vertical = 1.5.dp),
-                            onClick = { actions.play(ui.madeForYou, index) },
-                        )
+
+                    if (ui.madeForYou.isNotEmpty()) {
+                        item(key = "made-header") {
+                            Column {
+                                Spacer(Modifier.height(32.dp))
+                                SectionHeader(
+                                    title = stringResource(R.string.osu_updates),
+                                    subtitle = stringResource(R.string.recently_updated_beatmaps),
+                                    onAction = onOpenExplore,
+                                )
+                                Spacer(Modifier.height(14.dp))
+                            }
+                        }
+                        itemsIndexed(ui.madeForYou, key = { _, b -> "made-${b.id}" }) { index, beatmap ->
+                            TrackRow(
+                                beatmap = beatmap,
+                                shape = segmentedShape(index, ui.madeForYou.size),
+                                modifier =
+                                    Modifier
+                                        .padding(horizontal = 20.dp)
+                                        .padding(vertical = 1.5.dp),
+                                onClick = { actions.play(ui.madeForYou, index) },
+                            )
+                        }
                     }
                 }
             }
