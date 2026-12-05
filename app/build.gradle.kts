@@ -185,6 +185,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.palette)
+    implementation(libs.androidx.graphics.shapes)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     implementation(libs.androidx.profileinstaller)
