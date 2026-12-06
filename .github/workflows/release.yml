@@ -256,11 +256,11 @@ jobs:
           body = release.get("body") or ""
 
           variants = [
-              ("kozu-arm64-v8a", "kozu-arm64-v8a.apk", "**Recommended:** Modern ARM64 phones (Pixel, Samsung, OnePlus, Xiaomi, etc.)"),
+              ("kozu-arm64-v8a", "kozu-arm64-v8a.apk", "**Recommended:** Modern ARM64 phones today"),
               ("kozu-armeabi-v7a", "kozu-armeabi-v7a.apk", "Older/budget 32-bit ARM phones"),
               ("kozu-universal", "kozu-universal.apk", "Includes all supported architectures"),
               ("kozu-x86", "kozu-x86.apk", "32-bit x86 emulators"),
-              ("kozu-x86_64", "kozu-x86_64.apk", "64-bit x86 emulators and Chromebooks"),
+              ("kozu-x86_64", "kozu-x86_64.apk", "64-bit x86 emulators/chromebooks"),
           ]
 
           expected = {f for _, f, _ in variants}
@@ -271,7 +271,7 @@ jobs:
           header = "## Downloads⬇️"
           encoded_tag = quote(tag, safe="")
           rows = [f"| [`{name}`](https://github.com{repo}/releases/download/{encoded_tag}/{quote(file, safe='')}) | {desc} |" for name, file, desc in variants]
-          table = "\n".join([header, "", "| APK | Devices |", "|---|---|", *rows])
+          table = "\n".join([header, "", "| APK | Devices (Android 9+) |", "|---|---|", *rows])
 
           if header in body:
               body = body[:body.index(header)].rstrip()
@@ -284,5 +284,3 @@ jobs:
           PY
 
           gh release edit "$TAG" --notes-file release-notes.md
-
-
