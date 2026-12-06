@@ -425,6 +425,9 @@
     <string name="recently_played">Đã phát gần đây</string>
     <string name="reclaimable_space">Dung lượng có thể giải phóng</string>
     <string name="reduce_effects_to_save_battery">Giảm hiệu ứng để tiết kiệm pin.</string>
+    <string name="liquid_glass">Kính lỏng (Liquid glass)</string>
+    <string name="liquid_glass_desc">Hiệu ứng kính mờ có khúc xạ cho thanh điều hướng và mini player. Cần Android 12 trở lên.</string>
+    <string name="local_add_music">Thêm nhạc</string>
     <string name="refresh_cached_catalog_pages">Làm mới các trang kho beatmap đã lưu đệm.</string>
     <string name="refresh_catalog">Làm mới danh mục</string>
     <string name="refresh_device_info">Làm mới thông tin thiết bị</string>
@@ -988,10 +991,8 @@
     <string name="local_files_added">Đã thêm %1$d bài hát</string>
     <string name="local_remove_from_library">Xóa khỏi Trên máy</string>
     <string name="local_empty_title">Chưa có bài hát nào trên máy</string>
-    <string name="local_empty_message">Quét thiết bị hoặc thêm thư mục để nghe nhạc có sẵn trong điện thoại.</string>
-    <string name="local_permission_message">Cho phép truy cập tệp âm thanh để Kozu tìm nhạc trong điện thoại, hoặc tự thêm thư mục.</string>
-    <string name="local_scan_device">Quét thiết bị</string>
-    <string name="local_allow_access">Cho phép truy cập</string>
+    <string name="local_empty_message">Kéo xuống để quét thiết bị, hoặc dùng nút thêm để chọn thư mục hoặc tệp nhạc.</string>
+    <string name="local_permission_message">Kéo xuống để cho phép truy cập tệp âm thanh để Kozu tìm nhạc trong điện thoại, hoặc thêm thư mục bằng nút thêm.</string>
     <string name="local_add_folder">Thêm thư mục</string>
     <string name="local_add_files">Thêm tệp</string>
     <string name="local_folders_count">Thư mục (%1$d)</string>

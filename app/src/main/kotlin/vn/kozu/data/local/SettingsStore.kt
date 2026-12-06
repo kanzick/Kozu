@@ -122,6 +122,7 @@ class SettingsStore(
         val paletteStyle = stringPreferencesKey("palette_style")
         val highRefreshRate = booleanPreferencesKey("high_refresh_rate")
         val performanceMode = booleanPreferencesKey("performance_mode")
+        val liquidGlass = booleanPreferencesKey("liquid_glass")
         val blurPlayer = booleanPreferencesKey("blur_player")
         val blurIntensity = intPreferencesKey("blur_intensity")
         val showFileInfo = booleanPreferencesKey("show_file_info")
@@ -312,6 +313,7 @@ class SettingsStore(
                         paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
                         highRefreshRate = prefs[Keys.highRefreshRate] ?: true,
                         performanceMode = prefs[Keys.performanceMode] ?: false,
+                        liquidGlass = prefs[Keys.liquidGlass] ?: false,
                         blurPlayer = prefs[Keys.blurPlayer] ?: true,
                         blurIntensity = (prefs[Keys.blurIntensity] ?: 72).coerceIn(0, 120),
                         showFileInfo = prefs[Keys.showFileInfo] ?: false,
@@ -528,6 +530,8 @@ class SettingsStore(
         withContext(Dispatchers.IO) { prefsCache.edit().putBoolean("performance_mode", enabled).commit() }
         store.edit { it[Keys.performanceMode] = enabled }
     }
+
+    suspend fun setLiquidGlass(enabled: Boolean) = store.edit { it[Keys.liquidGlass] = enabled }
 
     suspend fun setBlurPlayer(enabled: Boolean) = store.edit { it[Keys.blurPlayer] = enabled }
 
