@@ -50,9 +50,10 @@ fun KozuSearchField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(KozuSearchFieldHeight),
+                .height(KozuSearchFieldHeight)
+                .glassSurface(RoundedCornerShape(KozuSearchFieldHeight / 2), MaterialTheme.colorScheme.surfaceContainerHigh),
         shape = RoundedCornerShape(KozuSearchFieldHeight / 2),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentColor = onSurface,
     ) {
         Row(
