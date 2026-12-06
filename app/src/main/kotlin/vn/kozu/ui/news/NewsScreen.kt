@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,11 +33,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -63,7 +61,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -84,6 +81,8 @@ import vn.kozu.data.news.NewsFeedPage
 import vn.kozu.data.news.NewsPost
 import vn.kozu.data.news.NewsReadState
 import vn.kozu.di.AppContainer
+import vn.kozu.ui.components.CenteredHeader
+import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.KozuSearchField
 import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.LocalOverlayBottomInset
@@ -263,63 +262,40 @@ fun NewsScreen(
                 .fillMaxSize()
                 .tonalBackdrop(),
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
-                        ),
-                    ),
-                ).statusBarsPadding(),
-        ) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TopIcon(R.drawable.at_arrow_back, stringResource(R.string.back)) {
-                    if (openId != null) openId = null else onBack()
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.news_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+        CenteredHeader(
+            title = stringResource(R.string.news_title),
+            leading = {
+                HeaderAction(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    onClick = { if (openId != null) openId = null else onBack() },
+                    startPadding = 0.dp,
                 )
+            },
+            trailing = {
                 if (openId != null) {
-                    TopIcon(R.drawable.at_share, stringResource(R.string.open_on_osu)) {
-                        detail?.url?.let(openExternal)
-                    }
-                }
-            }
-            if (openId == null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    KozuSearchField(
-                        query = query,
-                        onQueryChange = { query = it },
-                        onSearch = {},
-                        placeholder = stringResource(R.string.news_search_placeholder),
-                        modifier = Modifier.weight(1f),
+                    HeaderAction(
+                        icon = ImageVector.vectorResource(R.drawable.at_share),
+                        contentDescription = stringResource(R.string.open_on_osu),
+                        onClick = { detail?.url?.let(openExternal) },
+                        startPadding = 0.dp,
                     )
-                    Spacer(Modifier.width(8.dp))
+                } else {
                     FilterAction(
                         active = selectedYear != 0 || selectedMonth != 0,
                         onClick = { showFilters = true },
                     )
                 }
-            }
+            },
+        )
+        if (openId == null) {
+            KozuSearchField(
+                query = query,
+                onQueryChange = { query = it },
+                onSearch = {},
+                placeholder = stringResource(R.string.news_search_placeholder),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            )
         }
 
         AnimatedContent(
@@ -669,24 +645,6 @@ private fun NewsFilterChip(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-    }
-}
-
-@Composable
-private fun TopIcon(
-    icon: Int,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier.size(46.dp).clip(CircleShape).bounceClick(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            ImageVector.vectorResource(icon),
-            contentDescription = description,
-            modifier = Modifier.size(24.dp),
         )
     }
 }
