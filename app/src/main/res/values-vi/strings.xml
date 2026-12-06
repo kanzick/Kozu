@@ -100,7 +100,6 @@
     <string name="choose_library_tab">Chọn tab thư viện</string>
     <string name="choose_light_dark_or_system_theme">Chọn giao diện sáng, tối hoặc theo hệ thống.</string>
     <string name="choose_mini_player_colors">Chọn màu mini player.</string>
-    <string name="choose_player_design">Chọn thiết kế trình phát</string>
     <string name="choose_the_app_font">Chọn phông chữ ứng dụng.</string>
     <string name="choose_the_app_icon">Chọn biểu tượng ứng dụng.</string>
     <string name="choose_the_app_language">Chọn ngôn ngữ ứng dụng.</string>
@@ -1267,6 +1266,10 @@
     <string name="s_enable_notifications_to_control_kozu_f">Bật thông báo để điều khiển Kozu từ màn hình khóa và thanh thông báo.</string>
     <string name="s_permission_granted">Đã cấp quyền</string>
     <string name="s_enable_notifications">Bật thông báo</string>
+    <string name="music_access">Truy cập nhạc</string>
+    <string name="music_access_description">Cho phép Kozu đọc các tệp âm thanh trên thiết bị để quét nhạc cục bộ vào thư viện.</string>
+    <string name="allow_music_access">Cho phép truy cập nhạc</string>
+    <string name="music_access_enabled">Đã bật truy cập nhạc</string>
     <string name="s_could_not_open_the_selected_file">Không mở được tệp đã chọn</string>
     <string name="s_the_backup_archive_is_too_large">Tệp sao lưu quá lớn</string>
     <string name="s_invalid_backup">Bản sao lưu không hợp lệ</string>
@@ -1312,9 +1315,6 @@
     <string name="s_search">Tìm kiếm</string>
     <string name="s_library">Thư viện</string>
     <string name="s_game">Game</string>
-    <string name="s_player_design">Thiết kế trình phát</string>
-    <string name="s_preview_the_full_player_then_choose_th">Xem trước trình phát đầy đủ rồi chọn bố cục bạn thích.</string>
-    <string name="s_you_can_change_this_later_in_settings_5">Bạn có thể đổi sau trong Cài đặt  >  Giao diện  >  Trình phát</string>
     <string name="s_start_page">Trang khởi động</string>
     <string name="s_choose_which_kozu_page_opens_first">Chọn trang Kozu mở đầu tiên.</string>
     <string name="s_your_personalized_overview">Tổng quan dành riêng cho bạn.</string>
