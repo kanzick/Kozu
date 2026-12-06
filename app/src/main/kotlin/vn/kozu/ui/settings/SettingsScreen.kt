@@ -17,6 +17,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -432,6 +435,7 @@ private fun SettingsSearchOverlay(
     val keyboard = LocalSoftwareKeyboardController.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val results = remember(query, context) { SettingsSearch.search(context, query) }
+    val history = remember { SettingsSearchHistory(context) }
 
     LaunchedEffect(Unit) {
         delay(120)
@@ -471,7 +475,10 @@ private fun SettingsSearchOverlay(
                     placeholder = { Text(stringResource(R.string.search_settings)) },
                     textStyle = MaterialTheme.typography.bodyLarge,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    onKeyboardAction = { keyboard?.hide() },
+                    onKeyboardAction = {
+                        history.add(query)
+                        keyboard?.hide()
+                    },
                     colors =
                         TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
@@ -489,7 +496,7 @@ private fun SettingsSearchOverlay(
         }
 
         if (query.isBlank()) {
-            SearchHint()
+            if (history.items.isEmpty()) SearchHint(onSelect = { query = it }) else SettingsSearchHistoryList(history = history, onSelect = { query = it })
         } else if (results.isEmpty()) {
             Column(
                 modifier =
@@ -529,6 +536,7 @@ private fun SettingsSearchOverlay(
                             Modifier
                                 .fillMaxWidth()
                                 .bounceClick(pressedScale = 0.985f) {
+                                    history.add(query)
                                     keyboard?.hide()
                                     onPick(setting)
                                 },
@@ -569,8 +577,9 @@ private fun SettingsSearchOverlay(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SearchHint() {
+private fun SearchHint(onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier =
@@ -599,8 +608,27 @@ private fun SearchHint() {
             color = colors.onSurfaceVariant.copy(alpha = 0.38f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+        Spacer(Modifier.height(20.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SUGGESTED_PAGES.forEach { page ->
+                val label = page.titleText()
+                AssistChip(onClick = { onSelect(label) }, label = { Text(label) })
+            }
+        }
     }
 }
+
+private val SUGGESTED_PAGES =
+    listOf(
+        SettingsPage.APPEARANCE,
+        SettingsPage.PLAYBACK,
+        SettingsPage.STORAGE,
+        SettingsPage.DOWNLOADS,
+        SettingsPage.LANGUAGE,
+    )
 
 @Composable
 private fun SearchEntryBar(onClick: () -> Unit) {

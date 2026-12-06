@@ -1026,6 +1026,10 @@
     <string name="app_style_classic">Classic</string>
     <string name="navigation_style_floating">Floating</string>
     <string name="navigation_style_classic">Classic</string>
+    <string name="navigation_style_dock">Dock</string>
+    <string name="navigation_style_dock_desc">A small floating capsule with icons only, centered at the bottom.</string>
+    <string name="navigation_style_minimal">Minimal</string>
+    <string name="navigation_style_minimal_desc">A rounded bar with icons, labels and a sliding indicator.</string>
     <string name="start_tab_home">Home</string>
     <string name="start_tab_explore">Explore</string>
     <string name="start_tab_library">Library</string>
@@ -1057,8 +1061,6 @@
     <string name="app_font_google_sans">Google Sans</string>
     <string name="app_font_kozu">Quicksand</string>
     <string name="app_font_comfortaa">Comfortaa</string>
-    <string name="app_font_nunito">Nunito</string>
-    <string name="app_font_roboto">Roboto / Sans Serif</string>
     <string name="app_font_system">System default</string>
     <string name="library_navigation_mode_compact">Compact swipe tabs</string>
     <string name="library_navigation_mode_tab_row">Visible tab row</string>

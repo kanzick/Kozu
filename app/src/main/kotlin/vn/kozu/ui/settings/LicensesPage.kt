@@ -103,12 +103,6 @@ private fun attributions() =
             url = "https://github.com/alexeiva/comfortaa",
         ),
         AttributionEntry(
-            name = "Nunito",
-            license = "SIL Open Font License 1.1",
-            description = "Nunito font family by The Nunito Project Authors.",
-            url = "https://github.com/googlefonts/nunito",
-        ),
-        AttributionEntry(
             name = AppStrings.get(R.string.s_osu_api_and_assets),
             license = AppStrings.get(R.string.s_third_party_terms_and_creator_rights),
             description = AppStrings.get(R.string.kozu_accesses_beatmap_metadata_covers_and_previews_f),

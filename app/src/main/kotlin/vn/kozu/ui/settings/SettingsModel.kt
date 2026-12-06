@@ -68,6 +68,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.ViewAgenda
@@ -94,7 +95,7 @@ enum class SettingsPage(
     MUSIC(R.string.music, R.string.catalog_and_library_sync, Icons.Rounded.LibraryMusic),
     CONTENT(R.string.content, R.string.titles_and_catalog_preferences, Icons.Rounded.Language),
     APPEARANCE(R.string.appearance, R.string.theme_and_layout, Icons.Rounded.Palette),
-    LANGUAGE(R.string.language, R.string.app_language, Icons.Rounded.Language),
+    LANGUAGE(R.string.language, R.string.app_language, Icons.Rounded.Translate),
     TYPOGRAPHY(R.string.typography, R.string.font_and_text, Icons.Rounded.TextFields),
     PLAYER_STYLE(R.string.player, R.string.mini_player_and_full_player, Icons.Rounded.PlayCircle),
     PLAYBACK(R.string.playback, R.string.audio_settings, Icons.Rounded.MusicNote),
@@ -122,7 +123,7 @@ enum class Setting(
 ) {
     LANGUAGE(
         SettingsPage.LANGUAGE,
-        Icons.Rounded.Language,
+        Icons.Rounded.Translate,
         R.string.language,
         R.string.choose_the_app_language,
         "locale translation system",
@@ -273,7 +274,7 @@ enum class Setting(
         Icons.Rounded.FormatSize,
         R.string.app_font,
         R.string.choose_the_app_font,
-        "typeface quicksand roboto google sans flex",
+        "typeface quicksand google sans flex",
     ),
     TEXT_SIZE(
         SettingsPage.TYPOGRAPHY,

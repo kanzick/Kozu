@@ -59,6 +59,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DarkMode
@@ -76,6 +77,7 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -145,6 +147,7 @@ import vn.kozu.domain.model.ThemePreset
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.tonalBackdrop
+import vn.kozu.ui.navigation.FloatingNavBar
 import vn.kozu.ui.navigation.KozuTab
 import vn.kozu.ui.settings.SwatchDots
 import vn.kozu.ui.settings.rememberPresetSwatches
@@ -1185,11 +1188,14 @@ private fun NavigationStep(
     settings: AppSettings,
 ) {
     val scope = rememberCoroutineScope()
-    val floating = settings.navigationStyle == NavigationStyle.FLOATING
+    val style = settings.navigationStyle
+    val floating = style == NavigationStyle.FLOATING
     val compact = settings.compactNavigation
     val selectedStyle =
         when {
-            !floating -> 2
+            style == NavigationStyle.DOCK -> 2
+            style == NavigationStyle.MINIMAL -> 3
+            style == NavigationStyle.CLASSIC -> 4
             compact -> 1
             else -> 0
         }
@@ -1219,6 +1225,16 @@ private fun NavigationStep(
                     container.settings.setCompactNavigation(true)
                 }
 
+                2 -> {
+                    container.settings.setNavigationStyle(NavigationStyle.DOCK)
+                    container.settings.setCompactNavigation(false)
+                }
+
+                3 -> {
+                    container.settings.setNavigationStyle(NavigationStyle.MINIMAL)
+                    container.settings.setCompactNavigation(false)
+                }
+
                 else -> {
                     container.settings.setNavigationStyle(NavigationStyle.CLASSIC)
                     container.settings.setCompactNavigation(false)
@@ -1238,7 +1254,7 @@ private fun NavigationStep(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SetupHeading(AppStrings.get(R.string.s_app_navigation), AppStrings.get(R.string.s_choose_the_style_of_kozu_s_bottom_navi))
-        NavPreview(floating = floating, compact = compact, radius = radius)
+        NavPreview(style = style, compact = compact, radius = radius)
         if (floating) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -1306,11 +1322,25 @@ private fun NavigationStep(
             onClick = { selectNavigation(1) },
         )
         OptionCard(
+            icon = Icons.Rounded.Apps,
+            title = AppStrings.get(R.string.navigation_style_dock),
+            subtitle = AppStrings.get(R.string.navigation_style_dock_desc),
+            selected = selectedStyle == 2,
+            onClick = { selectNavigation(2) },
+        )
+        OptionCard(
+            icon = Icons.Rounded.ViewAgenda,
+            title = AppStrings.get(R.string.navigation_style_minimal),
+            subtitle = AppStrings.get(R.string.navigation_style_minimal_desc),
+            selected = selectedStyle == 3,
+            onClick = { selectNavigation(3) },
+        )
+        OptionCard(
             icon = Icons.Rounded.PhoneAndroid,
             title = AppStrings.get(R.string.s_full_width_bar),
             subtitle = AppStrings.get(R.string.s_edge_to_edge_navigation_along_the_bott),
-            selected = selectedStyle == 2,
-            onClick = { selectNavigation(2) },
+            selected = selectedStyle == 4,
+            onClick = { selectNavigation(4) },
         )
 
         SkipHint(AppStrings.get(R.string.s_you_can_change_this_later_in_settings_4))
@@ -1319,7 +1349,7 @@ private fun NavigationStep(
 
 @Composable
 private fun NavPreview(
-    floating: Boolean,
+    style: NavigationStyle,
     compact: Boolean,
     radius: Float,
 ) {
@@ -1379,7 +1409,16 @@ private fun NavPreview(
                         .background(colors.surfaceContainerHighest),
                 )
             }
-            if (floating) {
+            if (style == NavigationStyle.DOCK || style == NavigationStyle.MINIMAL) {
+                FloatingNavBar(
+                    selected = KozuTab.entries.getOrElse(previewSelected) { KozuTab.HOME },
+                    style = style,
+                    onSelect = { previewSelected = it.ordinal },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    compact = compact,
+                    applyInsets = false,
+                )
+            } else if (style == NavigationStyle.FLOATING) {
                 val tabs = KozuTab.entries.filter { it.inPill }
                 Row(
                     modifier =

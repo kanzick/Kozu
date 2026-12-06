@@ -75,14 +75,6 @@ private fun resolveFont(
             ResolvedFont(FontFamily(Font(R.font.comfortaa, FontWeight.Normal)), 300, 700, 0)
         }
 
-        AppFont.NUNITO -> {
-            ResolvedFont(FontFamily(Font(R.font.nunito, FontWeight.Normal)), 200, 900, 0)
-        }
-
-        AppFont.ROBOTO -> {
-            ResolvedFont(FontFamily.SansSerif, 100, 900, 0)
-        }
-
         AppFont.SYSTEM -> {
             ResolvedFont(FontFamily.Default, 100, 900, 0)
         }

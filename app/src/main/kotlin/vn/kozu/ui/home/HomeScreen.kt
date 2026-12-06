@@ -112,6 +112,8 @@ import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.TrackPill
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
@@ -740,9 +742,10 @@ private fun QuickPicksCarousel(
                     .align(Alignment.BottomEnd)
                     .padding(end = 28.dp)
                     .size(QuickPickMoreButtonSize)
-                    .bounceClick(onClick = { onMore(picks[focusedIndex.coerceIn(0, picks.lastIndex)]) }),
+                    .bounceClick(onClick = { onMore(picks[focusedIndex.coerceIn(0, picks.lastIndex)]) })
+                    .glassSurface(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.primaryContainer),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
+            color = glassContainerColor(MaterialTheme.colorScheme.primaryContainer),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {

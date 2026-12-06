@@ -1,4 +1,4 @@
-name: Build
+name: Build Check
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Debug Kotlin
+    name: Build Debug
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -38,5 +38,5 @@ jobs:
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
 
-      - name: Debug
-        run: ./gradlew compileDebugKotlin
+      - name: Build debug
+        run: ./gradlew assembleDebug

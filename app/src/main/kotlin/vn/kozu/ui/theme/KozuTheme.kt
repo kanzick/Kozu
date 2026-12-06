@@ -31,17 +31,20 @@ fun KozuTheme(
     secondarySeed: Color? = null,
     tertiarySeed: Color? = null,
     useSystemDynamic: Boolean = false,
+    glass: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val dynamicAvailable = useSystemDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val target =
-        remember(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed, dynamicAvailable) {
-            if (dynamicAvailable) {
-                systemDynamicScheme(context, darkTheme, amoled)
-            } else {
-                kozuColorScheme(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed)
-            }
+        remember(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed, dynamicAvailable, glass) {
+            val scheme =
+                if (dynamicAvailable) {
+                    systemDynamicScheme(context, darkTheme, amoled)
+                } else {
+                    kozuColorScheme(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed)
+                }
+            if (glass) scheme.translucent() else scheme
         }
     val typography =
         remember(appFont, appearance.fontWeightShift, appearance.fontWidth, appearance.fontRoundness) {
@@ -87,3 +90,11 @@ private fun systemDynamicScheme(
         surfaceContainerHighest = Color(0xFF242424),
     )
 }
+
+private fun ColorScheme.translucent(): ColorScheme =
+    copy(
+        surfaceContainerLow = surfaceContainerLow.copy(alpha = 0.5f),
+        surfaceContainer = surfaceContainer.copy(alpha = 0.56f),
+        surfaceContainerHigh = surfaceContainerHigh.copy(alpha = 0.62f),
+        surfaceContainerHighest = surfaceContainerHighest.copy(alpha = 0.68f),
+    )

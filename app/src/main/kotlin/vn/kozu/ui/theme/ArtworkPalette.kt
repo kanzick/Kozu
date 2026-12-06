@@ -60,10 +60,10 @@ object ArtworkPalette {
 
     private fun extract(imageUrl: String): Int? {
         return try {
-            val connection = URL(imageUrl).openConnection() as HttpURLConnection
+            val connection = URL(imageUrl).openConnection()
             connection.connectTimeout = 8_000
             connection.readTimeout = 8_000
-            connection.instanceFollowRedirects = true
+            (connection as? HttpURLConnection)?.instanceFollowRedirects = true
             try {
                 connection.connect()
                 if (connection.contentLengthLong > MAX_IMAGE_BYTES) return null
@@ -92,7 +92,7 @@ object ArtworkPalette {
                     bitmap.recycle()
                 }
             } finally {
-                connection.disconnect()
+                (connection as? HttpURLConnection)?.disconnect()
             }
         } catch (e: CancellationException) {
             throw e

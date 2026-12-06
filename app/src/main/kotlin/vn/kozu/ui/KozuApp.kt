@@ -2,7 +2,6 @@ package vn.kozu.ui
 
 import android.Manifest
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -105,6 +104,7 @@ import vn.kozu.ui.components.LocalBackgroundResolver
 import vn.kozu.ui.components.LocalDownloads
 import vn.kozu.ui.components.LocalFavoriteIds
 import vn.kozu.ui.components.LocalGlassBackdrop
+import vn.kozu.ui.components.LocalGlassSurfaceBackdrop
 import vn.kozu.ui.components.LocalIsSupporter
 import vn.kozu.ui.components.LocalMetered
 import vn.kozu.ui.components.LocalNowPlaying
@@ -116,6 +116,7 @@ import vn.kozu.ui.components.PlaylistPickerSheet
 import vn.kozu.ui.components.TrackActions
 import vn.kozu.ui.components.TrackMenuSheet
 import vn.kozu.ui.components.rememberIsMetered
+import vn.kozu.ui.components.rememberTonalGlow
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.AllBeatmapsScreen
 import vn.kozu.ui.explore.ExploreScreen
@@ -172,9 +173,18 @@ fun KozuApp() {
         }
 
     var artworkSeed by remember { mutableStateOf<Color?>(null) }
-    val currentArt = state.current?.thumbUrl
-    LaunchedEffect(currentArt, settings.artworkColors) {
-        artworkSeed = if (settings.artworkColors) ArtworkPalette.seedColor(currentArt) else null
+    val currentTrack = state.current
+    LaunchedEffect(currentTrack?.id, settings.artworkColors) {
+        artworkSeed =
+            when {
+                !settings.artworkColors || currentTrack == null -> null
+                currentTrack.isLocal -> {
+                    container.streams.resolveBackground(currentTrack.id, false)?.let {
+                        ArtworkPalette.seedColor(it.toURI().toString())
+                    }
+                }
+                else -> ArtworkPalette.seedColor(currentTrack.thumbUrl)
+            }
     }
 
     val artwork = if (state.current != null) artworkSeed else null
@@ -183,10 +193,13 @@ fun KozuApp() {
     val paletteStyle = if (artwork != null || preset == ThemePreset.CUSTOM) settings.paletteStyle else preset.style
     val fixedPreset = artwork == null && preset != ThemePreset.CUSTOM
 
+    val glassEnabled = settings.glassActive
+
     KozuTheme(
         seed = seed,
         darkTheme = dark,
         amoled = settings.amoled,
+        glass = glassEnabled,
         appStyle = settings.appStyle,
         appFont = settings.appFont,
         appearance = settings.appearance,
@@ -210,6 +223,9 @@ fun KozuApp() {
         KozuShell(container = container, settings = settings)
     }
 }
+
+private val AppSettings.glassActive: Boolean
+    get() = liquidGlass && !performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 private fun MutableTransitionState<Boolean>.isFullyShown(): Boolean = currentState && targetState
 
@@ -266,10 +282,10 @@ private fun KozuShell(
     var gameMapPickerViewModel by remember { mutableStateOf<GameViewModel?>(null) }
     var gamePlayActive by remember { mutableStateOf(false) }
 
-    val settingsVisibility = remember { MutableTransitionState(false) }.apply { targetState = settingsOpen }
-    val allBeatmapsVisibility = remember { MutableTransitionState(false) }.apply { targetState = allBeatmapsOpen }
-    val statsVisibility = remember { MutableTransitionState(false) }.apply { targetState = statsOpen }
-    val newsVisibility = remember { MutableTransitionState(false) }.apply { targetState = newsOpen }
+    val settingsVisibility = remember { MutableTransitionState(settingsOpen) }.apply { targetState = settingsOpen }
+    val allBeatmapsVisibility = remember { MutableTransitionState(allBeatmapsOpen) }.apply { targetState = allBeatmapsOpen }
+    val statsVisibility = remember { MutableTransitionState(statsOpen) }.apply { targetState = statsOpen }
+    val newsVisibility = remember { MutableTransitionState(newsOpen) }.apply { targetState = newsOpen }
     val playerVisibility =
         remember { MutableTransitionState(false) }.apply {
             targetState = playerOpen && state.current != null && !personOnTopOfPlayer
@@ -278,7 +294,7 @@ private fun KozuShell(
         remember { MutableTransitionState(false) }.apply {
             targetState = personName != null && (!playerOpen || personOnTopOfPlayer)
         }
-    val onboardingVisibility = remember { MutableTransitionState(false) }.apply { targetState = onboardingOpen }
+    val onboardingVisibility = remember { MutableTransitionState(onboardingOpen) }.apply { targetState = onboardingOpen }
 
     DisposableEffect(playback) {
         vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = { playback.pause() }
@@ -491,9 +507,10 @@ private fun KozuShell(
         remember<suspend (Long, Boolean) -> java.io.File?>(container) {
             { id, allowRemote -> container.streams.resolveBackground(id, allowRemote) }
         }
+    val glassEnabled = settings.glassActive
     val glassBackdrop = rememberLayerBackdrop()
-    val glassEnabled =
-        settings.liquidGlass && !settings.performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val tonalGlow = rememberTonalGlow()
+    val surfaceBackdrop = rememberLayerBackdrop(onDraw = remember(tonalGlow) { { tonalGlow.drawSurface(this) } })
 
     CompositionLocalProvider(
         LocalBackgroundResolver provides backgroundResolver,
@@ -502,6 +519,7 @@ private fun KozuShell(
         LocalMetered provides metered,
         LocalPerformanceMode provides settings.performanceMode,
         LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled },
+        LocalGlassSurfaceBackdrop provides surfaceBackdrop.takeIf { glassEnabled },
         LocalTrackActions provides actions,
         LocalNowPlaying provides NowPlayingInfo(state.current?.id, state.isPlaying),
         LocalFavoriteIds provides favoriteIds,

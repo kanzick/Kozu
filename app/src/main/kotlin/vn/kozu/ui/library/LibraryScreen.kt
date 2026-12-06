@@ -23,6 +23,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -72,6 +74,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.MyLocation
@@ -84,7 +87,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -117,8 +119,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -154,11 +158,14 @@ import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.settings.formatBytes
 import vn.kozu.ui.theme.KozuCookies
+import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.isCompactLayout
 
 private const val PAGER_PAGES = 1_000_000
@@ -283,14 +290,29 @@ fun LibraryScreen(
             onOpenNews = onOpenNews,
         )
 
-        if (compactNavigation && ui.openedPlaylist == null) {
-            PageIndicator(
-                selectedIndex = shownIndex,
-                pageCount = ui.tabOrder.size,
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
-        } else {
-            Spacer(Modifier.height(4.dp))
+        when {
+            ui.openedPlaylist != null -> {
+                Spacer(Modifier.height(4.dp))
+            }
+
+            compactNavigation -> {
+                PageIndicator(
+                    selectedIndex = shownIndex,
+                    pageCount = ui.tabOrder.size,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+
+            else -> {
+                LibraryTabTiles(
+                    selected = ui.tab,
+                    order = ui.tabOrder,
+                    countFor = { libraryTabCount(ui, it) },
+                    onSelect = viewModel::selectTab,
+                    onReorder = { showReorderTabs = true },
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
         }
 
         Surface(
@@ -330,16 +352,6 @@ fun LibraryScreen(
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             Spacer(Modifier.height(8.dp))
-                            if (!compactNavigation) {
-                                LibraryTabRow(
-                                    selected = ui.tab,
-                                    order = ui.tabOrder,
-                                    onSelect = viewModel::selectTab,
-                                    onReorder = { showReorderTabs = true },
-                                    modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
-                                )
-                            }
-
                             val pageListStates =
                                 remember(ui.tabOrder, listState) {
                                     ui.tabOrder.associateWith { tab ->
@@ -561,7 +573,7 @@ private fun LibraryHeader(
             } else {
                 Text(
                     stringResource(R.string.library),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.displaySmall,
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
@@ -594,13 +606,14 @@ private fun SplitTitle(
     val chevronInner by animateDpAsState(if (chevronPressed) 26.dp else 6.dp, spec, label = "chevronInner")
 
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        val titleShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = titleInner, bottomEnd = titleInner)
         Surface(
             onClick = onClick,
             interactionSource = titleSource,
-            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = titleInner, bottomEnd = titleInner),
-            color = container,
+            shape = titleShape,
+            color = glassContainerColor(container),
             contentColor = content,
-            modifier = Modifier.heightIn(min = 52.dp).animateContentSize(),
+            modifier = Modifier.heightIn(min = 52.dp).animateContentSize().glassSurface(titleShape, container),
         ) {
             AnimatedContent(
                 targetState = tab,
@@ -620,13 +633,14 @@ private fun SplitTitle(
                 }
             }
         }
+        val chevronShape = RoundedCornerShape(topStart = chevronInner, bottomStart = chevronInner, topEnd = 28.dp, bottomEnd = 28.dp)
         Surface(
             onClick = onClick,
             interactionSource = chevronSource,
-            shape = RoundedCornerShape(topStart = chevronInner, bottomStart = chevronInner, topEnd = 28.dp, bottomEnd = 28.dp),
-            color = container,
+            shape = chevronShape,
+            color = glassContainerColor(container),
             contentColor = content,
-            modifier = Modifier.size(width = 52.dp, height = 52.dp),
+            modifier = Modifier.size(width = 52.dp, height = 52.dp).glassSurface(chevronShape, container),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -681,8 +695,23 @@ private fun PageIndicator(
 private class GroupButton(
     val icon: ImageVector,
     val description: String,
+    val priority: Int = 0,
     val onClick: () -> Unit,
 )
+
+private class LeadPill(
+    val icon: ImageVector,
+    val label: String,
+    val onClick: () -> Unit,
+    val container: Color,
+    val content: Color,
+)
+
+private val GroupButtonWidth = 46.dp
+private val GroupButtonGap = 2.dp
+private val LeadPillChrome = 60.dp
+private val LeadPillCompactWidth = 46.dp
+private val ActionRowGap = 10.dp
 
 @Composable
 private fun LibraryActionRow(
@@ -702,89 +731,124 @@ private fun LibraryActionRow(
 ) {
     var sortOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
+    var overflowOpen by remember { mutableStateOf(false) }
     val playIcon = playbackIconVector(LocalAppSettings.current.playbackIcon, false)
+    val colors = MaterialTheme.colorScheme
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val lead =
         when (ui.tab) {
             LibraryTab.PLAYLISTS -> {
-                PillButton(Icons.Rounded.Add, stringResource(R.string.new_label), onCreatePlaylist)
+                LeadPill(Icons.Rounded.Add, stringResource(R.string.new_label), onCreatePlaylist, colors.primaryContainer, colors.onPrimaryContainer)
             }
 
             LibraryTab.DOWNLOADS -> {
-                PillButton(Icons.Rounded.Download, stringResource(R.string.download_liked), onDownloadLiked)
+                LeadPill(Icons.Rounded.Download, stringResource(R.string.download_liked), onDownloadLiked, colors.primaryContainer, colors.onPrimaryContainer)
             }
 
             LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.LOCAL -> {
-                PillButton(
-                    icon = Icons.Rounded.Shuffle,
-                    label = stringResource(R.string.shuffle),
-                    onClick = onShuffle,
-                    container = MaterialTheme.colorScheme.tertiaryContainer,
-                    content = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
+                LeadPill(Icons.Rounded.Shuffle, stringResource(R.string.shuffle), onShuffle, colors.tertiaryContainer, colors.onTertiaryContainer)
             }
         }
-        Spacer(Modifier.weight(1f))
 
-        val buttons =
-            when (ui.tab) {
-                LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.LOCAL -> {
-                    buildList {
-                        if (ui.tab == LibraryTab.LOCAL) {
-                            add(GroupButton(Icons.Rounded.Add, stringResource(R.string.local_add_music)) { addOpen = true })
-                        }
-                        if (canLocate) add(GroupButton(Icons.Rounded.MyLocation, stringResource(R.string.show_current_song), onLocate))
-                        add(GroupButton(playIcon, stringResource(R.string.play_in_order), onPlay))
-                        add(
-                            GroupButton(
-                                icon = if (ui.grid) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
-                                description = stringResource(if (ui.grid) R.string.show_as_list else R.string.show_as_grid),
-                                onClick = onToggleGrid,
-                            ),
-                        )
-                        add(GroupButton(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort)) { sortOpen = true })
+    val buttons =
+        when (ui.tab) {
+            LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.LOCAL -> {
+                buildList {
+                    if (ui.tab == LibraryTab.LOCAL) {
+                        add(GroupButton(Icons.Rounded.Add, stringResource(R.string.local_add_music), priority = 3) { addOpen = true })
                     }
-                }
-
-                LibraryTab.DOWNLOADS -> {
-                    listOf(GroupButton(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort_downloads)) { sortOpen = true })
-                }
-
-                LibraryTab.PLAYLISTS -> {
-                    emptyList()
+                    if (canLocate) add(GroupButton(Icons.Rounded.MyLocation, stringResource(R.string.show_current_song), onClick = onLocate))
+                    add(GroupButton(playIcon, stringResource(R.string.play_in_order), priority = 5, onClick = onPlay))
+                    add(
+                        GroupButton(
+                            icon = if (ui.grid) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
+                            description = stringResource(if (ui.grid) R.string.show_as_list else R.string.show_as_grid),
+                            priority = 2,
+                            onClick = onToggleGrid,
+                        ),
+                    )
+                    add(GroupButton(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort), priority = 4) { sortOpen = true })
                 }
             }
-        Box {
-            ConnectedButtonGroup(buttons)
-            DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.local_add_folder)) },
-                    leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
-                    onClick = {
-                        addOpen = false
-                        onAddFolder()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.local_add_files)) },
-                    leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
-                    onClick = {
-                        addOpen = false
-                        onAddFiles()
-                    },
-                )
-                if (ui.localFolders.isNotEmpty()) {
+
+            LibraryTab.DOWNLOADS -> {
+                listOf(GroupButton(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort_downloads)) { sortOpen = true })
+            }
+
+            LibraryTab.PLAYLISTS -> {
+                emptyList()
+            }
+        }
+
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val labelStyle = MaterialTheme.typography.titleSmall
+        val labelWidth = with(density) { measurer.measure(lead.label, labelStyle, maxLines = 1).size.width.toDp() }
+        val fullLead = labelWidth + LeadPillChrome
+        val groupWidth = { count: Int -> if (count <= 0) 0.dp else GroupButtonWidth * count + GroupButtonGap * (count - 1) }
+
+        val leadCompact = fullLead + ActionRowGap + groupWidth(buttons.size) > maxWidth
+        val visibleCount =
+            if (!leadCompact || LeadPillCompactWidth + ActionRowGap + groupWidth(buttons.size) <= maxWidth) {
+                buttons.size
+            } else {
+                (buttons.size - 1 downTo 0).firstOrNull { LeadPillCompactWidth + ActionRowGap + groupWidth(it + 1) <= maxWidth } ?: 0
+            }
+        val kept = buttons.sortedByDescending { it.priority }.take(visibleCount).toSet()
+        val shown = buttons.filter { it in kept }
+        val hidden = buttons.filterNot { it in kept }
+        val groupButtons =
+            if (hidden.isEmpty()) {
+                shown
+            } else {
+                shown + GroupButton(Icons.Rounded.MoreHoriz, stringResource(R.string.more_options)) { overflowOpen = true }
+            }
+
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PillButton(lead.icon, lead.label, lead.onClick, lead.container, lead.content, compact = leadCompact)
+            Spacer(Modifier.weight(1f))
+            Box {
+                ConnectedButtonGroup(groupButtons)
+                DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.local_folders_count, ui.localFolders.size)) },
-                        leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
+                        text = { Text(stringResource(R.string.local_add_folder)) },
+                        leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
                         onClick = {
                             addOpen = false
-                            onManageFolders()
+                            onAddFolder()
                         },
                     )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.local_add_files)) },
+                        leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
+                        onClick = {
+                            addOpen = false
+                            onAddFiles()
+                        },
+                    )
+                    if (ui.localFolders.isNotEmpty()) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.local_folders_count, ui.localFolders.size)) },
+                            leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
+                            onClick = {
+                                addOpen = false
+                                onManageFolders()
+                            },
+                        )
+                    }
+                }
+                DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                    hidden.forEach { button ->
+                        DropdownMenuItem(
+                            text = { Text(button.description) },
+                            leadingIcon = { Icon(button.icon, contentDescription = null) },
+                            onClick = {
+                                overflowOpen = false
+                                button.onClick()
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -808,7 +872,7 @@ private fun ConnectedButtonGroup(buttons: List<GroupButton>) {
     if (buttons.isEmpty()) return
     Row(
         modifier = Modifier.animateContentSize(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(GroupButtonGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         buttons.forEachIndexed { index, button ->
@@ -826,12 +890,16 @@ private fun ConnectedButtonGroup(buttons: List<GroupButton>) {
                     animationSpec = spec,
                     label = "groupEnd",
                 )
+                val buttonShape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
                 Surface(
                     onClick = button.onClick,
                     interactionSource = source,
-                    modifier = Modifier.size(width = 46.dp, height = 44.dp),
-                    shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier =
+                        Modifier
+                            .size(width = GroupButtonWidth, height = 44.dp)
+                            .glassSurface(buttonShape, MaterialTheme.colorScheme.secondaryContainer),
+                    shape = buttonShape,
+                    color = glassContainerColor(MaterialTheme.colorScheme.secondaryContainer),
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -850,20 +918,27 @@ private fun PillButton(
     onClick: () -> Unit,
     container: Color = MaterialTheme.colorScheme.primaryContainer,
     content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    compact: Boolean = false,
 ) {
+    val pillShape = RoundedCornerShape(24.dp)
     Surface(
-        modifier = Modifier.bounceClick(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        color = container,
+        modifier = Modifier.bounceClick(onClick = onClick).glassSurface(pillShape, container),
+        shape = pillShape,
+        color = glassContainerColor(container),
         contentColor = content,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier =
+                Modifier
+                    .heightIn(min = 44.dp)
+                    .padding(horizontal = if (compact) 13.dp else 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Icon(icon, contentDescription = if (compact) label else null, modifier = Modifier.size(20.dp))
+            if (!compact) {
+                Spacer(Modifier.width(8.dp))
+                Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            }
         }
     }
 }
@@ -1221,25 +1296,55 @@ private fun ReorderLibraryTabsSheet(
 }
 
 @Composable
-private fun LibraryTabRow(
+private fun LibraryTabTiles(
     selected: LibraryTab,
     order: List<LibraryTab>,
+    countFor: (LibraryTab) -> Int,
     onSelect: (LibraryTab) -> Unit,
     onReorder: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         order.forEach { tab ->
-            FilterChip(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                label = { Text(stringResource(tab.labelRes)) },
-                leadingIcon = { Icon(libraryTabIcon(tab), contentDescription = null) },
+            val isSelected = tab == selected
+            val container by animateColorAsState(
+                targetValue = if (isSelected) colors.primaryContainer else colors.surfaceContainerHigh,
+                animationSpec = tween(220),
+                label = "tileContainer",
             )
+            val content by animateColorAsState(
+                targetValue = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                animationSpec = tween(220),
+                label = "tileContent",
+            )
+            val corner by animateDpAsState(
+                targetValue = if (isSelected) 28.dp else 18.dp,
+                animationSpec = KozuMotion.spatial(),
+                label = "tileCorner",
+            )
+            val tileShape = RoundedCornerShape(corner)
+            Surface(
+                modifier = Modifier.bounceClick(onClick = { onSelect(tab) }).glassSurface(tileShape, container),
+                shape = tileShape,
+                color = glassContainerColor(container),
+                contentColor = content,
+            ) {
+                Column(
+                    modifier = Modifier.widthIn(min = 88.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(libraryTabIcon(tab), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(tab.labelRes), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                    Text(countFor(tab).toString(), style = MaterialTheme.typography.headlineSmall)
+                }
+            }
         }
         IconButton(onClick = onReorder) {
             Icon(Icons.Rounded.DragIndicator, contentDescription = stringResource(R.string.reorder_library_tabs))
