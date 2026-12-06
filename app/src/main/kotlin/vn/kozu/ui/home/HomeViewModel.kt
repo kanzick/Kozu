@@ -2,12 +2,15 @@ package vn.kozu.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.ListeningStats
@@ -26,6 +29,7 @@ data class HomeUiState(
     val stats: ListeningStats = ListeningStats(),
     val profile: OsuProfile? = null,
     val isLoading: Boolean = true,
+    val isSplashing: Boolean = true,
     val isRefreshing: Boolean = false,
     val error: String? = null,
 )
@@ -49,12 +53,22 @@ class HomeViewModel(
             settings to profile
         }
 
+    private val splashing = MutableStateFlow(true)
+
+    init {
+        viewModelScope.launch {
+            delay(SPLASH_MIN_MS)
+            splashing.value = false
+        }
+    }
+
     val ui: StateFlow<HomeUiState> =
         combine(
             discoverAndHistory,
             settingsAndProfile,
             container.accounts.loggedIn,
-        ) { discoverHistory, settingsProfile, loggedIn ->
+            splashing,
+        ) { discoverHistory, settingsProfile, loggedIn, isSplashing ->
             val discover = discoverHistory.first
             val history = discoverHistory.second
             val settings = settingsProfile.first
@@ -97,6 +111,7 @@ class HomeViewModel(
                 stats = ListeningStats.from(history),
                 profile = profile.takeIf { loggedIn },
                 isLoading = discover.isLoading,
+                isSplashing = isSplashing,
                 isRefreshing = discover.isRefreshing,
                 error = discover.error,
             )
@@ -109,6 +124,8 @@ class HomeViewModel(
     fun refresh() = container.discover.refresh()
 
     companion object {
+        private const val SPLASH_MIN_MS = 1600L
+
         val Factory = containerFactory { HomeViewModel(it) }
     }
 }

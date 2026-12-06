@@ -150,7 +150,8 @@ fun HomeScreen(
     }
     val refreshing = ui.isRefreshing || isAppRefreshing
     val isInitialLoading =
-        ui.isLoading && ui.quickPicks.isEmpty() && ui.mix.isEmpty() && ui.recent.isEmpty() && ui.madeForYou.isEmpty()
+        ui.isSplashing ||
+            (ui.isLoading && ui.quickPicks.isEmpty() && ui.mix.isEmpty() && ui.recent.isEmpty() && ui.madeForYou.isEmpty())
     val refreshRotation =
         if (refreshing) {
             val transition = rememberInfiniteTransition(label = "home-refresh")
