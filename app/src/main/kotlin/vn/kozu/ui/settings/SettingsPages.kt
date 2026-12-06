@@ -212,6 +212,13 @@ fun AppearancePage(
             switch(Setting.PERFORMANCE_MODE, settings.performanceMode) { enabled ->
                 viewModel.save { setPerformanceMode(enabled) }
             }
+            switch(
+                Setting.LIQUID_GLASS,
+                settings.liquidGlass,
+                enabled = !settings.performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            ) { enabled ->
+                viewModel.save { setLiquidGlass(enabled) }
+            }
         }
         SettingsSection(stringResource(R.string.navigation_bar)) {
             dropdown(

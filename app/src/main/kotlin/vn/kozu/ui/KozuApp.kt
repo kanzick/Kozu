@@ -70,6 +70,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -102,6 +104,7 @@ import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalBackgroundResolver
 import vn.kozu.ui.components.LocalDownloads
 import vn.kozu.ui.components.LocalFavoriteIds
+import vn.kozu.ui.components.LocalGlassBackdrop
 import vn.kozu.ui.components.LocalIsSupporter
 import vn.kozu.ui.components.LocalMetered
 import vn.kozu.ui.components.LocalNowPlaying
@@ -256,8 +259,7 @@ private fun KozuShell(
             lastPersonKind = PersonKind.valueOf(personKindKey)
         }
     }
-    val showOnboardingFirst =
-        remember { !container.settings.onboardingCompleted && isFreshInstall(context) }
+    val showOnboardingFirst = remember { !container.settings.onboardingCompleted }
     var onboardingOpen by rememberSaveable { mutableStateOf(showOnboardingFirst) }
     var allBeatmapsOpen by rememberSaveable { mutableStateOf(false) }
     var formgamepage by rememberSaveable { mutableStateOf(false) }
@@ -489,12 +491,17 @@ private fun KozuShell(
         remember<suspend (Long, Boolean) -> java.io.File?>(container) {
             { id, allowRemote -> container.streams.resolveBackground(id, allowRemote) }
         }
+    val glassBackdrop = rememberLayerBackdrop()
+    val glassEnabled =
+        settings.liquidGlass && !settings.performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
     CompositionLocalProvider(
         LocalBackgroundResolver provides backgroundResolver,
         LocalContentColor provides MaterialTheme.colorScheme.onSurface,
         LocalAppSettings provides settings,
         LocalMetered provides metered,
         LocalPerformanceMode provides settings.performanceMode,
+        LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled },
         LocalTrackActions provides actions,
         LocalNowPlaying provides NowPlayingInfo(state.current?.id, state.isPlaying),
         LocalFavoriteIds provides favoriteIds,
@@ -507,77 +514,83 @@ private fun KozuShell(
                 .tonalBackdrop(),
         ) {
             if (mainPageVisible) {
-                TabHost(selected = tab) { current ->
-                    when (current) {
-                        KozuTab.HOME -> {
-                            HomeScreen(
-                                listState = homeList,
-                                bottomPadding = bottomPadding,
-                                onOpenSettings = { settingsOpen = true },
-                                onOpenExplore = { tab = KozuTab.EXPLORE },
-                                onOpenLibrary = { tab = KozuTab.LIBRARY },
-                                onOpenStats = { statsOpen = true },
-                                onOpenNews = { newsOpen = true },
-                                onRefresh = ::refreshApp,
-                                isAppRefreshing = isAppRefreshing,
-                            )
-                        }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (glassEnabled) Modifier.tonalBackdrop().layerBackdrop(glassBackdrop) else Modifier),
+                ) {
+                    TabHost(selected = tab) { current ->
+                        when (current) {
+                            KozuTab.HOME -> {
+                                HomeScreen(
+                                    listState = homeList,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenExplore = { tab = KozuTab.EXPLORE },
+                                    onOpenLibrary = { tab = KozuTab.LIBRARY },
+                                    onOpenStats = { statsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onRefresh = ::refreshApp,
+                                    isAppRefreshing = isAppRefreshing,
+                                )
+                            }
 
-                        KozuTab.EXPLORE -> {
-                            ExploreScreen(
-                                listState = exploreList,
-                                bottomPadding = bottomPadding,
-                                onOpenSettings = { settingsOpen = true },
-                                onOpenNews = { newsOpen = true },
-                                onOpenLibrary = { tab = KozuTab.LIBRARY },
-                                onOpenSearch = { tab = KozuTab.SEARCH },
-                                onOpenAllBeatmaps = {
-                                    formgamepage = false
-                                    allBeatmapsOpen = true
-                                },
-                                onRefresh = ::refreshApp,
-                                isAppRefreshing = isAppRefreshing,
-                            )
-                        }
+                            KozuTab.EXPLORE -> {
+                                ExploreScreen(
+                                    listState = exploreList,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onOpenLibrary = { tab = KozuTab.LIBRARY },
+                                    onOpenSearch = { tab = KozuTab.SEARCH },
+                                    onOpenAllBeatmaps = {
+                                        formgamepage = false
+                                        allBeatmapsOpen = true
+                                    },
+                                    onRefresh = ::refreshApp,
+                                    isAppRefreshing = isAppRefreshing,
+                                )
+                            }
 
-                        KozuTab.LIBRARY -> {
-                            LibraryScreen(
-                                listState = libraryList,
-                                bottomPadding = bottomPadding,
-                                onOpenSettings = { settingsOpen = true },
-                                onOpenNews = { newsOpen = true },
-                                onSyncError = ::notify,
-                            )
-                        }
+                            KozuTab.LIBRARY -> {
+                                LibraryScreen(
+                                    listState = libraryList,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onSyncError = ::notify,
+                                )
+                            }
 
-                        KozuTab.SEARCH -> {
-                            SearchScreen(
-                                focusSignal = searchFocusSignal,
-                                bottomPadding = bottomPadding,
-                                onOpenSettings = { settingsOpen = true },
-                                onRefresh = ::refreshApp,
-                                isAppRefreshing = isAppRefreshing,
-                            )
-                        }
+                            KozuTab.SEARCH -> {
+                                SearchScreen(
+                                    focusSignal = searchFocusSignal,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onRefresh = ::refreshApp,
+                                    isAppRefreshing = isAppRefreshing,
+                                )
+                            }
 
-                        KozuTab.GAME -> {
-                            GameScreen(
-                                isSelected = tab == KozuTab.GAME,
-                                bottomPadding = bottomPadding,
-                                onOpenSettings = { settingsOpen = true },
-                                onOpenNews = { newsOpen = true },
-                                onGameplayChanged = { active ->
-                                    if (active != gamePlayActive) {
-                                        gamePlayActive = active
-                                        if (active) playback.pause()
-                                    }
-                                },
-                                onOpenAllBeatmapsFromPreview = { gameViewModel ->
-                                    gameMapPickerViewModel = gameViewModel
-                                    formgamepage = true
-                                    allBeatmapsOpen = true
-                                },
-                            )
+                            KozuTab.GAME -> {
+                                GameScreen(
+                                    isSelected = tab == KozuTab.GAME,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onGameplayChanged = { active ->
+                                        if (active != gamePlayActive) {
+                                            gamePlayActive = active
+                                            if (active) playback.pause()
+                                        }
+                                    },
+                                    onOpenAllBeatmapsFromPreview = { gameViewModel ->
+                                        gameMapPickerViewModel = gameViewModel
+                                        formgamepage = true
+                                        allBeatmapsOpen = true
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -587,12 +600,18 @@ private fun KozuShell(
                         modifier =
                             Modifier
                                 .align(Alignment.BottomCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        0f to Color.Transparent,
-                                        0.3f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                        0.5f to MaterialTheme.colorScheme.surface,
-                                    ),
+                                .then(
+                                    if (glassEnabled) {
+                                        Modifier
+                                    } else {
+                                        Modifier.background(
+                                            Brush.verticalGradient(
+                                                0f to Color.Transparent,
+                                                0.3f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                                0.5f to MaterialTheme.colorScheme.surface,
+                                            ),
+                                        )
+                                    },
                                 ).onSizeChanged { chromeHeightPx = it.height },
                     ) {
                         AnimatedVisibility(
@@ -952,13 +971,6 @@ private fun KozuShell(
         }
     }
 }
-
-private fun isFreshInstall(context: android.content.Context): Boolean =
-    runCatching {
-        @Suppress("DEPRECATION")
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        info.firstInstallTime == info.lastUpdateTime
-    }.getOrDefault(false)
 
 private fun StartTab.toKozuTab(): KozuTab =
     when (this) {

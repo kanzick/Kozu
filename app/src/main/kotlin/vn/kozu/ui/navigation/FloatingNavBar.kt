@@ -52,6 +52,8 @@ import vn.kozu.R
 import vn.kozu.domain.model.NavigationStyle
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.liquidGlass
 import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.theme.KozuMotion
 
@@ -116,9 +118,10 @@ private fun PillNavBar(
             modifier =
                 Modifier
                     .weight(1f)
-                    .height(barHeight),
+                    .height(barHeight)
+                    .liquidGlass(barShape),
             shape = barShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             Row(
                 modifier =
@@ -226,7 +229,7 @@ private fun SearchButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        targetValue = if (isSelected) colors.primary else colors.surfaceContainerHigh,
+        targetValue = if (isSelected) colors.primary else glassContainerColor(colors.surfaceContainerHigh),
         animationSpec = tween(200),
         label = "searchContainer",
     )
@@ -241,6 +244,7 @@ private fun SearchButton(
             Modifier
                 .size(size)
                 .bounceClick(pressedScale = 0.92f, onClick = onClick)
+                .liquidGlass(shape)
                 .clip(shape)
                 .background(container)
                 .semantics(mergeDescendants = true) {

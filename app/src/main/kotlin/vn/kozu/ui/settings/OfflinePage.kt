@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import vn.kozu.R
+import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.KozuSlider
 import vn.kozu.util.AppStrings
 import java.text.DateFormat
@@ -128,7 +127,7 @@ fun OfflinePage(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            if (syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (syncing) KozuInlineLoading()
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 PrimaryPill(if (syncing) stringResource(R.string.syncing) else stringResource(R.string.sync_now), enabled = !syncing) { viewModel.syncNow() }
                             }

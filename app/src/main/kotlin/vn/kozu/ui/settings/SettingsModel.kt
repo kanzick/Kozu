@@ -73,6 +73,7 @@ import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewCompact
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Wifi
@@ -527,6 +528,13 @@ enum class Setting(
         R.string.performance_mode,
         R.string.reduce_effects_to_save_battery,
         "low end battery saver",
+    ),
+    LIQUID_GLASS(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.WaterDrop,
+        R.string.liquid_glass,
+        R.string.liquid_glass_desc,
+        "ios glass blur refraction frosted translucent",
     ),
     BLUR_PLAYER(
         SettingsPage.PLAYER_STYLE,

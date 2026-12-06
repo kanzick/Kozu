@@ -59,6 +59,7 @@ import vn.kozu.R
 import vn.kozu.data.lazer.ExportCandidate
 import vn.kozu.data.lazer.LazerExporter
 import vn.kozu.data.lazer.LazerImportState
+import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.KozuSheetHandle
 import java.io.File
 import java.text.NumberFormat
@@ -160,7 +161,7 @@ private fun ImportProgressCard(
             when {
                 state.scanning -> {
                     Text(stringResource(R.string.lazer_progress_scanning), style = MaterialTheme.typography.titleMedium)
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    KozuInlineLoading()
                 }
 
                 state.running -> {

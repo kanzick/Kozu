@@ -427,6 +427,9 @@
     <string name="recently_played">Recently Played</string>
     <string name="reclaimable_space">Reclaimable space</string>
     <string name="reduce_effects_to_save_battery">Reduce effects to save battery.</string>
+    <string name="liquid_glass">Liquid glass</string>
+    <string name="liquid_glass_desc">Frosted, refracting glass for the navigation bar and mini player. Needs Android 12 or newer.</string>
+    <string name="local_add_music">Add music</string>
     <string name="refresh_cached_catalog_pages">Refresh cached catalog pages.</string>
     <string name="refresh_catalog">Refresh catalog</string>
     <string name="refresh_device_info">Refresh device info</string>
@@ -994,10 +997,8 @@
     <string name="local_files_added">Added %1$d songs</string>
     <string name="local_remove_from_library">Remove from Local</string>
     <string name="local_empty_title">No songs on this device yet</string>
-    <string name="local_empty_message">Scan your device or add a folder to listen to the music already on your phone.</string>
-    <string name="local_permission_message">Allow access to your audio files so Kozu can find the music on your phone, or add a folder yourself.</string>
-    <string name="local_scan_device">Scan device</string>
-    <string name="local_allow_access">Allow access</string>
+    <string name="local_empty_message">Pull down to scan your device, or use the add button to bring in a folder or files.</string>
+    <string name="local_permission_message">Pull down to allow access to your audio files so Kozu can find the music on your phone, or add a folder with the add button.</string>
     <string name="local_add_folder">Add folder</string>
     <string name="local_add_files">Add files</string>
     <string name="local_folders_count">Folders (%1$d)</string>

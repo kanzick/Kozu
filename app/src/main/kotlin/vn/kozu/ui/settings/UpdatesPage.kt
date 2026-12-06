@@ -78,6 +78,7 @@ import vn.kozu.data.update.UpdateChecker
 import vn.kozu.data.update.UpdateInstaller
 import vn.kozu.data.update.UpdateResult
 import vn.kozu.domain.model.UpdateChannel
+import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.util.AppStrings
 import java.io.File
@@ -459,7 +460,7 @@ private fun UpdateAvailableSheet(
             if (downloading) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (progress == null) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        KozuInlineLoading()
                     } else {
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     }

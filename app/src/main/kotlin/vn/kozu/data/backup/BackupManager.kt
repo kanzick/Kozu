@@ -637,6 +637,7 @@ class BackupManager(
                     "show_explicit",
                     "high_refresh_rate",
                     "performance_mode",
+                    "liquid_glass",
                     "blur_player",
                     "show_file_info",
                     "compact_navigation",

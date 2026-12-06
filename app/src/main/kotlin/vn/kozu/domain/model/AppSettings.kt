@@ -494,6 +494,7 @@ data class AppSettings(
     val paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
     val highRefreshRate: Boolean = true,
     val performanceMode: Boolean = false,
+    val liquidGlass: Boolean = false,
     val blurPlayer: Boolean = true,
     val blurIntensity: Int = 72,
     val showFileInfo: Boolean = false,

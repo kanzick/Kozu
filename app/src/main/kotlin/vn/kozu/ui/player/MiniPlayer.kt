@@ -75,8 +75,11 @@ import vn.kozu.domain.model.displayTitle
 import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.KozuIcons
 import vn.kozu.ui.components.LocalAppSettings
+import vn.kozu.ui.components.LocalGlassBackdrop
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.liquidGlass
 import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.rememberKozuHaptics
@@ -264,7 +267,8 @@ fun MiniPlayer(
                     translationX = offsetX
                     translationY = offsetY
                     alpha = 1f - (abs(offsetX) / size.width.coerceAtLeast(1f)).coerceIn(0f, 0.42f)
-                }.pointerInput(prefs.miniSwipeToSkip) {
+                }.liquidGlass(shape)
+                .pointerInput(prefs.miniSwipeToSkip) {
                     var axis = 0
                     var dx = 0f
                     var dy = 0f
@@ -357,10 +361,10 @@ fun MiniPlayer(
                     )
                 },
         shape = shape,
-        color = palette.container,
+        color = glassContainerColor(palette.container),
         contentColor = palette.content,
     ) {
-        Box(Modifier.then(if (palette.brush != null) Modifier.background(palette.brush) else Modifier)) {
+        Box(Modifier.then(if (palette.brush != null && LocalGlassBackdrop.current == null) Modifier.background(palette.brush) else Modifier)) {
             when (style) {
                 MiniPlayerStyle.FLOATING -> {
                     FloatingBody(
