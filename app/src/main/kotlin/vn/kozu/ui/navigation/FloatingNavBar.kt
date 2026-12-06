@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,7 +49,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import vn.kozu.R
 import vn.kozu.domain.model.NavigationStyle
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.bounceClick
@@ -65,16 +65,210 @@ fun FloatingNavBar(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     cornerRadius: Int = 32,
+    applyInsets: Boolean = true,
 ) {
-    if (style == NavigationStyle.CLASSIC) {
-        ClassicNavBar(selected = selected, onSelect = onSelect, modifier = modifier)
-    } else {
-        PillNavBar(
-            selected = selected,
-            compact = compact,
-            cornerRadius = cornerRadius,
-            onSelect = onSelect,
-            modifier = modifier,
+    when (style) {
+        NavigationStyle.FLOATING -> {
+            PillNavBar(
+                selected = selected,
+                compact = compact,
+                cornerRadius = cornerRadius,
+                onSelect = onSelect,
+                modifier = modifier,
+            )
+        }
+
+        NavigationStyle.DOCK -> {
+            DockNavBar(selected = selected, compact = compact, applyInsets = applyInsets, onSelect = onSelect, modifier = modifier)
+        }
+
+        NavigationStyle.MINIMAL -> {
+            MinimalNavBar(selected = selected, applyInsets = applyInsets, onSelect = onSelect, modifier = modifier)
+        }
+
+        NavigationStyle.CLASSIC -> {
+            ClassicNavBar(selected = selected, onSelect = onSelect, modifier = modifier)
+        }
+    }
+}
+
+@Composable
+private fun DockNavBar(
+    selected: KozuTab,
+    compact: Boolean,
+    applyInsets: Boolean,
+    onSelect: (KozuTab) -> Unit,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val dockHeight by animateDpAsState(
+        targetValue = if (compact) 54.dp else 64.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "dockHeight",
+    )
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(if (applyInsets) Modifier.navigationBarsPadding() else Modifier)
+                .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            modifier = Modifier.height(dockHeight).liquidGlass(CircleShape),
+            shape = CircleShape,
+            color = glassContainerColor(colors.surfaceContainerHigh),
+            tonalElevation = 2.dp,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                KozuTab.entries.forEach { tab ->
+                    DockItem(
+                        tab = tab,
+                        isSelected = selected == tab,
+                        size = dockHeight - 16.dp,
+                        onClick = { onSelect(tab) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockItem(
+    tab: KozuTab,
+    isSelected: Boolean,
+    size: Dp,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val container by animateColorAsState(
+        targetValue = if (isSelected) colors.primary else Color.Transparent,
+        animationSpec = tween(200),
+        label = "dockItemContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
+        animationSpec = tween(200),
+        label = "dockItemContent",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0.92f,
+        animationSpec = KozuMotion.spatial(),
+        label = "dockItemScale",
+    )
+    val title = stringResource(tab.titleRes)
+    Box(
+        modifier =
+            Modifier
+                .size(size)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }.bounceClick(pressedScale = 0.9f, onClick = onClick)
+                .clip(CircleShape)
+                .background(container)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Tab
+                    this.selected = isSelected
+                    contentDescription = title
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (isSelected) tab.icon else tab.outlinedIcon,
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+private fun MinimalNavBar(
+    selected: KozuTab,
+    applyInsets: Boolean,
+    onSelect: (KozuTab) -> Unit,
+    modifier: Modifier,
+) {
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    Surface(
+        modifier = modifier.fillMaxWidth().liquidGlass(shape),
+        shape = shape,
+        color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (applyInsets) Modifier.navigationBarsPadding() else Modifier)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KozuTab.entries.forEach { tab ->
+                MinimalItem(
+                    tab = tab,
+                    isSelected = selected == tab,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelect(tab) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MinimalItem(
+    tab: KozuTab,
+    isSelected: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val tint by animateColorAsState(
+        targetValue = if (isSelected) colors.primary else colors.onSurfaceVariant,
+        animationSpec = tween(180),
+        label = "minimalNavContent",
+    )
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (isSelected) 28.dp else 0.dp,
+        animationSpec = KozuMotion.spatial(),
+        label = "minimalNavIndicator",
+    )
+    Column(
+        modifier =
+            modifier
+                .bounceClick(pressedScale = 0.95f, onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Tab
+                    this.selected = isSelected
+                }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            Modifier
+                .width(indicatorWidth)
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(colors.primary),
+        )
+        Icon(
+            imageVector = if (isSelected) tab.icon else tab.outlinedIcon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(24.dp),
+        )
+        FitText(
+            text = stringResource(tab.titleRes),
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+            minScale = 0.7f,
         )
     }
 }

@@ -76,6 +76,7 @@ fun AppearancePage(
     val context = LocalContext.current
     var appIcon by remember { mutableStateOf(AppIcon.current(context)) }
     val floating = settings.navigationStyle == NavigationStyle.FLOATING
+    val supportsCompactNav = floating || settings.navigationStyle == NavigationStyle.DOCK
     var showPresets by remember { mutableStateOf(false) }
 
     // The settings DSL lambdas are not composable, so resolve these strings here first.
@@ -225,10 +226,19 @@ fun AppearancePage(
                 Setting.NAV_STYLE,
                 settings.navigationStyle,
                 NavigationStyle.entries.toList(),
-                { stringResource(if (it == NavigationStyle.FLOATING) R.string.expressive_pill else R.string.classic) },
+                {
+                    stringResource(
+                        when (it) {
+                            NavigationStyle.FLOATING -> R.string.expressive_pill
+                            NavigationStyle.DOCK -> R.string.navigation_style_dock
+                            NavigationStyle.MINIMAL -> R.string.navigation_style_minimal
+                            NavigationStyle.CLASSIC -> R.string.classic
+                        },
+                    )
+                },
                 onSelect = viewModel::setNavigationStyle,
             )
-            switch(Setting.COMPACT_NAV, settings.compactNavigation, enabled = floating) { enabled ->
+            switch(Setting.COMPACT_NAV, settings.compactNavigation, enabled = supportsCompactNav) { enabled ->
                 viewModel.save { setCompactNavigation(enabled) }
             }
             if (floating) {

@@ -1019,6 +1019,10 @@
     <string name="app_style_classic">Cổ điển</string>
     <string name="navigation_style_floating">Nổi</string>
     <string name="navigation_style_classic">Cổ điển</string>
+    <string name="navigation_style_dock">Dock</string>
+    <string name="navigation_style_dock_desc">Viên nang nhỏ chỉ có biểu tượng, nổi ở giữa phía dưới.</string>
+    <string name="navigation_style_minimal">Tối giản</string>
+    <string name="navigation_style_minimal_desc">Thanh bo góc có biểu tượng, nhãn và vạch chỉ báo trượt.</string>
     <string name="start_tab_home">Trang chủ</string>
     <string name="start_tab_explore">Khám phá</string>
     <string name="start_tab_library">Thư viện</string>
@@ -1050,8 +1054,6 @@
     <string name="app_font_google_sans">Google Sans</string>
     <string name="app_font_kozu">Quicksand</string>
     <string name="app_font_comfortaa">Comfortaa</string>
-    <string name="app_font_nunito">Nunito</string>
-    <string name="app_font_roboto">Roboto / Sans Serif</string>
     <string name="app_font_system">Mặc định hệ thống</string>
     <string name="library_navigation_mode_compact">Tab vuốt gọn</string>
     <string name="library_navigation_mode_tab_row">Hàng tab hiển thị</string>
