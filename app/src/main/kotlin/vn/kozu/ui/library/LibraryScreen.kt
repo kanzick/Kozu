@@ -122,7 +122,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -283,12 +282,8 @@ fun LibraryScreen(
     }
 
     val surface = MaterialTheme.colorScheme.surface
-    val headerTint =
-        MaterialTheme.colorScheme.primaryContainer
-            .copy(alpha = 0.32f)
-            .compositeOver(surface)
 
-    Column(modifier.fillMaxSize().background(headerTint)) {
+    Column(modifier.fillMaxSize()) {
         LibraryHeader(
             compact = compactNavigation,
             tab = shownTab,
@@ -311,7 +306,7 @@ fun LibraryScreen(
         Surface(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            color = surface,
+            color = surface.copy(alpha = 0.6f),
         ) {
             Column(Modifier.fillMaxSize()) {
                 SyncWave(visible = isSyncing && !isPullRefreshing)
@@ -1791,31 +1786,6 @@ private fun LocalPane(
     val progress = ui.localProgress
 
     Column(Modifier.fillMaxSize()) {
-        if (progress.running && ui.local.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                if (progress.total > 0) {
-                    LinearProgressIndicator(
-                        progress = { (progress.processed.toFloat() / progress.total).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        stringResource(R.string.local_scanning_progress, progress.processed, progress.total),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 5.dp),
-                    )
-                } else {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text(
-                        stringResource(R.string.local_scanning),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 5.dp),
-                    )
-                }
-            }
-        }
-
         AnimatedContent(
             targetState = ui.local.isEmpty() && progress.running,
             modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
@@ -1952,12 +1922,6 @@ private fun LocalScanningPanel(progress: LocalScanProgress) {
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                LinearProgressIndicator(
-                    progress = { (progress.processed.toFloat() / progress.total).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(0.78f),
-                )
-            } else {
-                LinearProgressIndicator(Modifier.fillMaxWidth(0.78f))
             }
         }
     }
