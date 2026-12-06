@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.first
 import vn.kozu.R
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
+import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.util.AppStrings
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -133,7 +134,7 @@ fun AccountPage(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (loading) KozuInlineLoading()
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 SecondaryPill(stringResource(R.string.settings_load_profile)) { viewModel.refreshProfile() }
                                 TextButton(onClick = { viewModel.logout() }) { Text(text = stringResource(R.string.sign_out)) }
@@ -265,7 +266,7 @@ private fun OAuthCredentialsDialog(
                 when (val current = verify) {
                     VerifyState.Checking -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            LinearProgressIndicator(Modifier.weight(1f))
+                            KozuInlineLoading()
                             Spacer(Modifier.width(10.dp))
                             Text(text = stringResource(R.string.checking), style = MaterialTheme.typography.labelMedium)
                         }
