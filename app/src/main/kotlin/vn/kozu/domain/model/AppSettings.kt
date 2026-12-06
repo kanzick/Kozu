@@ -41,6 +41,8 @@ enum class NavigationStyle(
     @param:StringRes private val labelRes: Int,
 ) {
     FLOATING("floating", R.string.navigation_style_floating),
+    DOCK("dock", R.string.navigation_style_dock),
+    MINIMAL("minimal", R.string.navigation_style_minimal),
     CLASSIC("classic", R.string.navigation_style_classic),
     ;
 
@@ -230,8 +232,6 @@ enum class AppFont(
     GOOGLE_SANS("google_sans", R.string.app_font_google_sans),
     KOZU("kozu", R.string.app_font_kozu),
     COMFORTAA("comfortaa", R.string.app_font_comfortaa),
-    NUNITO("nunito", R.string.app_font_nunito),
-    ROBOTO("roboto", R.string.app_font_roboto),
     SYSTEM("system", R.string.app_font_system),
     ;
 
