@@ -5,17 +5,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,7 +17,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -73,6 +66,7 @@ import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
@@ -86,8 +80,9 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -118,11 +113,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -155,7 +146,6 @@ import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalNowPlaying
-import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.MosaicCover
 import vn.kozu.ui.components.NamePlaylistDialog
@@ -170,8 +160,6 @@ import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.settings.formatBytes
 import vn.kozu.ui.theme.KozuCookies
 import vn.kozu.ui.theme.isCompactLayout
-import kotlin.math.PI
-import kotlin.math.sin
 
 private const val PAGER_PAGES = 1_000_000
 private const val PULL_REFRESH_MIN_VISIBLE_MS = 900L
@@ -210,6 +198,7 @@ fun LibraryScreen(
     var showCreate by remember { mutableStateOf(false) }
     var showTabMenu by remember { mutableStateOf(false) }
     var showReorderTabs by remember { mutableStateOf(false) }
+    var foldersOpen by remember { mutableStateOf(false) }
 
     val shownIndex = pagerState.currentPage.mod(tabCount)
     val shownTab = ui.tabOrder.getOrNull(shownIndex) ?: ui.tab
@@ -263,14 +252,14 @@ fun LibraryScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
             if (uris.isNotEmpty()) viewModel.addLocalFiles(uris)
         }
-    val requestLocalScan: () -> Unit = {
-        if (localPermission) viewModel.rescanLocal() else permissionLauncher.launch(LocalMusicLibrary.audioPermission())
-    }
-
     val refreshLibrary: () -> Unit = {
         if (!isPullRefreshing && !isSyncing) {
             isPullRefreshing = true
-            if (ui.tab == LibraryTab.LOCAL) viewModel.rescanLocal() else viewModel.syncLibrary()
+            when {
+                ui.tab != LibraryTab.LOCAL -> viewModel.syncLibrary()
+                localPermission -> viewModel.rescanLocal()
+                else -> permissionLauncher.launch(LocalMusicLibrary.audioPermission())
+            }
             scope.launch {
                 delay(PULL_REFRESH_MIN_VISIBLE_MS)
                 if (viewModel.syncing.value || viewModel.ui.value.localProgress.running) {
@@ -282,6 +271,7 @@ fun LibraryScreen(
     }
 
     val surface = MaterialTheme.colorScheme.surface
+    val refreshing = isPullRefreshing || isSyncing || ui.localProgress.running
 
     Column(modifier.fillMaxSize()) {
         LibraryHeader(
@@ -309,17 +299,15 @@ fun LibraryScreen(
             color = surface.copy(alpha = 0.6f),
         ) {
             Column(Modifier.fillMaxSize()) {
-                SyncWave(visible = isSyncing && !isPullRefreshing)
-
                 PullToRefreshBox(
-                    isRefreshing = isPullRefreshing,
+                    isRefreshing = refreshing,
                     onRefresh = refreshLibrary,
                     state = pullState,
                     modifier = Modifier.weight(1f),
                     indicator = {
                         RefreshIndicator(
                             state = pullState,
-                            isRefreshing = isPullRefreshing,
+                            isRefreshing = refreshing,
                             modifier = Modifier.align(Alignment.TopCenter),
                         )
                     },
@@ -385,6 +373,9 @@ fun LibraryScreen(
                                 onToggleDirection = viewModel::toggleDirection,
                                 onCreatePlaylist = { showCreate = true },
                                 onDownloadLiked = { actions.downloadAll(ui.liked) },
+                                onAddFolder = { folderPicker.launch(null) },
+                                onAddFiles = { filePicker.launch(arrayOf("audio/*")) },
+                                onManageFolders = { foldersOpen = true },
                             )
                             Spacer(Modifier.height(10.dp))
 
@@ -434,10 +425,6 @@ fun LibraryScreen(
                                             listState = pageListStates.getValue(tab),
                                             bottomPadding = bottomPadding,
                                             hasPermission = localPermission,
-                                            onScanDevice = requestLocalScan,
-                                            onPickFolder = { folderPicker.launch(null) },
-                                            onPickFiles = { filePicker.launch(arrayOf("audio/*")) },
-                                            onRemoveFolder = viewModel::removeLocalFolder,
                                             onReorder = { ids -> viewModel.reorderTracks(LibraryTab.LOCAL, ids) },
                                         )
                                     }
@@ -497,6 +484,14 @@ fun LibraryScreen(
                 showReorderTabs = false
             },
             onDismiss = { showReorderTabs = false },
+        )
+    }
+
+    if (foldersOpen) {
+        LocalFoldersSheet(
+            folders = ui.localFolders,
+            onRemove = viewModel::removeLocalFolder,
+            onDismiss = { foldersOpen = false },
         )
     }
 
@@ -683,35 +678,6 @@ private fun PageIndicator(
     }
 }
 
-@Composable
-private fun SyncWave(visible: Boolean) {
-    val performance = LocalPerformanceMode.current
-    AnimatedVisibility(visible = visible, enter = fadeIn(tween(200)), exit = fadeOut(tween(300))) {
-        val transition = rememberInfiniteTransition(label = "syncWave")
-        val phase by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2.0 * PI).toFloat(),
-            animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
-            label = "syncWavePhase",
-        )
-        val color = MaterialTheme.colorScheme.primary
-        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
-            val stroke = 3.dp.toPx()
-            val amp = 3.dp.toPx()
-            val waveLength = 30.dp.toPx()
-            val shift = if (performance) 0f else phase
-            val path = Path()
-            var x = 0f
-            path.moveTo(0f, size.height / 2f + amp * sin(shift))
-            while (x < size.width) {
-                x = (x + 4f).coerceAtMost(size.width)
-                path.lineTo(x, size.height / 2f + amp * sin(x / waveLength * 2f * PI.toFloat() - shift))
-            }
-            drawPath(path, color.copy(alpha = 0.7f), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}
-
 private class GroupButton(
     val icon: ImageVector,
     val description: String,
@@ -730,8 +696,12 @@ private fun LibraryActionRow(
     onToggleDirection: () -> Unit,
     onCreatePlaylist: () -> Unit,
     onDownloadLiked: () -> Unit,
+    onAddFolder: () -> Unit,
+    onAddFiles: () -> Unit,
+    onManageFolders: () -> Unit,
 ) {
     var sortOpen by remember { mutableStateOf(false) }
+    var addOpen by remember { mutableStateOf(false) }
     val playIcon = playbackIconVector(LocalAppSettings.current.playbackIcon, false)
 
     Row(
@@ -763,6 +733,9 @@ private fun LibraryActionRow(
             when (ui.tab) {
                 LibraryTab.SONGS, LibraryTab.LIKED, LibraryTab.LOCAL -> {
                     buildList {
+                        if (ui.tab == LibraryTab.LOCAL) {
+                            add(GroupButton(Icons.Rounded.Add, stringResource(R.string.local_add_music)) { addOpen = true })
+                        }
                         if (canLocate) add(GroupButton(Icons.Rounded.MyLocation, stringResource(R.string.show_current_song), onLocate))
                         add(GroupButton(playIcon, stringResource(R.string.play_in_order), onPlay))
                         add(
@@ -784,7 +757,37 @@ private fun LibraryActionRow(
                     emptyList()
                 }
             }
-        ConnectedButtonGroup(buttons)
+        Box {
+            ConnectedButtonGroup(buttons)
+            DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.local_add_folder)) },
+                    leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
+                    onClick = {
+                        addOpen = false
+                        onAddFolder()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.local_add_files)) },
+                    leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
+                    onClick = {
+                        addOpen = false
+                        onAddFiles()
+                    },
+                )
+                if (ui.localFolders.isNotEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.local_folders_count, ui.localFolders.size)) },
+                        leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
+                        onClick = {
+                            addOpen = false
+                            onManageFolders()
+                        },
+                    )
+                }
+            }
+        }
     }
 
     if (sortOpen) {
@@ -1776,13 +1779,8 @@ private fun LocalPane(
     listState: LazyListState,
     bottomPadding: Dp,
     hasPermission: Boolean,
-    onScanDevice: () -> Unit,
-    onPickFolder: () -> Unit,
-    onPickFiles: () -> Unit,
-    onRemoveFolder: (String) -> Unit,
     onReorder: (List<Long>) -> Unit,
 ) {
-    var foldersOpen by remember { mutableStateOf(false) }
     val progress = ui.localProgress
 
     Column(Modifier.fillMaxSize()) {
@@ -1807,53 +1805,11 @@ private fun LocalPane(
                             ),
                         shape = KozuCookies.Soft9,
                         modifier = Modifier.padding(top = 32.dp),
-                        action = {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                PillButton(
-                                    Icons.Rounded.PhoneAndroid,
-                                    stringResource(if (hasPermission) R.string.local_scan_device else R.string.local_allow_access),
-                                    onScanDevice,
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    PillButton(Icons.Rounded.FolderOpen, stringResource(R.string.local_add_folder), onPickFolder)
-                                    PillButton(Icons.Rounded.MusicNote, stringResource(R.string.local_add_files), onPickFiles)
-                                }
-                            }
-                        },
                     )
                 }
 
                 else -> {
                     Column(Modifier.fillMaxSize()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            AssistChip(
-                                onClick = onScanDevice,
-                                label = { Text(stringResource(if (hasPermission) R.string.local_scan_device else R.string.local_allow_access)) },
-                                leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                            )
-                            AssistChip(
-                                onClick = onPickFolder,
-                                label = { Text(stringResource(R.string.local_add_folder)) },
-                                leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                            )
-                            AssistChip(
-                                onClick = onPickFiles,
-                                label = { Text(stringResource(R.string.local_add_files)) },
-                                leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                            )
-                            if (ui.localFolders.isNotEmpty()) {
-                                AssistChip(
-                                    onClick = { foldersOpen = true },
-                                    label = { Text(stringResource(R.string.local_folders_count, ui.localFolders.size)) },
-                                )
-                            }
-                        }
                         Spacer(Modifier.height(6.dp))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             TrackCollection(
@@ -1873,14 +1829,6 @@ private fun LocalPane(
                 }
             }
         }
-    }
-
-    if (foldersOpen) {
-        LocalFoldersSheet(
-            folders = ui.localFolders,
-            onRemove = onRemoveFolder,
-            onDismiss = { foldersOpen = false },
-        )
     }
 }
 
