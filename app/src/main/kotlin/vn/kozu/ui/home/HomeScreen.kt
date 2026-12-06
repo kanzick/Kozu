@@ -1,6 +1,7 @@
 package vn.kozu.ui.home
 
 import android.content.Context
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,7 +10,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -36,21 +39,32 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.CarouselItemScope
+import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,14 +78,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.Morph
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
@@ -81,9 +99,10 @@ import vn.kozu.domain.model.ListeningStats
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.domain.model.QuickPicksLayout
 import vn.kozu.ui.components.BeatmapArt
-import vn.kozu.ui.components.CoverCard
 import vn.kozu.ui.components.FullBeatmapArt
+import vn.kozu.ui.components.KozuContainedLoading
 import vn.kozu.ui.components.LocalAppSettings
+import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.NewsAction
 import vn.kozu.ui.components.RefreshIndicator
@@ -98,6 +117,7 @@ import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.theme.KozuCookies
 import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.MorphShape
 import vn.kozu.util.formatDuration
 import java.text.NumberFormat
 import java.util.Calendar
@@ -129,6 +149,8 @@ fun HomeScreen(
         }
     }
     val refreshing = ui.isRefreshing || isAppRefreshing
+    val isInitialLoading =
+        ui.isLoading && ui.quickPicks.isEmpty() && ui.mix.isEmpty() && ui.recent.isEmpty() && ui.madeForYou.isEmpty()
     val refreshRotation =
         if (refreshing) {
             val transition = rememberInfiniteTransition(label = "home-refresh")
@@ -199,96 +221,102 @@ fun HomeScreen(
                 )
             },
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().softTopEdge(listState),
-                contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
-            ) {
-                item(key = "greeting") { Greeting(name = ui.displayName) }
+            if (isInitialLoading) {
+                KozuContainedLoading()
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().softTopEdge(listState),
+                    contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
+                ) {
+                    item(key = "greeting") { Greeting(name = ui.displayName) }
 
-                ui.profile?.let { profile ->
-                    item(key = "osu-profile") {
-                        Column(Modifier.padding(top = 20.dp)) {
-                            OsuPulseCard(profile = profile)
+                    ui.profile?.let { profile ->
+                        item(key = "osu-profile") {
+                            Column(Modifier.padding(top = 20.dp)) {
+                                OsuPulseCard(profile = profile)
+                            }
                         }
                     }
-                }
 
-                if (appSettings.showQuickPicks && ui.quickPicks.isNotEmpty()) {
-                    item(key = "quick-picks") {
-                        Column {
-                            Spacer(Modifier.height(28.dp))
-                            SectionHeader(title = stringResource(R.string.quick_picks))
-                            Spacer(Modifier.height(14.dp))
-                            QuickPicks(
-                                picks = ui.quickPicks,
-                                layout = appSettings.quickPicksLayout,
-                                onPlay = { index -> actions.play(ui.quickPicks, index) },
-                            )
+                    if (appSettings.showQuickPicks && ui.quickPicks.isNotEmpty()) {
+                        item(key = "quick-picks") {
+                            Column {
+                                Spacer(Modifier.height(28.dp))
+                                SectionHeader(title = stringResource(R.string.quick_picks))
+                                Spacer(Modifier.height(14.dp))
+                                QuickPicks(
+                                    picks = ui.quickPicks,
+                                    layout = appSettings.quickPicksLayout,
+                                    onPlay = { index -> actions.play(ui.quickPicks, index) },
+                                    onTogglePlayPause = actions::togglePlayPause,
+                                    onMore = actions::openMenu,
+                                )
+                            }
                         }
                     }
-                }
 
-                if (appSettings.showMixCard) {
-                    item(key = "mix") {
-                        var playedOrder by remember(ui.mix) { mutableStateOf<List<Beatmap>?>(null) }
-                        Column {
-                            Spacer(Modifier.height(28.dp))
-                            YourMixCard(
-                                mix = playedOrder ?: ui.mix,
-                                totalCount = ui.mix.size,
-                                onShuffle = {
-                                    playedOrder = actions.playShuffledWithOrder(ui.mix)
-                                },
-                            )
+                    if (appSettings.showMixCard) {
+                        item(key = "mix") {
+                            var playedOrder by remember(ui.mix) { mutableStateOf<List<Beatmap>?>(null) }
+                            Column {
+                                Spacer(Modifier.height(28.dp))
+                                YourMixCard(
+                                    mix = playedOrder ?: ui.mix,
+                                    totalCount = ui.mix.size,
+                                    onShuffle = {
+                                        playedOrder = actions.playShuffledWithOrder(ui.mix)
+                                    },
+                                )
+                            }
                         }
                     }
-                }
 
-                if (ui.recent.isNotEmpty()) {
-                    item(key = "recent") {
-                        Column {
-                            Spacer(Modifier.height(32.dp))
-                            SectionHeader(title = stringResource(R.string.recently_played))
-                            Spacer(Modifier.height(14.dp))
-                            RecentlyPlayedGrid(recent = ui.recent) { index -> actions.play(ui.recent, index) }
+                    if (ui.recent.isNotEmpty()) {
+                        item(key = "recent") {
+                            Column {
+                                Spacer(Modifier.height(32.dp))
+                                SectionHeader(title = stringResource(R.string.recently_played))
+                                Spacer(Modifier.height(14.dp))
+                                RecentlyPlayedGrid(recent = ui.recent) { index -> actions.play(ui.recent, index) }
+                            }
                         }
                     }
-                }
 
-                item(key = "stats") {
-                    Column {
-                        Spacer(Modifier.height(32.dp))
-                        ListeningStatsCard(
-                            stats = ui.stats,
-                            onOpenHistory = onOpenStats,
-                            onPlayTop = { top -> actions.play(listOf(top), 0) },
-                        )
-                    }
-                }
-
-                if (ui.madeForYou.isNotEmpty()) {
-                    item(key = "made-header") {
+                    item(key = "stats") {
                         Column {
                             Spacer(Modifier.height(32.dp))
-                            SectionHeader(
-                                title = stringResource(R.string.osu_updates),
-                                subtitle = stringResource(R.string.recently_updated_beatmaps),
-                                onAction = onOpenExplore,
+                            ListeningStatsCard(
+                                stats = ui.stats,
+                                onOpenHistory = onOpenStats,
+                                onPlayTop = { top -> actions.play(listOf(top), 0) },
                             )
-                            Spacer(Modifier.height(14.dp))
                         }
                     }
-                    itemsIndexed(ui.madeForYou, key = { _, b -> "made-${b.id}" }) { index, beatmap ->
-                        TrackRow(
-                            beatmap = beatmap,
-                            shape = segmentedShape(index, ui.madeForYou.size),
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = 20.dp)
-                                    .padding(vertical = 1.5.dp),
-                            onClick = { actions.play(ui.madeForYou, index) },
-                        )
+
+                    if (ui.madeForYou.isNotEmpty()) {
+                        item(key = "made-header") {
+                            Column {
+                                Spacer(Modifier.height(32.dp))
+                                SectionHeader(
+                                    title = stringResource(R.string.osu_updates),
+                                    subtitle = stringResource(R.string.recently_updated_beatmaps),
+                                    onAction = onOpenExplore,
+                                )
+                                Spacer(Modifier.height(14.dp))
+                            }
+                        }
+                        itemsIndexed(ui.madeForYou, key = { _, b -> "made-${b.id}" }) { index, beatmap ->
+                            TrackRow(
+                                beatmap = beatmap,
+                                shape = segmentedShape(index, ui.madeForYou.size),
+                                modifier =
+                                    Modifier
+                                        .padding(horizontal = 20.dp)
+                                        .padding(vertical = 1.5.dp),
+                                onClick = { actions.play(ui.madeForYou, index) },
+                            )
+                        }
                     }
                 }
             }
@@ -619,26 +647,17 @@ private fun QuickPicks(
     picks: List<Beatmap>,
     layout: QuickPicksLayout,
     onPlay: (Int) -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onMore: (Beatmap) -> Unit,
 ) {
     when (layout) {
         QuickPicksLayout.CAROUSEL -> {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val cardWidth = (maxWidth * 0.76f).coerceAtMost(380.dp).coerceAtLeast(220.dp).coerceAtMost(maxWidth - 40.dp)
-                val cardHeight = cardWidth * 1.28f
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth().height(cardHeight),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    itemsIndexed(picks, key = { _, beatmap -> "pick-${beatmap.id}" }) { index, beatmap ->
-                        QuickPickHeroCard(
-                            beatmap = beatmap,
-                            width = cardWidth,
-                            onClick = { onPlay(index) },
-                        )
-                    }
-                }
-            }
+            QuickPicksCarousel(
+                picks = picks,
+                onPlay = onPlay,
+                onTogglePlayPause = onTogglePlayPause,
+                onMore = onMore,
+            )
         }
 
         QuickPicksLayout.COMPACT -> {
@@ -671,26 +690,128 @@ private fun QuickPicks(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun QuickPickHeroCard(
-    beatmap: Beatmap,
-    width: Dp,
-    onClick: () -> Unit,
+private fun QuickPicksCarousel(
+    picks: List<Beatmap>,
+    onPlay: (Int) -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onMore: (Beatmap) -> Unit,
 ) {
-    val shape = RoundedCornerShape(30.dp)
+    val nowPlaying = LocalNowPlaying.current
+    var focusedIndex by remember { mutableIntStateOf(0) }
+
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val heroHeight =
+            when {
+                maxWidth >= 840.dp -> 380.dp
+                maxWidth >= 600.dp -> 356.dp
+                else -> 332.dp
+            }
+        val heroWidth = (maxWidth - 48.dp).coerceAtLeast(232.dp).coerceAtMost(440.dp)
+
+        HorizontalCenteredHeroCarousel(
+            state = rememberCarouselState { picks.size },
+            preferredItemWidth = heroWidth,
+            itemSpacing = 10.dp,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = QuickPickMoreButtonSize - QuickPickMoreButtonOverlap)
+                    .height(heroHeight),
+        ) { index ->
+            val beatmap = picks[index]
+            val isActive = nowPlaying.beatmapId == beatmap.id
+            QuickPickHeroCard(
+                beatmap = beatmap,
+                isActive = isActive,
+                isPlaying = nowPlaying.isPlaying,
+                onClick = { if (isActive) onTogglePlayPause() else onPlay(index) },
+                onLongClick = { onMore(beatmap) },
+                onFocused = { focusedIndex = index },
+            )
+        }
+
+        Surface(
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 28.dp)
+                    .size(QuickPickMoreButtonSize)
+                    .bounceClick(onClick = { onMore(picks[focusedIndex.coerceIn(0, picks.lastIndex)]) }),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreHoriz,
+                    contentDescription = stringResource(R.string.more_options),
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+    }
+}
+
+private val QuickPickMoreButtonSize = 56.dp
+private val QuickPickMoreButtonOverlap = 9.dp
+private val QuickPickCardShape = RoundedCornerShape(28.dp)
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CarouselItemScope.QuickPickHeroCard(
+    beatmap: Beatmap,
+    isActive: Boolean,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onFocused: () -> Unit,
+) {
     val settings = LocalAppSettings.current
+    val haptics = rememberKozuHaptics()
+    val colors = MaterialTheme.colorScheme
+    val drawInfo = carouselItemDrawInfo
+    val latestOnFocused by rememberUpdatedState(onFocused)
+    LaunchedEffect(drawInfo) {
+        snapshotFlow { drawInfo.maxSize > 0f && drawInfo.size >= drawInfo.maxSize * 0.5f }
+            .distinctUntilChanged()
+            .filter { it }
+            .collect { latestOnFocused() }
+    }
+
+    val isActivelyPlaying = isActive && isPlaying
+    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+    val morphProgress by animateFloatAsState(
+        targetValue = if (isActivelyPlaying) 1f else 0f,
+        animationSpec = KozuMotion.spatial(),
+        label = "quick-pick-play-morph",
+    )
+    val playButtonColor by animateColorAsState(
+        targetValue = if (isActive) colors.tertiaryContainer else colors.primary,
+        animationSpec = KozuMotion.effects(),
+        label = "quick-pick-play-color",
+    )
+    val playLabel = stringResource(if (isActivelyPlaying) R.string.s_pause else R.string.play)
+
     Box(
         modifier =
             Modifier
-                .width(width)
-                .height(width * 1.28f)
-                .clip(shape)
-                .bounceClick(onClick = onClick),
+                .fillMaxSize()
+                .maskClip(QuickPickCardShape)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = {
+                        haptics.press()
+                        onLongClick()
+                    },
+                ),
     ) {
         FullBeatmapArt(
             beatmap = beatmap,
             modifier = Modifier.fillMaxSize(),
-            shape = shape,
+            shape = QuickPickCardShape,
             followGlobalShape = false,
             wrapToImage = false,
         )
@@ -699,38 +820,63 @@ private fun QuickPickHeroCard(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f)),
-                        startY = 120f,
+                        0f to Color.Transparent,
+                        0.52f to Color.Black.copy(alpha = 0.12f),
+                        1f to Color.Black.copy(alpha = 0.88f),
                     ),
                 ),
         )
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 82.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 16.dp, bottom = 16.dp)
+                    .graphicsLayer {
+                        val visibleFraction = if (drawInfo.maxSize > 0f) drawInfo.size / drawInfo.maxSize else 1f
+                        alpha = ((visibleFraction - 0.6f) / 0.4f).coerceIn(0f, 1f)
+                    },
         ) {
-            Text(
-                text = beatmap.displayTitle(settings.preferUnicode),
-                style = MaterialTheme.typography.headlineSmall,
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = beatmap.displayArtist(settings.preferUnicode),
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.8f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Surface(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp).size(58.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.play), modifier = Modifier.size(30.dp))
+            Column(
+                modifier = Modifier.weight(1f).padding(bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = beatmap.displayTitle(settings.preferUnicode),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = beatmap.displayArtist(settings.preferUnicode),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .size(64.dp)
+                        .clip(MorphShape(morph, morphProgress.coerceIn(0f, 1f)))
+                        .background(playButtonColor)
+                        .clickable(
+                            onClickLabel = playLabel,
+                            role = Role.Button,
+                            onClick = onClick,
+                        ),
+            ) {
+                Icon(
+                    imageVector = if (isActivelyPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = playLabel,
+                    tint = if (isActive) colors.onTertiaryContainer else colors.onPrimary,
+                    modifier = Modifier.size(28.dp),
+                )
             }
         }
     }

@@ -96,6 +96,7 @@ import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.util.AppStrings
 import vn.kozu.util.formatTime
 import java.util.Locale
@@ -195,7 +196,7 @@ fun AllBeatmapsScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
+                .tonalBackdrop()
                 .imePadding()
                 .navigationBarsPadding(),
     ) {

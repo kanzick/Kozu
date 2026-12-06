@@ -1,6 +1,5 @@
 package vn.kozu.ui.person
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +55,7 @@ import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.softTopEdge
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.ActiveFilterChips
 import vn.kozu.ui.explore.BrowseFilterSheet
 import vn.kozu.ui.explore.FilterAction
@@ -92,7 +92,7 @@ fun PersonScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
+                .tonalBackdrop()
                 .pointerInput(Unit) { detectTapGestures { } },
     ) {
         CenteredHeader(

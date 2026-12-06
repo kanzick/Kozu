@@ -90,6 +90,7 @@ import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.softTopEdge
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.FilterAction
 import java.net.UnknownHostException
 import java.time.Instant
@@ -260,7 +261,7 @@ fun NewsScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface),
+                .tonalBackdrop(),
     ) {
         Column(
             Modifier

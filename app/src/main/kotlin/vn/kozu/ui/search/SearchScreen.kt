@@ -1,6 +1,5 @@
 package vn.kozu.ui.search
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +70,7 @@ import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.ActiveFilterChips
 import vn.kozu.ui.explore.BrowseFilterSheet
 import vn.kozu.ui.explore.FilterAction
@@ -152,7 +152,7 @@ fun SearchScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surface),
+                    .tonalBackdrop(),
         ) {
             ScreenHeader(
                 leading = {

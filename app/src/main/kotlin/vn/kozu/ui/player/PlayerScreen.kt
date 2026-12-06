@@ -42,6 +42,7 @@ import vn.kozu.player.SleepTimer
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.toShape
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.util.AppStrings
 
@@ -104,7 +105,7 @@ fun PlayerScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
+                .tonalBackdrop()
                 .pointerInput(Unit) { detectTapGestures { } },
     ) {
         if (!design.drawsOwnBackground()) {

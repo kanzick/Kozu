@@ -81,7 +81,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -133,6 +132,7 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.backup.BackupException
 import vn.kozu.data.backup.MAX_BACKUP_ARCHIVE_BYTES
+import vn.kozu.data.localmusic.LocalMusicLibrary
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.AccentColor
@@ -144,8 +144,8 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.navigation.KozuTab
-import vn.kozu.ui.player.PlayerDesignSheet
 import vn.kozu.ui.settings.SwatchDots
 import vn.kozu.ui.settings.rememberPresetSwatches
 import vn.kozu.ui.theme.KozuMotion
@@ -189,7 +189,7 @@ private fun OnboardingContent(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface),
+                .tonalBackdrop(),
     ) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -222,30 +222,30 @@ private fun OnboardingContent(
                         }
 
                         2 -> {
-                            BackupStep(container, next = { step++ })
+                            MusicAccessStep(next = { step++ })
                         }
 
                         3 -> {
-                            ThemeStep(container, settings)
+                            BackupStep(container, next = { step++ })
                         }
 
                         4 -> {
-                            PaletteStep(container, settings)
+                            ThemeStep(container, settings)
                         }
 
                         5 -> {
-                            LibraryStep(container, settings)
+                            PaletteStep(container, settings)
                         }
 
                         6 -> {
+                            LibraryStep(container, settings)
+                        }
+
+                        7 -> {
                             NavigationStep(
                                 container = container,
                                 settings = settings,
                             )
-                        }
-
-                        7 -> {
-                            PlayerStep(container, settings)
                         }
 
                         8 -> {
@@ -815,6 +815,35 @@ private fun NotificationsStep(next: () -> Unit) {
     ) {
         if (granted) {
             Text(stringResource(R.string.notifications_enabled), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        } else {
+            TextButton(onClick = next) { Text(stringResource(R.string.skip_for_now)) }
+        }
+    }
+}
+
+private fun musicAccessGranted(context: Context): Boolean = LocalMusicLibrary.hasAudioPermission(context)
+
+@Composable
+private fun MusicAccessStep(next: () -> Unit) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(musicAccessGranted(context)) }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
+            granted = result || musicAccessGranted(context)
+        }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { granted = musicAccessGranted(context) }
+
+    PermissionStepLayout(
+        title = stringResource(R.string.music_access),
+        description = stringResource(R.string.music_access_description),
+        icons = listOf(Icons.Rounded.LibraryMusic, Icons.Rounded.MusicNote, Icons.Rounded.PhoneAndroid, Icons.Rounded.Album, Icons.Rounded.Headphones),
+        actionText = if (granted) stringResource(R.string.s_permission_granted) else stringResource(R.string.allow_music_access),
+        granted = granted,
+        actionEnabled = !granted,
+        onAction = { if (!granted) launcher.launch(LocalMusicLibrary.audioPermission()) },
+    ) {
+        if (granted) {
+            Text(stringResource(R.string.music_access_enabled), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         } else {
             TextButton(onClick = next) { Text(stringResource(R.string.skip_for_now)) }
         }
@@ -1494,50 +1523,6 @@ private fun NavPreview(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PlayerStep(
-    container: AppContainer,
-    settings: AppSettings,
-) {
-    val scope = rememberCoroutineScope()
-    val colors = MaterialTheme.colorScheme
-    val current = settings.appearance.playerLayoutStyle
-    var sheetOpen by remember { mutableStateOf(false) }
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        SetupHeading(AppStrings.get(R.string.s_player_design), AppStrings.get(R.string.s_preview_the_full_player_then_choose_th))
-        vn.kozu.ui.player.PlayerDesignLivePreview(
-            style = current,
-            modifier = Modifier.fillMaxWidth().height(340.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(current.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(current.description, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        }
-        FilledTonalButton(onClick = { sheetOpen = true }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-            Text(stringResource(R.string.choose_player_design))
-        }
-        SkipHint(AppStrings.get(R.string.s_you_can_change_this_later_in_settings_5))
-    }
-    if (sheetOpen) {
-        PlayerDesignSheet(
-            selected = current,
-            onSelect = { style ->
-                scope.launch { container.settings.updateAppearance { copy(playerLayoutStyle = style) } }
-                sheetOpen = false
-            },
-            onDismiss = { sheetOpen = false },
-        )
     }
 }
 
