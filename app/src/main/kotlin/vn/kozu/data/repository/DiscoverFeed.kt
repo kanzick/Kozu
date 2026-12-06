@@ -33,6 +33,7 @@ data class DiscoverState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val error: String? = null,
+    val loadedAt: Long = 0L,
 )
 
 class DiscoverFeed(
@@ -114,6 +115,7 @@ class DiscoverFeed(
                         isLoading = false,
                         isRefreshing = false,
                         error = t.error ?: l.error ?: latest.error ?: archive.error,
+                        loadedAt = System.currentTimeMillis(),
                     )
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
