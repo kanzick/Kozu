@@ -112,9 +112,10 @@ import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.TrackPill
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
-import vn.kozu.ui.components.glassAccent
+import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
@@ -744,7 +745,7 @@ private fun QuickPicksCarousel(
                     .padding(end = 28.dp)
                     .size(QuickPickMoreButtonSize)
                     .bounceClick(onClick = { onMore(picks[focusedIndex.coerceIn(0, picks.lastIndex)]) })
-                    .glassSurface(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.primaryContainer),
+                    .glassSurface(RoundedCornerShape(16.dp)),
             shape = RoundedCornerShape(16.dp),
             color = glassContainerColor(MaterialTheme.colorScheme.primaryContainer),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -794,7 +795,7 @@ private fun CarouselItemScope.QuickPickHeroCard(
         label = "quick-pick-play-morph",
     )
     val playButtonColor by animateColorAsState(
-        targetValue = glassAccent(if (isActive) colors.tertiaryContainer else colors.primary),
+        targetValue = glassFill(if (isActive) colors.tertiaryContainer else colors.primary),
         animationSpec = KozuMotion.effects(),
         label = "quick-pick-play-color",
     )
@@ -879,7 +880,7 @@ private fun CarouselItemScope.QuickPickHeroCard(
                 Icon(
                     imageVector = if (isActivelyPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = playLabel,
-                    tint = if (isActive) colors.onTertiaryContainer else colors.onPrimary,
+                    tint = if (isGlassActive()) Color.White else if (isActive) colors.onTertiaryContainer else colors.onPrimary,
                     modifier = Modifier.size(28.dp),
                 )
             }
