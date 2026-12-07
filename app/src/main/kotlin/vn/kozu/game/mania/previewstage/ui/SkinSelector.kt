@@ -3,14 +3,15 @@ package vn.kozu.game.mania.previewstage.ui
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,11 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,7 +30,6 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.game.mania.skin.SkinRecord
 import vn.kozu.game.mania.skin.SkinStore
-import vn.kozu.ui.components.bounceClick
 
 @Composable
 internal fun SkinSelector(store: SkinStore) {
@@ -106,43 +103,64 @@ internal fun SkinSelector(store: SkinStore) {
         }
     }
 
-    Column {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                .bounceClick(pressedScale = 0.99f) { expanded = !expanded },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.game_skin), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(if (expanded) R.string.hide else R.string.show), style = MaterialTheme.typography.labelMedium)
-        }
-        AnimatedVisibility(expanded) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-                Button(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy) {
-                    Text(stringResource(R.string.game_skin_import))
+    val skinTitle = stringResource(R.string.game_skin)
+    val defaultName = stringResource(R.string.game_skin_default)
+    val currentName = skins.firstOrNull { it.id == selected }?.name ?: defaultName
+
+    Box {
+        GamePill(
+            icon = Icons.Rounded.Palette,
+            title = skinTitle,
+            value = currentName,
+            enabled = !busy,
+            onClick = { expanded = true },
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            SkinChoice(defaultName, selected == null) {
+                expanded = false
+                select(null)
+            }
+            skins.forEach { skin ->
+                SkinChoice(skin.name, selected == skin.id) {
+                    expanded = false
+                    select(skin.id)
                 }
-                SkinChoice(stringResource(R.string.game_skin_default), selected == null, !busy) { select(null) }
-                skins.forEach { skin ->
-                    SkinChoice(skin.name, selected == skin.id, !busy) { select(skin.id) }
-                }
-                error?.let {
-                    Text(
-                        stringResource(R.string.game_skin_error, it),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.game_skin_import)) },
+                leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    picker.launch(arrayOf("*/*"))
+                },
+            )
+            error?.let {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(R.string.game_skin_error, it),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    enabled = false,
+                    onClick = {},
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SkinChoice(name: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = selected, onCheckedChange = null, enabled = enabled)
-        Text(name, modifier = Modifier.weight(1f))
-    }
+private fun SkinChoice(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(name) },
+        trailingIcon = { if (selected) Icon(Icons.Rounded.Check, contentDescription = null) },
+        onClick = onClick,
+    )
 }

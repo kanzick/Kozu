@@ -890,7 +890,6 @@ private fun KozuShell(
             ) {
                 OnboardingScreen(
                     container = container,
-                    settings = settings,
                     onFinish = {
                         container.settings.onboardingCompleted = true
                         onboardingOpen = false

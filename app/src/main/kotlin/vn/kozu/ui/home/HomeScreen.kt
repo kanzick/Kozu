@@ -112,6 +112,7 @@ import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.TrackPill
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.glassAccent
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.rememberKozuHaptics
@@ -150,10 +151,10 @@ fun HomeScreen(
             onRefresh()
         }
     }
-    val refreshing = ui.isRefreshing || isAppRefreshing
     val isInitialLoading =
         ui.isSplashing ||
             (ui.isLoading && ui.quickPicks.isEmpty() && ui.mix.isEmpty() && ui.recent.isEmpty() && ui.madeForYou.isEmpty())
+    val refreshing = (ui.isRefreshing || isAppRefreshing) && !isInitialLoading
     val refreshRotation =
         if (refreshing) {
             val transition = rememberInfiniteTransition(label = "home-refresh")
@@ -793,7 +794,7 @@ private fun CarouselItemScope.QuickPickHeroCard(
         label = "quick-pick-play-morph",
     )
     val playButtonColor by animateColorAsState(
-        targetValue = if (isActive) colors.tertiaryContainer else colors.primary,
+        targetValue = glassAccent(if (isActive) colors.tertiaryContainer else colors.primary),
         animationSpec = KozuMotion.effects(),
         label = "quick-pick-play-color",
     )

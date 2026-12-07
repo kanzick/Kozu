@@ -1,9 +1,11 @@
 package vn.kozu.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -19,7 +21,10 @@ val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 val LocalGlassSurfaceBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
-fun glassContainerColor(color: Color): Color = if (LocalGlassBackdrop.current != null) Color.Transparent else color
+fun isGlassActive(): Boolean = LocalGlassBackdrop.current != null
+
+@Composable
+fun glassContainerColor(color: Color): Color = if (isGlassActive()) Color.Transparent else color
 
 @Composable
 fun Modifier.liquidGlass(shape: Shape): Modifier {
@@ -55,4 +60,20 @@ fun Modifier.glassSurface(
         },
         onDrawSurface = { drawRect(fill) },
     )
+}
+
+@Composable
+fun glassAccent(
+    color: Color,
+    alpha: Float = 0.62f,
+): Color = if (LocalGlassBackdrop.current != null) color.copy(alpha = alpha) else color
+
+@Composable
+fun Modifier.glassEdge(shape: Shape): Modifier {
+    if (LocalGlassBackdrop.current == null) return this
+    val sheen =
+        Brush.linearGradient(
+            listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.28f)),
+        )
+    return border(0.8.dp, sheen, shape)
 }
