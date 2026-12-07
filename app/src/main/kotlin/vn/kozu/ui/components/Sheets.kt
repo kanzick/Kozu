@@ -225,6 +225,7 @@ fun NamePlaylistDialog(
     var name by remember { mutableStateOf(initial) }
     val nameState = rememberSyncedTextFieldState(name) { name = it }
     AlertDialog(
+        containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
         title = { Text(title) },
