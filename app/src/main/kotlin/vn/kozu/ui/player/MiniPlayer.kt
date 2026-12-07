@@ -79,6 +79,8 @@ import vn.kozu.ui.components.LocalGlassBackdrop
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassEdge
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.liquidGlass
 import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.playbackIconVector
@@ -106,67 +108,81 @@ private class MiniPalette(
 @Composable
 private fun miniPalette(mode: MiniPlayerColors): MiniPalette {
     val c = MaterialTheme.colorScheme
-    return when (mode) {
-        MiniPlayerColors.GRADIENT -> {
-            MiniPalette(
-                brush = Brush.horizontalGradient(listOf(c.primaryContainer, c.tertiaryContainer)),
-                container = c.primaryContainer,
-                content = c.onPrimaryContainer,
-                secondary = c.onPrimaryContainer.copy(alpha = 0.72f),
-                playContainer = c.primary,
-                playContent = c.onPrimary,
-                sideContainer = c.surfaceContainerHighest,
-                sideContent = c.onSurfaceVariant,
-                progress = c.primary,
-                track = c.onPrimaryContainer.copy(alpha = 0.15f),
-            )
-        }
+    val base =
+        when (mode) {
+            MiniPlayerColors.GRADIENT -> {
+                MiniPalette(
+                    brush = Brush.horizontalGradient(listOf(c.primaryContainer, c.tertiaryContainer)),
+                    container = c.primaryContainer,
+                    content = c.onPrimaryContainer,
+                    secondary = c.onPrimaryContainer.copy(alpha = 0.72f),
+                    playContainer = c.primary,
+                    playContent = c.onPrimary,
+                    sideContainer = c.surfaceContainerHighest,
+                    sideContent = c.onSurfaceVariant,
+                    progress = c.primary,
+                    track = c.onPrimaryContainer.copy(alpha = 0.15f),
+                )
+            }
 
-        MiniPlayerColors.TONAL -> {
-            MiniPalette(
-                brush = null,
-                container = c.secondaryContainer,
-                content = c.onSecondaryContainer,
-                secondary = c.onSecondaryContainer.copy(alpha = 0.72f),
-                playContainer = c.secondary,
-                playContent = c.onSecondary,
-                sideContainer = c.onSecondaryContainer.copy(alpha = 0.12f),
-                sideContent = c.onSecondaryContainer,
-                progress = c.secondary,
-                track = c.onSecondaryContainer.copy(alpha = 0.15f),
-            )
-        }
+            MiniPlayerColors.TONAL -> {
+                MiniPalette(
+                    brush = null,
+                    container = c.secondaryContainer,
+                    content = c.onSecondaryContainer,
+                    secondary = c.onSecondaryContainer.copy(alpha = 0.72f),
+                    playContainer = c.secondary,
+                    playContent = c.onSecondary,
+                    sideContainer = c.onSecondaryContainer.copy(alpha = 0.12f),
+                    sideContent = c.onSecondaryContainer,
+                    progress = c.secondary,
+                    track = c.onSecondaryContainer.copy(alpha = 0.15f),
+                )
+            }
 
-        MiniPlayerColors.ACCENT -> {
-            MiniPalette(
-                brush = null,
-                container = c.primary,
-                content = c.onPrimary,
-                secondary = c.onPrimary.copy(alpha = 0.78f),
-                playContainer = c.onPrimary,
-                playContent = c.primary,
-                sideContainer = c.onPrimary.copy(alpha = 0.16f),
-                sideContent = c.onPrimary,
-                progress = c.onPrimary,
-                track = c.onPrimary.copy(alpha = 0.25f),
-            )
-        }
+            MiniPlayerColors.ACCENT -> {
+                MiniPalette(
+                    brush = null,
+                    container = c.primary,
+                    content = c.onPrimary,
+                    secondary = c.onPrimary.copy(alpha = 0.78f),
+                    playContainer = c.onPrimary,
+                    playContent = c.primary,
+                    sideContainer = c.onPrimary.copy(alpha = 0.16f),
+                    sideContent = c.onPrimary,
+                    progress = c.onPrimary,
+                    track = c.onPrimary.copy(alpha = 0.25f),
+                )
+            }
 
-        MiniPlayerColors.NEUTRAL -> {
-            MiniPalette(
-                brush = null,
-                container = c.surfaceContainerHigh,
-                content = c.onSurface,
-                secondary = c.onSurfaceVariant,
-                playContainer = c.primary,
-                playContent = c.onPrimary,
-                sideContainer = c.surfaceContainerHighest,
-                sideContent = c.onSurfaceVariant,
-                progress = c.primary,
-                track = c.onSurface.copy(alpha = 0.12f),
-            )
+            MiniPlayerColors.NEUTRAL -> {
+                MiniPalette(
+                    brush = null,
+                    container = c.surfaceContainerHigh,
+                    content = c.onSurface,
+                    secondary = c.onSurfaceVariant,
+                    playContainer = c.primary,
+                    playContent = c.onPrimary,
+                    sideContainer = c.surfaceContainerHighest,
+                    sideContent = c.onSurfaceVariant,
+                    progress = c.primary,
+                    track = c.onSurface.copy(alpha = 0.12f),
+                )
+            }
         }
-    }
+    if (!isGlassActive()) return base
+    return MiniPalette(
+        brush = null,
+        container = Color.Transparent,
+        content = c.onSurface,
+        secondary = c.onSurfaceVariant,
+        playContainer = c.primary.copy(alpha = 0.72f),
+        playContent = c.onPrimary,
+        sideContainer = c.onSurface.copy(alpha = 0.12f),
+        sideContent = c.onSurface,
+        progress = c.primary,
+        track = c.onSurface.copy(alpha = 0.18f),
+    )
 }
 
 @Composable
@@ -789,7 +805,7 @@ private fun MiniButton(
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.size(size).bounceClick(onClick = onClick),
+        modifier = Modifier.size(size).bounceClick(onClick = onClick).glassEdge(CircleShape),
         shape = CircleShape,
         color = container,
         contentColor = content,

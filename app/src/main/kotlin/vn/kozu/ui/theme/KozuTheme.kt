@@ -93,8 +93,12 @@ private fun systemDynamicScheme(
 
 private fun ColorScheme.translucent(): ColorScheme =
     copy(
-        surfaceContainerLow = surfaceContainerLow.copy(alpha = 0.5f),
+        surfaceContainerLow = surfaceContainerLow.copy(alpha = 0.8f),
         surfaceContainer = surfaceContainer.copy(alpha = 0.56f),
-        surfaceContainerHigh = surfaceContainerHigh.copy(alpha = 0.62f),
-        surfaceContainerHighest = surfaceContainerHighest.copy(alpha = 0.68f),
+        surfaceContainerHigh = surfaceContainerHigh.copy(alpha = 0.7f),
+        surfaceContainerHighest = surfaceContainerHighest.copy(alpha = 0.74f),
+        primaryContainer = primaryContainer.copy(alpha = 0.62f),
+        secondaryContainer = secondaryContainer.copy(alpha = 0.58f),
+        tertiaryContainer = tertiaryContainer.copy(alpha = 0.62f),
+        errorContainer = errorContainer.copy(alpha = 0.62f),
     )

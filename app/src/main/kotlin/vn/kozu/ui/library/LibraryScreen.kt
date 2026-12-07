@@ -160,6 +160,7 @@ import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
@@ -602,8 +603,9 @@ private fun SplitTitle(
     val chevronPressed by chevronSource.collectIsPressedAsState()
     val spec = spring<Dp>(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium)
 
-    val titleInner by animateDpAsState(if (titlePressed) 26.dp else 6.dp, spec, label = "titleInner")
-    val chevronInner by animateDpAsState(if (chevronPressed) 26.dp else 6.dp, spec, label = "chevronInner")
+    val glass = isGlassActive()
+    val titleInner by animateDpAsState(if (titlePressed && !glass) 26.dp else 6.dp, spec, label = "titleInner")
+    val chevronInner by animateDpAsState(if (chevronPressed && !glass) 26.dp else 6.dp, spec, label = "chevronInner")
 
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         val titleShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = titleInner, bottomEnd = titleInner)
@@ -870,6 +872,7 @@ private fun LibraryActionRow(
 @Composable
 private fun ConnectedButtonGroup(buttons: List<GroupButton>) {
     if (buttons.isEmpty()) return
+    val glass = isGlassActive()
     Row(
         modifier = Modifier.animateContentSize(),
         horizontalArrangement = Arrangement.spacedBy(GroupButtonGap),
@@ -881,12 +884,12 @@ private fun ConnectedButtonGroup(buttons: List<GroupButton>) {
                 val pressed by source.collectIsPressedAsState()
                 val spec = spring<Dp>(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium)
                 val start by animateDpAsState(
-                    targetValue = if (pressed || index == 0) GroupOuter else GroupInner,
+                    targetValue = if ((pressed && !glass) || index == 0) GroupOuter else GroupInner,
                     animationSpec = spec,
                     label = "groupStart",
                 )
                 val end by animateDpAsState(
-                    targetValue = if (pressed || index == buttons.lastIndex) GroupOuter else GroupInner,
+                    targetValue = if ((pressed && !glass) || index == buttons.lastIndex) GroupOuter else GroupInner,
                     animationSpec = spec,
                     label = "groupEnd",
                 )
@@ -1305,6 +1308,7 @@ private fun LibraryTabTiles(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val glass = isGlassActive()
     Row(
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1323,7 +1327,7 @@ private fun LibraryTabTiles(
                 label = "tileContent",
             )
             val corner by animateDpAsState(
-                targetValue = if (isSelected) 28.dp else 18.dp,
+                targetValue = if (isSelected && !glass) 28.dp else 18.dp,
                 animationSpec = KozuMotion.spatial(),
                 label = "tileCorner",
             )

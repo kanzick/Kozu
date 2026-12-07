@@ -52,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import vn.kozu.domain.model.NavigationStyle
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.glassAccent
 import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassEdge
 import vn.kozu.ui.components.liquidGlass
 import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.theme.KozuMotion
@@ -65,7 +67,6 @@ fun FloatingNavBar(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     cornerRadius: Int = 32,
-    applyInsets: Boolean = true,
 ) {
     when (style) {
         NavigationStyle.FLOATING -> {
@@ -79,11 +80,11 @@ fun FloatingNavBar(
         }
 
         NavigationStyle.DOCK -> {
-            DockNavBar(selected = selected, compact = compact, applyInsets = applyInsets, onSelect = onSelect, modifier = modifier)
+            DockNavBar(selected = selected, compact = compact, onSelect = onSelect, modifier = modifier)
         }
 
         NavigationStyle.MINIMAL -> {
-            MinimalNavBar(selected = selected, applyInsets = applyInsets, onSelect = onSelect, modifier = modifier)
+            MinimalNavBar(selected = selected, onSelect = onSelect, modifier = modifier)
         }
 
         NavigationStyle.CLASSIC -> {
@@ -96,7 +97,6 @@ fun FloatingNavBar(
 private fun DockNavBar(
     selected: KozuTab,
     compact: Boolean,
-    applyInsets: Boolean,
     onSelect: (KozuTab) -> Unit,
     modifier: Modifier,
 ) {
@@ -110,7 +110,7 @@ private fun DockNavBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .then(if (applyInsets) Modifier.navigationBarsPadding() else Modifier)
+                .navigationBarsPadding()
                 .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -147,7 +147,7 @@ private fun DockItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        targetValue = if (isSelected) colors.primary else Color.Transparent,
+        targetValue = if (isSelected) glassAccent(colors.primary, 0.72f) else Color.Transparent,
         animationSpec = tween(200),
         label = "dockItemContainer",
     )
@@ -172,6 +172,7 @@ private fun DockItem(
                 }.bounceClick(pressedScale = 0.9f, onClick = onClick)
                 .clip(CircleShape)
                 .background(container)
+                .then(if (isSelected) Modifier.glassEdge(CircleShape) else Modifier)
                 .semantics(mergeDescendants = true) {
                     role = Role.Tab
                     this.selected = isSelected
@@ -191,7 +192,6 @@ private fun DockItem(
 @Composable
 private fun MinimalNavBar(
     selected: KozuTab,
-    applyInsets: Boolean,
     onSelect: (KozuTab) -> Unit,
     modifier: Modifier,
 ) {
@@ -205,7 +205,7 @@ private fun MinimalNavBar(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .then(if (applyInsets) Modifier.navigationBarsPadding() else Modifier)
+                    .navigationBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
@@ -362,7 +362,7 @@ private fun RowScope.PillItem(
         label = "navItemWeight",
     )
     val container by animateColorAsState(
-        targetValue = if (isSelected) colors.primary else Color.Transparent,
+        targetValue = if (isSelected) glassAccent(colors.primary, 0.72f) else Color.Transparent,
         animationSpec = tween(200),
         label = "navItemContainer",
     )
@@ -381,6 +381,7 @@ private fun RowScope.PillItem(
                 .bounceClick(pressedScale = 0.95f, onClick = onClick)
                 .clip(shape)
                 .background(container)
+                .then(if (isSelected) Modifier.glassEdge(shape) else Modifier)
                 .semantics(mergeDescendants = true) {
                     role = Role.Tab
                     this.selected = isSelected
@@ -423,7 +424,7 @@ private fun SearchButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        targetValue = if (isSelected) colors.primary else glassContainerColor(colors.surfaceContainerHigh),
+        targetValue = if (isSelected) glassAccent(colors.primary, 0.72f) else glassContainerColor(colors.surfaceContainerHigh),
         animationSpec = tween(200),
         label = "searchContainer",
     )
