@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,9 +53,10 @@ import androidx.compose.ui.unit.dp
 import vn.kozu.domain.model.NavigationStyle
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.bounceClick
-import vn.kozu.ui.components.glassAccent
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassEdge
+import vn.kozu.ui.components.glassFill
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.liquidGlass
 import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.theme.KozuMotion
@@ -147,12 +149,12 @@ private fun DockItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        targetValue = if (isSelected) glassAccent(colors.primary, 0.72f) else Color.Transparent,
+        targetValue = if (isSelected) glassFill(colors.primary) else Color.Transparent,
         animationSpec = tween(200),
         label = "dockItemContainer",
     )
     val content by animateColorAsState(
-        targetValue = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
+        targetValue = if (isSelected) (if (isGlassActive()) colors.primary else colors.onPrimary) else colors.onSurfaceVariant,
         animationSpec = tween(200),
         label = "dockItemContent",
     )
@@ -308,31 +310,33 @@ private fun PillNavBar(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .height(barHeight)
-                    .liquidGlass(barShape),
-            shape = barShape,
-            color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            Row(
+        key(barShape) {
+            Surface(
                 modifier =
                     Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                        .weight(1f)
+                        .height(barHeight)
+                        .liquidGlass(barShape),
+                shape = barShape,
+                color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                tabs.forEach { tab ->
-                    PillItem(
-                        tab = tab,
-                        isSelected = selected == tab,
-                        compact = compact,
-                        itemHeight = barHeight - 18.dp,
-                        shape = itemShape,
-                        onClick = { onSelect(tab) },
-                    )
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { tab ->
+                        PillItem(
+                            tab = tab,
+                            isSelected = selected == tab,
+                            compact = compact,
+                            itemHeight = barHeight - 18.dp,
+                            shape = itemShape,
+                            onClick = { onSelect(tab) },
+                        )
+                    }
                 }
             }
         }
@@ -362,12 +366,12 @@ private fun RowScope.PillItem(
         label = "navItemWeight",
     )
     val container by animateColorAsState(
-        targetValue = if (isSelected) glassAccent(colors.primary, 0.72f) else Color.Transparent,
+        targetValue = if (isSelected) glassFill(colors.primary) else Color.Transparent,
         animationSpec = tween(200),
         label = "navItemContainer",
     )
     val content by animateColorAsState(
-        targetValue = if (isSelected) colors.onPrimary else colors.primary,
+        targetValue = if (isSelected) (if (isGlassActive()) colors.primary else colors.onPrimary) else colors.primary,
         animationSpec = tween(200),
         label = "navItemContent",
     )
@@ -424,12 +428,12 @@ private fun SearchButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        targetValue = if (isSelected) glassAccent(colors.primary, 0.72f) else glassContainerColor(colors.surfaceContainerHigh),
+        targetValue = if (isSelected) glassFill(colors.primary) else glassContainerColor(colors.surfaceContainerHigh),
         animationSpec = tween(200),
         label = "searchContainer",
     )
     val content by animateColorAsState(
-        targetValue = if (isSelected) colors.onPrimary else colors.primary,
+        targetValue = if (isSelected) (if (isGlassActive()) colors.primary else colors.onPrimary) else colors.primary,
         animationSpec = tween(200),
         label = "searchContent",
     )
