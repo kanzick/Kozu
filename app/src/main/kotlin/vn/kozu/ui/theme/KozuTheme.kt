@@ -44,7 +44,7 @@ fun KozuTheme(
                 } else {
                     kozuColorScheme(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed)
                 }
-            if (glass) scheme.translucent() else scheme
+            if (glass) scheme.translucent(darkTheme) else scheme
         }
     val typography =
         remember(appFont, appearance.fontWeightShift, appearance.fontWidth, appearance.fontRoundness) {
@@ -91,14 +91,19 @@ private fun systemDynamicScheme(
     )
 }
 
-private fun ColorScheme.translucent(): ColorScheme =
-    copy(
-        surfaceContainerLow = surfaceContainerLow.copy(alpha = 0.8f),
-        surfaceContainer = surfaceContainer.copy(alpha = 0.56f),
-        surfaceContainerHigh = surfaceContainerHigh.copy(alpha = 0.7f),
-        surfaceContainerHighest = surfaceContainerHighest.copy(alpha = 0.74f),
-        primaryContainer = primaryContainer.copy(alpha = 0.62f),
-        secondaryContainer = secondaryContainer.copy(alpha = 0.58f),
-        tertiaryContainer = tertiaryContainer.copy(alpha = 0.62f),
+private fun ColorScheme.translucent(dark: Boolean): ColorScheme {
+    fun veil(
+        darkAlpha: Float,
+        lightAlpha: Float,
+    ) = Color.White.copy(alpha = if (dark) darkAlpha else lightAlpha)
+    return copy(
+        surfaceContainerLow = surface.copy(alpha = 0.9f),
+        surfaceContainer = veil(0.08f, 0.35f),
+        surfaceContainerHigh = veil(0.12f, 0.5f),
+        surfaceContainerHighest = veil(0.16f, 0.62f),
+        primaryContainer = veil(0.2f, 0.66f),
+        secondaryContainer = veil(0.14f, 0.5f),
+        tertiaryContainer = veil(0.18f, 0.6f),
         errorContainer = errorContainer.copy(alpha = 0.62f),
     )
+}
