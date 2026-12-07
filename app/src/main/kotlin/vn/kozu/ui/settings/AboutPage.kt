@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import vn.kozu.R
 import vn.kozu.data.update.UpdateChecker
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.onboarding.LocalReplayOnboarding
 import vn.kozu.util.AppStrings
 
@@ -136,6 +137,7 @@ fun AboutPage(
 
     if (privacyOpen) {
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { privacyOpen = false },
             title = { Text(stringResource(R.string.privacy_policy)) },
             text = {

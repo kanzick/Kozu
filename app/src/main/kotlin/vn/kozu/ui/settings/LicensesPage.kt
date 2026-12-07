@@ -37,6 +37,7 @@ import com.mikepenz.aboutlibraries.util.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import vn.kozu.R
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
 import kotlinx.coroutines.withContext as withCoroutineContext
 
@@ -255,6 +256,7 @@ fun LicensesPage(onBack: () -> Unit) {
 
     selectedDependency?.let { dependency ->
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { selectedDependency = null },
             title = { Text(dependency.name) },
             text = {

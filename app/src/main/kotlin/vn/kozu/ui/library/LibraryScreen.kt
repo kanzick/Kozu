@@ -159,9 +159,11 @@ import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.settings.formatBytes
@@ -613,9 +615,9 @@ private fun SplitTitle(
             onClick = onClick,
             interactionSource = titleSource,
             shape = titleShape,
-            color = glassContainerColor(container),
+            color = glassFill(container),
             contentColor = content,
-            modifier = Modifier.heightIn(min = 52.dp).animateContentSize().glassSurface(titleShape, container),
+            modifier = Modifier.heightIn(min = 52.dp).animateContentSize().glassSurface(titleShape),
         ) {
             AnimatedContent(
                 targetState = tab,
@@ -640,9 +642,9 @@ private fun SplitTitle(
             onClick = onClick,
             interactionSource = chevronSource,
             shape = chevronShape,
-            color = glassContainerColor(container),
+            color = glassFill(container),
             contentColor = content,
-            modifier = Modifier.size(width = 52.dp, height = 52.dp).glassSurface(chevronShape, container),
+            modifier = Modifier.size(width = 52.dp, height = 52.dp).glassSurface(chevronShape),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -812,7 +814,7 @@ private fun LibraryActionRow(
             Spacer(Modifier.weight(1f))
             Box {
                 ConnectedButtonGroup(groupButtons)
-                DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
+                DropdownMenu(containerColor = popupContainerColor(), expanded = addOpen, onDismissRequest = { addOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.local_add_folder)) },
                         leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
@@ -840,7 +842,7 @@ private fun LibraryActionRow(
                         )
                     }
                 }
-                DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                DropdownMenu(containerColor = popupContainerColor(), expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                     hidden.forEach { button ->
                         DropdownMenuItem(
                             text = { Text(button.description) },
@@ -879,7 +881,7 @@ private fun ConnectedButtonGroup(buttons: List<GroupButton>) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         buttons.forEachIndexed { index, button ->
-            key(button.description) {
+            key(button.description, index == 0, index == buttons.lastIndex) {
                 val source = remember { MutableInteractionSource() }
                 val pressed by source.collectIsPressedAsState()
                 val spec = spring<Dp>(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium)
@@ -900,7 +902,7 @@ private fun ConnectedButtonGroup(buttons: List<GroupButton>) {
                     modifier =
                         Modifier
                             .size(width = GroupButtonWidth, height = 44.dp)
-                            .glassSurface(buttonShape, MaterialTheme.colorScheme.secondaryContainer),
+                            .glassSurface(buttonShape),
                     shape = buttonShape,
                     color = glassContainerColor(MaterialTheme.colorScheme.secondaryContainer),
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -925,9 +927,9 @@ private fun PillButton(
 ) {
     val pillShape = RoundedCornerShape(24.dp)
     Surface(
-        modifier = Modifier.bounceClick(onClick = onClick).glassSurface(pillShape, container),
+        modifier = Modifier.bounceClick(onClick = onClick).glassSurface(pillShape),
         shape = pillShape,
-        color = glassContainerColor(container),
+        color = glassFill(container),
         contentColor = content,
     ) {
         Row(
@@ -1284,6 +1286,7 @@ private fun ReorderLibraryTabsSheet(
 
     if (confirmReset) {
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { confirmReset = false },
             title = { Text(stringResource(R.string.reset_order)) },
             text = { Text(stringResource(R.string.reset_tab_order_to_the_default)) },
@@ -1333,9 +1336,9 @@ private fun LibraryTabTiles(
             )
             val tileShape = RoundedCornerShape(corner)
             Surface(
-                modifier = Modifier.bounceClick(onClick = { onSelect(tab) }).glassSurface(tileShape, container),
+                modifier = Modifier.bounceClick(onClick = { onSelect(tab) }).glassSurface(tileShape),
                 shape = tileShape,
-                color = glassContainerColor(container),
+                color = if (isSelected) glassFill(container) else glassContainerColor(container),
                 contentColor = content,
             ) {
                 Column(
@@ -1714,6 +1717,7 @@ private fun PlaylistDetail(
     }
     if (showDelete) {
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { showDelete = false },
             title = { Text(stringResource(R.string.delete_playlist)) },
             text = { Text(stringResource(R.string.remove_playlist_confirmation, playlist.name)) },

@@ -65,6 +65,7 @@ import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.loopingMarquee
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.util.AppStrings
 
@@ -236,7 +237,7 @@ fun QueueSheet(
                                     IconButton(onClick = { menuOpen = true }) {
                                         Icon(at(R.drawable.at_more_vert), contentDescription = stringResource(R.string.more_options))
                                     }
-                                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    DropdownMenu(containerColor = popupContainerColor(), expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.save_as_playlist)) },
                                             enabled = queue.isNotEmpty(),
@@ -456,7 +457,7 @@ private fun QueueRowMenu(
                 tint = MaterialTheme.colorScheme.onSurface,
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(containerColor = popupContainerColor(), expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.remove_from_queue)) },
                 enabled = canRemove,

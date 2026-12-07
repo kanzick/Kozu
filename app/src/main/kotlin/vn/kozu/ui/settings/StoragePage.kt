@@ -56,6 +56,7 @@ import vn.kozu.R
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.local.History
 import vn.kozu.ui.components.KozuSheetHandle
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
 
 private const val FORGOTTEN_DAYS = 60L
@@ -293,6 +294,7 @@ internal fun ConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
+        containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },

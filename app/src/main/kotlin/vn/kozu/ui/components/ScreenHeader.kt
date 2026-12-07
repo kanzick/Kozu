@@ -186,7 +186,7 @@ fun HeaderAction(
                 .padding(start = startPadding)
                 .size(46.dp)
                 .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier)
-                .glassSurface(CircleShape, container),
+                .glassSurface(CircleShape),
         shape = CircleShape,
         color = glassContainerColor(container),
         contentColor = content,

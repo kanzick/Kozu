@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
+import vn.kozu.ui.components.popupContainerColor
 
 private val GamePillShape = RoundedCornerShape(20.dp)
 
@@ -49,7 +50,7 @@ internal fun GamePill(
         modifier =
             modifier
                 .bounceClick(pressedScale = 0.96f, onClick = { if (enabled) onClick() })
-                .glassSurface(GamePillShape, colors.surfaceContainerHigh),
+                .glassSurface(GamePillShape),
         shape = GamePillShape,
         color = glassContainerColor(colors.surfaceContainerHigh),
         contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
@@ -91,7 +92,7 @@ internal fun <T> GameOptionPill(
     var expanded by remember { mutableStateOf(false) }
     Box {
         GamePill(icon = icon, title = title, value = label(selected), enabled = enabled, onClick = { expanded = true })
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(containerColor = popupContainerColor(), expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(label(option)) },

@@ -17,10 +17,12 @@ import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.mods.GameMod
 import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.ui.components.popupContainerColor
 
 @Composable
 internal fun ModSelectionDialog(mods: GameMods, onChange: (GameMods) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
+        containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.game_mod_title)) },
         text = {

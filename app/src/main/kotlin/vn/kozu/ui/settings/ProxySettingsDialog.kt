@@ -52,6 +52,7 @@ import vn.kozu.data.remote.ProxyController
 import vn.kozu.data.remote.ProxyTestResult
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.ProxyType
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -134,7 +135,7 @@ fun ProxySettingsDialog(
                                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                 .fillMaxWidth(),
                     )
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenu(containerColor = popupContainerColor(), expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         ProxyType.entries.forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(option.label) },

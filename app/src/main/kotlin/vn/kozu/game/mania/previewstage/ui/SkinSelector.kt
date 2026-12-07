@@ -30,6 +30,7 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.game.mania.skin.SkinRecord
 import vn.kozu.game.mania.skin.SkinStore
+import vn.kozu.ui.components.popupContainerColor
 
 @Composable
 internal fun SkinSelector(store: SkinStore) {
@@ -115,7 +116,7 @@ internal fun SkinSelector(store: SkinStore) {
             enabled = !busy,
             onClick = { expanded = true },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(containerColor = popupContainerColor(), expanded = expanded, onDismissRequest = { expanded = false }) {
             SkinChoice(defaultName, selected == null) {
                 expanded = false
                 select(null)
