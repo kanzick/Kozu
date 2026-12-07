@@ -489,6 +489,7 @@ class LocalMusicLibrary(
                     if (!written || temporary.length() == 0L) return@withContext null
                     if (!target.exists() && !temporary.renameTo(target)) {
                         runCatching { temporary.copyTo(target, overwrite = false) }
+                            .fold(onSuccess = {}, onFailure = {})
                     }
                     target.takeIf { it.isFile && it.length() > 0L }
                 } finally {
