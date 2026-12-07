@@ -87,6 +87,7 @@ import vn.kozu.ui.components.bounceClick
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 
@@ -880,6 +881,7 @@ fun PreviewStageScreen(
 
     deleteTarget?.let { song ->
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { if (deletingSongId == null) deleteTarget = null },
             title = { Text(stringResource(R.string.delete_map)) },
             text = {
@@ -930,6 +932,7 @@ fun PreviewStageScreen(
 
     collectionTarget?.let { song ->
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { collectionTarget = null },
             title = { Text(stringResource(R.string.collections)) },
             text = {
