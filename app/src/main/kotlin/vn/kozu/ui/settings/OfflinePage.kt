@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import vn.kozu.R
 import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.KozuSlider
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
 import java.text.DateFormat
 import java.util.Date
@@ -213,6 +214,7 @@ fun OfflinePage(
 
     if (confirmDelete) {
         AlertDialog(
+            containerColor = popupContainerColor(),
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.delete_all_downloads)) },
             text = { Text(stringResource(R.string.offline_songs_will_be_removed_from_this_device_you_c)) },
