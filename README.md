@@ -17,8 +17,10 @@
 </div>
 
 ## Download
+
 [Get it from Github Release ⬇️](https://github.com/kanzick/Kozu/releases)
-| APK | Devices (Android 9+)|
+
+|APK|Devices (Android 9+)|
 |---|---|
 |`kozu-arm64-v8a.apk`|**Recommended:** Modern ARM64 phones today|
 |`kozu-armeabi-v7a.apk`|Older/budget 32-bit ARM phones|
@@ -27,7 +29,9 @@
 |`kozu-x86_64.apk`|64-bit x86 emulators/chromebooks|
 
 ## Build from source
+
 Requirements: Android Studio & JDK 17+
+
 ```bash
 git clone https://github.com/kanzick/Kozu.git
 cd Kozu
@@ -38,11 +42,14 @@ cd Kozu
 ```
 
 ## Contributing
-Found a bug or have an idea? 👉️ [Issue](https://github.com/kanzick/Kozu/issues) - Contributions and pull requests are welcome 🎉
+
+[Found a bug or have an idea 👉️](https://github.com/kanzick/Kozu/issues) Contributions and pull requests are welcome 🎉 <br>
 Please read [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 
 ## Credits & Legal
+
 **THIS IS A FAN PROJECT ONLY** - It's not affiliated with, endorsed by or sponsored by osu! (ppy).
 
 ## License
+
 Kozu is open source under the **GNU General Public License v3.0 ([See here !](LICENSE))**
