@@ -63,6 +63,7 @@ import vn.kozu.R
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.KozuInlineLoading
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -218,6 +219,7 @@ private fun OAuthCredentialsDialog(
     val canSave = clientId.isNotBlank() && clientSecret.isNotBlank() && verify != VerifyState.Checking
 
     AlertDialog(
+        containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
         title = { Text(text = stringResource(R.string.connect_your_osu_account)) },
