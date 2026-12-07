@@ -26,7 +26,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DragIndicator
@@ -34,10 +36,10 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -161,8 +163,6 @@ fun PreviewStageScreen(
     var group by remember { mutableStateOf(MapGroup.NONE) }
     var preferencesLoaded by remember { mutableStateOf(false) }
     var hasSortPreference by remember { mutableStateOf(false) }
-    var showSortOptions by remember(compactRows) { mutableStateOf(!compactRows) }
-    var showGroupOptions by remember(compactRows) { mutableStateOf(!compactRows) }
     var expandedGroups by remember { mutableStateOf<Set<String>>(emptySet()) }
     var bpms by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
     var lengths by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
@@ -357,8 +357,6 @@ fun PreviewStageScreen(
         searchQuery = ""
         sort = MapSort.DATE_ADDED
         group = MapGroup.DATE_ADDED
-        showSortOptions = true
-        showGroupOptions = true
         expandedGroups = setOf("added:${dateBucket(song.importedAt)}")
         expandedId = song.songId
         requestedScrollSongId = song.songId
@@ -566,9 +564,6 @@ fun PreviewStageScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = onModsClick) {
-                        Text(if (selectedModsLabel.isEmpty()) "Mode" else "Mode · $selectedModsLabel")
-                    }
                 }
             }
 
@@ -616,81 +611,57 @@ fun PreviewStageScreen(
                 }
             }
 
-            if (report != null && error == null && songs.isNotEmpty()) {
-                item(key = "sort-controls") {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp)
-                                .bounceClick(pressedScale = 0.99f) { showSortOptions = !showSortOptions },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(stringResource(R.string.sort), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                            Text(stringResource(if (showSortOptions) R.string.hide else R.string.show), style = MaterialTheme.typography.labelMedium)
-                        }
-                        AnimatedVisibility(visible = showSortOptions) {
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                MapSort.entries.forEach { option ->
-                                    FilterChip(
-                                        selected = sort == option,
-                                        enabled = preferencesLoaded,
-                                        onClick = {
-                                            if (sort != option) {
-                                                expandedId = null
-                                                expandedGroups = emptySet()
-                                                module.stopPreview()
-                                                sort = option
-                                            }
-                                            if (!hasSortPreference || mapListPreferences?.first != option.name) {
-                                                hasSortPreference = true
-                                                onMapSortChange(option.name)
-                                            }
-                                        },
-                                        label = { Text(stringResource(option.labelRes)) },
-                                    )
+            item(key = "controls") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GamePill(
+                        icon = Icons.Rounded.Tune,
+                        title = stringResource(R.string.game_mode_title),
+                        value = selectedModsLabel,
+                        showArrow = false,
+                        onClick = onModsClick,
+                    )
+                    if (report != null && error == null && songs.isNotEmpty()) {
+                        GameOptionPill(
+                            icon = Icons.AutoMirrored.Rounded.Sort,
+                            title = stringResource(R.string.sort),
+                            options = MapSort.entries,
+                            selected = sort,
+                            label = { stringResource(it.labelRes) },
+                            enabled = preferencesLoaded,
+                            onSelect = { option ->
+                                if (sort != option) {
+                                    expandedId = null
+                                    expandedGroups = emptySet()
+                                    module.stopPreview()
+                                    sort = option
                                 }
-                            }
-                        }
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp)
-                                .bounceClick(pressedScale = 0.99f) { showGroupOptions = !showGroupOptions },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(stringResource(R.string.group), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                            Text(stringResource(if (showGroupOptions) R.string.hide else R.string.show), style = MaterialTheme.typography.labelMedium)
-                        }
-                        AnimatedVisibility(visible = showGroupOptions) {
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                MapGroup.entries.forEach { option ->
-                                    FilterChip(
-                                        selected = group == option,
-                                        enabled = preferencesLoaded,
-                                        onClick = {
-                                            group = option
-                                            onMapGroupChange(option.name)
-                                            expandedId = null
-                                            expandedGroups = emptySet()
-                                        },
-                                        label = { Text(stringResource(option.labelRes)) },
-                                    )
+                                if (!hasSortPreference || mapListPreferences?.first != option.name) {
+                                    hasSortPreference = true
+                                    onMapSortChange(option.name)
                                 }
-                            }
-                        }
+                            },
+                        )
+                        GameOptionPill(
+                            icon = Icons.Rounded.Category,
+                            title = stringResource(R.string.group),
+                            options = MapGroup.entries,
+                            selected = group,
+                            label = { stringResource(it.labelRes) },
+                            enabled = preferencesLoaded,
+                            onSelect = { option ->
+                                group = option
+                                onMapGroupChange(option.name)
+                                expandedId = null
+                                expandedGroups = emptySet()
+                            },
+                        )
                     }
+                    SkinSelector(skinStore)
                 }
-            }
-
-            item(key = "skin-controls") {
-                SkinSelector(skinStore)
             }
 
             mapListPreferencesError?.let { message ->
