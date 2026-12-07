@@ -36,6 +36,7 @@ import vn.kozu.R
 import vn.kozu.data.mirror.MirrorTestResult
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.Mirrors
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 
@@ -191,6 +192,7 @@ private fun AddMirrorDialog(
     val valid = name.isNotBlank() && download.startsWith("http") && download.contains("{id}")
 
     AlertDialog(
+        containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
         title = { Text(stringResource(R.string.add_mirror)) },
