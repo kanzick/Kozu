@@ -91,6 +91,7 @@ import vn.kozu.ui.components.ScrollViewport
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.scrollReveal
+import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
 
@@ -651,6 +652,7 @@ private fun <T> MultiChoiceOptionSheet(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),
@@ -749,6 +751,7 @@ fun <T> OptionSheet(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),

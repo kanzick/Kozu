@@ -57,6 +57,7 @@ import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.local.History
 import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.popupContainerColor
+import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 
 private const val FORGOTTEN_DAYS = 60L
@@ -389,6 +390,7 @@ private fun ForgottenSheet(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),

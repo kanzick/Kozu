@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -67,11 +68,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -93,6 +96,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.domain.model.YourMixStyle
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
 import vn.kozu.domain.model.ListeningStats
@@ -117,6 +121,7 @@ import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.theme.KozuCookies
@@ -231,7 +236,7 @@ fun HomeScreen(
             } else {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize().softTopEdge(listState),
+                    modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
                     contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
                 ) {
                     item(key = "greeting") { Greeting(name = ui.displayName) }
@@ -266,7 +271,8 @@ fun HomeScreen(
                             var playedOrder by remember(ui.mix) { mutableStateOf<List<Beatmap>?>(null) }
                             Column {
                                 Spacer(Modifier.height(28.dp))
-                                YourMixCard(
+                                YourMix(
+                                    style = appSettings.yourMixStyle,
                                     mix = playedOrder ?: ui.mix,
                                     totalCount = ui.mix.size,
                                     onShuffle = {
@@ -566,6 +572,140 @@ private fun Greeting(name: String) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+private fun YourMix(
+    style: YourMixStyle,
+    mix: List<Beatmap>,
+    totalCount: Int,
+    onShuffle: () -> Unit,
+) {
+    when (style) {
+        YourMixStyle.CARD -> YourMixCard(mix, totalCount, onShuffle)
+        YourMixStyle.BAND -> YourMixBand(mix, totalCount, onShuffle)
+        YourMixStyle.BACKDROP -> YourMixBackdrop(mix, totalCount, onShuffle)
+    }
+}
+
+@Composable
+private fun MixThumbs(
+    mix: List<Beatmap>,
+    size: Dp,
+    overlap: Dp,
+) {
+    if (mix.isEmpty()) return
+    val shown = mix.take(3)
+    Box(Modifier.size(width = size + (size - overlap) * (shown.size - 1), height = size)) {
+        shown.forEachIndexed { index, beatmap ->
+            BeatmapArt(
+                beatmap = beatmap,
+                modifier = Modifier.offset(x = (size - overlap) * index).size(size),
+                shape =
+                    when (index) {
+                        0 -> KozuCookies.Flower8
+                        1 -> CircleShape
+                        else -> KozuCookies.Bold6
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MixShuffleButton(onShuffle: () -> Unit) {
+    Surface(
+        modifier = Modifier.size(64.dp).bounceClick(pressedScale = 0.88f, onClick = onShuffle),
+        shape = KozuCookies.Soft9,
+        color = glassFill(MaterialTheme.colorScheme.primary),
+        contentColor = if (isGlassActive()) Color.White else MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                Icons.Rounded.Shuffle,
+                contentDescription = stringResource(R.string.play_your_mix_shuffled),
+                modifier = Modifier.size(28.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun YourMixBand(
+    mix: List<Beatmap>,
+    totalCount: Int,
+    onShuffle: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(colors.primaryContainer, colors.tertiaryContainer)))
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.your_mix_card_title), style = MaterialTheme.typography.displaySmall)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.mix_refreshed_daily, totalCount),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = LocalContentColor.current.copy(alpha = 0.78f),
+                )
+                if (mix.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    MixThumbs(mix, size = 52.dp, overlap = 14.dp)
+                }
+            }
+            MixShuffleButton(onShuffle)
+        }
+    }
+}
+
+@Composable
+private fun YourMixBackdrop(
+    mix: List<Beatmap>,
+    totalCount: Int,
+    onShuffle: () -> Unit,
+) {
+    val surface = MaterialTheme.colorScheme.surface
+    Box(Modifier.fillMaxWidth().height(250.dp)) {
+        mix.firstOrNull()?.let { cover ->
+            FullBeatmapArt(
+                beatmap = cover,
+                modifier = Modifier.fillMaxSize().blur(36.dp),
+                shape = RectangleShape,
+                followGlobalShape = false,
+                wrapToImage = false,
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to surface,
+                        0.3f to surface.copy(alpha = 0.25f),
+                        0.7f to surface.copy(alpha = 0.25f),
+                        1f to surface,
+                    ),
+                ),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 28.dp)) {
+            MixThumbs(mix, size = 60.dp, overlap = 16.dp)
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.your_mix_card_title), style = MaterialTheme.typography.displaySmall)
+            Text(
+                text = stringResource(R.string.mix_refreshed_daily, totalCount),
+                style = MaterialTheme.typography.labelLarge,
+                color = LocalContentColor.current.copy(alpha = 0.78f),
+            )
+        }
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 28.dp)) {
+            MixShuffleButton(onShuffle)
+        }
     }
 }
 

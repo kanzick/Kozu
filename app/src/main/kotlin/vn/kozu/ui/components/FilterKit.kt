@@ -70,6 +70,7 @@ fun KozuFilterSheet(
                 modifier =
                     Modifier
                         .weight(1f, fill = false)
+                        .sheetContentMaxHeight()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

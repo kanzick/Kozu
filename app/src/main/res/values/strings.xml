@@ -242,7 +242,6 @@
     <string name="headline_sample">Headline sample</string>
     <string name="headphones">Headphones</string>
     <string name="hi_fi_mode">Hi-Fi mode</string>
-    <string name="high_refresh_rate">High refresh rate</string>
     <string name="home">Home</string>
     <string name="host">Host</string>
     <string name="how_soft_the_player_backdrop_looks">How soft the player backdrop looks.</string>
@@ -361,6 +360,8 @@
     <string name="persistent_shuffle">Persistent shuffle</string>
     <string name="personal_scores_error">Could not load personal scores: %1$s</string>
     <string name="play">Play</string>
+    <string name="search_beatmaps">Search beatmaps</string>
+    <string name="download">Download</string>
     <string name="play_in_order">Play in order</string>
     <string name="play_playlist">Play</string>
     <string name="play_a_few_songs_and_your_week_will_show_up_here">Play a few songs and your week will show up here.</string>
@@ -401,7 +402,6 @@
     <string name="preview_unavailable">Preview unavailable: %1$s</string>
     <string name="preview_url_optional">Preview URL (optional)</string>
     <string name="previous">Previous</string>
-    <string name="prioritize_smooth_scrolling">Prioritize smooth scrolling.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="proxy_server">Proxy server</string>
@@ -425,6 +425,21 @@
     <string name="recently_played">Recently Played</string>
     <string name="reclaimable_space">Reclaimable space</string>
     <string name="reduce_effects_to_save_battery">Reduce effects to save battery.</string>
+    <string name="your_mix_style">Your Mix style</string>
+    <string name="your_mix_style_desc">How the Your Mix section looks on Home.</string>
+    <string name="your_mix_style_band">Band</string>
+    <string name="your_mix_style_backdrop">Artwork backdrop</string>
+    <string name="your_mix_style_card">Card</string>
+    <string name="motion_blur">Motion blur</string>
+    <string name="motion_blur_desc">Softly blur lists while you scroll fast. Needs Android 12 or newer.</string>
+    <string name="motion_blur_off">Off</string>
+    <string name="motion_blur_low">Low</string>
+    <string name="motion_blur_medium">Medium</string>
+    <string name="motion_blur_high">High</string>
+    <string name="refresh_rate">Refresh rate</string>
+    <string name="refresh_rate_desc">Auto follows your device. Pick a fixed rate to trade smoothness for battery.</string>
+    <string name="refresh_rate_auto">Auto (device default)</string>
+    <string name="refresh_rate_hz">%1$d Hz</string>
     <string name="liquid_glass">Liquid glass</string>
     <string name="liquid_glass_desc">Frosted, refracting glass for the navigation bar and mini player. Needs Android 12 or newer.</string>
     <string name="local_add_music">Add music</string>
@@ -565,7 +580,6 @@
     <string name="sort_downloads">Sort downloads</string>
     <string name="sort_by">Sort by</string>
     <string name="sort_playlist">Sort playlist</string>
-    <string name="sorted_by">Sorted by %1$s</string>
     <string name="sound">Sound</string>
     <string name="sound_settings">Sound settings</string>
     <string name="sources">Sources</string>
@@ -620,6 +634,18 @@
     <string name="top_track">Top track</string>
     <string name="top_track_plays">%1$s • %2$d plays</string>
     <string name="trending_now">Trending now</string>
+    <string name="explore_fast">Fast &amp; energetic</string>
+    <string name="explore_fast_desc">High BPM picks to get you moving</string>
+    <string name="explore_chill">Chill pace</string>
+    <string name="explore_chill_desc">Relaxed tempos, easy on the ears</string>
+    <string name="explore_easy">Easy to start</string>
+    <string name="explore_easy_desc">Gentle difficulty for warming up</string>
+    <string name="explore_hard">For the brave</string>
+    <string name="explore_hard_desc">The toughest maps around</string>
+    <string name="explore_favourites">Most favourited</string>
+    <string name="explore_favourites_desc">What the community keeps saving</string>
+    <string name="explore_artists">Artists to explore</string>
+    <string name="explore_artists_desc">Play everything by an artist</string>
     <string name="true_combo_max_combo">True combo / Max combo</string>
     <string name="try_a_different_word_like_theme_crossfade_or_cache">Try a different word, like theme, crossfade or cache.</string>
     <string name="try_another_search_or_filter">Try another search or filter.</string>
@@ -1413,7 +1439,6 @@
     <string name="s_added_to_2">Added to %1$s</string>
     <string name="s_filters_some_active">Filters, some active</string>
     <string name="s_search_or_try_stars_8_ranked_2025">Search, or try stars&lt;8 ranked=2025</string>
-    <string name="s_searching">Searching...</string>
     <string name="s_no_results">No results</string>
     <string name="s_public_mirror_in_use_add_osu_api_crede">Public mirror in use. Add osu! API credentials for official results.</string>
     <string name="s_checking">Checking…</string>
@@ -1634,10 +1659,6 @@
     <plurals name="beatmap_count_text">
         <item quantity="one">%1$s beatmap</item>
         <item quantity="other">%1$s beatmaps</item>
-    </plurals>
-    <plurals name="browse_results_count">
-        <item quantity="one">%1$s result</item>
-        <item quantity="other">%1$s results</item>
     </plurals>
     <plurals name="saved_searches_stored">
         <item quantity="one">%1$d saved search on this device.</item>

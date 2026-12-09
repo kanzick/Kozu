@@ -230,6 +230,13 @@ enum class Setting(
         R.string.quick_picks_layout_desc,
         "home carousel compact cards",
     ),
+    YOUR_MIX_STYLE(
+        SettingsPage.CONTENT,
+        Icons.Rounded.Shuffle,
+        R.string.your_mix_style,
+        R.string.your_mix_style_desc,
+        "mix home band backdrop card background",
+    ),
     SHOW_MIX_CARD(SettingsPage.CONTENT, Icons.Rounded.Shuffle, R.string.show_your_mix, R.string.display_the_shuffle_mix_card_on_home, "collage home"),
     MIX_SIZE(SettingsPage.CONTENT, Icons.Rounded.Shuffle, R.string.your_mix_size, R.string.choose_how_many_songs_play_when_you_shuffle_your_mix, "mix shuffle queue songs count"),
     DISPLAY_NAME(SettingsPage.CONTENT, Icons.Rounded.AccountCircle, R.string.display_name, R.string.name_used_in_the_home_greeting, "greeting username"),
@@ -516,12 +523,19 @@ enum class Setting(
         R.string.adjust_artwork_based_colors,
         "tonal vibrant expressive neutral monochrome",
     ),
-    HIGH_REFRESH(
+    MOTION_BLUR(
         SettingsPage.APPEARANCE,
         Icons.Rounded.Speed,
-        R.string.high_refresh_rate,
-        R.string.prioritize_smooth_scrolling,
-        "120hz fps smooth",
+        R.string.motion_blur,
+        R.string.motion_blur_desc,
+        "scroll blur speed smooth",
+    ),
+    REFRESH_RATE(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.Speed,
+        R.string.refresh_rate,
+        R.string.refresh_rate_desc,
+        "hz 60 90 120 144 fps smooth screen",
     ),
     PERFORMANCE_MODE(
         SettingsPage.APPEARANCE,

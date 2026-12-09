@@ -1,6 +1,5 @@
 package vn.kozu.ui.explore
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,8 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import vn.kozu.R
-import vn.kozu.domain.model.Beatmap
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.CoverCard
 import vn.kozu.ui.components.EmptyState
@@ -60,6 +56,7 @@ import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.theme.KozuCookies
@@ -115,7 +112,7 @@ fun ExploreScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().softTopEdge(listState),
+                modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
                 contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
             ) {
                 item(key = "library") {
@@ -281,6 +278,65 @@ fun ExploreScreen(
                     }
                 }
 
+                if (ui.artists.isNotEmpty()) {
+                    item(key = "artists") {
+                        Column {
+                            Spacer(Modifier.height(32.dp))
+                            SectionHeader(
+                                title = stringResource(R.string.explore_artists),
+                                subtitle = stringResource(R.string.explore_artists_desc),
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                itemsIndexed(ui.artists, key = { _, artist -> "artist-${artist.name}" }) { _, artist ->
+                                    ArtistCard(artist) { actions.play(artist.tracks, 0) }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ui.sections.forEach { section ->
+                    item(key = "section-${section.key}") {
+                        Column {
+                            Spacer(Modifier.height(32.dp))
+                            SectionHeader(
+                                title = stringResource(section.titleRes),
+                                subtitle = stringResource(section.subtitleRes),
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(if (section.style == ExploreSectionStyle.CIRCLE) 12.dp else 16.dp),
+                            ) {
+                                itemsIndexed(section.items, key = { _, b -> "${section.key}-${b.id}" }) { index, beatmap ->
+                                    CoverCard(
+                                        beatmap = beatmap,
+                                        size =
+                                            when (section.style) {
+                                                ExploreSectionStyle.WIDE -> 196.dp
+                                                ExploreSectionStyle.SQUARE -> 148.dp
+                                                ExploreSectionStyle.CIRCLE -> 118.dp
+                                            },
+                                        shape =
+                                            when (section.style) {
+                                                ExploreSectionStyle.WIDE -> RoundedCornerShape(40.dp)
+                                                ExploreSectionStyle.SQUARE -> KozuCookies.forIndex(index + 1)
+                                                ExploreSectionStyle.CIRCLE -> CircleShape
+                                            },
+                                        large = section.style == ExploreSectionStyle.WIDE,
+                                        onClick = { actions.play(section.items, index) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if (ui.loved.isNotEmpty()) {
                     item(key = "loved") {
                         Column {
@@ -370,5 +426,29 @@ private fun CollectionCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ArtistCard(
+    artist: ExploreArtist,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.width(112.dp).bounceClick(pressedScale = 0.95f, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BeatmapArt(
+            beatmap = artist.tracks.first(),
+            modifier = Modifier.size(112.dp),
+            shape = CircleShape,
+        )
+        Text(
+            text = artist.name,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

@@ -54,6 +54,7 @@ fun Modifier.liquidGlass(shape: Shape): Modifier {
     return drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
+        shadow = null,
         effects = {
             vibrancy()
             blur(10.dp.toPx())
@@ -71,6 +72,7 @@ fun Modifier.glassSurface(shape: Shape): Modifier {
     return drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
+        shadow = null,
         effects = {
             vibrancy()
             blur(8.dp.toPx())

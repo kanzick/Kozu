@@ -167,7 +167,7 @@ private fun OnboardingContent(
                         }
 
                         2 -> {
-                            MusicAccessStep(next = { step++ })
+                            MusicAccessStep(container = container, next = { step++ })
                         }
 
                         3 -> {
@@ -661,12 +661,16 @@ private fun NotificationsStep(next: () -> Unit) {
 private fun musicAccessGranted(context: Context): Boolean = LocalMusicLibrary.hasAudioPermission(context)
 
 @Composable
-private fun MusicAccessStep(next: () -> Unit) {
+private fun MusicAccessStep(
+    container: AppContainer,
+    next: () -> Unit,
+) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(musicAccessGranted(context)) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
             granted = result || musicAccessGranted(context)
+            if (granted) container.localMusic.launchRescan()
         }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { granted = musicAccessGranted(context) }
 

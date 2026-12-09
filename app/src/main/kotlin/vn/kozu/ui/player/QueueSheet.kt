@@ -102,7 +102,14 @@ fun QueueSheet(
     var currentUid by remember { mutableLongStateOf(entries.getOrNull(currentIndex)?.uid ?: -1L) }
     var dragging by remember { mutableStateOf(false) }
     var droppedAt by remember { mutableLongStateOf(0L) }
-    var frozenFirst by remember { mutableStateOf<Int?>(null) }
+    val hiddenUids =
+        remember {
+            if (shuffle || showHistory || currentIndex <= 0) {
+                emptySet()
+            } else {
+                entries.take(currentIndex).map { it.uid }.toSet()
+            }
+        }
 
     LaunchedEffect(queue, currentIndex, dragging) {
         if (dragging) return@LaunchedEffect
@@ -119,12 +126,9 @@ fun QueueSheet(
                 }
         }
         currentUid = entries.getOrNull(currentIndex)?.uid ?: -1L
-        frozenFirst = null
     }
 
-    val baseFirst = if (shuffle || showHistory || currentIndex < 0) 0 else currentIndex.coerceAtMost(entries.size)
-    val firstShown = frozenFirst ?: baseFirst
-    val shownCount = (entries.size - firstShown).coerceAtLeast(0)
+    val visibleEntries = remember(entries, hiddenUids) { entries.withIndex().filter { it.value.uid !in hiddenUids } }
     val current = queue.getOrNull(currentIndex)
 
     fun removeEntryAt(index: Int) {
@@ -148,7 +152,7 @@ fun QueueSheet(
             val listState =
                 rememberLazyListState(
                     initialFirstVisibleItemIndex =
-                        (currentIndex - firstShown).let { if (it <= 3) 0 else 3 + it - 1 },
+                        (currentIndex - hiddenUids.size).let { if (it <= 3) 0 else 3 + it - 1 },
                 )
             val reorderableState =
                 rememberReorderableLazyListState(
@@ -321,14 +325,14 @@ fun QueueSheet(
                     }
                 }
                 items(
-                    count = shownCount,
-                    key = { offset -> entries.getOrNull(firstShown + offset)?.uid ?: (-1L - offset) },
-                ) { offset ->
-                    val index = firstShown + offset
-                    val entry = entries.getOrNull(index) ?: return@items
+                    items = visibleEntries,
+                    key = { it.value.uid },
+                ) { indexed ->
+                    val index = indexed.index
+                    val entry = indexed.value
                     val beatmap = entry.beatmap
                     val isCurrent = entry.uid == currentUid
-                    val isPast = !shuffle && showHistory && index < currentIndex
+                    val isPast = !shuffle && index < currentIndex
                     ReorderableItem(reorderableState, key = entry.uid) { isDragging ->
                         val elevation by animateDpAsState(if (isDragging) 10.dp else 0.dp, label = "queueDragElevation")
                         val row: @Composable () -> Unit = {
@@ -391,7 +395,6 @@ fun QueueSheet(
                                                 Modifier
                                                     .draggableHandle(
                                                         onDragStarted = {
-                                                            frozenFirst = baseFirst
                                                             dragging = true
                                                             haptics.press()
                                                         },

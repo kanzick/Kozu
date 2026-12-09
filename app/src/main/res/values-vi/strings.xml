@@ -242,7 +242,6 @@
     <string name="headline_sample">Mẫu tiêu đề</string>
     <string name="headphones">Tai nghe</string>
     <string name="hi_fi_mode">Chế độ Hi-Fi</string>
-    <string name="high_refresh_rate">Tần số quét cao</string>
     <string name="home">Trang chủ</string>
     <string name="host">Máy chủ</string>
     <string name="how_soft_the_player_backdrop_looks">Điều chỉnh độ mờ của nền trình phát.</string>
@@ -360,6 +359,8 @@
     <string name="persistent_shuffle">Phát ngẫu nhiên liên tục</string>
     <string name="personal_scores_error">Không thể tải điểm cá nhân: %1$s</string>
     <string name="play">Phát</string>
+    <string name="search_beatmaps">Tìm beatmap</string>
+    <string name="download">Tải xuống</string>
     <string name="play_in_order">Phát theo thứ tự</string>
     <string name="play_playlist">Nghe</string>
     <string name="play_a_few_songs_and_your_week_will_show_up_here">Hãy nghe vài bài, thống kê tuần của bạn sẽ xuất hiện tại đây.</string>
@@ -399,7 +400,6 @@
     <string name="preview_unavailable">Không thể xem trước: %1$s</string>
     <string name="preview_url_optional">URL nghe thử (không bắt buộc)</string>
     <string name="previous">Trước đó</string>
-    <string name="prioritize_smooth_scrolling">Ưu tiên thao tác cuộn mượt.</string>
     <string name="privacy">Quyền riêng tư</string>
     <string name="privacy_policy">Chính sách quyền riêng tư</string>
     <string name="proxy_server">Máy chủ proxy</string>
@@ -423,6 +423,21 @@
     <string name="recently_played">Đã phát gần đây</string>
     <string name="reclaimable_space">Dung lượng có thể giải phóng</string>
     <string name="reduce_effects_to_save_battery">Giảm hiệu ứng để tiết kiệm pin.</string>
+    <string name="your_mix_style">Kiểu Your Mix</string>
+    <string name="your_mix_style_desc">Cách hiển thị mục Your Mix trên Home.</string>
+    <string name="your_mix_style_band">Dải màu</string>
+    <string name="your_mix_style_backdrop">Nền ảnh bìa</string>
+    <string name="your_mix_style_card">Thẻ</string>
+    <string name="motion_blur">Làm mờ chuyển động</string>
+    <string name="motion_blur_desc">Làm mờ nhẹ danh sách khi cuộn nhanh. Cần Android 12 trở lên.</string>
+    <string name="motion_blur_off">Tắt</string>
+    <string name="motion_blur_low">Thấp</string>
+    <string name="motion_blur_medium">Vừa</string>
+    <string name="motion_blur_high">Cao</string>
+    <string name="refresh_rate">Tần số quét</string>
+    <string name="refresh_rate_desc">Tự động theo máy. Chọn một mức cố định để cân bằng độ mượt và pin.</string>
+    <string name="refresh_rate_auto">Tự động (mặc định của máy)</string>
+    <string name="refresh_rate_hz">%1$d Hz</string>
     <string name="liquid_glass">Kính lỏng (Liquid glass)</string>
     <string name="liquid_glass_desc">Hiệu ứng kính mờ có khúc xạ cho thanh điều hướng và mini player. Cần Android 12 trở lên.</string>
     <string name="local_add_music">Thêm nhạc</string>
@@ -561,7 +576,6 @@
     <string name="sort_downloads">Sắp xếp nội dung tải xuống</string>
     <string name="sort_by">Sắp xếp theo</string>
     <string name="sort_playlist">Sắp xếp danh sách phát</string>
-    <string name="sorted_by">Sắp xếp theo %1$s</string>
     <string name="sound">Âm thanh</string>
     <string name="sound_settings">Cài đặt âm thanh</string>
     <string name="sources">Nguồn</string>
@@ -616,6 +630,18 @@
     <string name="top_track">Bài hát nổi bật</string>
     <string name="top_track_plays">%1$s • %2$d lượt phát</string>
     <string name="trending_now">Đang thịnh hành</string>
+    <string name="explore_fast">Nhanh &amp; sôi động</string>
+    <string name="explore_fast_desc">BPM cao để bạn bật dậy</string>
+    <string name="explore_chill">Nhịp thư thả</string>
+    <string name="explore_chill_desc">Tiết tấu nhẹ nhàng, dễ nghe</string>
+    <string name="explore_easy">Dễ để bắt đầu</string>
+    <string name="explore_easy_desc">Độ khó nhẹ để khởi động</string>
+    <string name="explore_hard">Dành cho cao thủ</string>
+    <string name="explore_hard_desc">Những beatmap khó nhất</string>
+    <string name="explore_favourites">Được yêu thích nhất</string>
+    <string name="explore_favourites_desc">Những bài cộng đồng lưu nhiều nhất</string>
+    <string name="explore_artists">Nghệ sĩ nên thử</string>
+    <string name="explore_artists_desc">Phát tất cả bài của một nghệ sĩ</string>
     <string name="true_combo_max_combo">Combo chuẩn / Combo tối đa</string>
     <string name="try_a_different_word_like_theme_crossfade_or_cache">Thử từ khóa khác như giao diện, chuyển bài hoặc bộ nhớ đệm.</string>
     <string name="try_another_search_or_filter">Thử từ khóa hoặc bộ lọc khác.</string>
@@ -1406,7 +1432,6 @@
     <string name="s_added_to_2">Đã thêm vào %1$s</string>
     <string name="s_filters_some_active">Bộ lọc, một số đang bật</string>
     <string name="s_search_or_try_stars_8_ranked_2025">Tìm kiếm, hoặc thử stars&lt;8 ranked=2025</string>
-    <string name="s_searching">Đang tìm...</string>
     <string name="s_no_results">Không có kết quả</string>
     <string name="s_public_mirror_in_use_add_osu_api_crede">Đang dùng mirror công khai. Thêm thông tin API osu! để có kết quả chính thức.</string>
     <string name="s_checking">Đang kiểm tra…</string>
@@ -1626,9 +1651,6 @@
     <string name="s_flat">Phẳng</string>
     <plurals name="beatmap_count_text">
         <item quantity="other">%1$s beatmap</item>
-    </plurals>
-    <plurals name="browse_results_count">
-        <item quantity="other">%1$s kết quả</item>
     </plurals>
     <plurals name="saved_searches_stored">
         <item quantity="other">%1$d lượt tìm kiếm đã lưu trên thiết bị này.</item>

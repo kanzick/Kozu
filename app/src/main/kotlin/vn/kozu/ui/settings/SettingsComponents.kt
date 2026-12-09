@@ -49,6 +49,7 @@ import coil3.compose.AsyncImage
 import vn.kozu.R
 import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.sheetContentMaxHeight
 
 @Composable
 fun SettingsScaffold(
@@ -245,6 +246,7 @@ fun <T> ChoiceRow(
                     Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
+                        .sheetContentMaxHeight()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp)
                         .padding(bottom = 24.dp),

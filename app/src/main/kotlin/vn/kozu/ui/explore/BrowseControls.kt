@@ -22,8 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.data.repository.CatalogSource
@@ -32,7 +30,6 @@ import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.KozuSearchField
 import vn.kozu.ui.components.headerIndicatorColor
 import vn.kozu.util.AppStrings
-import java.text.NumberFormat
 
 @Composable
 fun FilterAction(
@@ -60,45 +57,9 @@ internal fun BrowseSearchField(
         query = query,
         onQueryChange = onQueryChange,
         onSearch = onSearch,
-        placeholder = AppStrings.get(R.string.s_search_or_try_stars_8_ranked_2025),
+        placeholder = stringResource(R.string.search_beatmaps),
         modifier = modifier,
     )
-}
-
-@Composable
-internal fun BrowseSummary(
-    ui: BrowseUiState,
-    modifier: Modifier = Modifier,
-) {
-    val total = ui.total
-    val count =
-        when {
-            ui.isLoading -> AppStrings.get(R.string.s_searching)
-            total != null -> AppStrings.plural(R.plurals.browse_results_count, total, NumberFormat.getIntegerInstance().format(total))
-            ui.items.isNotEmpty() -> AppStrings.plural(R.plurals.browse_results_count, ui.items.size, "${ui.items.size}${if (ui.hasMore) "+" else ""}")
-            else -> AppStrings.get(R.string.s_no_results)
-        }
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = count,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-        )
-        Text(
-            text = stringResource(R.string.sorted_by, ui.filters.sort.label),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-        )
-    }
 }
 
 @Composable

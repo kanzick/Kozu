@@ -88,6 +88,8 @@ import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.scrollMotionBlur
+import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.FilterAction
@@ -409,7 +411,7 @@ fun NewsScreen(
                         ) {
                             LazyColumn(
                                 state = listState,
-                                modifier = Modifier.fillMaxSize().softTopEdge(listState),
+                                modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
                                 contentPadding =
                                     PaddingValues(
                                         start = 16.dp,
@@ -550,6 +552,7 @@ private fun NewsYearFilterSheet(
             Column(
                 Modifier
                     .weight(1f, fill = false)
+                    .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -748,7 +751,7 @@ private fun NewsDetail(
     val listState = rememberLazyListState()
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().softTopEdge(listState),
+        modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
         contentPadding =
             PaddingValues(
                 start = 16.dp,

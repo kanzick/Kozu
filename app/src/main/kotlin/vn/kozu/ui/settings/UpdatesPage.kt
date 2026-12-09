@@ -80,6 +80,7 @@ import vn.kozu.data.update.UpdateResult
 import vn.kozu.domain.model.UpdateChannel
 import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.KozuSheetHandle
+import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 import java.io.File
 import java.time.LocalDate
@@ -445,6 +446,7 @@ private fun UpdateAvailableSheet(
                                 Modifier
                                     .fillMaxWidth()
                                     .heightIn(max = 260.dp)
+                                    .sheetContentMaxHeight()
                                     .verticalScroll(rememberScrollState())
                                     .padding(14.dp),
                         ) {

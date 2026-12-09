@@ -68,6 +68,7 @@ import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
@@ -187,7 +188,7 @@ fun SearchScreen(
             if (isIdle) {
                 LazyColumn(
                     state = idleListState,
-                    modifier = Modifier.fillMaxSize().softTopEdge(idleListState),
+                    modifier = Modifier.fillMaxSize().softTopEdge(idleListState).scrollMotionBlur(),
                     contentPadding = PaddingValues(top = 8.dp, bottom = listBottom),
                 ) {
                     if (recents.isNotEmpty()) {
@@ -266,7 +267,7 @@ fun SearchScreen(
                         } else {
                             LazyColumn(
                                 state = listState,
-                                modifier = Modifier.fillMaxSize().softTopEdge(listState),
+                                modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
                                 contentPadding = PaddingValues(start = 20.dp, top = 12.dp, end = 20.dp, bottom = listBottom),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {

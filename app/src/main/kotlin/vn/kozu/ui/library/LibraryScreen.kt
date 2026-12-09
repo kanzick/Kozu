@@ -164,7 +164,10 @@ import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.popupContainerColor
+import vn.kozu.ui.components.rememberKozuSheetState
+import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
+import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.settings.formatBytes
 import vn.kozu.ui.theme.KozuCookies
@@ -957,6 +960,7 @@ private fun SortSheet(
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
+        sheetState = rememberKozuSheetState(),
         onDismissRequest = onDismiss,
         dragHandle = { KozuSheetHandle() },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -966,6 +970,7 @@ private fun SortSheet(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 12.dp),
@@ -1445,7 +1450,7 @@ private fun TrackCollection(
             )
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().softTopEdge(listState),
+            modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(if (compactRows) 4.dp else 10.dp),
         ) {
@@ -1792,7 +1797,7 @@ private fun DownloadsPane(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().softTopEdge(listState),
+        modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -1998,10 +2003,10 @@ private fun LocalFoldersSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { KozuSheetHandle() },
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+        sheetState = rememberKozuSheetState(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
+        Column(Modifier.navigationBarsPadding().sheetContentMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
             Text(
                 stringResource(R.string.local_folders_title),
                 style = MaterialTheme.typography.headlineSmall,

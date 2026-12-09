@@ -92,18 +92,15 @@ private fun systemDynamicScheme(
 }
 
 private fun ColorScheme.translucent(dark: Boolean): ColorScheme {
-    fun veil(
-        darkAlpha: Float,
-        lightAlpha: Float,
-    ) = Color.White.copy(alpha = if (dark) darkAlpha else lightAlpha)
+    val tonal = if (dark) 0.3f else 0.55f
     return copy(
         surfaceContainerLow = surface.copy(alpha = 0.9f),
-        surfaceContainer = veil(0.08f, 0.35f),
-        surfaceContainerHigh = veil(0.12f, 0.5f),
-        surfaceContainerHighest = veil(0.16f, 0.62f),
-        primaryContainer = veil(0.2f, 0.66f),
-        secondaryContainer = veil(0.14f, 0.5f),
-        tertiaryContainer = veil(0.18f, 0.6f),
-        errorContainer = errorContainer.copy(alpha = 0.62f),
+        surfaceContainer = surfaceContainer.copy(alpha = if (dark) 0.34f else 0.5f),
+        surfaceContainerHigh = surfaceContainerHigh.copy(alpha = if (dark) 0.42f else 0.58f),
+        surfaceContainerHighest = surfaceContainerHighest.copy(alpha = if (dark) 0.5f else 0.66f),
+        primaryContainer = primaryContainer.copy(alpha = tonal + 0.1f),
+        secondaryContainer = secondaryContainer.copy(alpha = tonal),
+        tertiaryContainer = tertiaryContainer.copy(alpha = tonal + 0.05f),
+        errorContainer = errorContainer.copy(alpha = tonal + 0.1f),
     )
 }
