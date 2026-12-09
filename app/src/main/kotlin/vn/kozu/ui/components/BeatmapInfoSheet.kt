@@ -1,7 +1,9 @@
 package vn.kozu.ui.components
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,7 +25,6 @@ import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.RadioButtonChecked
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -111,6 +113,7 @@ fun BeatmapInfoSheet(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),
@@ -148,11 +151,8 @@ fun BeatmapInfoSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (shown.status.isNotBlank()) {
-                    InfoPill(
-                        shown.status.replaceFirstChar { it.uppercase() },
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+                    val (statusContainer, statusContent) = statusColors(shown.status)
+                    InfoPill(shown.status.uppercase(), statusContainer, statusContent)
                 }
                 if (shown.hasVideo) {
                     InfoPill(
@@ -260,6 +260,22 @@ fun BeatmapInfoSheet(
                 text = if (difficulties.isEmpty()) AppStrings.get(R.string.s_difficulties_2) else AppStrings.get(R.string.s_difficulties_4, difficulties.size),
                 style = MaterialTheme.typography.titleMedium,
             )
+            if (difficulties.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    difficulties.sortedWith(compareBy({ it.modeInt }, { it.stars })).forEach { difficulty ->
+                        val tint = osuDifficultyColor(difficulty.stars)
+                        Box(
+                            modifier = Modifier.size(32.dp).background(tint.copy(alpha = 0.2f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            OsuModeGlyph(difficulty.modeInt, tint, size = 20.dp)
+                        }
+                    }
+                }
+            }
             when {
                 difficulties.isNotEmpty() -> {
                     difficulties.groupBy { it.modeInt }.toSortedMap().forEach { (mode, list) ->
@@ -393,7 +409,7 @@ private fun DifficultyRow(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StarChip(difficulty.stars)
+            OsuModeGlyph(difficulty.modeInt, osuDifficultyColor(difficulty.stars), size = 24.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(difficulty.version, style = MaterialTheme.typography.titleSmall)
@@ -415,32 +431,21 @@ private fun DifficultyRow(
                     )
                 }
             }
+            Spacer(Modifier.width(8.dp))
+            DifficultyBadge(difficulty.stars)
         }
     }
 }
 
-@Composable
-private fun StarChip(stars: Double) {
-    val scheme = MaterialTheme.colorScheme
-    val (container, content) =
-        when {
-            stars < 2.0 -> scheme.secondaryContainer to scheme.onSecondaryContainer
-            stars < 4.0 -> scheme.primaryContainer to scheme.onPrimaryContainer
-            stars < 6.0 -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-            else -> scheme.errorContainer to scheme.onErrorContainer
-        }
-    Surface(shape = RoundedCornerShape(50), color = container, contentColor = content) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(
-                String.format(Locale.US, "%.2f", stars),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+private fun statusColors(status: String): Pair<Color, Color> {
+    val dark = Color(0xFF1C1C1C)
+    return when (status.lowercase()) {
+        "ranked", "approved" -> Color(0xFFB3FF66) to dark
+        "loved" -> Color(0xFFFF66AB) to dark
+        "qualified" -> Color(0xFF66CCFF) to dark
+        "pending" -> Color(0xFFFFD966) to dark
+        "wip" -> Color(0xFFFF9966) to dark
+        else -> Color.Black to Color(0xFF939393)
     }
 }
 

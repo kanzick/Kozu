@@ -6,7 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,9 +42,11 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,12 +62,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,6 +83,7 @@ import vn.kozu.domain.model.BeatmapSetInfo
 import vn.kozu.game.ui.game.GameMapDownloadState
 import vn.kozu.game.ui.game.GameViewModel
 import vn.kozu.ui.components.CenteredHeader
+import vn.kozu.ui.components.DifficultyStrip
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.KozuLoading
@@ -94,6 +94,8 @@ import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.TrackRow
+import vn.kozu.ui.components.osuDifficultyColor
+import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
@@ -232,8 +234,7 @@ fun AllBeatmapsScreen(
             },
             modifier = Modifier.padding(horizontal = 20.dp),
         )
-        Spacer(Modifier.height(10.dp))
-        BrowseSummary(ui, Modifier.padding(horizontal = 24.dp))
+        Spacer(Modifier.height(8.dp))
         vn.kozu.ui.components
             .SearchSyntaxChips(ui.filters.query)
         if (ui.filters.hasActiveFilters) {
@@ -268,7 +269,7 @@ fun AllBeatmapsScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().softTopEdge(listState),
+                modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
                 contentPadding =
                     PaddingValues(
                         start = 20.dp,
@@ -469,14 +470,13 @@ private fun BrowseRow(
                 shape = segmentedShape(index, count, large = 22.dp),
                 modifier = Modifier.weight(1f),
                 onClick = { expanded = !expanded },
-                onArtworkClick = if (formgamepage) null else onPlay,
                 subtitleSuffix =
                     if (showMapper && beatmap.mapper.isNotBlank()) {
                         " · " + AppStrings.get(R.string.mapped_by, beatmap.mapper)
                     } else {
                         null
                     },
-                compact = true,
+                compact = false,
                 showDownloadBadge = false,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -499,22 +499,18 @@ private fun BrowseRow(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        BrowseDownloadButton(
-                            formgamepage = formgamepage,
-                            isDownloaded = isDownloaded,
-                            isOutdated = isOutdated,
-                            isDownloading = isDownloading,
-                            gameDownload = gameDownload,
-                            isGameMapAdded = isGameMapAdded,
-                            onDownload = {
-                                if (formgamepage) {
-                                    onGameDownload()
-                                } else {
-                                    actions.download(beatmap, force = isOutdated)
-                                }
-                            },
-                            onPlayGameMap = { onPlayGameMap(beatmap.id) },
-                        )
+                        if (formgamepage) {
+                            BrowseDownloadButton(
+                                formgamepage = true,
+                                isDownloaded = isDownloaded,
+                                isOutdated = isOutdated,
+                                isDownloading = isDownloading,
+                                gameDownload = gameDownload,
+                                isGameMapAdded = isGameMapAdded,
+                                onDownload = onGameDownload,
+                                onPlayGameMap = { onPlayGameMap(beatmap.id) },
+                            )
+                        }
                     }
                 },
                 details = {
@@ -530,7 +526,7 @@ private fun BrowseRow(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            DifficultyDots(difficultyStars)
+                            DifficultyStrip(difficultyStars)
                             Spacer(Modifier.weight(1f))
                         }
                         if (formgamepage) {
@@ -555,6 +551,8 @@ private fun BrowseRow(
                 loading = loadingDifficulties,
                 error = difficultyError,
                 onRetry = { attempt += 1 },
+                onPlay = if (formgamepage) null else onPlay,
+                onDownload = if (formgamepage || (isDownloaded && !isOutdated) || isDownloading) null else ({ actions.download(beatmap, force = isOutdated) }),
             )
         }
     }
@@ -631,40 +629,13 @@ private fun BrowseDownloadButton(
 }
 
 @Composable
-private fun DifficultyDots(stars: List<Double>) {
-    if (stars.isEmpty()) return
-    Row(
-        modifier = Modifier.semantics { contentDescription = AppStrings.get(R.string.s_difficulties, stars.size) },
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        stars.forEach { rating ->
-            Box(
-                modifier =
-                    Modifier
-                        .size(7.dp)
-                        .background(osuDifficultyColor(rating), CircleShape),
-            )
-        }
-    }
-}
-
-private fun osuDifficultyColor(stars: Double): Color =
-    when {
-        stars < 1.5 -> Color(0xFF66CCFF)
-        stars < 2.5 -> Color(0xFF66FF66)
-        stars < 3.5 -> Color(0xFFFFCC22)
-        stars < 4.5 -> Color(0xFFFF8844)
-        stars < 5.5 -> Color(0xFFFF6688)
-        else -> Color(0xFFCC66FF)
-    }
-
-@Composable
 private fun DifficultyExpansion(
     info: BeatmapSetInfo?,
     loading: Boolean,
     error: String?,
     onRetry: () -> Unit,
+    onPlay: (() -> Unit)?,
+    onDownload: (() -> Unit)?,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -675,6 +646,24 @@ private fun DifficultyExpansion(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (onPlay != null || onDownload != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onPlay != null) {
+                        FilledTonalButton(onClick = onPlay) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.play))
+                        }
+                    }
+                    if (onDownload != null) {
+                        OutlinedButton(onClick = onDownload) {
+                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.download))
+                        }
+                    }
+                }
+            }
             Text(
                 text = if (info == null) AppStrings.get(R.string.s_difficulties_2) else AppStrings.get(R.string.s_difficulties_3, info.difficulties.size),
                 style = MaterialTheme.typography.titleSmall,
@@ -766,7 +755,7 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
                 Text(
                     text = "★ ${String.format(Locale.US, "%.2f", difficulty.stars)}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = osuDifficultyColor(difficulty.stars),
                 )
             }
         }
