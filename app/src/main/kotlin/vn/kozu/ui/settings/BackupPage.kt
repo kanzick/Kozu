@@ -44,6 +44,7 @@ import vn.kozu.data.backup.BackupInfo
 import vn.kozu.data.backup.BackupSection
 import vn.kozu.data.backup.MAX_BACKUP_ARCHIVE_BYTES
 import vn.kozu.ui.components.KozuSheetHandle
+import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 import java.io.File
 import java.io.IOException
@@ -265,6 +266,7 @@ private fun SectionSheet(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),

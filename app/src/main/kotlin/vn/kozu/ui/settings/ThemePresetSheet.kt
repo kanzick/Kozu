@@ -45,6 +45,7 @@ import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.theme.kozuColorScheme
 import vn.kozu.util.AppStrings
 
@@ -160,6 +161,7 @@ fun ThemePresetSheet(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),

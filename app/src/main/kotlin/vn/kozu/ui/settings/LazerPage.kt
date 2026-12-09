@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.SportsEsports
@@ -64,6 +66,7 @@ import vn.kozu.ui.components.KozuSheetHandle
 import java.io.File
 import java.text.NumberFormat
 import vn.kozu.ui.components.rememberSyncedTextFieldState
+import vn.kozu.ui.components.sheetContentMaxHeight
 
 private const val EXPORT_BATCH_SIZE = 20
 
@@ -321,6 +324,8 @@ private fun LazerExportSheet(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .sheetContentMaxHeight()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 20.dp),
         ) {

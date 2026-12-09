@@ -13,6 +13,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,7 +21,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -66,6 +67,7 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -107,6 +109,7 @@ import vn.kozu.ui.components.LocalGlassBackdrop
 import vn.kozu.ui.components.LocalGlassSurfaceBackdrop
 import vn.kozu.ui.components.LocalIsSupporter
 import vn.kozu.ui.components.LocalMetered
+import vn.kozu.ui.components.LocalMotionBlurIntensity
 import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
@@ -136,6 +139,7 @@ import vn.kozu.ui.settings.SettingsScreen
 import vn.kozu.ui.theme.ArtworkPalette
 import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.KozuTheme
+import vn.kozu.ui.theme.KozuTransitions
 import vn.kozu.util.AppStrings
 import java.io.File
 
@@ -158,12 +162,15 @@ fun KozuApp() {
                 appFont = container.settings.cachedAppFont,
                 appearance = container.settings.cachedAppearance,
                 paletteStyle = container.settings.cachedPaletteStyle,
-                highRefreshRate = container.settings.cachedHighRefreshRate,
+                refreshRate = container.settings.cachedRefreshRate,
                 performanceMode = container.settings.cachedPerformanceMode,
             ),
     )
 
     val state by playback.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        container.localMusic.launchAutoScan()
+    }
     val systemDark = isSystemInDarkTheme()
     val dark =
         when (settings.themeMode) {
@@ -209,8 +216,8 @@ fun KozuApp() {
         useSystemDynamic = artwork == null && preset == ThemePreset.DYNAMIC,
     ) {
         val view = LocalView.current
-        LaunchedEffect(settings.highRefreshRate) {
-            (view.context as? vn.kozu.MainActivity)?.applyRefreshRate(settings.highRefreshRate)
+        LaunchedEffect(settings.refreshRate) {
+            (view.context as? vn.kozu.MainActivity)?.applyRefreshRate(settings.refreshRate)
         }
         SideEffect {
             val window = (view.context as? Activity)?.window
@@ -326,6 +333,19 @@ private fun KozuShell(
 
     var overlayMiniPx by remember { mutableIntStateOf(0) }
     val overlayScreenOpen = settingsOpen || allBeatmapsOpen || statsOpen || newsOpen
+    val pageDepth by animateFloatAsState(
+        targetValue =
+            if (
+                settingsVisibility.targetState || allBeatmapsVisibility.targetState || statsVisibility.targetState ||
+                newsVisibility.targetState || personVisibility.targetState
+            ) {
+                1f
+            } else {
+                0f
+            },
+        animationSpec = tween(320),
+        label = "pageDepth",
+    )
     val mainPageVisible =
         !(
             settingsVisibility.isFullyShown() ||
@@ -518,6 +538,7 @@ private fun KozuShell(
         LocalAppSettings provides settings,
         LocalMetered provides metered,
         LocalPerformanceMode provides settings.performanceMode,
+        LocalMotionBlurIntensity provides if (settings.performanceMode) 0f else settings.motionBlur.intensity,
         LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled },
         LocalGlassSurfaceBackdrop provides surfaceBackdrop.takeIf { glassEnabled },
         LocalTrackActions provides actions,
@@ -535,7 +556,12 @@ private fun KozuShell(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .then(if (glassEnabled) Modifier.tonalBackdrop().layerBackdrop(glassBackdrop) else Modifier),
+                        .graphicsLayer {
+                            val depth = 1f - 0.05f * pageDepth
+                            scaleX = depth
+                            scaleY = depth
+                            alpha = 1f - 0.3f * pageDepth
+                        }.then(if (glassEnabled) Modifier.tonalBackdrop().layerBackdrop(glassBackdrop) else Modifier),
                 ) {
                     TabHost(selected = tab) { current ->
                         when (current) {
@@ -695,8 +721,8 @@ private fun KozuShell(
 
                 AnimatedVisibility(
                     visibleState = allBeatmapsVisibility,
-                    enter = slideInHorizontally(KozuMotion.spatial()) { it } + fadeIn(),
-                    exit = slideOutHorizontally(tween(240)) { it } + fadeOut(),
+                    enter = KozuTransitions.pageEnter,
+                    exit = KozuTransitions.pageExit,
                 ) {
                     AllBeatmapsScreen(
                         onBack = ::closeAllBeatmaps,
@@ -713,8 +739,8 @@ private fun KozuShell(
 
                 AnimatedVisibility(
                     visibleState = statsVisibility,
-                    enter = slideInHorizontally(KozuMotion.spatial()) { it } + fadeIn(),
-                    exit = slideOutHorizontally(tween(240)) { it } + fadeOut(),
+                    enter = KozuTransitions.pageEnter,
+                    exit = KozuTransitions.pageExit,
                 ) {
                     val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
                         androidx.lifecycle.viewmodel.compose
@@ -732,8 +758,8 @@ private fun KozuShell(
 
                 AnimatedVisibility(
                     visibleState = newsVisibility,
-                    enter = slideInHorizontally(KozuMotion.spatial()) { it } + fadeIn(),
-                    exit = slideOutHorizontally(tween(240)) { it } + fadeOut(),
+                    enter = KozuTransitions.pageEnter,
+                    exit = KozuTransitions.pageExit,
                 ) {
                     vn.kozu.ui.news.NewsScreen(
                         onBack = { newsOpen = false },
@@ -808,8 +834,8 @@ private fun KozuShell(
 
             AnimatedVisibility(
                 visibleState = personVisibility,
-                enter = slideInHorizontally(KozuMotion.spatial()) { it } + fadeIn(),
-                exit = slideOutHorizontally(tween(240)) { it } + fadeOut(),
+                enter = KozuTransitions.pageEnter,
+                exit = KozuTransitions.pageExit,
             ) {
                 CompositionLocalProvider(LocalOverlayBottomInset provides overlayMiniInset) {
                     PersonScreen(
@@ -1005,13 +1031,7 @@ private fun TabHost(
     AnimatedContent(
         targetState = selected,
         modifier = Modifier.fillMaxSize(),
-        transitionSpec = {
-            (
-                fadeIn(tween(170, easing = FastOutSlowInEasing)) +
-                    slideInVertically(tween(170, easing = FastOutSlowInEasing)) { it / 32 }
-            ) togetherWith
-                fadeOut(tween(110))
-        },
+        transitionSpec = { KozuTransitions.axis(forward = targetState.ordinal > initialState.ordinal) },
         label = "appTabs",
     ) { tab ->
         content(tab)

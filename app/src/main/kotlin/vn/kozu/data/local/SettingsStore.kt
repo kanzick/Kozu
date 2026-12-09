@@ -28,6 +28,7 @@ import vn.kozu.domain.model.LibraryNavigationMode
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.MixSize
 import vn.kozu.domain.model.ModeFilter
+import vn.kozu.domain.model.MotionBlurLevel
 import vn.kozu.domain.model.NavigationStyle
 import vn.kozu.domain.model.PaletteStyle
 import vn.kozu.domain.model.PlaybackIcon
@@ -42,6 +43,7 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UpdateChannel
+import vn.kozu.domain.model.YourMixStyle
 
 class SettingsStore(
     context: Context,
@@ -83,7 +85,7 @@ class SettingsStore(
     val cachedAppearance: AppearancePrefs get() = AppearancePrefs.fromJson(prefsCache.getString("appearance_json", null))
     val cachedPaletteStyle: PaletteStyle get() =
         PaletteStyle.fromKey(prefsCache.getString("palette_style", PaletteStyle.TONAL_SPOT.key))
-    val cachedHighRefreshRate: Boolean get() = prefsCache.getBoolean("high_refresh_rate", true)
+    val cachedRefreshRate: Int get() = prefsCache.getInt("refresh_rate", 0)
     val cachedPerformanceMode: Boolean get() = prefsCache.getBoolean("performance_mode", false)
 
     private object Keys {
@@ -120,7 +122,7 @@ class SettingsStore(
         val libraryGrid = booleanPreferencesKey("library_grid")
         val playbackIcon = stringPreferencesKey("playback_icon")
         val paletteStyle = stringPreferencesKey("palette_style")
-        val highRefreshRate = booleanPreferencesKey("high_refresh_rate")
+        val refreshRate = intPreferencesKey("refresh_rate")
         val performanceMode = booleanPreferencesKey("performance_mode")
         val liquidGlass = booleanPreferencesKey("liquid_glass")
         val blurPlayer = booleanPreferencesKey("blur_player")
@@ -157,6 +159,8 @@ class SettingsStore(
         val showMapper = booleanPreferencesKey("show_mapper")
         val quickPicksSource = stringPreferencesKey("quick_picks_source")
         val quickPicksLayout = stringPreferencesKey("quick_picks_layout")
+        val yourMixStyle = stringPreferencesKey("your_mix_style")
+        val motionBlur = stringPreferencesKey("motion_blur")
         val topSize = intPreferencesKey("top_size")
         val proxyType = stringPreferencesKey("proxy_type")
         val proxyHost = stringPreferencesKey("proxy_host")
@@ -311,7 +315,7 @@ class SettingsStore(
                         libraryGrid = prefs[Keys.libraryGrid] ?: false,
                         playbackIcon = PlaybackIcon.fromKey(prefs[Keys.playbackIcon]),
                         paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
-                        highRefreshRate = prefs[Keys.highRefreshRate] ?: true,
+                        refreshRate = prefs[Keys.refreshRate] ?: 0,
                         performanceMode = prefs[Keys.performanceMode] ?: false,
                         liquidGlass = prefs[Keys.liquidGlass] ?: false,
                         blurPlayer = prefs[Keys.blurPlayer] ?: true,
@@ -348,6 +352,8 @@ class SettingsStore(
                         showMapper = prefs[Keys.showMapper] ?: true,
                         quickPicksSource = QuickPicksSource.fromKey(prefs[Keys.quickPicksSource]),
                         quickPicksLayout = QuickPicksLayout.fromKey(prefs[Keys.quickPicksLayout]),
+                        yourMixStyle = YourMixStyle.fromKey(prefs[Keys.yourMixStyle]),
+                        motionBlur = MotionBlurLevel.fromKey(prefs[Keys.motionBlur]),
                         topSize = TopSize.fromCount(prefs[Keys.topSize]),
                         proxy =
                             ProxySettings(
@@ -521,9 +527,9 @@ class SettingsStore(
         store.edit { it[Keys.paletteStyle] = style.key }
     }
 
-    suspend fun setHighRefreshRate(enabled: Boolean) {
-        withContext(Dispatchers.IO) { prefsCache.edit().putBoolean("high_refresh_rate", enabled).commit() }
-        store.edit { it[Keys.highRefreshRate] = enabled }
+    suspend fun setRefreshRate(hertz: Int) {
+        withContext(Dispatchers.IO) { prefsCache.edit().putInt("refresh_rate", hertz).commit() }
+        store.edit { it[Keys.refreshRate] = hertz }
     }
 
     suspend fun setPerformanceMode(enabled: Boolean) {
@@ -623,6 +629,10 @@ class SettingsStore(
 
     suspend fun setQuickPicksLayout(layout: QuickPicksLayout) = store.edit { it[Keys.quickPicksLayout] = layout.key }
 
+    suspend fun setYourMixStyle(style: YourMixStyle) = store.edit { it[Keys.yourMixStyle] = style.key }
+
+    suspend fun setMotionBlur(level: MotionBlurLevel) = store.edit { it[Keys.motionBlur] = level.key }
+
     suspend fun setTopSize(size: TopSize) = store.edit { it[Keys.topSize] = size.count }
 
     suspend fun setAutoSyncLibrary(enabled: Boolean) = store.edit { it[Keys.autoSyncLibrary] = enabled }
@@ -706,7 +716,7 @@ class SettingsStore(
             .putString("app_font", settings.appFont.key)
             .putString("palette_style", settings.paletteStyle.key)
             .putString("appearance_json", settings.appearance.toJson())
-            .putBoolean("high_refresh_rate", settings.highRefreshRate)
+            .putInt("refresh_rate", settings.refreshRate)
             .putBoolean("performance_mode", settings.performanceMode)
             .apply()
     }

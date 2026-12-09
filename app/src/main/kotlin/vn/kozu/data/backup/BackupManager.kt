@@ -635,7 +635,6 @@ class BackupManager(
                     "wifi_only_downloads",
                     "auto_update_downloads",
                     "show_explicit",
-                    "high_refresh_rate",
                     "performance_mode",
                     "liquid_glass",
                     "blur_player",
@@ -671,6 +670,7 @@ class BackupManager(
                 listOf(
                     "stream_cache_mb",
                     "blur_intensity",
+                    "refresh_rate",
                     "nav_corner_radius",
                     "image_cache_mb",
                     "bass_boost",

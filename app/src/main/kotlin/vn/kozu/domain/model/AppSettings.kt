@@ -363,6 +363,40 @@ enum class QuickPicksSource(
     }
 }
 
+enum class YourMixStyle(
+    val key: String,
+    @param:StringRes private val labelRes: Int,
+) {
+    BAND("band", R.string.your_mix_style_band),
+    BACKDROP("backdrop", R.string.your_mix_style_backdrop),
+    CARD("card", R.string.your_mix_style_card),
+    ;
+
+    val label: String get() = AppStrings.get(labelRes)
+
+    companion object {
+        fun fromKey(key: String?): YourMixStyle = entries.firstOrNull { it.key == key } ?: BAND
+    }
+}
+
+enum class MotionBlurLevel(
+    val key: String,
+    val intensity: Float,
+    @param:StringRes private val labelRes: Int,
+) {
+    OFF("off", 0f, R.string.motion_blur_off),
+    LOW("low", 0.5f, R.string.motion_blur_low),
+    MEDIUM("medium", 1f, R.string.motion_blur_medium),
+    HIGH("high", 1.6f, R.string.motion_blur_high),
+    ;
+
+    val label: String get() = AppStrings.get(labelRes)
+
+    companion object {
+        fun fromKey(key: String?): MotionBlurLevel = entries.firstOrNull { it.key == key } ?: LOW
+    }
+}
+
 enum class QuickPicksLayout(
     val key: String,
     @param:StringRes private val labelRes: Int,
@@ -492,7 +526,7 @@ data class AppSettings(
     val libraryGrid: Boolean = false,
     val playbackIcon: PlaybackIcon = PlaybackIcon.ARROW,
     val paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
-    val highRefreshRate: Boolean = true,
+    val refreshRate: Int = 0,
     val performanceMode: Boolean = false,
     val liquidGlass: Boolean = false,
     val blurPlayer: Boolean = true,
@@ -528,6 +562,8 @@ data class AppSettings(
     val showMapper: Boolean = true,
     val quickPicksSource: QuickPicksSource = QuickPicksSource.MIX,
     val quickPicksLayout: QuickPicksLayout = QuickPicksLayout.CAROUSEL,
+    val yourMixStyle: YourMixStyle = YourMixStyle.BAND,
+    val motionBlur: MotionBlurLevel = MotionBlurLevel.LOW,
     val mixSize: MixSize = MixSize.HUNDRED,
     val topSize: TopSize = TopSize.FIFTY,
     val proxy: ProxySettings = ProxySettings(),

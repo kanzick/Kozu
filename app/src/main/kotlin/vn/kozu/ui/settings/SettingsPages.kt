@@ -2,6 +2,7 @@
 
 package vn.kozu.ui.settings
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -44,6 +45,7 @@ import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
 import vn.kozu.domain.model.MixSize
 import vn.kozu.domain.model.ModeFilter
+import vn.kozu.domain.model.MotionBlurLevel
 import vn.kozu.domain.model.NavigationStyle
 import vn.kozu.domain.model.PaletteStyle
 import vn.kozu.domain.model.ProxySettings
@@ -57,6 +59,8 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UiDensity
+import vn.kozu.domain.model.YourMixStyle
+import vn.kozu.supportedRefreshRates
 import vn.kozu.util.AppIcon
 import vn.kozu.util.AppStrings
 import java.text.DateFormat
@@ -74,6 +78,8 @@ fun AppearancePage(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val appearance = settings.appearance
     val context = LocalContext.current
+    val activity = context as? Activity
+    val refreshRates = remember(activity) { listOf(0) + activity?.let(::supportedRefreshRates).orEmpty() }
     var appIcon by remember { mutableStateOf(AppIcon.current(context)) }
     val floating = settings.navigationStyle == NavigationStyle.FLOATING
     val supportsCompactNav = floating || settings.navigationStyle == NavigationStyle.DOCK
@@ -207,9 +213,21 @@ fun AppearancePage(
             ) { style -> viewModel.save { setPaletteStyle(style) } }
         }
         SettingsSection(stringResource(R.string.display_and_performance)) {
-            switch(Setting.HIGH_REFRESH, settings.highRefreshRate) { enabled ->
-                viewModel.save { setHighRefreshRate(enabled) }
-            }
+            dropdown(
+                Setting.MOTION_BLUR,
+                settings.motionBlur,
+                MotionBlurLevel.entries.toList(),
+                { it.label },
+                enabled = !settings.performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            ) { level -> viewModel.save { setMotionBlur(level) } }
+            dropdown(
+                Setting.REFRESH_RATE,
+                settings.refreshRate,
+                refreshRates,
+                {
+                    if (it == 0) stringResource(R.string.refresh_rate_auto) else stringResource(R.string.refresh_rate_hz, it)
+                },
+            ) { hertz -> viewModel.save { setRefreshRate(hertz) } }
             switch(Setting.PERFORMANCE_MODE, settings.performanceMode) { enabled ->
                 viewModel.save { setPerformanceMode(enabled) }
             }
@@ -555,6 +573,13 @@ fun ContentPage(
                 { it.label },
                 enabled = settings.showQuickPicks,
             ) { layout -> viewModel.save { setQuickPicksLayout(layout) } }
+            dropdown(
+                Setting.YOUR_MIX_STYLE,
+                settings.yourMixStyle,
+                YourMixStyle.entries.toList(),
+                { it.label },
+                enabled = settings.showMixCard,
+            ) { style -> viewModel.save { setYourMixStyle(style) } }
             switch(Setting.SHOW_MIX_CARD, settings.showMixCard) { enabled ->
                 viewModel.save { setShowMixCard(enabled) }
             }

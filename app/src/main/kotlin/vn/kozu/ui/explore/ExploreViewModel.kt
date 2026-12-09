@@ -22,6 +22,21 @@ data class LibraryCollection(
     val tracks: List<Beatmap>,
 )
 
+enum class ExploreSectionStyle { WIDE, SQUARE, CIRCLE }
+
+data class ExploreSection(
+    val key: String,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val subtitleRes: Int,
+    val items: List<Beatmap>,
+    val style: ExploreSectionStyle,
+)
+
+data class ExploreArtist(
+    val name: String,
+    val tracks: List<Beatmap>,
+)
+
 data class ExploreUiState(
     val collections: List<LibraryCollection> = emptyList(),
     val newReleases: List<Beatmap> = emptyList(),
@@ -29,6 +44,8 @@ data class ExploreUiState(
     val trending: List<Beatmap> = emptyList(),
     val loved: List<Beatmap> = emptyList(),
     val mix: List<Beatmap> = emptyList(),
+    val sections: List<ExploreSection> = emptyList(),
+    val artists: List<ExploreArtist> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
 )
@@ -81,6 +98,11 @@ class ExploreViewModel(
                     }
                 }
 
+            val pool =
+                (discover.mix + discover.trending + discover.newReleases + discover.loved)
+                    .filter { it.isRankedOrLoved() }
+                    .distinctBy { it.id }
+
             ExploreUiState(
                 collections = collections,
                 newReleases = discover.newReleases.filter { it.isRankedOrLoved() },
@@ -88,6 +110,8 @@ class ExploreViewModel(
                 trending = discover.trending.filter { it.status.equals("ranked", true) },
                 loved = discover.loved.filter { it.status.equals("loved", true) },
                 mix = discover.mix.filter { it.isRankedOrLoved() },
+                sections = buildSections(pool),
+                artists = buildArtists(pool),
                 isLoading = discover.isLoading,
                 isRefreshing = discover.isRefreshing,
             )
@@ -105,3 +129,67 @@ class ExploreViewModel(
 private fun Beatmap.isRankedOrLoved(): Boolean =
     status.equals("ranked", ignoreCase = true) ||
         status.equals("loved", ignoreCase = true)
+
+private const val MIN_SECTION_SIZE = 4
+private const val MIN_ARTIST_TRACKS = 2
+private const val MIN_ARTISTS = 3
+
+private fun buildSections(pool: List<Beatmap>): List<ExploreSection> {
+    fun section(
+        key: String,
+        @StringRes title: Int,
+        @StringRes subtitle: Int,
+        style: ExploreSectionStyle,
+        items: List<Beatmap>,
+    ) = ExploreSection(key, title, subtitle, items, style).takeIf { items.size >= MIN_SECTION_SIZE }
+
+    return listOfNotNull(
+        section(
+            "fast",
+            R.string.explore_fast,
+            R.string.explore_fast_desc,
+            ExploreSectionStyle.WIDE,
+            pool.filter { it.bpm >= 170.0 }.sortedByDescending { it.bpm }.take(9),
+        ),
+        section(
+            "chill",
+            R.string.explore_chill,
+            R.string.explore_chill_desc,
+            ExploreSectionStyle.SQUARE,
+            pool.filter { it.bpm in 60.0..130.0 }.sortedByDescending { it.favouriteCount }.take(7),
+        ),
+        section(
+            "easy",
+            R.string.explore_easy,
+            R.string.explore_easy_desc,
+            ExploreSectionStyle.CIRCLE,
+            pool.filter { it.maxStars > 0.0 && it.maxStars <= 3.5 }.sortedByDescending { it.playCount }.take(11),
+        ),
+        section(
+            "hard",
+            R.string.explore_hard,
+            R.string.explore_hard_desc,
+            ExploreSectionStyle.WIDE,
+            pool.filter { it.maxStars >= 6.5 }.sortedByDescending { it.favouriteCount }.take(8),
+        ),
+        section(
+            "favourites",
+            R.string.explore_favourites,
+            R.string.explore_favourites_desc,
+            ExploreSectionStyle.SQUARE,
+            pool.sortedByDescending { it.favouriteCount }.take(12),
+        ),
+    )
+}
+
+private fun buildArtists(pool: List<Beatmap>): List<ExploreArtist> =
+    pool
+        .filter { it.artist.isNotBlank() }
+        .groupBy { it.artist }
+        .filterValues { it.size >= MIN_ARTIST_TRACKS }
+        .entries
+        .sortedByDescending { entry -> entry.value.sumOf { it.playCount } }
+        .take(10)
+        .map { ExploreArtist(it.key, it.value) }
+        .takeIf { it.size >= MIN_ARTISTS }
+        .orEmpty()

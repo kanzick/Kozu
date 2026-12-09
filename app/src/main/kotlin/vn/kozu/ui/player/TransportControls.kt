@@ -36,6 +36,9 @@ import vn.kozu.player.RepeatState
 import vn.kozu.ui.components.KozuIcons
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.glassEdge
+import vn.kozu.ui.components.glassFill
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.theme.KozuMotion
@@ -107,8 +110,8 @@ fun TransportControls(
             description = if (isPlaying) AppStrings.get(R.string.s_pause) else AppStrings.get(R.string.play),
             weight = playWeight,
             shape = RoundedCornerShape(playRadius),
-            container = MaterialTheme.colorScheme.primary,
-            content = MaterialTheme.colorScheme.onPrimary,
+            container = glassFill(MaterialTheme.colorScheme.primary),
+            content = if (isGlassActive()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
             source = playSource,
             buttonHeight = controlHeight,
             iconSize = if (compact) 34.dp else 38.dp,
@@ -154,6 +157,7 @@ private fun RowScope.TransportButton(
                 .height(buttonHeight)
                 .clip(shape)
                 .background(container)
+                .glassEdge(shape)
                 .clickable(interactionSource = source, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -184,7 +188,7 @@ fun PlayerToggleRow(
     val outer: Shape = if (square) RoundedCornerShape(26.dp) else CircleShape
     val segmentShape: Shape = if (square) RoundedCornerShape(20.dp) else CircleShape
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassEdge(outer),
         shape = outer,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -236,7 +240,8 @@ private fun RowScope.ToggleSegment(
             Modifier
                 .weight(1f)
                 .height(height)
-                .bounceClick(onClick = onClick),
+                .bounceClick(onClick = onClick)
+                .glassEdge(shape),
         shape = shape,
         color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {

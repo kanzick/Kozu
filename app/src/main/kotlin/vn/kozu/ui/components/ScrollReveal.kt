@@ -51,8 +51,14 @@ fun Modifier.softTopEdge(
     strength: () -> Float,
 ): Modifier =
     this
-        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-        .drawWithContent {
+        .graphicsLayer {
+            compositingStrategy =
+                if (strength() > 0f) {
+                    androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                } else {
+                    androidx.compose.ui.graphics.CompositingStrategy.Auto
+                }
+        }.drawWithContent {
             drawContent()
             val s = strength().coerceIn(0f, 1f)
             if (s > 0f) {

@@ -550,6 +550,10 @@ class LocalMusicLibrary(
         scope.launch { rescan(announce = false) }
     }
 
+    fun launchAutoScan() {
+        scope.launch { autoScanIfNeeded() }
+    }
+
     companion object {
         private const val TAG = "LocalMusicLibrary"
         private const val STORE_FILE = "local_music.json"

@@ -1,0 +1,5 @@
+HSPLvn/kozu/**;->**(**)**
+Lvn/kozu/**;
+HSPLandroidx/compose/foundation/lazy/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/compose/material3/**;->**(**)**
