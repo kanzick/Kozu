@@ -27,7 +27,7 @@ import vn.kozu.R
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.ActiveBrowseFilter
 import vn.kozu.ui.components.HeaderAction
-import vn.kozu.ui.components.KozuSearchField
+import vn.kozu.ui.components.SearchField
 import vn.kozu.ui.components.headerIndicatorColor
 import vn.kozu.util.AppStrings
 
@@ -36,14 +36,16 @@ fun FilterAction(
     active: Boolean,
     onClick: () -> Unit,
 ) {
-    HeaderAction(
-        icon = Icons.Rounded.Tune,
-        contentDescription = if (active) AppStrings.get(R.string.s_filters_some_active) else AppStrings.get(R.string.filters),
-        onClick = onClick,
-        startPadding = 0.dp,
-        showIndicator = active,
-        indicatorColor = if (active) headerIndicatorColor() else MaterialTheme.colorScheme.primary,
-    )
+  HeaderAction(
+      icon = Icons.Rounded.Tune,
+      contentDescription =
+          if (active) AppStrings.get(R.string.s_filters_some_active)
+          else AppStrings.get(R.string.filters),
+      onClick = onClick,
+      startPadding = 0.dp,
+      showIndicator = active,
+      indicatorColor = if (active) headerIndicatorColor() else MaterialTheme.colorScheme.primary,
+  )
 }
 
 @Composable
@@ -53,13 +55,13 @@ internal fun BrowseSearchField(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    vn.kozu.ui.components.KozuSearchField(
-        query = query,
-        onQueryChange = onQueryChange,
-        onSearch = onSearch,
-        placeholder = stringResource(R.string.search_beatmaps),
-        modifier = modifier,
-    )
+  vn.kozu.ui.components.SearchField(
+      query = query,
+      onQueryChange = onQueryChange,
+      onSearch = onSearch,
+      placeholder = stringResource(R.string.search_beatmaps),
+      modifier = modifier,
+  )
 }
 
 @Composable
@@ -67,36 +69,36 @@ internal fun BrowseSourceNote(
     ui: BrowseUiState,
     modifier: Modifier = Modifier,
 ) {
-    if (ui.isLoading || ui.source != CatalogSource.PUBLIC_MIRROR) return
-    val text =
-        if (ui.ignoredFilters.isEmpty()) {
-            AppStrings.get(R.string.s_public_mirror_in_use_add_osu_api_crede)
-        } else {
-            "Public mirror in use. Not applied: ${ui.ignoredFilters.joinToString(", ")}."
-        }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
+  if (ui.isLoading || ui.source != CatalogSource.PUBLIC_MIRROR) return
+  val text =
+      if (ui.ignoredFilters.isEmpty()) {
+        AppStrings.get(R.string.s_public_mirror_in_use_add_osu_api_crede)
+      } else {
+        "Public mirror in use. Not applied: ${ui.ignoredFilters.joinToString(", ")}."
+      }
+  Surface(
+      modifier = modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(18.dp),
+      color = MaterialTheme.colorScheme.secondaryContainer,
+  ) {
+    Row(
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                Icons.Rounded.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
+      Icon(
+          Icons.Rounded.Info,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSecondaryContainer,
+          modifier = Modifier.size(18.dp),
+      )
+      Text(
+          text = text,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSecondaryContainer,
+      )
     }
+  }
 }
 
 @Composable
@@ -106,29 +108,29 @@ fun ActiveFilterChips(
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        filters.forEach { filter ->
-            FilterChip(
-                selected = true,
-                onClick = { onRemove(filter) },
-                label = { Text(filter.label, maxLines = 1) },
-                trailingIcon = {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.remove_item, filter.label),
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
+  Row(
+      modifier =
+          modifier
+              .fillMaxWidth()
+              .horizontalScroll(rememberScrollState())
+              .padding(horizontal = 20.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    filters.forEach { filter ->
+      FilterChip(
+          selected = true,
+          onClick = { onRemove(filter) },
+          label = { Text(filter.label, maxLines = 1) },
+          trailingIcon = {
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.remove_item, filter.label),
+                modifier = Modifier.size(16.dp),
             )
-        }
-        TextButton(onClick = onReset) { Text(stringResource(R.string.reset)) }
+          },
+      )
     }
+    TextButton(onClick = onReset) { Text(stringResource(R.string.reset)) }
+  }
 }

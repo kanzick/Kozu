@@ -32,12 +32,12 @@ data class BeatmapSetInfo(
 )
 
 object GameModes {
-    fun label(modeInt: Int): String =
-        when (modeInt) {
-            0 -> "osu!"
-            1 -> "osu!taiko"
-            2 -> "osu!catch"
-            3 -> "osu!mania"
-            else -> AppStrings.get(R.string.other)
-        }
+  fun label(modeInt: Int): String =
+      when (modeInt) {
+        0 -> "osu!"
+        1 -> "osu!taiko"
+        2 -> "osu!catch"
+        3 -> "osu!mania"
+        else -> AppStrings.get(R.string.other)
+      }
 }

@@ -25,20 +25,21 @@ data class SongEntity(
 @Entity(
     tableName = "song_in_playlist",
     primaryKeys = ["playlistId", "songId"],
-    foreignKeys = [
-        ForeignKey(
-            entity = PlaylistEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["playlistId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-        ForeignKey(
-            entity = SongEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["songId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
+    foreignKeys =
+        [
+            ForeignKey(
+                entity = PlaylistEntity::class,
+                parentColumns = ["id"],
+                childColumns = ["playlistId"],
+                onDelete = ForeignKey.CASCADE,
+            ),
+            ForeignKey(
+                entity = SongEntity::class,
+                parentColumns = ["id"],
+                childColumns = ["songId"],
+                onDelete = ForeignKey.CASCADE,
+            ),
+        ],
     indices = [Index("songId")],
 )
 data class SongInPlaylistEntity(

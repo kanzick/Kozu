@@ -12,13 +12,16 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun KozuSheetHandle(modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-            modifier
-                .clearAndSetSemantics { }
-                .padding(vertical = 14.dp)
-                .size(width = 36.dp, height = 4.dp)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
-    )
+fun SheetHandle(modifier: Modifier = Modifier) {
+  Box(
+      modifier =
+          modifier
+              .clearAndSetSemantics {}
+              .padding(vertical = 14.dp)
+              .size(width = 36.dp, height = 4.dp)
+              .background(
+                  MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                  RoundedCornerShape(2.dp),
+              ),
+  )
 }

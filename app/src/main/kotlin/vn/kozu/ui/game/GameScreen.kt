@@ -33,49 +33,49 @@ fun GameScreen(
     modifier: Modifier = Modifier,
     viewModel: GameViewModel = viewModel(factory = GameViewModel.Factory),
 ) {
-    var gameplayActive by remember { mutableStateOf(false) }
-    val playerName by viewModel.playerName.collectAsStateWithLifecycle()
-    val osuUsername by viewModel.osuUsername.collectAsStateWithLifecycle()
-    val requestedMapId by viewModel.requestedMapId.collectAsStateWithLifecycle()
-    val customOrderIds by viewModel.customOrderIds.collectAsStateWithLifecycle()
-    val mapListPreferences by viewModel.mapListPreferences.collectAsStateWithLifecycle()
-    val mapListPreferencesError by viewModel.mapListPreferencesError.collectAsStateWithLifecycle()
-    Column(modifier.fillMaxSize()) {
-        if (!gameplayActive) {
-            ScreenHeader(
-                leading = { HeaderTitle(stringResource(R.string.game)) },
-                actions = {
-                    NewsAction(onOpenNews)
-                    SettingsAction(onOpenSettings)
-                },
-            )
-        }
-
-        GameStageHost(
-            preview = viewModel.previewModule,
-            game = viewModel.gameModule,
-            isActive = isSelected,
-            playerName = playerName,
-            osuUsername = osuUsername,
-            loadRankedAt = viewModel::rankedAt,
-            requestedMapId = requestedMapId,
-            onMapOpenHandled = viewModel::consumeOpenMapRequest,
-            onAddMaps = { onOpenAllBeatmapsFromPreview(viewModel) },
-            customOrderIds = customOrderIds,
-            onReorderCharts = viewModel::saveCustomOrder,
-            mapListPreferences = mapListPreferences,
-            mapListPreferencesError = mapListPreferencesError,
-            onMapSortChange = viewModel::saveMapSort,
-            onMapGroupChange = viewModel::saveMapGroup,
-            onGameplayChanged = {
-                gameplayActive = it
-                onGameplayChanged(it)
-            },
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    bottom = if (gameplayActive) 0.dp else bottomPadding,
-                ),
-        )
+  var gameplayActive by remember { mutableStateOf(false) }
+  val playerName by viewModel.playerName.collectAsStateWithLifecycle()
+  val osuUsername by viewModel.osuUsername.collectAsStateWithLifecycle()
+  val requestedMapId by viewModel.requestedMapId.collectAsStateWithLifecycle()
+  val customOrderIds by viewModel.customOrderIds.collectAsStateWithLifecycle()
+  val mapListPreferences by viewModel.mapListPreferences.collectAsStateWithLifecycle()
+  val mapListPreferencesError by viewModel.mapListPreferencesError.collectAsStateWithLifecycle()
+  Column(modifier.fillMaxSize()) {
+    if (!gameplayActive) {
+      ScreenHeader(
+          leading = { HeaderTitle(stringResource(R.string.game)) },
+          actions = {
+            NewsAction(onOpenNews)
+            SettingsAction(onOpenSettings)
+          },
+      )
     }
+
+    GameStageHost(
+        preview = viewModel.previewModule,
+        game = viewModel.gameModule,
+        isActive = isSelected,
+        playerName = playerName,
+        osuUsername = osuUsername,
+        loadRankedAt = viewModel::rankedAt,
+        requestedMapId = requestedMapId,
+        onMapOpenHandled = viewModel::consumeOpenMapRequest,
+        onAddMaps = { onOpenAllBeatmapsFromPreview(viewModel) },
+        customOrderIds = customOrderIds,
+        onReorderCharts = viewModel::saveCustomOrder,
+        mapListPreferences = mapListPreferences,
+        mapListPreferencesError = mapListPreferencesError,
+        onMapSortChange = viewModel::saveMapSort,
+        onMapGroupChange = viewModel::saveMapGroup,
+        onGameplayChanged = {
+          gameplayActive = it
+          onGameplayChanged(it)
+        },
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(
+                bottom = if (gameplayActive) 0.dp else bottomPadding,
+            ),
+    )
+  }
 }

@@ -1,6 +1,6 @@
 -keep class vn.kozu.data.remote.osu.** { *; }
 -keepclassmembers class vn.kozu.data.remote.osu.** { <fields>; }
--keep class vn.kozu.KozuApplication { *; }
+-keep class vn.kozu.MainApplication { *; }
 -keep class vn.kozu.player.PlaybackService { *; }
 -keep class vn.kozu.data.download.DownloadService { *; }
 -keepattributes Signature, InnerClasses, EnclosingMethod, RuntimeVisibleAnnotations, AnnotationDefault

@@ -8,37 +8,37 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import java.io.File
 import vn.kozu.data.download.DownloadStatus
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.Beatmap
-import java.io.File
 
 interface TrackActions {
-    fun play(
-        queue: List<Beatmap>,
-        index: Int,
-    )
+  fun play(
+      queue: List<Beatmap>,
+      index: Int,
+  )
 
-    fun togglePlayPause()
+  fun togglePlayPause()
 
-    fun playShuffled(queue: List<Beatmap>)
+  fun playShuffled(queue: List<Beatmap>)
 
-    fun playShuffledWithOrder(queue: List<Beatmap>): List<Beatmap>
+  fun playShuffledWithOrder(queue: List<Beatmap>): List<Beatmap>
 
-    fun toggleFavorite(beatmap: Beatmap)
+  fun toggleFavorite(beatmap: Beatmap)
 
-    fun openMenu(beatmap: Beatmap)
+  fun openMenu(beatmap: Beatmap)
 
-    fun openInfo(beatmap: Beatmap)
+  fun openInfo(beatmap: Beatmap)
 
-    fun download(
-        beatmap: Beatmap,
-        force: Boolean = false,
-    )
+  fun download(
+      beatmap: Beatmap,
+      force: Boolean = false,
+  )
 
-    fun downloadAll(beatmaps: List<Beatmap>)
+  fun downloadAll(beatmaps: List<Beatmap>)
 
-    fun removeDownload(id: Long)
+  fun removeDownload(id: Long)
 }
 
 @Immutable
@@ -58,7 +58,7 @@ val LocalDownloads = compositionLocalOf { DownloadInfo(emptySet(), emptySet(), e
 
 val LocalTrackActions =
     staticCompositionLocalOf<TrackActions> {
-        error("TrackActions not provided")
+      error("TrackActions not provided")
     }
 
 val LocalNowPlaying = compositionLocalOf { NowPlayingInfo(null, false) }
@@ -74,24 +74,24 @@ class KozuHaptics(
     private val enabled: Boolean,
     private val feedback: HapticFeedback,
 ) {
-    fun tick() {
-        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-    }
+  fun tick() {
+    if (enabled) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+  }
 
-    fun press() {
-        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.LongPress)
-    }
+  fun press() {
+    if (enabled) feedback.performHapticFeedback(HapticFeedbackType.LongPress)
+  }
 
-    fun confirm() {
-        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.Confirm)
-    }
+  fun confirm() {
+    if (enabled) feedback.performHapticFeedback(HapticFeedbackType.Confirm)
+  }
 }
 
 @Composable
 fun rememberKozuHaptics(): KozuHaptics {
-    val feedback = LocalHapticFeedback.current
-    val enabled = LocalAppSettings.current.hapticFeedback
-    return remember(feedback, enabled) { KozuHaptics(enabled, feedback) }
+  val feedback = LocalHapticFeedback.current
+  val enabled = LocalAppSettings.current.hapticFeedback
+  return remember(feedback, enabled) { KozuHaptics(enabled, feedback) }
 }
 
 val LocalPerformanceMode = staticCompositionLocalOf { false }

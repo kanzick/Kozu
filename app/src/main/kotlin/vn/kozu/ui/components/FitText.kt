@@ -25,28 +25,31 @@ fun FitText(
     minScale: Float = 0.62f,
     textAlign: TextAlign? = null,
 ) {
-    var scale by remember(text, style.fontSize, style.fontFamily, style.fontWeight) { mutableFloatStateOf(1f) }
-    Text(
-        text = text,
-        modifier = modifier,
-        color = if (color == Color.Unspecified) LocalContentColor.current else color,
-        style =
-            if (style.fontSize.isSpecified && scale < 1f) {
-                style.copy(
-                    fontSize = style.fontSize * scale,
-                    lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight,
-                )
-            } else {
-                style
-            },
-        maxLines = maxLines,
-        softWrap = maxLines > 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = textAlign,
-        onTextLayout = { result ->
-            if ((result.didOverflowWidth || result.hasVisualOverflow) && scale > minScale) {
-                scale = (scale * 0.92f).coerceAtLeast(minScale)
-            }
-        },
-    )
+  var scale by
+      remember(text, style.fontSize, style.fontFamily, style.fontWeight) { mutableFloatStateOf(1f) }
+  Text(
+      text = text,
+      modifier = modifier,
+      color = if (color == Color.Unspecified) LocalContentColor.current else color,
+      style =
+          if (style.fontSize.isSpecified && scale < 1f) {
+            style.copy(
+                fontSize = style.fontSize * scale,
+                lineHeight =
+                    if (style.lineHeight.isSpecified) style.lineHeight * scale
+                    else style.lineHeight,
+            )
+          } else {
+            style
+          },
+      maxLines = maxLines,
+      softWrap = maxLines > 1,
+      overflow = TextOverflow.Ellipsis,
+      textAlign = textAlign,
+      onTextLayout = { result ->
+        if ((result.didOverflowWidth || result.hasVisualOverflow) && scale > minScale) {
+          scale = (scale * 0.92f).coerceAtLeast(minScale)
+        }
+      },
+  )
 }

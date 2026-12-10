@@ -32,17 +32,17 @@ fun RefreshIndicator(
     isRefreshing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberKozuHaptics()
-    LaunchedEffect(state) {
-        snapshotFlow { state.distanceFraction >= 1f }
-            .distinctUntilChanged()
-            .collect { reached -> if (reached) haptics.press() }
-    }
-    PullToRefreshDefaults.LoadingIndicator(
-        state = state,
-        isRefreshing = isRefreshing,
-        modifier = modifier,
-    )
+  val haptics = rememberKozuHaptics()
+  LaunchedEffect(state) {
+    snapshotFlow { state.distanceFraction >= 1f }
+        .distinctUntilChanged()
+        .collect { reached -> if (reached) haptics.press() }
+  }
+  PullToRefreshDefaults.LoadingIndicator(
+      state = state,
+      isRefreshing = isRefreshing,
+      modifier = modifier,
+  )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,21 +53,21 @@ fun KozuRefreshBox(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val state = rememberPullToRefreshState()
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        modifier = modifier,
-        state = state,
-        indicator = {
-            RefreshIndicator(
-                state = state,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
-        content = content,
-    )
+  val state = rememberPullToRefreshState()
+  PullToRefreshBox(
+      isRefreshing = isRefreshing,
+      onRefresh = onRefresh,
+      modifier = modifier,
+      state = state,
+      indicator = {
+        RefreshIndicator(
+            state = state,
+            isRefreshing = isRefreshing,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+      },
+      content = content,
+  )
 }
 
 @Composable
@@ -76,26 +76,26 @@ fun AutoRefreshBox(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    var refreshing by remember { mutableStateOf(false) }
-    KozuRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = {
-            if (!refreshing) {
-                scope.launch {
-                    refreshing = true
-                    val started = System.currentTimeMillis()
-                    try {
-                        onRefresh()
-                    } finally {
-                        val elapsed = System.currentTimeMillis() - started
-                        if (elapsed < MIN_REFRESH_MS) delay(MIN_REFRESH_MS - elapsed)
-                        refreshing = false
-                    }
-                }
+  val scope = rememberCoroutineScope()
+  var refreshing by remember { mutableStateOf(false) }
+  KozuRefreshBox(
+      isRefreshing = refreshing,
+      onRefresh = {
+        if (!refreshing) {
+          scope.launch {
+            refreshing = true
+            val started = System.currentTimeMillis()
+            try {
+              onRefresh()
+            } finally {
+              val elapsed = System.currentTimeMillis() - started
+              if (elapsed < MIN_REFRESH_MS) delay(MIN_REFRESH_MS - elapsed)
+              refreshing = false
             }
-        },
-        modifier = modifier,
-        content = content,
-    )
+          }
+        }
+      },
+      modifier = modifier,
+      content = content,
+  )
 }
