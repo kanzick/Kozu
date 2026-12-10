@@ -39,4 +39,4 @@ jobs:
           chmod +x gradlew
 
       - name: Build debug
-        run: ./gradlew assembleDebug
+        run: ./gradlew :app:assembleDebug
