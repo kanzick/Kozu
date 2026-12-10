@@ -63,7 +63,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.version.outputs.checkout_ref }}
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Prepare Gradle wrapper
         shell: bash
@@ -88,8 +88,6 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-cleanup: on-success
 
       - name: Validate and prepare signing keystore
         env:
@@ -141,7 +139,7 @@ jobs:
 
           for attempt in 1 2 3 4; do
             set +e
-            ./gradlew clean :app:assembleRelease "-PAPP_VERSION_NAME=$RELEASE_VERSION" --stacktrace 2>&1 | tee "$log_file"
+            ./gradlew :app:assembleRelease "-PAPP_VERSION_NAME=$RELEASE_VERSION" --build-cache --configuration-cache --parallel --no-daemon --stacktrace 2>&1 | tee "$log_file"
             gradle_status=${PIPESTATUS[0]}
             set -e
 
@@ -296,7 +294,7 @@ jobs:
 
           header = "## Downloads⬇️"
           encoded_tag = quote(tag, safe="")
-          rows = [f"| [`{name}`](https://github.com{repo}/releases/download/{encoded_tag}/{quote(file, safe='')}) | {desc} |" for name, file, desc in variants]
+          rows = [f"| [`{name}`](https://github.com/{repo}/releases/download/{encoded_tag}/{quote(file, safe='')}) | {desc} |" for name, file, desc in variants]
           table = "\n".join([header, "", "| APK | Devices (Android 9+) |", "|---|---|", *rows])
 
           if header in body:
