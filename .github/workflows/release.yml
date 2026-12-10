@@ -135,7 +135,33 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         shell: bash
-        run: ./gradlew clean :app:assembleRelease "-PAPP_VERSION_NAME=$RELEASE_VERSION" --stacktrace
+        run: |
+          set -euo pipefail
+          log_file="$RUNNER_TEMP/gradle-release-build.log"
+
+          for attempt in 1 2 3 4; do
+            set +e
+            ./gradlew clean :app:assembleRelease "-PAPP_VERSION_NAME=$RELEASE_VERSION" --stacktrace 2>&1 | tee "$log_file"
+            gradle_status=${PIPESTATUS[0]}
+            set -e
+
+            if (( gradle_status == 0 )); then
+              exit 0
+            fi
+
+            if ! grep -Eqi 'status code 429|HTTP 429' "$log_file"; then
+              exit "$gradle_status"
+            fi
+
+            if (( attempt == 4 )); then
+              echo "::error::Maven Central continued returning HTTP 429 after $attempt build attempts."
+              exit "$gradle_status"
+            fi
+
+            delay=$((15 * (2 ** (attempt - 1))))
+            echo "::warning::Maven Central returned HTTP 429; retrying the release build in ${delay}s (attempt $((attempt + 1))/4)."
+            sleep "$delay"
+          done
 
       - name: Verify package APK
         env:
