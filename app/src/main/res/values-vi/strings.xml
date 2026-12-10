@@ -1395,7 +1395,6 @@
     <string name="s_could_not_load_difficulty_details">Không tải được chi tiết độ khó.</string>
     <string name="s_remove_from_liked">Bỏ khỏi mục yêu thích</string>
     <string name="s_add_to_liked">Thêm vào yêu thích</string>
-    <string name="s_map">Map</string>
     <string name="s_go_to_map">Đi tới map</string>
     <string name="s_downloaded">Đã tải</string>
     <string name="s_retry_map_download">Thử tải lại map</string>

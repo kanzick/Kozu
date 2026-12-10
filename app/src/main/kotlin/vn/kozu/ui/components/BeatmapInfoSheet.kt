@@ -1,9 +1,7 @@
 package vn.kozu.ui.components
 
 import android.content.Intent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -151,7 +148,7 @@ fun BeatmapInfoSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (shown.status.isNotBlank()) {
-                    val (statusContainer, statusContent) = statusColors(shown.status)
+                    val (statusContainer, statusContent) = osuStatusColors(shown.status)
                     InfoPill(shown.status.uppercase(), statusContainer, statusContent)
                 }
                 if (shown.hasVideo) {
@@ -266,13 +263,7 @@ fun BeatmapInfoSheet(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     difficulties.sortedWith(compareBy({ it.modeInt }, { it.stars })).forEach { difficulty ->
-                        val tint = osuDifficultyColor(difficulty.stars)
-                        Box(
-                            modifier = Modifier.size(32.dp).background(tint.copy(alpha = 0.2f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            OsuModeGlyph(difficulty.modeInt, tint, size = 20.dp)
-                        }
+                        OsuModeGlyph(difficulty.modeInt, osuDifficultyColor(difficulty.stars), size = 22.dp)
                     }
                 }
             }
@@ -434,18 +425,6 @@ private fun DifficultyRow(
             Spacer(Modifier.width(8.dp))
             DifficultyBadge(difficulty.stars)
         }
-    }
-}
-
-private fun statusColors(status: String): Pair<Color, Color> {
-    val dark = Color(0xFF1C1C1C)
-    return when (status.lowercase()) {
-        "ranked", "approved" -> Color(0xFFB3FF66) to dark
-        "loved" -> Color(0xFFFF66AB) to dark
-        "qualified" -> Color(0xFF66CCFF) to dark
-        "pending" -> Color(0xFFFFD966) to dark
-        "wip" -> Color(0xFFFF9966) to dark
-        else -> Color.Black to Color(0xFF939393)
     }
 }
 

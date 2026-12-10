@@ -93,7 +93,9 @@ import vn.kozu.ui.components.LocalFavoriteIds
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
+import vn.kozu.ui.components.StatusBadge
 import vn.kozu.ui.components.TrackRow
+import vn.kozu.ui.components.formatStarRating
 import vn.kozu.ui.components.osuDifficultyColor
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
@@ -519,14 +521,8 @@ private fun BrowseRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = beatmap.status.ifBlank { AppStrings.get(R.string.s_map) }.replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            DifficultyStrip(difficultyStars)
+                            if (beatmap.status.isNotBlank()) StatusBadge(beatmap.status)
+                            DifficultyStrip(difficultyStars, beatmap.modes.minOrNull() ?: 0)
                             Spacer(Modifier.weight(1f))
                         }
                         if (formgamepage) {
@@ -753,7 +749,7 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "★ ${String.format(Locale.US, "%.2f", difficulty.stars)}",
+                    text = "★ ${formatStarRating(difficulty.stars)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = osuDifficultyColor(difficulty.stars),
                 )

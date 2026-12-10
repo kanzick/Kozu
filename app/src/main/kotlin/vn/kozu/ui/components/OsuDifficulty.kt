@@ -1,6 +1,5 @@
 package vn.kozu.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -8,20 +7,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import androidx.compose.ui.unit.sp
+import kotlin.math.floor
+import vn.kozu.R
 
 private val StarDomain = doubleArrayOf(0.1, 1.25, 2.0, 2.5, 3.3, 4.2, 4.9, 5.8, 6.7, 7.7, 9.0)
 
@@ -90,47 +93,28 @@ fun osuDifficultyTextColor(stars: Double): Color =
         else -> spectrum(stars, TextDomain, TextColors)
     }
 
+fun formatStarRating(stars: Double): String = String.format(Locale.US, "%.2f", floor(stars * 100.0) / 100.0)
+
 @Composable
 fun OsuModeGlyph(
     mode: Int,
     color: Color,
     modifier: Modifier = Modifier,
-    size: Dp = 20.dp,
+    size: Dp = 22.dp,
 ) {
-    Canvas(modifier.size(size)) {
-        val s = this.size.minDimension
-        val stroke = s * 0.12f
+    val icon =
         when (mode) {
-            0 -> {
-                drawCircle(color, radius = s * 0.42f, style = Stroke(stroke))
-                drawCircle(color, radius = s * 0.12f)
-            }
-
-            1 -> {
-                drawCircle(color, radius = s * 0.42f, style = Stroke(stroke * 1.6f))
-                drawCircle(color, radius = s * 0.2f)
-            }
-
-            2 -> {
-                drawCircle(color, radius = s * 0.3f, center = Offset(s / 2f, s * 0.58f))
-                drawCircle(color, radius = s * 0.1f, center = Offset(s * 0.62f, s * 0.18f))
-            }
-
-            else -> {
-                val bar = s * 0.16f
-                val gap = (s - bar * 4f) / 3f
-                repeat(4) { i ->
-                    val height = s * (0.5f + 0.15f * (i % 2))
-                    drawRoundRect(
-                        color = color,
-                        topLeft = Offset(i * (bar + gap), (s - height) / 2f),
-                        size = Size(bar, height),
-                        cornerRadius = CornerRadius(bar / 2f),
-                    )
-                }
-            }
+            1 -> R.drawable.ic_osu_mode_taiko
+            2 -> R.drawable.ic_osu_mode_fruits
+            3 -> R.drawable.ic_osu_mode_mania
+            else -> R.drawable.ic_osu_mode_osu
         }
-    }
+    Icon(
+        painter = painterResource(icon),
+        contentDescription = null,
+        tint = color,
+        modifier = modifier.size(size),
+    )
 }
 
 @Composable
@@ -139,38 +123,77 @@ fun DifficultyBadge(
     modifier: Modifier = Modifier,
 ) {
     val color = osuDifficultyColor(stars)
+    val textColor = osuDifficultyTextColor(stars)
     Row(
         modifier =
             modifier
                 .background(color, CircleShape)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(horizontal = 6.5.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val textColor = osuDifficultyTextColor(stars)
-        Text("★", style = MaterialTheme.typography.labelMedium, color = textColor)
-        Spacer(Modifier.width(4.dp))
+        Icon(
+            imageVector = Icons.Rounded.Star,
+            contentDescription = null,
+            tint = textColor,
+            modifier = Modifier.size(7.8.dp),
+        )
+        Spacer(Modifier.width(5.2.dp))
         Text(
-            text = String.format(Locale.US, "%.2f", stars),
-            style = MaterialTheme.typography.labelLarge,
+            text = formatStarRating(stars),
             color = textColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.widthIn(min = 29.4.dp),
         )
     }
+}
+
+fun osuStatusColors(status: String): Pair<Color, Color> {
+    val dark = Color(0xFF1C1C1C)
+    return when (status.lowercase()) {
+        "ranked", "approved" -> Color(0xFFB3FF66) to dark
+        "loved" -> Color(0xFFFF66AB) to dark
+        "qualified" -> Color(0xFF66CCFF) to dark
+        "pending" -> Color(0xFFFFD966) to dark
+        "wip" -> Color(0xFFFF9966) to dark
+        else -> Color.Black to Color(0xFF939393)
+    }
+}
+
+@Composable
+fun StatusBadge(
+    status: String,
+    modifier: Modifier = Modifier,
+) {
+    val (container, content) = osuStatusColors(status)
+    Text(
+        text = status.uppercase(),
+        color = content,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        modifier = modifier.background(container, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
+    )
 }
 
 @Composable
 fun DifficultyStrip(
     stars: List<Double>,
+    mode: Int,
     modifier: Modifier = Modifier,
-    dot: Dp = 9.dp,
+    maxIcons: Int = 8,
 ) {
     if (stars.isEmpty()) return
+    val shown = stars.sorted().take(maxIcons)
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        stars.forEach { rating ->
-            Spacer(Modifier.size(dot).background(osuDifficultyColor(rating), CircleShape))
+        shown.forEach { rating -> OsuModeGlyph(mode, osuDifficultyColor(rating), size = 18.dp) }
+        val extra = stars.size - shown.size
+        if (extra > 0) {
+            Text("+$extra", fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -93,11 +93,11 @@ import vn.kozu.ui.components.KozuSearchField
 import vn.kozu.ui.components.KozuSheetHandle
 import vn.kozu.ui.components.MultiChoiceChips
 import vn.kozu.ui.components.SingleChoiceChips
+import vn.kozu.ui.components.formatStarRating
 import vn.kozu.ui.components.headerIndicatorColor
 import vn.kozu.ui.components.toggled
 import vn.kozu.util.AppStrings
 import java.text.NumberFormat
-import java.util.Locale
 
 private const val CHOOSER_HEIGHT_FRACTION = 0.88f
 
@@ -590,7 +590,7 @@ private fun SetRow(
     val modes = OSU_MODES.filter { it.first in set.rulesets }.joinToString(" · ") { it.second }
     val details =
         listOfNotNull(
-            if (set.stars > 0.0) "★ " + String.format(Locale.US, "%.2f", set.stars) else null,
+            if (set.stars > 0.0) "★ " + formatStarRating(set.stars) else null,
             stringResource(R.string.lazer_diffs, set.difficulties),
             modes.takeIf { it.isNotEmpty() },
             lazerStatusText(set.status),

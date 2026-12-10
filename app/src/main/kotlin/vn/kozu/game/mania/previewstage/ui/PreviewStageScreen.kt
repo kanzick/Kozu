@@ -86,6 +86,7 @@ import vn.kozu.ui.components.bounceClick
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import vn.kozu.ui.components.formatStarRating
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
@@ -1196,7 +1197,7 @@ private fun DifficultyRow(
                 Text(
                     buildList {
                         if (difficulty.starRating > 0.0) {
-                            add(String.format(Locale.US, "%.2f★", difficulty.starRating))
+                            add(formatStarRating(difficulty.starRating) + "★")
                         }
                         add("CS ${fmt(difficulty.circleSize)}")
                         add("OD ${fmt(difficulty.overallDifficulty)}")
@@ -1731,7 +1732,7 @@ private fun DifficultyCard(
                 Text(
                     buildList {
                         if (difficulty.starRating > 0.0) {
-                            add(String.format(Locale.US, "%.2f★", difficulty.starRating))
+                            add(formatStarRating(difficulty.starRating) + "★")
                         }
                         add(artist)
                         add(stringResource(R.string.mapped_by, difficulty.creator))
