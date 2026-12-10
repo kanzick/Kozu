@@ -301,16 +301,20 @@ private fun KozuShell(
 
   val settingsVisibility = remember {
     MutableTransitionState(settingsOpen)
-  }.apply { targetState = settingsOpen }
+  }
+      .apply { targetState = settingsOpen }
   val allBeatmapsVisibility = remember {
     MutableTransitionState(allBeatmapsOpen)
-  }.apply { targetState = allBeatmapsOpen }
+  }
+      .apply { targetState = allBeatmapsOpen }
   val statsVisibility = remember {
     MutableTransitionState(statsOpen)
-  }.apply { targetState = statsOpen }
+  }
+      .apply { targetState = statsOpen }
   val newsVisibility = remember {
     MutableTransitionState(newsOpen)
-  }.apply { targetState = newsOpen }
+  }
+      .apply { targetState = newsOpen }
   val playerVisibility = remember {
     MutableTransitionState(false)
   }
@@ -325,7 +329,8 @@ private fun KozuShell(
       }
   val onboardingVisibility = remember {
     MutableTransitionState(onboardingOpen)
-  }.apply { targetState = onboardingOpen }
+  }
+      .apply { targetState = onboardingOpen }
 
   DisposableEffect(playback) {
     vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = { playback.pause() }

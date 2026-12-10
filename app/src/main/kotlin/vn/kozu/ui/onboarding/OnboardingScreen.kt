@@ -57,8 +57,8 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -85,9 +85,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -328,13 +328,14 @@ private fun WelcomeStep(onNext: () -> Unit) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = buildAnnotatedString {
-              append(stringResource(R.string.setup_welcome_title))
-              append("\n")
-              withStyle(SpanStyle(color = colors.primary)) {
-                append(stringResource(R.string.kozu))
-              }
-            },
+            text =
+                buildAnnotatedString {
+                  append(stringResource(R.string.setup_welcome_title))
+                  append("\n")
+                  withStyle(SpanStyle(color = colors.primary)) {
+                    append(stringResource(R.string.kozu))
+                  }
+                },
             color = colors.onSurface,
             fontSize = 48.sp,
             lineHeight = 54.sp,
@@ -353,7 +354,13 @@ private fun WelcomeStep(onNext: () -> Unit) {
           Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Surface(
                 onClick = { languageSheetExpanded = true },
-                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp),
+                shape =
+                    RoundedCornerShape(
+                        topStart = 28.dp,
+                        bottomStart = 28.dp,
+                        topEnd = 6.dp,
+                        bottomEnd = 6.dp,
+                    ),
                 color = colors.secondaryContainer,
                 contentColor = colors.onSecondaryContainer,
             ) {
@@ -361,12 +368,21 @@ private fun WelcomeStep(onNext: () -> Unit) {
                   modifier = Modifier.size(width = 66.dp, height = 56.dp),
                   contentAlignment = Alignment.Center,
               ) {
-                Icon(Icons.Rounded.Language, contentDescription = stringResource(R.string.settings_language_title))
+                Icon(
+                    Icons.Rounded.Language,
+                    contentDescription = stringResource(R.string.settings_language_title),
+                )
               }
             }
             Surface(
                 onClick = { languageSheetExpanded = true },
-                shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 28.dp, bottomEnd = 28.dp),
+                shape =
+                    RoundedCornerShape(
+                        topStart = 6.dp,
+                        bottomStart = 6.dp,
+                        topEnd = 28.dp,
+                        bottomEnd = 28.dp,
+                    ),
                 color = colors.secondaryContainer,
                 contentColor = colors.onSecondaryContainer,
             ) {
@@ -634,7 +650,8 @@ private fun PermissionRow(
   val textScale = (compactScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
   Row(
       modifier =
-          modifier.fillMaxWidth()
+          modifier
+              .fillMaxWidth()
               .clickable(onClick = onClick)
               .padding(horizontal = 18.dp, vertical = (18.dp * compactScale).coerceAtLeast(8.dp)),
       verticalAlignment = Alignment.CenterVertically,
@@ -714,8 +731,7 @@ private fun CommunityStep(onNext: () -> Unit) {
   val uriHandler = LocalUriHandler.current
   BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val sizeScale = minOf(maxHeight.value / 640f, maxWidth.value / 360f).coerceIn(0.58f, 1f)
-    val textScale =
-        (sizeScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
+    val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
     val cardHeight = (maxHeight * 0.445f).coerceAtMost(340.dp)
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
@@ -796,7 +812,8 @@ private fun CommunityLinkRow(
   val textScale = (compactScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
   Row(
       modifier =
-          modifier.fillMaxWidth()
+          modifier
+              .fillMaxWidth()
               .clickable(onClick = onClick)
               .padding(horizontal = 18.dp, vertical = (14.dp * compactScale).coerceAtLeast(8.dp)),
       verticalAlignment = Alignment.CenterVertically,
@@ -919,7 +936,8 @@ private fun FeatureRow(
   val textScale = (compactScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
   Row(
       modifier =
-          modifier.fillMaxWidth()
+          modifier
+              .fillMaxWidth()
               .padding(horizontal = 18.dp, vertical = (14.dp * compactScale).coerceAtLeast(8.dp)),
       verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -988,42 +1006,41 @@ private fun SetupActionButton(
   }
 }
 
-private val CookieShape: Shape =
-    GenericShape { size, _ ->
-      val count = 18
-      val centerX = size.width / 2f
-      val centerY = size.height / 2f
-      val outerRadius = minOf(size.width, size.height) / 2f
-      val innerRadius = outerRadius * 0.84f
-      val vertices =
-          (0 until count).map { index ->
-            val angle = -Math.PI.toFloat() / 2f + index * Math.PI.toFloat() / 9f
-            val radius = if (index % 2 == 0) outerRadius else innerRadius
-            androidx.compose.ui.geometry.Offset(
-                x = centerX + kotlin.math.cos(angle) * radius,
-                y = centerY + kotlin.math.sin(angle) * radius,
-            )
-          }
-      val smooth = 0.22f
-      fun toward(
-          from: androidx.compose.ui.geometry.Offset,
-          to: androidx.compose.ui.geometry.Offset,
-      ) =
-          androidx.compose.ui.geometry.Offset(
-              from.x + (to.x - from.x) * smooth,
-              from.y + (to.y - from.y) * smooth,
-          )
-      val firstEntry = toward(vertices[0], vertices[count - 1])
-      moveTo(firstEntry.x, firstEntry.y)
-      vertices.forEachIndexed { index, vertex ->
-        val next = vertices[(index + 1) % count]
-        val exit = toward(vertex, next)
-        val nextEntry = toward(next, vertex)
-        quadraticTo(vertex.x, vertex.y, exit.x, exit.y)
-        lineTo(nextEntry.x, nextEntry.y)
+private val CookieShape: Shape = GenericShape { size, _ ->
+  val count = 18
+  val centerX = size.width / 2f
+  val centerY = size.height / 2f
+  val outerRadius = minOf(size.width, size.height) / 2f
+  val innerRadius = outerRadius * 0.84f
+  val vertices =
+      (0 until count).map { index ->
+        val angle = -Math.PI.toFloat() / 2f + index * Math.PI.toFloat() / 9f
+        val radius = if (index % 2 == 0) outerRadius else innerRadius
+        androidx.compose.ui.geometry.Offset(
+            x = centerX + kotlin.math.cos(angle) * radius,
+            y = centerY + kotlin.math.sin(angle) * radius,
+        )
       }
-      close()
-    }
+  val smooth = 0.22f
+  fun toward(
+      from: androidx.compose.ui.geometry.Offset,
+      to: androidx.compose.ui.geometry.Offset,
+  ) =
+      androidx.compose.ui.geometry.Offset(
+          from.x + (to.x - from.x) * smooth,
+          from.y + (to.y - from.y) * smooth,
+      )
+  val firstEntry = toward(vertices[0], vertices[count - 1])
+  moveTo(firstEntry.x, firstEntry.y)
+  vertices.forEachIndexed { index, vertex ->
+    val next = vertices[(index + 1) % count]
+    val exit = toward(vertex, next)
+    val nextEntry = toward(next, vertex)
+    quadraticTo(vertex.x, vertex.y, exit.x, exit.y)
+    lineTo(nextEntry.x, nextEntry.y)
+  }
+  close()
+}
 
 private tailrec fun Context.findActivity(): Activity? =
     when (this) {

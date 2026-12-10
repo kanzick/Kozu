@@ -528,7 +528,9 @@ private fun List<NewsBlock>.withoutDuplicateLeadImage(coverUrl: String?): List<N
 internal fun newsImageIdentity(url: String): String {
   var path = runCatching {
     URI(url).rawPath.orEmpty()
-  }.getOrDefault(url.substringBefore('?')).lowercase()
+  }
+      .getOrDefault(url.substringBefore('?'))
+      .lowercase()
   path = path.replace(Regex("(@2x|-2x)(?=\\.[a-z0-9]+$)"), "")
   path = path.replace(Regex("\\.(png|jpe?g|webp|avif|gif)$"), "")
   return path.trimEnd('/')
