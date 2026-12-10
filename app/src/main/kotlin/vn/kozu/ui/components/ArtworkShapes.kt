@@ -11,17 +11,16 @@ import vn.kozu.ui.theme.KozuCookies
 
 fun ArtworkShape.toShape(fallback: Shape): Shape =
     when (this) {
-        ArtworkShape.DEFAULT -> fallback
-        ArtworkShape.SOFT -> RoundedCornerShape(percent = 28)
-        ArtworkShape.CIRCLE -> CircleShape
-        ArtworkShape.COOKIE -> KozuCookies.Soft9
-        ArtworkShape.FLOWER -> KozuCookies.Flower8
-        ArtworkShape.CLOVER -> KozuCookies.Clover4
-        ArtworkShape.SQUARE -> RoundedCornerShape(6.dp)
+      ArtworkShape.DEFAULT -> fallback
+      ArtworkShape.SOFT -> RoundedCornerShape(percent = 28)
+      ArtworkShape.CIRCLE -> CircleShape
+      ArtworkShape.COOKIE -> KozuCookies.Soft9
+      ArtworkShape.FLOWER -> KozuCookies.Flower8
+      ArtworkShape.CLOVER -> KozuCookies.Clover4
+      ArtworkShape.SQUARE -> RoundedCornerShape(6.dp)
     }
 
 @Composable
 @ReadOnlyComposable
 fun resolveArtworkShape(fallback: Shape): Shape =
-    LocalAppSettings.current.appearance.artworkShape
-        .toShape(fallback)
+    LocalAppSettings.current.appearance.artworkShape.toShape(fallback)

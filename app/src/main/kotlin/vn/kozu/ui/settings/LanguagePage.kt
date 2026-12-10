@@ -30,73 +30,73 @@ import vn.kozu.util.AppLocaleManager
 
 @Composable
 fun LanguagePage(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val activity = remember(context) { context.findActivity() }
-    val languageOptions = remember { AppLanguage.entries.toList() }
-    var selectedTag by remember { mutableStateOf(AppLocaleManager.currentLanguageTag(context)) }
+  val context = LocalContext.current
+  val activity = remember(context) { context.findActivity() }
+  val languageOptions = remember { AppLanguage.entries.toList() }
+  var selectedTag by remember { mutableStateOf(AppLocaleManager.currentLanguageTag(context)) }
 
-    SettingsPageScaffold(
-        title = stringResource(R.string.settings_language_title),
-        onBack = onBack,
+  SettingsPageScaffold(
+      title = stringResource(R.string.settings_language_title),
+      onBack = onBack,
+  ) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            languageOptions.forEachIndexed { index, language ->
-                val selected = selectedTag == language.tag
-                Surface(
-                    onClick = {
-                        if (!selected) {
-                            selectedTag = language.tag
-                            AppLocaleManager.applyLanguage(context, language.tag)
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                                activity?.recreate()
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shape = groupShape(index, languageOptions.size),
-                    color =
-                        if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(language.labelRes),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleMedium,
-                            color =
-                                if (selected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                        )
-                        if (selected) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = stringResource(R.string.language_selected),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(21.dp),
-                            )
-                        }
-                    }
+      languageOptions.forEachIndexed { index, language ->
+        val selected = selectedTag == language.tag
+        Surface(
+            onClick = {
+              if (!selected) {
+                selectedTag = language.tag
+                AppLocaleManager.applyLanguage(context, language.tag)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                  activity?.recreate()
                 }
+              }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            shape = groupShape(index, languageOptions.size),
+            color =
+                if (selected) {
+                  MaterialTheme.colorScheme.primaryContainer
+                } else {
+                  MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+        ) {
+          Row(
+              modifier = Modifier.padding(horizontal = 18.dp, vertical = 13.dp),
+              verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+                text = stringResource(language.labelRes),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color =
+                    if (selected) {
+                      MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                      MaterialTheme.colorScheme.onSurface
+                    },
+            )
+            if (selected) {
+              Icon(
+                  imageVector = Icons.Rounded.Check,
+                  contentDescription = stringResource(R.string.language_selected),
+                  tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                  modifier = Modifier.size(21.dp),
+              )
             }
+          }
         }
+      }
     }
+  }
 }
 
 private tailrec fun android.content.Context.findActivity(): android.app.Activity? =
     when (this) {
-        is android.app.Activity -> this
-        is android.content.ContextWrapper -> baseContext.findActivity()
-        else -> null
+      is android.app.Activity -> this
+      is android.content.ContextWrapper -> baseContext.findActivity()
+      else -> null
     }

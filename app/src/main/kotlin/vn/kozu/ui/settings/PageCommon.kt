@@ -19,10 +19,12 @@ import java.util.Date
 
 internal fun Context.openLink(url: String): Boolean =
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
+      startActivity(
+          Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      )
+      true
     } catch (_: Exception) {
-        false
+      false
     }
 
 internal fun Context.copyToClipboard(
@@ -30,14 +32,15 @@ internal fun Context.copyToClipboard(
     text: String,
 ): Boolean =
     try {
-        val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        manager.setPrimaryClip(ClipData.newPlainText(label, text))
-        true
+      val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+      manager.setPrimaryClip(ClipData.newPlainText(label, text))
+      true
     } catch (_: Exception) {
-        false
+      false
     }
 
-internal fun formatDateTime(timeMillis: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timeMillis))
+internal fun formatDateTime(timeMillis: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timeMillis))
 
 @Composable
 internal fun NoteCard(
@@ -45,21 +48,18 @@ internal fun NoteCard(
     title: String?,
     text: String,
 ) {
-    SettingCard(setting = null, shape = shape, onClick = null) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-        ) {
-            if (title != null) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-            }
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+  SettingCard(setting = null, shape = shape, onClick = null) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+    ) {
+      if (title != null) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+      }
+      Text(
+          text,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
+  }
 }

@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import vn.kozu.R
-import vn.kozu.ui.components.KozuSheetHandle
+import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.sheetContentMaxHeight
 
@@ -59,7 +59,13 @@ fun SettingsScaffold(
     onRefresh: (suspend () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SettingsPageScaffold(title = title, onBack = onBack, modifier = modifier, onRefresh = onRefresh, content = content)
+  SettingsPageScaffold(
+      title = title,
+      onBack = onBack,
+      modifier = modifier,
+      onRefresh = onRefresh,
+      content = content,
+  )
 }
 
 @Composable
@@ -72,45 +78,47 @@ fun SettingsEntry(
     avatarUrl: String? = null,
     onClick: () -> Unit,
 ) {
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .bounceClick(pressedScale = 0.98f, onClick = onClick),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+  Surface(
+      modifier = Modifier.fillMaxWidth().bounceClick(pressedScale = 0.98f, onClick = onClick),
+      shape = RoundedCornerShape(28.dp),
+      color = MaterialTheme.colorScheme.surfaceContainer,
+  ) {
+    Row(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(modifier = Modifier.size(52.dp), shape = CircleShape, color = container) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (avatarUrl.isNullOrBlank()) {
-                        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(26.dp))
-                    } else {
-                        AsyncImage(
-                            model = avatarUrl,
-                            contentDescription = stringResource(R.string.avatar_for, title),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+      Surface(modifier = Modifier.size(52.dp), shape = CircleShape, color = container) {
+        Box(contentAlignment = Alignment.Center) {
+          if (avatarUrl.isNullOrBlank()) {
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(26.dp))
+          } else {
+            AsyncImage(
+                model = avatarUrl,
+                contentDescription = stringResource(R.string.avatar_for, title),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+          }
         }
+      }
+      Spacer(Modifier.width(14.dp))
+      Column(Modifier.weight(1f)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+      }
     }
+  }
 }
 
 @Composable
@@ -118,21 +126,21 @@ fun SettingsGroup(
     title: String?,
     items: List<@Composable () -> Unit>,
 ) {
-    Column {
-        if (title != null) SettingsSectionTitle(title)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            items.forEachIndexed { index, item ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = groupShape(index, items.size),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { item() }
-                }
-            }
+  Column {
+    if (title != null) SettingsSectionTitle(title)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      items.forEachIndexed { index, item ->
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = groupShape(index, items.size),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+          Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { item() }
         }
-        Spacer(Modifier.height(10.dp))
+      }
     }
+    Spacer(Modifier.height(10.dp))
+  }
 }
 
 @Composable
@@ -142,18 +150,18 @@ fun SwitchRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+      Text(title, style = MaterialTheme.typography.titleMedium)
+      Text(
+          subtitle,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
+    Spacer(Modifier.width(12.dp))
+    Switch(checked = checked, onCheckedChange = onChange)
+  }
 }
 
 @Composable
@@ -168,152 +176,143 @@ fun <T> ChoiceRow(
     leading: (@Composable (T) -> Unit)? = null,
     icon: ImageVector = Icons.Rounded.Tune,
 ) {
-    var showOptions by rememberSaveable { mutableStateOf(false) }
-    Surface(
-        onClick = { showOptions = true },
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+  var showOptions by rememberSaveable { mutableStateOf(false) }
+  Surface(
+      onClick = { showOptions = true },
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(24.dp),
+      color = Color.Transparent,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+  ) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        leading?.invoke(selected)
-                        Text(
-                            label(selected),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
+      Surface(
+          modifier = Modifier.size(44.dp),
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.surfaceContainerHighest,
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          Icon(
+              imageVector = icon,
+              contentDescription = null,
+              modifier = Modifier.size(24.dp),
+              tint = MaterialTheme.colorScheme.primary,
+          )
         }
-    }
-
-    if (showOptions) {
-        val sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+      }
+      Spacer(Modifier.width(12.dp))
+      Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        if (subtitle != null) {
+          Text(
+              subtitle,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        ) {
+          Row(
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            leading?.invoke(selected)
+            Text(
+                label(selected),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
             )
-        ModalBottomSheet(
-            onDismissRequest = { showOptions = false },
-            dragHandle = { KozuSheetHandle() },
-            containerColor = MaterialTheme.colorScheme.surface,
-            sheetState = sheetState,
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .sheetContentMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = 24.dp),
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-                Spacer(Modifier.height(8.dp))
-                options.forEachIndexed { index, option ->
-                    Surface(
-                        onClick = {
-                            onSelect(option)
-                            showOptions = false
-                        },
-                        shape = RoundedCornerShape(24.dp),
-                        color =
-                            if (option == selected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 68.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            leading?.invoke(option)
-                            Text(
-                                label(option),
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .padding(start = if (leading == null) 0.dp else 12.dp),
-                                style = MaterialTheme.typography.titleMedium,
-                                color =
-                                    if (option == selected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                fontWeight =
-                                    if (option == selected) {
-                                        androidx.compose.ui.text.font.FontWeight.SemiBold
-                                    } else {
-                                        androidx.compose.ui.text.font.FontWeight.Normal
-                                    },
-                            )
-                            if (option == selected) {
-                                Icon(
-                                    Icons.Rounded.Check,
-                                    contentDescription = stringResource(R.string.selected),
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                            }
-                        }
-                    }
-                    if (index < options.lastIndex) Spacer(Modifier.height(8.dp))
-                }
-            }
+          }
         }
+      }
     }
+  }
+
+  if (showOptions) {
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    ModalBottomSheet(
+        onDismissRequest = { showOptions = false },
+        dragHandle = { SheetHandle() },
+        containerColor = MaterialTheme.colorScheme.surface,
+        sheetState = sheetState,
+    ) {
+      Column(
+          modifier =
+              Modifier.fillMaxWidth()
+                  .navigationBarsPadding()
+                  .sheetContentMaxHeight()
+                  .verticalScroll(rememberScrollState())
+                  .padding(horizontal = 20.dp)
+                  .padding(bottom = 24.dp),
+      ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
+        Spacer(Modifier.height(8.dp))
+        options.forEachIndexed { index, option ->
+          Surface(
+              onClick = {
+                onSelect(option)
+                showOptions = false
+              },
+              shape = RoundedCornerShape(24.dp),
+              color =
+                  if (option == selected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                  } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                  },
+              modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp),
+          ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+              leading?.invoke(option)
+              Text(
+                  label(option),
+                  modifier =
+                      Modifier.weight(1f).padding(start = if (leading == null) 0.dp else 12.dp),
+                  style = MaterialTheme.typography.titleMedium,
+                  color =
+                      if (option == selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                      } else {
+                        MaterialTheme.colorScheme.onSurface
+                      },
+                  fontWeight =
+                      if (option == selected) {
+                        androidx.compose.ui.text.font.FontWeight.SemiBold
+                      } else {
+                        androidx.compose.ui.text.font.FontWeight.Normal
+                      },
+              )
+              if (option == selected) {
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = stringResource(R.string.selected),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+              }
+            }
+          }
+          if (index < options.lastIndex) Spacer(Modifier.height(8.dp))
+        }
+      }
+    }
+  }
 }
 
 @Composable
@@ -323,22 +322,22 @@ fun ActionRow(
     onClick: () -> Unit,
     destructive: Boolean = false,
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .bounceClick(pressedScale = 0.98f, onClick = onClick),
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+  Column(
+      Modifier.fillMaxWidth().bounceClick(pressedScale = 0.98f, onClick = onClick),
+  ) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge,
+        color =
+            if (destructive) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.onSurface,
+    )
+    Text(
+        subtitle,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
 }
 
 @Composable
@@ -347,18 +346,22 @@ fun PrimaryPill(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.bounceClick(enabled = enabled, onClick = onClick),
-        shape = CircleShape,
-        color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Text(
-            label,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 13.dp),
-            style = MaterialTheme.typography.titleSmall,
-        )
-    }
+  Surface(
+      modifier = Modifier.bounceClick(enabled = enabled, onClick = onClick),
+      shape = CircleShape,
+      color =
+          if (enabled) MaterialTheme.colorScheme.primary
+          else MaterialTheme.colorScheme.surfaceContainerHighest,
+      contentColor =
+          if (enabled) MaterialTheme.colorScheme.onPrimary
+          else MaterialTheme.colorScheme.onSurfaceVariant,
+  ) {
+    Text(
+        label,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 13.dp),
+        style = MaterialTheme.typography.titleSmall,
+    )
+  }
 }
 
 @Composable
@@ -366,18 +369,18 @@ fun SecondaryPill(
     label: String,
     onClick: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.bounceClick(onClick = onClick),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(
-            label,
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 13.dp),
-            style = MaterialTheme.typography.titleSmall,
-        )
-    }
+  Surface(
+      modifier = Modifier.bounceClick(onClick = onClick),
+      shape = CircleShape,
+      color = MaterialTheme.colorScheme.secondaryContainer,
+      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+  ) {
+    Text(
+        label,
+        modifier = Modifier.padding(horizontal = 22.dp, vertical = 13.dp),
+        style = MaterialTheme.typography.titleSmall,
+    )
+  }
 }
 
 @Composable
@@ -387,50 +390,56 @@ fun StatTile(
     modifier: Modifier = Modifier,
     highlight: Boolean = false,
 ) {
-    Surface(
-        modifier = modifier,
-        shape =
-            androidx.compose.foundation.shape
-                .RoundedCornerShape(24.dp),
-        color = if (highlight) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (highlight) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = localContentColorAlpha(),
-            )
-            Text(value, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+  Surface(
+      modifier = modifier,
+      shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+      color =
+          if (highlight) MaterialTheme.colorScheme.primaryContainer
+          else MaterialTheme.colorScheme.surfaceContainerHigh,
+      contentColor =
+          if (highlight) MaterialTheme.colorScheme.onPrimaryContainer
+          else MaterialTheme.colorScheme.onSurface,
+  ) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+      Text(
+          label,
+          style = MaterialTheme.typography.labelMedium,
+          color = localContentColorAlpha(),
+      )
+      Text(
+          value,
+          style = MaterialTheme.typography.titleLarge,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+      )
     }
+  }
 }
 
 @Composable
 private fun localContentColorAlpha(): Color =
-    androidx.compose.material3.LocalContentColor.current
-        .copy(alpha = 0.7f)
+    androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.7f)
 
 fun formatInt(value: Number): String = "%,d".format(value.toLong())
 
 fun formatDurationLong(seconds: Long): String {
-    val hours = seconds / 3600
-    val minutes = (seconds % 3600) / 60
-    return if (hours > 0) "${formatInt(hours)}h ${minutes}m" else "${minutes}m"
+  val hours = seconds / 3600
+  val minutes = (seconds % 3600) / 60
+  return if (hours > 0) "${formatInt(hours)}h ${minutes}m" else "${minutes}m"
 }
 
 fun formatCompact(value: Long): String =
     when {
-        value >= 1_000_000_000L -> "%.2fB".format(value / 1_000_000_000.0)
-        value >= 1_000_000L -> "%.1fM".format(value / 1_000_000.0)
-        value >= 1_000L -> "%.1fK".format(value / 1_000.0)
-        else -> value.toString()
+      value >= 1_000_000_000L -> "%.2fB".format(value / 1_000_000_000.0)
+      value >= 1_000_000L -> "%.1fM".format(value / 1_000_000.0)
+      value >= 1_000L -> "%.1fK".format(value / 1_000.0)
+      else -> value.toString()
     }
 
 fun formatBytes(bytes: Long): String =
     when {
-        bytes >= 1_073_741_824L -> "%.2f GB".format(bytes / 1_073_741_824.0)
-        bytes >= 1_048_576L -> "%.1f MB".format(bytes / 1_048_576.0)
-        bytes > 0L -> "${bytes / 1024 + 1} KB"
-        else -> "0 MB"
+      bytes >= 1_073_741_824L -> "%.2f GB".format(bytes / 1_073_741_824.0)
+      bytes >= 1_048_576L -> "%.1f MB".format(bytes / 1_048_576.0)
+      bytes > 0L -> "${bytes / 1024 + 1} KB"
+      else -> "0 MB"
     }

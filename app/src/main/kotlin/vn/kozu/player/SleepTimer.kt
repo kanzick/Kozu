@@ -6,6 +6,5 @@ data class SleepTimer(
 )
 
 internal object SleepFade {
-    @Volatile
-    var gain: Float = 1f
+  @Volatile var gain: Float = 1f
 }

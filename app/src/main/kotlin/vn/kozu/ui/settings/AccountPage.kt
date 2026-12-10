@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -64,140 +66,173 @@ import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.popupContainerColor
-import vn.kozu.util.AppStrings
-import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
+import vn.kozu.util.AppStrings
 
 @Composable
 fun AccountPage(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
 ) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val profile by viewModel.profile.collectAsStateWithLifecycle()
-    val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
-    val loading by viewModel.profileLoading.collectAsStateWithLifecycle()
-    val verify by viewModel.verify.collectAsStateWithLifecycle()
-    val uriHandler = LocalUriHandler.current
-    var showCredentialsDialog by rememberSaveable { mutableStateOf(false) }
-    var continueLoginAfterVerify by rememberSaveable { mutableStateOf(false) }
+  val settings by viewModel.settings.collectAsStateWithLifecycle()
+  val profile by viewModel.profile.collectAsStateWithLifecycle()
+  val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
+  val loading by viewModel.profileLoading.collectAsStateWithLifecycle()
+  val verify by viewModel.verify.collectAsStateWithLifecycle()
+  val uriHandler = LocalUriHandler.current
+  var showCredentialsDialog by rememberSaveable { mutableStateOf(false) }
+  var continueLoginAfterVerify by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(verify, continueLoginAfterVerify) {
-        if (continueLoginAfterVerify) {
-            when (verify) {
-                VerifyState.Success -> {
-                    continueLoginAfterVerify = false
-                    showCredentialsDialog = false
-                    viewModel.login { url -> uriHandler.openUri(url) }
-                }
-
-                is VerifyState.Failure -> {
-                    continueLoginAfterVerify = false
-                    showCredentialsDialog = true
-                }
-
-                else -> {}
-            }
+  LaunchedEffect(verify, continueLoginAfterVerify) {
+    if (continueLoginAfterVerify) {
+      when (verify) {
+        VerifyState.Success -> {
+          continueLoginAfterVerify = false
+          showCredentialsDialog = false
+          viewModel.login { url -> uriHandler.openUri(url) }
         }
-    }
 
-    SettingsScaffold(
-        title = stringResource(R.string.account),
-        onBack = onBack,
-        onRefresh = {
-            viewModel.refreshProfile()
-            delay(150)
-            viewModel.profileLoading.first { !it }
+        is VerifyState.Failure -> {
+          continueLoginAfterVerify = false
+          showCredentialsDialog = true
+        }
+
+        else -> {}
+      }
+    }
+  }
+
+  SettingsScaffold(
+      title = stringResource(R.string.account),
+      onBack = onBack,
+      onRefresh = {
+        viewModel.refreshProfile()
+        delay(150)
+        viewModel.profileLoading.first { !it }
+      },
+  ) {
+    val current = profile
+    if (loggedIn && current != null) {
+      ProfileHeader(current)
+      Spacer(Modifier.height(14.dp))
+      ProfileStats(current)
+      Spacer(Modifier.height(14.dp))
+      Row(
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+      ) {
+        SecondaryPill(
+            if (loading) stringResource(R.string.refreshing)
+            else stringResource(R.string.settings_refresh)
+        ) {
+          viewModel.refreshProfile()
+        }
+        TextButton(onClick = { viewModel.logout() }) {
+          Text(text = stringResource(R.string.sign_out))
+        }
+      }
+      Spacer(Modifier.height(24.dp))
+    } else if (loggedIn) {
+      SettingsGroup(
+          title = null,
+          items =
+              listOf({
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                  Text(
+                      text = stringResource(R.string.signed_in),
+                      style = MaterialTheme.typography.titleMedium,
+                  )
+                  Text(
+                      text =
+                          stringResource(
+                              R.string.your_osu_profile_is_loading_refresh_it_if_it_takes_t
+                          ),
+                      style = MaterialTheme.typography.bodyMedium,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                  if (loading) KozuInlineLoading()
+                  Row(
+                      horizontalArrangement = Arrangement.spacedBy(10.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    SecondaryPill(stringResource(R.string.settings_load_profile)) {
+                      viewModel.refreshProfile()
+                    }
+                    TextButton(onClick = { viewModel.logout() }) {
+                      Text(text = stringResource(R.string.sign_out))
+                    }
+                  }
+                }
+              }),
+      )
+      Spacer(Modifier.height(24.dp))
+    } else {
+      SettingsGroup(
+          title = null,
+          items =
+              listOf({
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                  Text(
+                      text = stringResource(R.string.sign_in_with_osu),
+                      style = MaterialTheme.typography.titleLarge,
+                  )
+                  Text(
+                      text =
+                          stringResource(
+                              R.string.connect_your_osu_profile_to_show_your_avatar_ranks_a
+                          ),
+                      style = MaterialTheme.typography.bodyMedium,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                  PrimaryPill(
+                      label =
+                          if (verify == VerifyState.Checking)
+                              stringResource(R.string.settings_checking_oauth_application)
+                          else stringResource(R.string.sign_in_with_osu),
+                      enabled = verify != VerifyState.Checking,
+                  ) {
+                    continueLoginAfterVerify = true
+                    if (settings.hasCredentials) {
+                      viewModel.saveAndVerify(settings.osuClientId, settings.osuClientSecret)
+                    } else {
+                      showCredentialsDialog = true
+                    }
+                  }
+                  if (!settings.hasCredentials) {
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.your_oauth_application_details_will_be_requested_in
+                            ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                  }
+                }
+              }),
+      )
+    }
+  }
+
+  if (showCredentialsDialog) {
+    OAuthCredentialsDialog(
+        initialClientId = settings.osuClientId,
+        initialClientSecret = settings.osuClientSecret,
+        hasCredentials = settings.hasCredentials,
+        verify = verify,
+        onDismiss = {
+          showCredentialsDialog = false
+          continueLoginAfterVerify = false
         },
-    ) {
-        val current = profile
-        if (loggedIn && current != null) {
-            ProfileHeader(current)
-            Spacer(Modifier.height(14.dp))
-            ProfileStats(current)
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                SecondaryPill(if (loading) stringResource(R.string.refreshing) else stringResource(R.string.settings_refresh)) { viewModel.refreshProfile() }
-                TextButton(onClick = { viewModel.logout() }) { Text(text = stringResource(R.string.sign_out)) }
-            }
-            Spacer(Modifier.height(24.dp))
-        } else if (loggedIn) {
-            SettingsGroup(
-                title = null,
-                items =
-                    listOf({
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(text = stringResource(R.string.signed_in), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = stringResource(R.string.your_osu_profile_is_loading_refresh_it_if_it_takes_t),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            if (loading) KozuInlineLoading()
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                SecondaryPill(stringResource(R.string.settings_load_profile)) { viewModel.refreshProfile() }
-                                TextButton(onClick = { viewModel.logout() }) { Text(text = stringResource(R.string.sign_out)) }
-                            }
-                        }
-                    }),
-            )
-            Spacer(Modifier.height(24.dp))
-        } else {
-            SettingsGroup(
-                title = null,
-                items =
-                    listOf({
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(text = stringResource(R.string.sign_in_with_osu), style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                text = stringResource(R.string.connect_your_osu_profile_to_show_your_avatar_ranks_a),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            PrimaryPill(
-                                label = if (verify == VerifyState.Checking) stringResource(R.string.settings_checking_oauth_application) else stringResource(R.string.sign_in_with_osu),
-                                enabled = verify != VerifyState.Checking,
-                            ) {
-                                continueLoginAfterVerify = true
-                                if (settings.hasCredentials) {
-                                    viewModel.saveAndVerify(settings.osuClientId, settings.osuClientSecret)
-                                } else {
-                                    showCredentialsDialog = true
-                                }
-                            }
-                            if (!settings.hasCredentials) {
-                                Text(
-                                    text = stringResource(R.string.your_oauth_application_details_will_be_requested_in),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    }),
-            )
-        }
-    }
-
-    if (showCredentialsDialog) {
-        OAuthCredentialsDialog(
-            initialClientId = settings.osuClientId,
-            initialClientSecret = settings.osuClientSecret,
-            hasCredentials = settings.hasCredentials,
-            verify = verify,
-            onDismiss = {
-                showCredentialsDialog = false
-                continueLoginAfterVerify = false
-            },
-            onSave = { clientId, clientSecret ->
-                continueLoginAfterVerify = true
-                viewModel.saveAndVerify(clientId, clientSecret)
-            },
-            onClear = viewModel::clearCredentials,
-            onOpenOsuSettings = { uriHandler.openUri("https://osu.ppy.sh/home/account/edit#oauth") },
-        )
-    }
+        onSave = { clientId, clientSecret ->
+          continueLoginAfterVerify = true
+          viewModel.saveAndVerify(clientId, clientSecret)
+        },
+        onClear = viewModel::clearCredentials,
+        onOpenOsuSettings = { uriHandler.openUri("https://osu.ppy.sh/home/account/edit#oauth") },
+    )
+  }
 }
 
 @Composable
@@ -211,250 +246,339 @@ private fun OAuthCredentialsDialog(
     onClear: () -> Unit,
     onOpenOsuSettings: () -> Unit,
 ) {
-    val context = LocalContext.current
-    var clientId by rememberSaveable { mutableStateOf(initialClientId) }
-    var clientSecret by rememberSaveable { mutableStateOf(initialClientSecret) }
-    val clientIdState = rememberSyncedTextFieldState(clientId) { clientId = it }
-    val clientSecretState = rememberSyncedTextFieldState(clientSecret) { clientSecret = it }
-    val canSave = clientId.isNotBlank() && clientSecret.isNotBlank() && verify != VerifyState.Checking
+  val context = LocalContext.current
+  var clientId by rememberSaveable { mutableStateOf(initialClientId) }
+  var clientSecret by rememberSaveable { mutableStateOf(initialClientSecret) }
+  val clientIdState = rememberSyncedTextFieldState(clientId) { clientId = it }
+  val clientSecretState = rememberSyncedTextFieldState(clientSecret) { clientSecret = it }
+  val canSave = clientId.isNotBlank() && clientSecret.isNotBlank() && verify != VerifyState.Checking
 
-    AlertDialog(
-        containerColor = popupContainerColor(),
-        onDismissRequest = onDismiss,
-        modifier = Modifier.imePadding(),
-        title = { Text(text = stringResource(R.string.connect_your_osu_account)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+  AlertDialog(
+      containerColor = popupContainerColor(),
+      onDismissRequest = onDismiss,
+      modifier = Modifier.imePadding(),
+      title = { Text(text = stringResource(R.string.connect_your_osu_account)) },
+      text = {
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          Text(
+              text = stringResource(R.string.enter_the_client_id_and_client_secret_from_your_osu),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          TextButton(onClick = onOpenOsuSettings) {
+            Text(text = stringResource(R.string.open_osu_oauth_settings))
+          }
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+              Text(
+                  text = stringResource(R.string.callback_url),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Text(text = OsuAuth.REDIRECT_URI, style = MaterialTheme.typography.bodyMedium)
+            }
+            IconButton(
+                onClick = {
+                  val manager =
+                      context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                  manager.setPrimaryClip(ClipData.newPlainText("callback", OsuAuth.REDIRECT_URI))
+                }
             ) {
+              Icon(
+                  Icons.Rounded.ContentCopy,
+                  contentDescription = stringResource(R.string.copy_callback_url),
+              )
+            }
+          }
+          OutlinedTextField(
+              state = clientIdState,
+              inputTransformation = transformTextInput { it.filter(Char::isDigit).take(10) },
+              modifier = Modifier.fillMaxWidth(),
+              lineLimits = TextFieldLineLimits.SingleLine,
+              shape = RoundedCornerShape(20.dp),
+              label = { Text(text = stringResource(R.string.client_id)) },
+              keyboardOptions =
+                  KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+          )
+          OutlinedSecureTextField(
+              state = clientSecretState,
+              inputTransformation = transformTextInput { it.trim() },
+              modifier = Modifier.fillMaxWidth(),
+              textObfuscationMode = TextObfuscationMode.Hidden,
+              shape = RoundedCornerShape(20.dp),
+              label = { Text(text = stringResource(R.string.client_secret)) },
+              keyboardOptions =
+                  KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+              onKeyboardAction = { if (canSave) onSave(clientId, clientSecret) },
+          )
+          when (val current = verify) {
+            VerifyState.Checking -> {
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                KozuInlineLoading()
+                Spacer(Modifier.width(10.dp))
                 Text(
-                    text = stringResource(R.string.enter_the_client_id_and_client_secret_from_your_osu),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = stringResource(R.string.checking),
+                    style = MaterialTheme.typography.labelMedium,
                 )
-                TextButton(onClick = onOpenOsuSettings) { Text(text = stringResource(R.string.open_osu_oauth_settings)) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.callback_url), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(text = OsuAuth.REDIRECT_URI, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    IconButton(onClick = {
-                        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        manager.setPrimaryClip(ClipData.newPlainText("callback", OsuAuth.REDIRECT_URI))
-                    }) {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.copy_callback_url))
-                    }
-                }
-                OutlinedTextField(
-                    state = clientIdState,
-                    inputTransformation = transformTextInput { it.filter(Char::isDigit).take(10) },
-                    modifier = Modifier.fillMaxWidth(),
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    shape = RoundedCornerShape(20.dp),
-                    label = { Text(text = stringResource(R.string.client_id)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                )
-                OutlinedSecureTextField(
-                    state = clientSecretState,
-                    inputTransformation = transformTextInput { it.trim() },
-                    modifier = Modifier.fillMaxWidth(),
-                    textObfuscationMode = TextObfuscationMode.Hidden,
-                    shape = RoundedCornerShape(20.dp),
-                    label = { Text(text = stringResource(R.string.client_secret)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    onKeyboardAction = { if (canSave) onSave(clientId, clientSecret) },
-                )
-                when (val current = verify) {
-                    VerifyState.Checking -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            KozuInlineLoading()
-                            Spacer(Modifier.width(10.dp))
-                            Text(text = stringResource(R.string.checking), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-
-                    VerifyState.Success -> {
-                        Text(
-                            text = stringResource(R.string.oauth_application_verified_opening_osu),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-
-                    is VerifyState.Failure -> {
-                        Text(
-                            text = current.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-
-                    VerifyState.Idle -> {}
-                }
+              }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(clientId, clientSecret) }, enabled = canSave) {
-                Text(text = if (verify == VerifyState.Checking) AppStrings.get(R.string.s_checking) else AppStrings.get(R.string.s_save_continue))
+
+            VerifyState.Success -> {
+              Text(
+                  text = stringResource(R.string.oauth_application_verified_opening_osu),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.primary,
+              )
             }
-        },
-        dismissButton = {
-            Row {
-                if (hasCredentials) {
-                    TextButton(onClick = {
-                        onClear()
-                        onDismiss()
-                    }) { Text(text = stringResource(R.string.remove)) }
+
+            is VerifyState.Failure -> {
+              Text(
+                  text = current.message,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.error,
+              )
+            }
+
+            VerifyState.Idle -> {}
+          }
+        }
+      },
+      confirmButton = {
+        TextButton(onClick = { onSave(clientId, clientSecret) }, enabled = canSave) {
+          Text(
+              text =
+                  if (verify == VerifyState.Checking) AppStrings.get(R.string.s_checking)
+                  else AppStrings.get(R.string.s_save_continue)
+          )
+        }
+      },
+      dismissButton = {
+        Row {
+          if (hasCredentials) {
+            TextButton(
+                onClick = {
+                  onClear()
+                  onDismiss()
                 }
-                TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+            ) {
+              Text(text = stringResource(R.string.remove))
             }
-        },
-    )
+          }
+          TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+        }
+      },
+  )
 }
 
 @Composable
 private fun ProfileHeader(profile: OsuProfile) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(36.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column {
-            Box(Modifier.fillMaxWidth().height(150.dp)) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer),
-                            ),
+  Surface(
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(36.dp),
+      color = MaterialTheme.colorScheme.surfaceContainer,
+  ) {
+    Column {
+      Box(Modifier.fillMaxWidth().height(150.dp)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .height(150.dp)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.tertiaryContainer,
                         ),
-                )
-                if (profile.coverUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = profile.coverUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(150.dp),
-                    )
-                }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)))),
-                )
-                AsyncImage(
-                    model = profile.avatarUrl,
-                    contentDescription = profile.username,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .offset(x = 20.dp, y = 36.dp)
-                            .size(88.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
-                            .padding(4.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-                            .clip(CircleShape),
-                )
-            }
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 46.dp, bottom = 20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = profile.username,
-                        style = MaterialTheme.typography.headlineMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (profile.flag.isNotEmpty()) {
-                        Spacer(Modifier.width(10.dp))
-                        Text(text = profile.flag, style = MaterialTheme.typography.headlineSmall)
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ProfileChip(profile.mode.replaceFirstChar { it.uppercase() })
-                    if (profile.countryName.isNotBlank()) ProfileChip(profile.countryName)
-                    if (profile.isSupporter) {
-                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                            Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(text = stringResource(R.string.supporter), style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                }
-                if (profile.joinDate.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.joined_followers, profile.joinDate, formatInt(profile.followers)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+                    ),
+                ),
+        )
+        if (profile.coverUrl.isNotBlank()) {
+          AsyncImage(
+              model = profile.coverUrl,
+              contentDescription = null,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxWidth().height(150.dp),
+          )
         }
+        Box(
+            Modifier.fillMaxWidth()
+                .height(150.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f))
+                    )
+                ),
+        )
+        AsyncImage(
+            model = profile.avatarUrl,
+            contentDescription = profile.username,
+            contentScale = ContentScale.Crop,
+            modifier =
+                Modifier.align(Alignment.BottomStart)
+                    .offset(x = 20.dp, y = 36.dp)
+                    .size(88.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+                    .padding(4.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                    .clip(CircleShape),
+        )
+      }
+      Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 46.dp, bottom = 20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text(
+              text = profile.username,
+              style = MaterialTheme.typography.headlineMedium,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f, fill = false),
+          )
+          if (profile.flag.isNotEmpty()) {
+            Spacer(Modifier.width(10.dp))
+            Text(text = profile.flag, style = MaterialTheme.typography.headlineSmall)
+          }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+          ProfileChip(profile.mode.replaceFirstChar { it.uppercase() })
+          if (profile.countryName.isNotBlank()) ProfileChip(profile.countryName)
+          if (profile.isSupporter) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+              Row(
+                  Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Icon(
+                    Icons.Rounded.Favorite,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.supporter),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+              }
+            }
+          }
+        }
+        if (profile.joinDate.isNotBlank()) {
+          Spacer(Modifier.height(8.dp))
+          Text(
+              text =
+                  stringResource(
+                      R.string.joined_followers,
+                      profile.joinDate,
+                      formatInt(profile.followers),
+                  ),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
     }
+  }
 }
 
 @Composable
 private fun ProfileChip(text: String) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
-        Text(text = text, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
-    }
+  Surface(
+      shape = CircleShape,
+      color = MaterialTheme.colorScheme.secondaryContainer,
+      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+  ) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+        style = MaterialTheme.typography.labelSmall,
+    )
+  }
 }
 
 @Composable
 private fun ProfileStats(profile: OsuProfile) {
-    val rank = if (profile.globalRank > 0) "#${formatInt(profile.globalRank)}" else "—"
-    val countryRank = if (profile.countryRank > 0) "#${formatInt(profile.countryRank)}" else "—"
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(AppStrings.get(R.string.global_rank), rank, Modifier.weight(1f), highlight = true)
-            StatTile(AppStrings.get(R.string.country_rank), countryRank, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(AppStrings.get(R.string.s_performance), "${formatInt(profile.pp.toLong())} pp", Modifier.weight(1f))
-            StatTile(AppStrings.get(R.string.s_accuracy), "%.2f%%".format(profile.accuracy), Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(AppStrings.get(R.string.s_play_count), formatInt(profile.playCount), Modifier.weight(1f))
-            StatTile(AppStrings.get(R.string.play_time), formatDurationLong(profile.playTimeSeconds), Modifier.weight(1f))
-        }
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = stringResource(R.string.level, profile.level.toInt()), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    Text(
-                        text = stringResource(R.string.ranked_score, formatCompact(profile.rankedScore)),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { (profile.level - profile.level.toInt()).toFloat().coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            GradeTile("SS", (profile.gradeSS - profile.gradeSSH).coerceAtLeast(0), Color(0xFFFFC247), Modifier.weight(1f))
-            GradeTile("SSH", profile.gradeSSH, Color(0xFFE83E9B), Modifier.weight(1f))
-            GradeTile("S", (profile.gradeS - profile.gradeSH).coerceAtLeast(0), Color(0xFF20B8D7), Modifier.weight(1f))
-            GradeTile("SH", profile.gradeSH, Color(0xFFFF9852), Modifier.weight(1f))
-            GradeTile("A", profile.gradeA, Color(0xFF83C94E), Modifier.weight(1f))
-        }
+  val rank = if (profile.globalRank > 0) "#${formatInt(profile.globalRank)}" else "—"
+  val countryRank = if (profile.countryRank > 0) "#${formatInt(profile.countryRank)}" else "—"
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      StatTile(AppStrings.get(R.string.global_rank), rank, Modifier.weight(1f), highlight = true)
+      StatTile(AppStrings.get(R.string.country_rank), countryRank, Modifier.weight(1f))
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      StatTile(
+          AppStrings.get(R.string.s_performance),
+          "${formatInt(profile.pp.toLong())} pp",
+          Modifier.weight(1f),
+      )
+      StatTile(
+          AppStrings.get(R.string.s_accuracy),
+          "%.2f%%".format(profile.accuracy),
+          Modifier.weight(1f),
+      )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      StatTile(
+          AppStrings.get(R.string.s_play_count),
+          formatInt(profile.playCount),
+          Modifier.weight(1f),
+      )
+      StatTile(
+          AppStrings.get(R.string.play_time),
+          formatDurationLong(profile.playTimeSeconds),
+          Modifier.weight(1f),
+      )
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+      Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text(
+              text = stringResource(R.string.level, profile.level.toInt()),
+              style = MaterialTheme.typography.titleLarge,
+              modifier = Modifier.weight(1f),
+          )
+          Text(
+              text = stringResource(R.string.ranked_score, formatCompact(profile.rankedScore)),
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        Spacer(Modifier.height(8.dp))
+        LinearProgressIndicator(
+            progress = { (profile.level - profile.level.toInt()).toFloat().coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+      }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+      GradeTile(
+          "SS",
+          (profile.gradeSS - profile.gradeSSH).coerceAtLeast(0),
+          Color(0xFFFFC247),
+          Modifier.weight(1f),
+      )
+      GradeTile("SSH", profile.gradeSSH, Color(0xFFE83E9B), Modifier.weight(1f))
+      GradeTile(
+          "S",
+          (profile.gradeS - profile.gradeSH).coerceAtLeast(0),
+          Color(0xFF20B8D7),
+          Modifier.weight(1f),
+      )
+      GradeTile("SH", profile.gradeSH, Color(0xFFFF9852), Modifier.weight(1f))
+      GradeTile("A", profile.gradeA, Color(0xFF83C94E), Modifier.weight(1f))
+    }
+  }
 }
 
 @Composable
@@ -464,10 +588,17 @@ private fun GradeTile(
     color: Color,
     modifier: Modifier,
 ) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(24.dp), color = color.copy(alpha = 0.22f)) {
-        Column(Modifier.padding(vertical = 9.dp, horizontal = 1.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
-            Text(text = formatInt(count), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
+  Surface(
+      modifier = modifier,
+      shape = RoundedCornerShape(24.dp),
+      color = color.copy(alpha = 0.22f),
+  ) {
+    Column(
+        Modifier.padding(vertical = 9.dp, horizontal = 1.dp).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text(text = label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+      Text(text = formatInt(count), style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
+  }
 }

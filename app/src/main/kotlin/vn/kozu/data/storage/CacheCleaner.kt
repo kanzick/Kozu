@@ -13,24 +13,24 @@ class CacheCleaner(
     private val streams: StreamResolver,
     private val settings: SettingsStore,
 ) {
-    private val appContext = context.applicationContext
+  private val appContext = context.applicationContext
 
-    fun streamBytes(): Long = streams.cacheBytes() + PlaybackService.mediaCacheBytes(appContext)
+  fun streamBytes(): Long = streams.cacheBytes() + PlaybackService.mediaCacheBytes(appContext)
 
-    fun clearStreams() {
-        streams.clearCache()
-        PlaybackService.clearMediaCache(appContext)
-    }
+  fun clearStreams() {
+    streams.clearCache()
+    PlaybackService.clearMediaCache(appContext)
+  }
 
-    suspend fun cleanIfNeeded(): Boolean =
-        withContext(Dispatchers.IO) {
-            val current = settings.settings.first()
+  suspend fun cleanIfNeeded(): Boolean =
+      withContext(Dispatchers.IO) {
+        val current = settings.settings.first()
 
-            streams.trimTo(current.streamCacheMb)
-            if (!current.autoCleanCache) return@withContext false
-            val limit = current.streamCacheMb.coerceAtLeast(1) * 1024L * 1024L
-            if (streamBytes() <= limit) return@withContext false
-            clearStreams()
-            true
-        }
+        streams.trimTo(current.streamCacheMb)
+        if (!current.autoCleanCache) return@withContext false
+        val limit = current.streamCacheMb.coerceAtLeast(1) * 1024L * 1024L
+        if (streamBytes() <= limit) return@withContext false
+        clearStreams()
+        true
+      }
 }

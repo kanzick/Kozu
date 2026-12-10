@@ -34,123 +34,131 @@ import vn.kozu.ui.components.popupContainerColor
 
 @Composable
 internal fun SkinSelector(store: SkinStore) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var expanded by remember { mutableStateOf(false) }
-    var skins by remember(store) { mutableStateOf<List<SkinRecord>>(emptyList()) }
-    var selected by remember(store) { mutableStateOf<String?>(null) }
-    var busy by remember(store) { mutableStateOf(true) }
-    var error by remember(store) { mutableStateOf<String?>(null) }
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+  var expanded by remember { mutableStateOf(false) }
+  var skins by remember(store) { mutableStateOf<List<SkinRecord>>(emptyList()) }
+  var selected by remember(store) { mutableStateOf<String?>(null) }
+  var busy by remember(store) { mutableStateOf(true) }
+  var error by remember(store) { mutableStateOf<String?>(null) }
 
-    suspend fun refresh() {
-        val state = withContext(Dispatchers.IO) { store.list() to store.selectedId() }
-        skins = state.first
-        selected = state.second
+  suspend fun refresh() {
+    val state = withContext(Dispatchers.IO) { store.list() to store.selectedId() }
+    skins = state.first
+    selected = state.second
+  }
+
+  LaunchedEffect(store) {
+    try {
+      refresh()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      error = e.message ?: e.javaClass.simpleName
+    } finally {
+      busy = false
     }
+  }
 
-    LaunchedEffect(store) {
-        try {
-            refresh()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error = e.message ?: e.javaClass.simpleName
-        } finally {
-            busy = false
-        }
-    }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+  val picker =
+      rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            scope.launch {
-                busy = true
-                try {
-                    withContext(Dispatchers.IO) {
-                        val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                            ?.use { cursor ->
-                                if (cursor.moveToFirst()) cursor.getString(0) else null
-                            } ?: "skin.osk"
-                        val input = context.contentResolver.openInputStream(uri)
-                            ?: throw java.io.IOException("Cannot open selected file")
-                        input.use { store.import(it, name) }
-                    }
-                    refresh()
-                    error = null
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    error = e.message ?: e.javaClass.simpleName
-                } finally {
-                    busy = false
-                }
-            }
-        }
-    }
-
-    fun select(id: String?) {
-        scope.launch {
+          scope.launch {
             busy = true
             try {
-                withContext(Dispatchers.IO) { store.select(id) }
-                selected = id
-                error = null
+              withContext(Dispatchers.IO) {
+                val name =
+                    context.contentResolver
+                        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { cursor ->
+                          if (cursor.moveToFirst()) cursor.getString(0) else null
+                        } ?: "skin.osk"
+                val input =
+                    context.contentResolver.openInputStream(uri)
+                        ?: throw java.io.IOException("Cannot open selected file")
+                input.use { store.import(it, name) }
+              }
+              refresh()
+              error = null
             } catch (e: CancellationException) {
-                throw e
+              throw e
             } catch (e: Exception) {
-                error = e.message ?: e.javaClass.simpleName
+              error = e.message ?: e.javaClass.simpleName
             } finally {
-                busy = false
+              busy = false
             }
+          }
         }
+      }
+
+  fun select(id: String?) {
+    scope.launch {
+      busy = true
+      try {
+        withContext(Dispatchers.IO) { store.select(id) }
+        selected = id
+        error = null
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        error = e.message ?: e.javaClass.simpleName
+      } finally {
+        busy = false
+      }
     }
+  }
 
-    val skinTitle = stringResource(R.string.game_skin)
-    val defaultName = stringResource(R.string.game_skin_default)
-    val currentName = skins.firstOrNull { it.id == selected }?.name ?: defaultName
+  val skinTitle = stringResource(R.string.game_skin)
+  val defaultName = stringResource(R.string.game_skin_default)
+  val currentName = skins.firstOrNull { it.id == selected }?.name ?: defaultName
 
-    Box {
-        GamePill(
-            icon = Icons.Rounded.Palette,
-            title = skinTitle,
-            value = currentName,
-            enabled = !busy,
-            onClick = { expanded = true },
+  Box {
+    GamePill(
+        icon = Icons.Rounded.Palette,
+        title = skinTitle,
+        value = currentName,
+        enabled = !busy,
+        onClick = { expanded = true },
+    )
+    DropdownMenu(
+        containerColor = popupContainerColor(),
+        expanded = expanded,
+        onDismissRequest = { expanded = false },
+    ) {
+      SkinChoice(defaultName, selected == null) {
+        expanded = false
+        select(null)
+      }
+      skins.forEach { skin ->
+        SkinChoice(skin.name, selected == skin.id) {
+          expanded = false
+          select(skin.id)
+        }
+      }
+      HorizontalDivider()
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.game_skin_import)) },
+          leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
+          onClick = {
+            expanded = false
+            picker.launch(arrayOf("*/*"))
+          },
+      )
+      error?.let {
+        DropdownMenuItem(
+            text = {
+              Text(
+                  stringResource(R.string.game_skin_error, it),
+                  color = MaterialTheme.colorScheme.error,
+                  style = MaterialTheme.typography.bodySmall,
+              )
+            },
+            enabled = false,
+            onClick = {},
         )
-        DropdownMenu(containerColor = popupContainerColor(), expanded = expanded, onDismissRequest = { expanded = false }) {
-            SkinChoice(defaultName, selected == null) {
-                expanded = false
-                select(null)
-            }
-            skins.forEach { skin ->
-                SkinChoice(skin.name, selected == skin.id) {
-                    expanded = false
-                    select(skin.id)
-                }
-            }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.game_skin_import)) },
-                leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    picker.launch(arrayOf("*/*"))
-                },
-            )
-            error?.let {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(R.string.game_skin_error, it),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    enabled = false,
-                    onClick = {},
-                )
-            }
-        }
+      }
     }
+  }
 }
 
 @Composable
@@ -159,9 +167,9 @@ private fun SkinChoice(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(
-        text = { Text(name) },
-        trailingIcon = { if (selected) Icon(Icons.Rounded.Check, contentDescription = null) },
-        onClick = onClick,
-    )
+  DropdownMenuItem(
+      text = { Text(name) },
+      trailingIcon = { if (selected) Icon(Icons.Rounded.Check, contentDescription = null) },
+      onClick = onClick,
+  )
 }

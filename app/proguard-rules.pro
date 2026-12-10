@@ -7,7 +7,7 @@
 -keepclassmembers class vn.kozu.domain.model.** { <fields>; }
 
 # Keep App Components and Services
--keep class vn.kozu.KozuApplication { *; }
+-keep class vn.kozu.MainApplication { *; }
 -keep class vn.kozu.player.PlaybackService { *; }
 -keep class vn.kozu.data.download.DownloadService { *; }
 

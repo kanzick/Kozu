@@ -19,20 +19,20 @@ fun HitCircle(
     modifier: Modifier = Modifier,
     size: Dp = 34.dp,
 ) {
-    Surface(
-        modifier = modifier.size(size),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        border = BorderStroke(2.5.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)),
-        shadowElevation = 3.dp,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = number.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
-        }
+  Surface(
+      modifier = modifier.size(size),
+      shape = CircleShape,
+      color = MaterialTheme.colorScheme.primary,
+      contentColor = MaterialTheme.colorScheme.onPrimary,
+      border = BorderStroke(2.5.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)),
+      shadowElevation = 3.dp,
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Text(
+          text = number.toString(),
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onPrimary,
+      )
     }
+  }
 }

@@ -2,7 +2,11 @@ package vn.kozu.player
 
 import vn.kozu.domain.model.Beatmap
 
-enum class RepeatState { OFF, ALL, ONE }
+enum class RepeatState {
+  OFF,
+  ALL,
+  ONE,
+}
 
 data class PlaybackState(
     val current: Beatmap? = null,

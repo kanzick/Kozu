@@ -53,25 +53,24 @@ fun ScreenHeader(
     leading: @Composable (RowScope.() -> Unit),
     actions: @Composable (RowScope.() -> Unit),
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 0.dp,
-    ) {
-        Column(modifier = Modifier.statusBarsPadding()) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { leading() }
-                actions()
-            }
-        }
+  Surface(
+      modifier = modifier.fillMaxWidth(),
+      color = Color.Transparent,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+      tonalElevation = 0.dp,
+  ) {
+    Column(modifier = Modifier.statusBarsPadding()) {
+      Row(
+          modifier =
+              Modifier.fillMaxWidth()
+                  .padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
+          verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { leading() }
+        actions()
+      }
     }
+  }
 }
 
 @Composable
@@ -81,72 +80,74 @@ fun CenteredHeader(
     trailing: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val compactWidth = LocalConfiguration.current.screenWidthDp < 360
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+  val compactWidth = LocalConfiguration.current.screenWidthDp < 360
+  Surface(
+      modifier = modifier.fillMaxWidth(),
+      color = Color.Transparent,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+  ) {
+    Row(
+        modifier =
+            Modifier.statusBarsPadding()
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .statusBarsPadding()
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { leading() }
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f),
-                style = if (compactWidth) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { trailing() }
-        }
+      Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { leading() }
+      Text(
+          text = title,
+          modifier = Modifier.weight(1f),
+          style =
+              if (compactWidth) MaterialTheme.typography.titleLarge
+              else MaterialTheme.typography.headlineMedium,
+          textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+      )
+      Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { trailing() }
     }
+  }
 }
 
 @Composable
 fun HeaderTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.displaySmall,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
+  Text(
+      text = text,
+      style = MaterialTheme.typography.displaySmall,
+      color = MaterialTheme.colorScheme.onSurface,
+  )
 }
 
 @Composable
 fun headerIndicatorColor(): Color {
-    val appSettings = LocalAppSettings.current
-    val isPlaying = LocalNowPlaying.current.isPlaying
-    val context = LocalContext.current
-    val dynamicPresetColor =
-        if (!isPlaying && appSettings.themePreset == ThemePreset.DYNAMIC) {
-            val dark =
-                when (appSettings.themeMode) {
-                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                }
-            remember(context, dark) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    if (dark) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
-                } else {
-                    ThemePreset.DYNAMIC.seed
-                }
+  val appSettings = LocalAppSettings.current
+  val isPlaying = LocalNowPlaying.current.isPlaying
+  val context = LocalContext.current
+  val dynamicPresetColor =
+      if (!isPlaying && appSettings.themePreset == ThemePreset.DYNAMIC) {
+        val dark =
+            when (appSettings.themeMode) {
+              ThemeMode.SYSTEM -> isSystemInDarkTheme()
+              ThemeMode.LIGHT -> false
+              ThemeMode.DARK -> true
             }
-        } else {
+        remember(context, dark) {
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (dark) dynamicDarkColorScheme(context).primary
+            else dynamicLightColorScheme(context).primary
+          } else {
             ThemePreset.DYNAMIC.seed
+          }
         }
-    return when {
-        isPlaying -> MaterialTheme.colorScheme.primary
-        appSettings.themePreset == ThemePreset.CUSTOM -> appSettings.accent.color
-        appSettings.themePreset == ThemePreset.DYNAMIC -> dynamicPresetColor
-        else -> appSettings.themePreset.seed
-    }
+      } else {
+        ThemePreset.DYNAMIC.seed
+      }
+  return when {
+    isPlaying -> MaterialTheme.colorScheme.primary
+    appSettings.themePreset == ThemePreset.CUSTOM -> appSettings.accent.color
+    appSettings.themePreset == ThemePreset.DYNAMIC -> dynamicPresetColor
+    else -> appSettings.themePreset.seed
+  }
 }
 
 @Composable
@@ -163,10 +164,11 @@ fun HeaderAction(
     showIndicator: Boolean = false,
     indicatorColor: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val rotation =
-        if (rotating) {
-            val transition = rememberInfiniteTransition(label = "header-refresh")
-            val angle by transition.animateFloat(
+  val rotation =
+      if (rotating) {
+        val transition = rememberInfiniteTransition(label = "header-refresh")
+        val angle by
+            transition.animateFloat(
                 initialValue = 0f,
                 targetValue = 360f,
                 animationSpec =
@@ -176,43 +178,39 @@ fun HeaderAction(
                     ),
                 label = "header-refresh-rotation",
             )
-            angle
-        } else {
-            0f
-        }
-    Surface(
-        modifier =
-            modifier
-                .padding(start = startPadding)
-                .size(46.dp)
-                .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier)
-                .glassSurface(CircleShape),
-        shape = CircleShape,
-        color = glassContainerColor(container),
-        contentColor = content,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                modifier =
-                    Modifier
-                        .size(22.dp)
-                        .graphicsLayer { rotationZ = rotation },
-                tint = if (enabled) content else content.copy(alpha = 0.38f),
-            )
-            if (showIndicator) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 6.dp)
-                        .size(10.dp)
-                        .background(indicatorColor, CircleShape)
-                        .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
-                )
-            }
-        }
+        angle
+      } else {
+        0f
+      }
+  Surface(
+      modifier =
+          modifier
+              .padding(start = startPadding)
+              .size(46.dp)
+              .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier)
+              .glassSurface(CircleShape),
+      shape = CircleShape,
+      color = glassContainerColor(container),
+      contentColor = content,
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Icon(
+          imageVector = icon,
+          contentDescription = contentDescription,
+          modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = rotation },
+          tint = if (enabled) content else content.copy(alpha = 0.38f),
+      )
+      if (showIndicator) {
+        Box(
+            Modifier.align(Alignment.TopEnd)
+                .padding(top = 6.dp, end = 6.dp)
+                .size(10.dp)
+                .background(indicatorColor, CircleShape)
+                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+        )
+      }
     }
+  }
 }
 
 @Composable
@@ -220,14 +218,14 @@ fun SettingsAction(
     onClick: () -> Unit,
     startPadding: Dp = 8.dp,
 ) {
-    HeaderAction(
-        icon = Icons.Rounded.Settings,
-        contentDescription = stringResource(R.string.settings),
-        onClick = onClick,
-        container = MaterialTheme.colorScheme.surfaceContainerHigh,
-        content = MaterialTheme.colorScheme.onSurface,
-        startPadding = startPadding,
-    )
+  HeaderAction(
+      icon = Icons.Rounded.Settings,
+      contentDescription = stringResource(R.string.settings),
+      onClick = onClick,
+      container = MaterialTheme.colorScheme.surfaceContainerHigh,
+      content = MaterialTheme.colorScheme.onSurface,
+      startPadding = startPadding,
+  )
 }
 
 @Composable
@@ -236,16 +234,16 @@ fun NewsAction(
     modifier: Modifier = Modifier,
     startPadding: Dp = 8.dp,
 ) {
-    val hasUnread = NewsReadState.hasUnread
-    HeaderAction(
-        icon = ImageVector.vectorResource(R.drawable.at_newspaper),
-        contentDescription = stringResource(R.string.osu_updates),
-        onClick = onClick,
-        modifier = modifier,
-        container = MaterialTheme.colorScheme.surfaceContainerHigh,
-        content = MaterialTheme.colorScheme.onSurface,
-        startPadding = startPadding,
-        showIndicator = hasUnread,
-        indicatorColor = if (hasUnread) headerIndicatorColor() else MaterialTheme.colorScheme.primary,
-    )
+  val hasUnread = NewsReadState.hasUnread
+  HeaderAction(
+      icon = ImageVector.vectorResource(R.drawable.at_newspaper),
+      contentDescription = stringResource(R.string.osu_updates),
+      onClick = onClick,
+      modifier = modifier,
+      container = MaterialTheme.colorScheme.surfaceContainerHigh,
+      content = MaterialTheme.colorScheme.onSurface,
+      startPadding = startPadding,
+      showIndicator = hasUnread,
+      indicatorColor = if (hasUnread) headerIndicatorColor() else MaterialTheme.colorScheme.primary,
+  )
 }

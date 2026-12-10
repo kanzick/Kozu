@@ -38,94 +38,92 @@ import vn.kozu.player.PlaybackController
 class AppContainer(
     context: Context,
 ) {
-    val appContext = context.applicationContext
+  val appContext = context.applicationContext
 
-    val settings = SettingsStore(appContext)
-    val favorites = FavoritesStore(appContext)
-    val playlists = PlaylistStore(appContext)
-    val history = HistoryStore(appContext)
-    val downloadsStore = DownloadsStore(appContext)
-    private val accountStore = AccountStore(appContext)
+  val settings = SettingsStore(appContext)
+  val favorites = FavoritesStore(appContext)
+  val playlists = PlaylistStore(appContext)
+  val history = HistoryStore(appContext)
+  val downloadsStore = DownloadsStore(appContext)
+  private val accountStore = AccountStore(appContext)
 
-    val httpClient = OsuApiFactory.client()
-    private val api = OsuApiFactory.create(httpClient)
-    val auth = OsuAuth(api, settings, accountStore)
-    val news = NewsFeed(api) { auth.clientBearer() }
+  val httpClient = OsuApiFactory.client()
+  private val api = OsuApiFactory.create(httpClient)
+  val auth = OsuAuth(api, settings, accountStore)
+  val news = NewsFeed(api) { auth.clientBearer() }
 
-    val accounts = AccountRepository(auth, api, accountStore)
-    val catalog = BeatmapRepository(api, auth, settings, httpClient)
-    val discover = DiscoverFeed(catalog, settings, auth)
+  val accounts = AccountRepository(auth, api, accountStore)
+  val catalog = BeatmapRepository(api, auth, settings, httpClient)
+  val discover = DiscoverFeed(catalog, settings, auth)
 
-    val streams = StreamResolver(appContext, httpClient, downloadsStore, settings)
-    val downloads =
-        DownloadManager(
-            context = appContext,
-            client = httpClient,
-            settings = settings,
-            store = downloadsStore,
-            auth = auth,
-            history = history,
-        )
-    val mirrorTester = MirrorTester(httpClient)
-    val lazerImporter = LazerImporter(appContext, downloads, downloadsStore, settings, playlists)
-    val lazerExporter = LazerExporter(appContext, downloadsStore)
-    val lazerLibrary = LazerLibrary(appContext)
-    val localMusic = LocalMusicLibrary(appContext, settings)
+  val streams = StreamResolver(appContext, httpClient, downloadsStore, settings)
+  val downloads =
+      DownloadManager(
+          context = appContext,
+          client = httpClient,
+          settings = settings,
+          store = downloadsStore,
+          auth = auth,
+          history = history,
+      )
+  val mirrorTester = MirrorTester(httpClient)
+  val lazerImporter = LazerImporter(appContext, downloads, downloadsStore, settings, playlists)
+  val lazerExporter = LazerExporter(appContext, downloadsStore)
+  val lazerLibrary = LazerLibrary(appContext)
+  val localMusic = LocalMusicLibrary(appContext, settings)
 
-    val sync =
-        LibrarySync(
-            catalog,
-            favorites,
-            playlists,
-            history,
-            downloadsStore,
-            downloads,
-            settings,
-        )
+  val sync =
+      LibrarySync(
+          catalog,
+          favorites,
+          playlists,
+          history,
+          downloadsStore,
+          downloads,
+          settings,
+      )
 
-    val playback: PlaybackController by lazy {
-        PlaybackController(
-            appContext,
-            history,
-            streams,
-            catalog,
-            settings.settings,
-            favorites,
-            downloadsStore,
-        )
+  val playback: PlaybackController by lazy {
+    PlaybackController(
+        appContext,
+        history,
+        streams,
+        catalog,
+        settings.settings,
+        favorites,
+        downloadsStore,
+    )
+  }
+
+  val updates = UpdateChecker(appContext, httpClient)
+  val backup = BackupManager(appContext, settings, favorites, playlists, history, downloadsStore)
+  val cacheCleaner = CacheCleaner(appContext, streams, settings)
+
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+  init {
+    scope.launch {
+      settings.settings
+          .map { it.proxy }
+          .distinctUntilChanged()
+          .collect { ProxyController.update(it) }
     }
-
-    val updates = UpdateChecker(appContext, httpClient)
-    val backup = BackupManager(appContext, settings, favorites, playlists, history, downloadsStore)
-    val cacheCleaner = CacheCleaner(appContext, streams, settings)
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    init {
-        scope.launch {
-            settings.settings
-                .map { it.proxy }
-                .distinctUntilChanged()
-                .collect { ProxyController.update(it) }
-        }
-        scope.launch {
-            settings.settings
-                .map { it.autoCleanCache to it.streamCacheMb }
-                .distinctUntilChanged()
-                .collect {
-                    runCatching { cacheCleaner.cleanIfNeeded() }
-                        .fold(onSuccess = {}, onFailure = {})
-                }
-        }
-        streams.localAudio = localMusic::uriFor
-        streams.localArtwork = localMusic::artworkFor
-        scope.launch {
-            runCatching { lazerExporter.cleanup(maxAgeMs = 24L * 60L * 60L * 1000L) }
-                .fold(onSuccess = {}, onFailure = {})
-        }
-        scope.launch {
-            runCatching { localMusic.autoScanIfNeeded() }
-                .fold(onSuccess = {}, onFailure = {})
-        }
+    scope.launch {
+      settings.settings
+          .map { it.autoCleanCache to it.streamCacheMb }
+          .distinctUntilChanged()
+          .collect {
+            runCatching { cacheCleaner.cleanIfNeeded() }.fold(onSuccess = {}, onFailure = {})
+          }
     }
+    streams.localAudio = localMusic::uriFor
+    streams.localArtwork = localMusic::artworkFor
+    scope.launch {
+      runCatching { lazerExporter.cleanup(maxAgeMs = 24L * 60L * 60L * 1000L) }
+          .fold(onSuccess = {}, onFailure = {})
+    }
+    scope.launch {
+      runCatching { localMusic.autoScanIfNeeded() }.fold(onSuccess = {}, onFailure = {})
+    }
+  }
 }

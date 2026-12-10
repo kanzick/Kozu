@@ -26,10 +26,10 @@ data class OsuProfile(
     val gradeSSH: Int = 0,
     val gradeSH: Int = 0,
 ) {
-    val flag: String
-        get() {
-            val code = countryCode.uppercase()
-            if (code.length != 2 || code.any { it !in 'A'..'Z' }) return ""
-            return code.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
-        }
+  val flag: String
+    get() {
+      val code = countryCode.uppercase()
+      if (code.length != 2 || code.any { it !in 'A'..'Z' }) return ""
+      return code.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+    }
 }
