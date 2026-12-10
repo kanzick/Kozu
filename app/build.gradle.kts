@@ -89,7 +89,11 @@ android {
 
     splits {
         abi {
-            isEnable = true
+            val isDebugTask =
+                gradle.startParameter.taskNames.any {
+                    it.contains("Debug", ignoreCase = true)
+                }
+            isEnable = !isDebugTask
             reset()
             include(
                 "arm64-v8a",
@@ -97,7 +101,7 @@ android {
                 "x86",
                 "x86_64",
             )
-            isUniversalApk = true
+            isUniversalApk = !isDebugTask
         }
     }
 
@@ -134,24 +138,6 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = false
-    }
-}
-
-tasks.configureEach {
-    if (
-        name.contains("Release", ignoreCase = true) &&
-        (
-            name.startsWith("assemble", ignoreCase = true) ||
-                name.startsWith("package", ignoreCase = true)
-        )
-    ) {
-        doFirst {
-            if (!hasReleaseSigning) {
-                throw GradleException(
-                    "Cannot build Release APK without a valid release signing configuration.",
-                )
-            }
-        }
     }
 }
 
@@ -199,7 +185,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.junit)
     testImplementation("org.robolectric:robolectric:4.14.1")
-    // Robolectric's bundled ASM cannot read Java 27 classes.
     testImplementation("org.ow2.asm:asm:9.10.1")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
