@@ -89,7 +89,11 @@ android {
 
     splits {
         abi {
-            isEnable = true
+            val isDebugTask =
+                gradle.startParameter.taskNames.any {
+                    it.contains("Debug", ignoreCase = true)
+                }
+            isEnable = !isDebugTask
             reset()
             include(
                 "arm64-v8a",
@@ -97,7 +101,7 @@ android {
                 "x86",
                 "x86_64",
             )
-            isUniversalApk = true
+            isUniversalApk = !isDebugTask
         }
     }
 
