@@ -33,7 +33,6 @@ import vn.kozu.domain.model.isLocal
 import vn.kozu.ui.containerFactory
 
 data class HomeUiState(
-    val displayName: String = "",
     val quickPicks: List<Beatmap> = emptyList(),
     val mix: List<Beatmap> = emptyList(),
     val recent: List<Beatmap> = emptyList(),
@@ -94,13 +93,7 @@ class HomeViewModel(
                     .shuffled(Random(daySeed))
                     .take(settings.mixSize.count)
 
-            val customName = settings.displayName.trim()
-            val greetingName = customName.ifBlank {
-              if (loggedIn) profile?.username.orEmpty() else ""
-            }
-
             HomeUiState(
-                displayName = greetingName,
                 quickPicks =
                     pickQuickPicks(settings.quickPicksSource, discover, history.mostPlayed, seed),
                 mix = mix,

@@ -200,7 +200,8 @@ class SongImporter(
 
   private fun cachedSongId(osz: File): Long? = runCatching {
     importStateFile(osz).readLines(Charsets.UTF_8).firstOrNull()?.toLongOrNull()
-  }.getOrNull()
+  }
+      .getOrNull()
 
   private fun saveImportState(
       osz: File,

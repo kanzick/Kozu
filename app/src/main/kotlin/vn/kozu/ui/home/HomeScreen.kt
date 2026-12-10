@@ -82,6 +82,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -92,6 +93,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import java.util.Calendar
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -245,7 +247,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
             contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
         ) {
-          item(key = "greeting") { Greeting(name = ui.displayName) }
+          item(key = "greeting") { Greeting() }
 
           ui.profile?.let { profile ->
             item(key = "osu-profile") {
@@ -555,29 +557,40 @@ private fun OsuRankHistoryChart(values: List<Int>) {
 }
 
 @Composable
-private fun Greeting(name: String) {
-  val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-  val line =
-      when (hour) {
-        in 5..11 -> stringResource(R.string.greeting_morning)
-        in 12..17 -> stringResource(R.string.greeting_afternoon)
-        in 18..22 -> stringResource(R.string.greeting_evening)
-        else -> stringResource(R.string.greeting_late_night)
-      }
+private fun Greeting() {
+  var currentTime by remember { mutableStateOf(Calendar.getInstance()) }
+  LaunchedEffect(Unit) {
+    while (true) {
+      val now = Calendar.getInstance()
+      val millisUntilNextMinute =
+          60_000L - now.get(Calendar.SECOND) * 1_000L - now.get(Calendar.MILLISECOND)
+      delay(millisUntilNextMinute)
+      currentTime = Calendar.getInstance()
+    }
+  }
+  val greetingResource =
+      homeGreetingStringResource(
+          currentTime.get(Calendar.HOUR_OF_DAY),
+          currentTime.get(Calendar.MINUTE),
+      )
+  val line = stringResource(greetingResource)
   Column(Modifier.padding(horizontal = 20.dp)) {
     Text(
         text = line,
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-        text = name.ifBlank { stringResource(R.string.default_player_name) },
-        style = MaterialTheme.typography.displaySmall,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
     )
   }
 }
+
+internal fun homeGreetingStringResource(hourOfDay: Int, minute: Int): Int =
+    when {
+      (hourOfDay == 7 || hourOfDay == 19) && minute == 27 -> R.string.greeting_when_you_see_it
+      hourOfDay in 5..11 -> R.string.greeting_morning
+      hourOfDay in 12..17 -> R.string.greeting_afternoon
+      hourOfDay in 18..22 -> R.string.greeting_evening
+      else -> R.string.greeting_late_night
+    }
 
 @Composable
 private fun YourMix(

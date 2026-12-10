@@ -269,8 +269,8 @@ enum class Setting(
       SettingsPage.CONTENT,
       Icons.Rounded.AccountCircle,
       R.string.display_name,
-      R.string.name_used_in_the_home_greeting,
-      "greeting username",
+      R.string.name_used_as_the_game_player_name,
+      "game player name username",
   ),
   PROXY(
       SettingsPage.CONTENT,
