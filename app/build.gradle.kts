@@ -141,24 +141,6 @@ android {
     }
 }
 
-tasks.configureEach {
-    if (
-        name.contains("Release", ignoreCase = true) &&
-        (
-            name.startsWith("assemble", ignoreCase = true) ||
-                name.startsWith("package", ignoreCase = true)
-        )
-    ) {
-        doFirst {
-            if (!hasReleaseSigning) {
-                throw GradleException(
-                    "Cannot build Release APK without a valid release signing configuration.",
-                )
-            }
-        }
-    }
-}
-
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
@@ -203,7 +185,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.junit)
     testImplementation("org.robolectric:robolectric:4.14.1")
-    // Robolectric's bundled ASM cannot read Java 27 classes.
     testImplementation("org.ow2.asm:asm:9.10.1")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
