@@ -79,9 +79,9 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
   }
 
   private companion object {
-    const val DEFAULT_IMAGE_CACHE_MB = 128
-    const val MIN_IMAGE_CACHE_MB = 32
-    const val MAX_IMAGE_CACHE_MB = 1024
+    const val DEFAULT_IMAGE_CACHE_MB = 32
+    const val MIN_IMAGE_CACHE_MB = 16
+    const val MAX_IMAGE_CACHE_MB = 64
     const val IMAGE_CACHE_PREFS = "kozu_theme_sync"
     const val IMAGE_CACHE_KEY = "image_cache_mb"
     const val IMAGE_CACHE_APPLY_DELAY_MS = 700L
