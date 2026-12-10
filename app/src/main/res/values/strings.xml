@@ -1402,7 +1402,6 @@
     <string name="s_could_not_load_difficulty_details">Could not load difficulty details.</string>
     <string name="s_remove_from_liked">Remove from liked</string>
     <string name="s_add_to_liked">Add to liked</string>
-    <string name="s_map">Map</string>
     <string name="s_go_to_map">Go to map</string>
     <string name="s_downloaded">Downloaded</string>
     <string name="s_retry_map_download">Retry map download</string>
