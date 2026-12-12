@@ -1,9 +1,7 @@
 package vn.kozu.ui.onboarding
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -301,8 +299,11 @@ private fun buildWavyPath(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun WelcomeStep(onNext: () -> Unit) {
   val context = LocalContext.current
-  val activity = remember(context) { context.findActivity() }
-  val language = AppLanguage.fromTag(AppLocaleManager.currentLanguageTag(context))
+  val languageRevision by AppLocaleManager.revision.collectAsStateWithLifecycle()
+  val language =
+      remember(languageRevision) {
+        AppLanguage.fromTag(AppLocaleManager.currentLanguageTag(context))
+      }
   var languageSheetExpanded by rememberSaveable { mutableStateOf(false) }
   val version = remember(context) { UpdateChecker.installedVersion(context) }
   val colors = MaterialTheme.colorScheme
@@ -447,10 +448,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             Surface(
                 onClick = {
                   languageSheetExpanded = false
-                  if (!selected) {
-                    AppLocaleManager.applyLanguage(context, option.tag)
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) activity?.recreate()
-                  }
+                  if (!selected) AppLocaleManager.applyLanguage(context, option.tag)
                 },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 shape = RoundedCornerShape(20.dp),
@@ -1041,10 +1039,3 @@ private val CookieShape: Shape = GenericShape { size, _ ->
   }
   close()
 }
-
-private tailrec fun Context.findActivity(): Activity? =
-    when (this) {
-      is Activity -> this
-      is ContextWrapper -> baseContext.findActivity()
-      else -> null
-    }

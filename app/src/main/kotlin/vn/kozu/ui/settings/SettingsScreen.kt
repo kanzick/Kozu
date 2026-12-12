@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,26 +86,6 @@ import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.scrollReveal
 import vn.kozu.ui.components.tonalBackdrop
-
-private val rootPageGroups =
-    listOf(
-        listOf(SettingsPage.ACCOUNT, SettingsPage.STATS),
-        listOf(SettingsPage.APPEARANCE, SettingsPage.LANGUAGE, SettingsPage.CONTENT),
-        listOf(
-            SettingsPage.MUSIC,
-            SettingsPage.PLAYBACK,
-            SettingsPage.EQUALIZER,
-            SettingsPage.SOURCES,
-        ),
-        listOf(
-            SettingsPage.DOWNLOADS,
-            SettingsPage.STORAGE,
-            SettingsPage.BACKUP,
-            SettingsPage.LAZER,
-        ),
-        listOf(SettingsPage.BEHAVIOR, SettingsPage.DEVICE, SettingsPage.DEVELOPER),
-        listOf(SettingsPage.UPDATES, SettingsPage.ABOUT),
-    )
 
 private fun parentOf(page: SettingsPage): SettingsPage =
     when (page) {
@@ -186,7 +167,7 @@ fun SettingsScreen(
           when (current) {
             SettingsPage.ROOT -> {
               SettingsRoot(
-                  updateChannel = settings.updateChannel,
+                  viewModel = viewModel,
                   onBack = onBack,
                   onOpen = { page = it },
                   onSearch = { searchOpen = true },
@@ -315,111 +296,256 @@ fun SettingsScreen(
   }
 }
 
+private data class RootEntry(
+    val page: SettingsPage,
+    val title: String,
+    val subtitle: String?,
+    val dot: Boolean = false,
+)
+
+@Composable
+private fun rootEntry(
+    page: SettingsPage,
+    subtitle: String? = null,
+    dot: Boolean = false,
+): RootEntry =
+    RootEntry(
+        page = page,
+        title = page.titleText(),
+        subtitle = subtitle ?: page.subtitleText().takeIf { it.isNotBlank() },
+        dot = dot,
+    )
+
+private fun LazyListScope.rootSection(
+    key: String,
+    title: String,
+    entries: List<RootEntry>,
+    reveal: HubRevealState,
+    orderStart: Int,
+    accents: List<Color>,
+    onOpen: (SettingsPage) -> Unit,
+): Int {
+  var order = orderStart
+  val headerOrder = order++
+  item(key = "${key}_header") {
+    HubSectionHeader(
+        title = title,
+        modifier = Modifier.hubReveal(reveal, "${key}_header", headerOrder),
+    )
+  }
+  entries.forEachIndexed { index, entry ->
+    val rowOrder = order++
+    item(key = "${key}_${entry.page.name}") {
+      HubListItem(
+          title = entry.title,
+          subtitle = entry.subtitle,
+          icon = entry.page.icon,
+          index = index,
+          count = entries.size,
+          onClick = { onOpen(entry.page) },
+          accent = accents[index % accents.size],
+          showDot = entry.dot,
+          highlightSubtitle = entry.dot,
+          modifier = Modifier.hubReveal(reveal, "${key}_${entry.page.name}", rowOrder),
+      )
+    }
+  }
+  return order
+}
+
 @Composable
 private fun SettingsRoot(
-    updateChannel: UpdateChannel,
+    viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onOpen: (SettingsPage) -> Unit,
     onSearch: () -> Unit,
 ) {
-  val context = androidx.compose.ui.platform.LocalContext.current
-  val version = remember { UpdateChecker.installedVersion(context) }
-
-  SettingsPageScaffold(title = stringResource(R.string.settings), onBack = onBack) {
-    Spacer(Modifier.height(4.dp))
-    SearchEntryBar(onClick = onSearch)
-    Spacer(Modifier.height(14.dp))
-    rootPageGroups.forEachIndexed { groupIndex, pages ->
-      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        pages.forEachIndexed { itemIndex, page ->
-          SettingsPageCard(
-              page = page,
-              installedVersion = version,
-              updateChannel = updateChannel,
-              itemIndex = groupIndex + itemIndex,
-              shape = groupShape(itemIndex, pages.size),
-              onOpen = onOpen,
-          )
-        }
-      }
-      if (groupIndex != rootPageGroups.lastIndex) Spacer(Modifier.height(12.dp))
-    }
-  }
-}
-
-@Composable
-private fun SettingsPageCard(
-    page: SettingsPage,
-    installedVersion: String,
-    updateChannel: UpdateChannel,
-    itemIndex: Int,
-    shape: androidx.compose.ui.graphics.Shape,
-    onOpen: (SettingsPage) -> Unit,
-) {
+  val context = LocalContext.current
   val colors = MaterialTheme.colorScheme
-  val pageTitleStyle =
-      MaterialTheme.typography.titleMedium.copy(
-          fontSize = 19.sp,
-          lineHeight = 24.sp,
-      )
-  val pageSubtitleStyle =
-      MaterialTheme.typography.bodySmall.copy(
-          fontSize = 15.sp,
-          lineHeight = 20.sp,
-      )
-  val (iconContainer, iconContent) =
-      when (itemIndex % 4) {
-        0 -> colors.primaryContainer to colors.onPrimaryContainer
-        1 -> colors.secondaryContainer to colors.onSecondaryContainer
-        2 -> colors.tertiaryContainer to colors.onTertiaryContainer
-        else -> colors.surfaceContainerHighest to colors.onSurface
-      }
-  val subtitle =
-      when (page) {
-        SettingsPage.UPDATES -> "$installedVersion · ${updateChannel.label}"
-        else -> page.subtitleText()
+  val settings by viewModel.settings.collectAsStateWithLifecycle()
+  val profile by viewModel.profile.collectAsStateWithLifecycle()
+  val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
+  val update by viewModel.appContainer.updates.available.collectAsStateWithLifecycle()
+  val version = remember { UpdateChecker.installedVersion(context) }
+  val reveal = rememberHubRevealState()
+
+  val searchLabel = stringResource(R.string.search_settings)
+  val essentialsTitle = stringResource(R.string.hub_section_essentials)
+  val accountTitle = stringResource(R.string.account)
+  val playerTitle = stringResource(R.string.hub_section_player_content)
+  val libraryTitle = stringResource(R.string.hub_section_library_storage)
+  val systemTitle = stringResource(R.string.hub_section_system)
+  val appTitle = stringResource(R.string.hub_section_app)
+  val manageLabel = stringResource(R.string.hub_manage)
+  val accountSummary = stringResource(R.string.account_sync_summary)
+
+  val currentUpdate = update
+  val updateSubtitle =
+      if (currentUpdate != null) {
+        stringResource(R.string.hub_update_ready_subtitle, currentUpdate.version)
+      } else {
+        "$version · ${settings.updateChannel.label}"
       }
 
-  Surface(
-      modifier = Modifier.fillMaxWidth(),
-      shape = shape,
-      color = colors.surfaceContainer,
-  ) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .scrollReveal()
-                .bounceClick(pressedScale = 0.99f) { onOpen(page) }
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Surface(
-          modifier = Modifier.size(48.dp),
-          shape = CircleShape,
-          color = iconContainer,
-          contentColor = iconContent,
-      ) {
-        Box(contentAlignment = Alignment.Center) {
-          Icon(page.icon, contentDescription = null, modifier = Modifier.size(24.dp))
+  val appearance = rootEntry(SettingsPage.APPEARANCE)
+  val playback = rootEntry(SettingsPage.PLAYBACK)
+  val music = rootEntry(SettingsPage.MUSIC)
+  val stats = rootEntry(SettingsPage.STATS)
+  val tiles =
+      listOf(
+          HubTileData(
+              "appearance",
+              appearance.title,
+              appearance.subtitle,
+              SettingsPage.APPEARANCE.icon,
+              HubGlyphs.Appearance,
+              HubTone.PRIMARY,
+          ) {
+            onOpen(SettingsPage.APPEARANCE)
+          },
+          HubTileData(
+              "playback",
+              playback.title,
+              playback.subtitle,
+              SettingsPage.PLAYBACK.icon,
+              HubGlyphs.Playback,
+              HubTone.TERTIARY,
+          ) {
+            onOpen(SettingsPage.PLAYBACK)
+          },
+          HubTileData(
+              "music",
+              music.title,
+              music.subtitle,
+              SettingsPage.MUSIC.icon,
+              HubGlyphs.Library,
+              HubTone.SECONDARY,
+          ) {
+            onOpen(SettingsPage.MUSIC)
+          },
+          HubTileData(
+              "stats",
+              stats.title,
+              stats.subtitle,
+              SettingsPage.STATS.icon,
+              HubGlyphs.Stats,
+              HubTone.NEUTRAL,
+          ) {
+            onOpen(SettingsPage.STATS)
+          },
+      )
+
+  val account = rootEntry(SettingsPage.ACCOUNT)
+  val playerEntries =
+      listOf(
+              SettingsPage.CONTENT,
+              SettingsPage.EQUALIZER,
+              SettingsPage.SOURCES,
+              SettingsPage.BEHAVIOR,
+              SettingsPage.LANGUAGE,
+          )
+          .map { rootEntry(it) }
+  val libraryEntries =
+      listOf(
+              SettingsPage.DOWNLOADS,
+              SettingsPage.STORAGE,
+              SettingsPage.BACKUP,
+              SettingsPage.LAZER,
+          )
+          .map { rootEntry(it) }
+  val systemEntries = listOf(SettingsPage.DEVICE, SettingsPage.DEVELOPER).map { rootEntry(it) }
+  val appEntries =
+      listOf(
+          rootEntry(SettingsPage.UPDATES, subtitle = updateSubtitle, dot = currentUpdate != null),
+          rootEntry(SettingsPage.ABOUT),
+      )
+  val accents = listOf(colors.primary, colors.secondary, colors.tertiary)
+  val profileSubtitle =
+      profile?.let { value ->
+        listOfNotNull(
+                value.countryName.takeIf { it.isNotBlank() },
+                value.globalRank.takeIf { it > 0 }?.let { "#$it" },
+            )
+            .joinToString(" · ")
+            .ifBlank { accountSummary }
+      } ?: accountSummary
+  val currentProfile = profile
+
+  HubScaffold(
+      title = stringResource(R.string.settings),
+      onBack = onBack,
+      large = true,
+      actions = {
+        IconButton(onClick = onSearch) {
+          Icon(Icons.Rounded.Search, contentDescription = searchLabel)
         }
-      }
-      Spacer(Modifier.width(14.dp))
-      Column(Modifier.weight(1f)) {
-        Text(
-            text = page.titleText(),
-            style = pageTitleStyle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = subtitle,
-            style = pageSubtitleStyle,
-            color = colors.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+      },
+  ) {
+    var order = 0
+
+    if (currentUpdate != null) {
+      val bannerOrder = order++
+      item(key = "update_banner") {
+        HubBanner(
+            title = stringResource(R.string.update_available_title),
+            subtitle = stringResource(R.string.hub_update_ready_subtitle, currentUpdate.version),
+            icon = SettingsPage.UPDATES.icon,
+            glyph = HubGlyphs.Burst,
+            tone = HubTone.TERTIARY,
+            onClick = { onOpen(SettingsPage.UPDATES) },
+            modifier = Modifier.hubReveal(reveal, "update_banner", bannerOrder),
         )
       }
     }
+
+    val essentialsOrder = order++
+    item(key = "essentials_header") {
+      HubSectionHeader(
+          title = essentialsTitle,
+          first = currentUpdate == null,
+          modifier = Modifier.hubReveal(reveal, "essentials_header", essentialsOrder),
+      )
+    }
+    val gridOrder = order
+    order += tiles.size
+    item(key = "essentials_grid") {
+      HubTileGrid(tiles = tiles, reveal = reveal, orderStart = gridOrder)
+    }
+
+    val accountHeaderOrder = order++
+    item(key = "account_header") {
+      HubSectionHeader(
+          title = accountTitle,
+          modifier = Modifier.hubReveal(reveal, "account_header", accountHeaderOrder),
+      )
+    }
+    val accountOrder = order++
+    item(key = "account_card") {
+      if (loggedIn && currentProfile != null) {
+        HubProfileCard(
+            profile = currentProfile,
+            manageLabel = manageLabel,
+            subtitle = profileSubtitle,
+            onClick = { onOpen(SettingsPage.ACCOUNT) },
+            modifier = Modifier.hubReveal(reveal, "account_card", accountOrder),
+        )
+      } else {
+        HubListItem(
+            title = account.title,
+            subtitle = account.subtitle,
+            icon = SettingsPage.ACCOUNT.icon,
+            index = 0,
+            count = 1,
+            onClick = { onOpen(SettingsPage.ACCOUNT) },
+            modifier = Modifier.hubReveal(reveal, "account_card", accountOrder),
+        )
+      }
+    }
+
+    order = rootSection("player", playerTitle, playerEntries, reveal, order, accents, onOpen)
+    order = rootSection("library", libraryTitle, libraryEntries, reveal, order, accents, onOpen)
+    order = rootSection("system", systemTitle, systemEntries, reveal, order, accents, onOpen)
+    rootSection("app", appTitle, appEntries, reveal, order, accents, onOpen)
   }
 }
 
@@ -623,30 +749,3 @@ private val SUGGESTED_PAGES =
         SettingsPage.DOWNLOADS,
         SettingsPage.LANGUAGE,
     )
-
-@Composable
-private fun SearchEntryBar(onClick: () -> Unit) {
-  Surface(
-      onClick = onClick,
-      shape = RoundedCornerShape(30.dp),
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      modifier = Modifier.fillMaxWidth().height(58.dp),
-  ) {
-    Row(
-        modifier = Modifier.padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Icon(
-          Icons.Rounded.Search,
-          contentDescription = stringResource(R.string.search_settings),
-          tint = MaterialTheme.colorScheme.primary,
-      )
-      Spacer(Modifier.width(16.dp))
-      Text(
-          stringResource(R.string.search_settings),
-          style = MaterialTheme.typography.bodyLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-  }
-}

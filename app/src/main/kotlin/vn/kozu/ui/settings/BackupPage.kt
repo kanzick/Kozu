@@ -43,6 +43,21 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material3.Icon
+import androidx.compose.ui.text.font.FontWeight
+import androidx.graphics.shapes.Morph
+import vn.kozu.ui.theme.MorphShape
 import vn.kozu.R
 import vn.kozu.data.backup.BackupException
 import vn.kozu.data.backup.BackupInfo
@@ -173,33 +188,97 @@ fun BackupPage(
         }
       }
 
-  SettingsScaffold(title = stringResource(R.string.backup_and_restore_text), onBack = onBack) {
-    SettingsSection(stringResource(R.string.settings_your_data)) {
-      action(
-          Setting.EXPORT_BACKUP,
-          label =
-              if (busy) AppStrings.get(R.string.s_working)
-              else AppStrings.get(R.string.create_backup),
+  val reveal = rememberHubRevealState()
+  val pageTitle = stringResource(R.string.backup_and_restore_text)
+  val pageSubtitle = stringResource(R.string.export_and_restore_data)
+  val dataTitle = stringResource(R.string.settings_your_data)
+  val resultTitle = stringResource(R.string.settings_last_result)
+  val includedTitle = stringResource(R.string.hub_backup_included)
+  val workingLabel = stringResource(R.string.s_working)
+  val createLabel = stringResource(R.string.create_backup)
+  val restoreLabel = stringResource(R.string.restore_backup)
+  val createHint = stringResource(R.string.hub_backup_create_hint)
+  val restoreHint = stringResource(R.string.hub_backup_restore_hint)
+  val sections = BackupSection.entries
+
+  HubScaffold(title = pageTitle, onBack = onBack) {
+    item(key = "hero") {
+      BackupHero(
+          title = pageTitle,
+          subtitle = pageSubtitle,
+          modifier = Modifier.hubReveal(reveal, "hero", 0),
+      )
+    }
+    item(key = "data_header") {
+      HubSectionHeader(
+          title = dataTitle,
+          modifier = Modifier.hubReveal(reveal, "data_header", 1),
+      )
+    }
+    item(key = "create") {
+      HubListItem(
+          title = if (busy) workingLabel else createLabel,
+          subtitle = createHint,
+          icon = Icons.Rounded.Upload,
+          index = 0,
+          count = 2,
           enabled = !busy,
-      ) {
-        picker = BackupPicker.Create
-      }
-      action(
-          Setting.IMPORT_BACKUP,
-          label =
-              if (busy) AppStrings.get(R.string.s_working)
-              else AppStrings.get(R.string.restore_backup),
+          setting = Setting.EXPORT_BACKUP,
+          onClick = { picker = BackupPicker.Create },
+          modifier = Modifier.hubReveal(reveal, "create", 2),
+      )
+    }
+    item(key = "restore") {
+      HubListItem(
+          title = if (busy) workingLabel else restoreLabel,
+          subtitle = restoreHint,
+          icon = Icons.Rounded.Restore,
+          index = 1,
+          count = 2,
           enabled = !busy,
-      ) {
-        restoreLauncher.launch(arrayOf("*/*"))
-      }
+          setting = Setting.IMPORT_BACKUP,
+          accent = MaterialTheme.colorScheme.tertiary,
+          onClick = { restoreLauncher.launch(arrayOf("*/*")) },
+          modifier = Modifier.hubReveal(reveal, "restore", 3),
+      )
     }
     outcome?.let { result ->
-      SettingsSection(stringResource(R.string.settings_last_result)) {
-        custom { shape -> OutcomeCard(shape, result) }
+      item(key = "result_header") {
+        HubSectionHeader(
+            title = resultTitle,
+            modifier = Modifier.hubReveal(reveal, "result_header", 4),
+        )
+      }
+      item(key = "result") {
+        OutcomeCard(
+            outcome = result,
+            modifier = Modifier.hubReveal(reveal, "result", 5),
+        )
       }
     }
+    item(key = "included_header") {
+      HubSectionHeader(
+          title = includedTitle,
+          modifier = Modifier.hubReveal(reveal, "included_header", 6),
+      )
+    }
+    itemsIndexed(sections, key = { _, section -> "section_${section.name}" }) { index, section ->
+      HubListItem(
+          title = section.label,
+          subtitle = section.description,
+          icon = Icons.Rounded.Layers,
+          index = index,
+          count = sections.size,
+          enabled = false,
+          accent = MaterialTheme.colorScheme.secondary,
+          onClick = {},
+          trailing = {},
+          modifier = Modifier.hubReveal(reveal, "section_${section.name}", 7 + index),
+      )
+    }
   }
+
+  if (busy) HubProgressDialog(title = pageTitle, message = workingLabel)
 
   when (val current = picker) {
     BackupPicker.Create -> {
@@ -265,22 +344,82 @@ fun BackupPage(
 }
 
 @Composable
-private fun OutcomeCard(
-    shape: Shape,
-    outcome: BackupOutcome,
+private fun BackupHero(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
 ) {
-  SettingCard(setting = null, shape = shape, onClick = null) {
-    Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-      Text(
-          if (outcome.success) stringResource(R.string.done)
-          else stringResource(R.string.err_something_wrong),
-          style = MaterialTheme.typography.titleMedium,
-          color =
-              if (outcome.success) MaterialTheme.colorScheme.primary
-              else MaterialTheme.colorScheme.error,
+  val colors = MaterialTheme.colorScheme
+  val shape = remember { MorphShape(Morph(HubGlyphs.Playback, HubGlyphs.Playback), 0f) }
+  Surface(
+      modifier = modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(32.dp),
+      color = colors.secondaryContainer,
+      contentColor = colors.onSecondaryContainer,
+  ) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+      Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.matchParentSize().background(colors.secondary, shape))
+        Icon(
+            imageVector = Icons.Rounded.Upload,
+            contentDescription = null,
+            tint = colors.onSecondary,
+            modifier = Modifier.size(32.dp),
+        )
+      }
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSecondaryContainer.copy(alpha = 0.82f),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun OutcomeCard(
+    outcome: BackupOutcome,
+    modifier: Modifier = Modifier,
+) {
+  val colors = MaterialTheme.colorScheme
+  val container = if (outcome.success) colors.primaryContainer else colors.errorContainer
+  val content = if (outcome.success) colors.onPrimaryContainer else colors.onErrorContainer
+  Surface(
+      modifier = modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(24.dp),
+      color = container,
+      contentColor = content,
+  ) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      Icon(
+          imageVector = if (outcome.success) Icons.Rounded.Check else Icons.Rounded.Close,
+          contentDescription = null,
+          modifier = Modifier.size(28.dp),
       )
-      Spacer(Modifier.height(4.dp))
-      Text(outcome.text, style = MaterialTheme.typography.bodyMedium)
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            if (outcome.success) stringResource(R.string.done)
+            else stringResource(R.string.err_something_wrong),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(outcome.text, style = MaterialTheme.typography.bodyMedium)
+      }
     }
   }
 }

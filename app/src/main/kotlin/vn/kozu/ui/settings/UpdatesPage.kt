@@ -1,3 +1,8 @@
+@file:OptIn(
+    androidx.compose.foundation.ExperimentalFoundationApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+)
+
 package vn.kozu.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
@@ -75,6 +80,36 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.graphics.shapes.Morph
+import vn.kozu.ui.components.LocalPerformanceMode
+import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.MorphShape
 import vn.kozu.R
 import vn.kozu.data.update.RecentCommit
 import vn.kozu.data.update.RecentCommitsResult
@@ -87,6 +122,12 @@ import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 
+private enum class UpdateStatus {
+  UNCHECKED,
+  CURRENT,
+  AVAILABLE,
+}
+
 @Composable
 fun UpdatesPage(
     viewModel: SettingsViewModel,
@@ -96,11 +137,10 @@ fun UpdatesPage(
   val scope = rememberCoroutineScope()
   val container = viewModel.appContainer
   val settings by viewModel.settings.collectAsStateWithLifecycle()
+  val known by container.updates.available.collectAsStateWithLifecycle()
   val version = remember { UpdateChecker.installedVersion(context) }
-  val channel = UpdateChannel.STABLE
-  val checked =
-      settings.lastUpdateCheckAt.takeIf { it > 0L }?.let(::formatDateTime)
-          ?: stringResource(R.string.not_checked)
+  val channel = settings.updateChannel
+  val reveal = rememberHubRevealState()
 
   var checking by remember { mutableStateOf(false) }
   var message by remember { mutableStateOf<String?>(null) }
@@ -112,18 +152,26 @@ fun UpdatesPage(
   var downloadStatus by remember { mutableStateOf<String?>(null) }
   var downloadedApk by remember { mutableStateOf<File?>(null) }
   var commitsExpanded by rememberSaveable { mutableStateOf(true) }
-  var commitPage by rememberSaveable(channel) { mutableIntStateOf(1) }
+  var commitPage by rememberSaveable { mutableIntStateOf(1) }
   var commits by
-      remember(channel) {
-        mutableStateOf(RecentCommitsResult(channel.branch, emptyList()))
-      }
+      remember { mutableStateOf(RecentCommitsResult(UpdateChecker.DEFAULT_BRANCH, emptyList())) }
   var loadingCommits by remember { mutableStateOf(true) }
 
   val permissionMessage = stringResource(R.string.update_install_permission)
   val readyMessage = stringResource(R.string.update_download_ready)
   val failedMessage = stringResource(R.string.update_download_failed)
+  val notChecked = stringResource(R.string.not_checked)
 
-  LaunchedEffect(channel, commitPage) {
+  val status =
+      when {
+        known != null -> UpdateStatus.AVAILABLE
+        settings.lastUpdateCheckAt > 0L -> UpdateStatus.CURRENT
+        else -> UpdateStatus.UNCHECKED
+      }
+  val checkedLabel =
+      settings.lastUpdateCheckAt.takeIf { it > 0L }?.let(::formatDateTime) ?: notChecked
+
+  LaunchedEffect(commitPage) {
     loadingCommits = true
     commits = container.updates.recentCommits(channel, commitPage)
     if (commits.page != commitPage) commitPage = commits.page
@@ -183,26 +231,30 @@ fun UpdatesPage(
     }
   }
 
-  suspend fun runUpdateCheck() {
+  suspend fun runUpdateCheck(
+      target: UpdateChannel,
+      silent: Boolean,
+  ) {
     if (checking) return
     checking = true
-    message = null
+    if (!silent) message = null
     try {
-      when (val result = container.updates.check(channel)) {
+      when (val result = container.updates.check(target)) {
         is UpdateResult.Available -> {
-          available = result
           downloadStatus = null
           downloadedApk = null
+          message = null
+          if (!silent) available = result
           viewModel.save { setLastUpdateCheck(System.currentTimeMillis()) }
         }
 
         is UpdateResult.UpToDate -> {
-          message = context.getString(R.string.up_to_date_version, result.version)
+          if (!silent) message = context.getString(R.string.up_to_date_version, result.version)
           viewModel.save { setLastUpdateCheck(System.currentTimeMillis()) }
         }
 
         is UpdateResult.Failed -> {
-          message = result.message
+          if (!silent) message = result.message
         }
       }
     } finally {
@@ -210,70 +262,143 @@ fun UpdatesPage(
     }
   }
 
-  fun checkForUpdates() {
-    scope.launch { runUpdateCheck() }
+  LaunchedEffect(channel) {
+    if (settings.autoUpdateCheck) runUpdateCheck(channel, silent = true)
   }
 
-  SettingsScaffold(
-      title = stringResource(R.string.updates),
-      onBack = onBack,
-      onRefresh = ::runUpdateCheck,
-  ) {
-    SettingsSection(null) {
-      custom { shape ->
-        UpdateSummaryCard(
-            shape = shape,
-            version = version,
-            checked = checked,
-            checking = checking,
-            autoUpdateCheck = settings.autoUpdateCheck,
-            status = message,
-            onCheck = ::checkForUpdates,
-            onAutoUpdateChange = { enabled -> viewModel.save { setAutoUpdateCheck(enabled) } },
+  val releasesLabel = stringResource(R.string.hub_update_releases)
+  val releasesHint = stringResource(R.string.hub_update_releases_hint)
+  val autoLabel = stringResource(R.string.automatic_checks)
+  val autoHint = stringResource(R.string.once_a_day_on_launch)
+  val prefsTitle = stringResource(R.string.hub_update_preferences)
+  val historyTitle = stringResource(R.string.recent_commits)
+  val historyCount = stringResource(R.string.recent_commits_count, commits.commits.size)
+  val loadingLabel = stringResource(R.string.loading_history)
+  val emptyLabel = stringResource(R.string.no_commits_found)
+  val arrowRotation by
+      animateFloatAsState(
+          targetValue = if (commitsExpanded) 180f else 0f,
+          animationSpec = tween(220),
+          label = "recentCommitsArrow",
+      )
+
+  HubScaffold(title = stringResource(R.string.updates), onBack = onBack) {
+    item(key = "hero") {
+      UpdateHero(
+          status = status,
+          currentVersion = version,
+          latestVersion = known?.version,
+          checkedLabel = checkedLabel,
+          checking = checking,
+          message = message,
+          channel = channel,
+          onPrimary = {
+            val ready = known
+            if (status == UpdateStatus.AVAILABLE && ready != null) {
+              available = ready
+            } else {
+              scope.launch { runUpdateCheck(channel, silent = false) }
+            }
+          },
+          onChannel = { target ->
+            if (target != channel) {
+              message = null
+              viewModel.save { setUpdateChannel(target) }
+            }
+          },
+          modifier = Modifier.hubReveal(reveal, "hero", 0),
+      )
+    }
+    item(key = "prefs_header") {
+      HubSectionHeader(
+          title = prefsTitle,
+          modifier = Modifier.hubReveal(reveal, "prefs_header", 1),
+      )
+    }
+    item(key = "pref_auto") {
+      HubListItem(
+          title = autoLabel,
+          subtitle = autoHint,
+          icon = Icons.Rounded.Sync,
+          index = 0,
+          count = 2,
+          setting = Setting.AUTO_UPDATE_CHECK,
+          onClick = { viewModel.save { setAutoUpdateCheck(!settings.autoUpdateCheck) } },
+          trailing = {
+            Switch(checked = settings.autoUpdateCheck, onCheckedChange = null)
+          },
+          modifier = Modifier.hubReveal(reveal, "pref_auto", 2),
+      )
+    }
+    item(key = "pref_releases") {
+      HubListItem(
+          title = releasesLabel,
+          subtitle = releasesHint,
+          icon = Icons.Rounded.Code,
+          index = 1,
+          count = 2,
+          onClick = { context.openLink(UpdateChecker.RELEASES_URL) },
+          modifier = Modifier.hubReveal(reveal, "pref_releases", 3),
+      )
+    }
+    item(key = "history_header") {
+      Column {
+        Spacer(Modifier.height(26.dp))
+        HubListItem(
+          title = historyTitle,
+          subtitle = historyCount,
+          icon = Icons.Rounded.History,
+          index = 0,
+          count = 1,
+          onClick = { commitsExpanded = !commitsExpanded },
+          accent = MaterialTheme.colorScheme.secondary,
+          trailing = {
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                modifier = Modifier.rotate(arrowRotation),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          },
+          modifier = Modifier.hubReveal(reveal, "history_header", 4),
         )
+        Spacer(Modifier.height(10.dp))
       }
     }
-    SettingsSection(null) {
-      custom { shape ->
-        RecentCommitsHeader(
-            shape = shape,
-            count = commits.commits.size,
-            expanded = commitsExpanded,
-            onClick = { commitsExpanded = !commitsExpanded },
-        )
-      }
-      custom {
-        AnimatedVisibility(
-            visible = commitsExpanded,
-            enter = expandVertically(animationSpec = tween(260)) + fadeIn(tween(180)),
-            exit = shrinkVertically(animationSpec = tween(220)) + fadeOut(tween(140)),
-        ) {
-          SettingsSection(null) {
-            if (loadingCommits) {
-              custom { shape -> SettingsNote(shape, stringResource(R.string.loading_history)) }
-            } else {
-              commits.note?.let { note -> custom { shape -> SettingsNote(shape, note) } }
-              if (commits.commits.isEmpty()) {
-                custom { shape -> SettingsNote(shape, stringResource(R.string.no_commits_found)) }
-              } else {
-                commits.commits
-                    .groupBy { it.date.take(10) }
-                    .forEach { (day, group) ->
-                      custom { shape ->
-                        CommitDayCard(shape, day, group) { url -> context.openLink(url) }
-                      }
-                    }
-                if (commits.totalPages > 1) {
-                  custom { shape ->
-                    CommitPagination(
-                        shape = shape,
-                        currentPage = commits.page,
-                        totalPages = commits.totalPages,
-                        enabled = !loadingCommits,
-                        onSelect = { page -> if (page != commits.page) commitPage = page },
-                    )
-                  }
-                }
+    if (commitsExpanded) {
+      if (loadingCommits) {
+        item(key = "history_loading") {
+          SettingsNote(groupShape(0, 1), loadingLabel)
+        }
+      } else {
+        commits.note?.let { note ->
+          item(key = "history_note") { SettingsNote(groupShape(0, 1), note) }
+        }
+        if (commits.commits.isEmpty()) {
+          item(key = "history_empty") { SettingsNote(groupShape(0, 1), emptyLabel) }
+        } else {
+          val groups = commits.commits.groupBy { it.date.take(10) }.toList()
+          itemsIndexed(groups, key = { _, entry -> "day_${entry.first}_${entry.second.first().sha}" }) {
+              index,
+              entry ->
+            CommitDayCard(
+                shape = groupShape(index, groups.size),
+                day = entry.first,
+                commits = entry.second,
+                onOpen = { url -> context.openLink(url) },
+            )
+          }
+          if (commits.totalPages > 1) {
+            item(key = "history_pages") {
+              Column {
+                Spacer(Modifier.height(8.dp))
+                CommitPagination(
+                    shape = groupShape(0, 1),
+                    currentPage = commits.page,
+                    totalPages = commits.totalPages,
+                    enabled = !loadingCommits,
+                    onSelect = { page -> if (page != commits.page) commitPage = page },
+                )
               }
             }
           }
@@ -301,61 +426,188 @@ fun UpdatesPage(
 }
 
 @Composable
-private fun UpdateSummaryCard(
-    shape: androidx.compose.ui.graphics.Shape,
-    version: String,
-    checked: String,
+private fun UpdateHero(
+    status: UpdateStatus,
+    currentVersion: String,
+    latestVersion: String?,
+    checkedLabel: String,
     checking: Boolean,
-    autoUpdateCheck: Boolean,
-    status: String?,
-    onCheck: () -> Unit,
-    onAutoUpdateChange: (Boolean) -> Unit,
+    message: String?,
+    channel: UpdateChannel,
+    onPrimary: () -> Unit,
+    onChannel: (UpdateChannel) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-  SettingCard(setting = Setting.CHECK_UPDATES, shape = shape, onClick = null) {
+  val colors = MaterialTheme.colorScheme
+  val available = status == UpdateStatus.AVAILABLE
+  val bring = remember { BringIntoViewRequester() }
+  val flash = rememberHubFlash(Setting.CHECK_UPDATES, bring)
+  val containerColor by
+      animateColorAsState(
+          targetValue = if (available) colors.primaryContainer else colors.surfaceContainerHigh,
+          animationSpec = KozuMotion.effects(),
+          label = "updateHeroContainer",
+      )
+  val contentColor by
+      animateColorAsState(
+          targetValue = if (available) colors.onPrimaryContainer else colors.onSurface,
+          animationSpec = KozuMotion.effects(),
+          label = "updateHeroContent",
+      )
+  val supportingColor by
+      animateColorAsState(
+          targetValue = if (available) colors.onPrimaryContainer else colors.onSurfaceVariant,
+          animationSpec = KozuMotion.effects(),
+          label = "updateHeroSupporting",
+      )
+
+  Surface(
+      modifier = modifier.fillMaxWidth().bringIntoViewRequester(bring),
+      shape = RoundedCornerShape(32.dp),
+      color = lerp(containerColor, colors.tertiaryContainer, flash),
+      contentColor = contentColor,
+  ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(Icons.Rounded.SystemUpdate)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
+      UpdateStatusBadge(status = status)
+      AnimatedContent(
+          targetState = status,
+          transitionSpec = {
+            (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 3 }) togetherWith
+                (fadeOut(tween(120)) + slideOutVertically(tween(160)) { -it / 3 })
+          },
+          modifier = Modifier.fillMaxWidth(),
+          label = "updateHeroStatus",
+      ) { target ->
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(
-              stringResource(R.string.kozu_updates),
-              style = MaterialTheme.typography.titleMedium,
+              text =
+                  stringResource(
+                      when (target) {
+                        UpdateStatus.UNCHECKED -> R.string.hub_update_unchecked_title
+                        UpdateStatus.CURRENT -> R.string.hub_update_current_title
+                        UpdateStatus.AVAILABLE -> R.string.update_available_title
+                      },
+                  ),
+              style = MaterialTheme.typography.headlineMedium,
               fontWeight = FontWeight.SemiBold,
           )
           Text(
-              stringResource(R.string.update_version_checked, version, checked),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              text =
+                  stringResource(
+                      when (target) {
+                        UpdateStatus.UNCHECKED -> R.string.hub_update_unchecked_desc
+                        UpdateStatus.CURRENT -> R.string.hub_update_current_desc
+                        UpdateStatus.AVAILABLE -> R.string.hub_update_available_desc
+                      },
+                  ),
+              style = MaterialTheme.typography.bodyMedium,
+              color = supportingColor,
           )
-        }
-        FilledTonalButton(onClick = onCheck, enabled = !checking) {
-          if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-          else Text(stringResource(R.string.check))
         }
       }
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-          Text(
-              stringResource(R.string.automatic_checks),
-              style = MaterialTheme.typography.titleSmall,
+
+      Row(
+          modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+      ) {
+        UpdateVersionTile(
+            label = stringResource(R.string.hub_update_installed),
+            version = currentVersion,
+            emphasized = false,
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = supportingColor,
+            modifier = Modifier.size(22.dp),
+        )
+        UpdateVersionTile(
+            label = stringResource(R.string.hub_update_latest),
+            version = latestVersion ?: stringResource(R.string.hub_update_unknown),
+            emphasized = available,
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+        )
+      }
+
+      Button(
+          onClick = onPrimary,
+          enabled = !checking,
+          modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+      ) {
+        if (checking) {
+          CircularProgressIndicator(
+              modifier = Modifier.size(20.dp),
+              strokeWidth = 2.dp,
+              color = LocalContentColor.current,
           )
+        } else {
+          Icon(
+              imageVector = if (available) Icons.Rounded.Download else Icons.Rounded.Sync,
+              contentDescription = null,
+              modifier = Modifier.size(20.dp),
+          )
+          Spacer(Modifier.width(10.dp))
           Text(
-              stringResource(R.string.once_a_day_on_launch),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              text =
+                  stringResource(
+                      if (available) R.string.hub_update_get else R.string.hub_update_check,
+                  ),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
           )
         }
-        Switch(checked = autoUpdateCheck, onCheckedChange = onAutoUpdateChange)
       }
-      if (!status.isNullOrBlank()) {
+
+      if (!message.isNullOrBlank()) {
         Text(
-            status,
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (available) colors.onPrimaryContainer else colors.primary,
+        )
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = stringResource(R.string.hub_update_channel),
+            style = MaterialTheme.typography.labelMedium,
+            color = supportingColor,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          UpdateChannel.entries.forEach { entry ->
+            val selected = entry == channel
+            FilterChip(
+                selected = selected,
+                onClick = { onChannel(entry) },
+                label = { Text(entry.label) },
+                leadingIcon =
+                    if (selected) {
+                      {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                      }
+                    } else {
+                      null
+                    },
+            )
+          }
+        }
+        Text(
+            text = channel.description,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = supportingColor,
+        )
+        Text(
+            text = stringResource(R.string.update_version_checked, currentVersion, checkedLabel),
+            style = MaterialTheme.typography.bodySmall,
+            color = supportingColor,
         )
       }
     }
@@ -363,51 +615,128 @@ private fun UpdateSummaryCard(
 }
 
 @Composable
-private fun RecentCommitsHeader(
-    shape: androidx.compose.ui.graphics.Shape,
-    count: Int,
-    expanded: Boolean,
-    onClick: () -> Unit,
-) {
-  val arrowRotation by
+private fun UpdateStatusBadge(status: UpdateStatus) {
+  val colors = MaterialTheme.colorScheme
+  val performance = LocalPerformanceMode.current
+  val available = status == UpdateStatus.AVAILABLE
+  val morph = remember { Morph(HubGlyphs.Appearance, HubGlyphs.Burst) }
+  val morphProgress by
       animateFloatAsState(
-          targetValue = if (expanded) 180f else 0f,
-          animationSpec = tween(220),
-          label = "recentCommitsArrow",
+          targetValue = if (available) 1f else 0f,
+          animationSpec = KozuMotion.spatial(),
+          label = "updateBadgeMorph",
       )
-  SettingCard(setting = null, shape = shape, onClick = onClick) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Surface(
-          modifier = Modifier.size(48.dp),
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.secondaryContainer,
-          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-      ) {
-        Box(contentAlignment = Alignment.Center) {
-          Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(24.dp))
-        }
-      }
-      Spacer(Modifier.width(14.dp))
-      Column(Modifier.weight(1f)) {
-        Text(
-            stringResource(R.string.recent_commits),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            stringResource(R.string.recent_commits_count, count),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
+  val badgeColor by
+      animateColorAsState(
+          targetValue =
+              when (status) {
+                UpdateStatus.AVAILABLE -> colors.primary
+                UpdateStatus.CURRENT -> colors.secondaryContainer
+                UpdateStatus.UNCHECKED -> colors.tertiaryContainer
+              },
+          animationSpec = KozuMotion.effects(),
+          label = "updateBadgeColor",
+      )
+  val iconColor by
+      animateColorAsState(
+          targetValue =
+              when (status) {
+                UpdateStatus.AVAILABLE -> colors.onPrimary
+                UpdateStatus.CURRENT -> colors.onSecondaryContainer
+                UpdateStatus.UNCHECKED -> colors.onTertiaryContainer
+              },
+          animationSpec = KozuMotion.effects(),
+          label = "updateBadgeIcon",
+      )
+  val spin by
+      rememberInfiniteTransition(label = "updateBadgeSpin")
+          .animateFloat(
+              initialValue = 0f,
+              targetValue = 360f,
+              animationSpec = infiniteRepeatable(tween(durationMillis = 18_000, easing = LinearEasing)),
+              label = "updateBadgeRotation",
+          )
+
+  Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+    Box(
+        modifier =
+            Modifier.matchParentSize()
+                .graphicsLayer { rotationZ = if (available && !performance) spin else 0f }
+                .background(badgeColor, MorphShape(morph, morphProgress)),
+    )
+    AnimatedContent(
+        targetState = status,
+        transitionSpec = {
+          (fadeIn(tween(180)) + scaleIn(tween(220), initialScale = 0.5f)) togetherWith
+              (fadeOut(tween(120)) + scaleOut(tween(160), targetScale = 0.5f))
+        },
+        label = "updateBadgeContent",
+    ) { target ->
       Icon(
-          imageVector = Icons.Rounded.KeyboardArrowDown,
+          imageVector =
+              when (target) {
+                UpdateStatus.AVAILABLE -> Icons.Rounded.Download
+                UpdateStatus.CURRENT -> Icons.Rounded.Check
+                UpdateStatus.UNCHECKED -> Icons.Rounded.SystemUpdate
+              },
           contentDescription = null,
-          modifier = Modifier.rotate(arrowRotation),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          tint = iconColor,
+          modifier = Modifier.size(36.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun UpdateVersionTile(
+    label: String,
+    version: String,
+    emphasized: Boolean,
+    modifier: Modifier = Modifier,
+) {
+  val colors = MaterialTheme.colorScheme
+  val containerColor by
+      animateColorAsState(
+          targetValue = if (emphasized) colors.primary else colors.surfaceContainerLowest,
+          animationSpec = KozuMotion.effects(),
+          label = "updateTileContainer",
+      )
+  val contentColor by
+      animateColorAsState(
+          targetValue = if (emphasized) colors.onPrimary else colors.onSurface,
+          animationSpec = KozuMotion.effects(),
+          label = "updateTileContent",
+      )
+  val labelColor by
+      animateColorAsState(
+          targetValue = if (emphasized) colors.onPrimary else colors.onSurfaceVariant,
+          animationSpec = KozuMotion.effects(),
+          label = "updateTileLabel",
+      )
+
+  Surface(
+      modifier = modifier,
+      shape = RoundedCornerShape(22.dp),
+      color = containerColor,
+      contentColor = contentColor,
+  ) {
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      Text(
+          text = label,
+          style = MaterialTheme.typography.labelMedium,
+          color = labelColor,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+          text = version,
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
       )
     }
   }

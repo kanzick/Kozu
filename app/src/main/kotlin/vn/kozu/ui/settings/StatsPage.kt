@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,23 +49,28 @@ fun StatsPage(
   val stats by viewModel.stats.collectAsStateWithLifecycle()
   val actions = LocalTrackActions.current
 
-  SettingsScaffold(title = stringResource(R.string.listening_stats_text), onBack = onBack) {
-    SettingsGroup(
-        title = null,
-        items =
-            listOf({
-              ChoiceRow(
-                  title = stringResource(R.string.period),
-                  options = StatsRange.entries.toList(),
-                  selected = range,
-                  label = { it.label },
-                  onSelect = viewModel::setRange,
-              )
-            }),
-    )
-    Spacer(Modifier.height(16.dp))
+  val periodTitle = stringResource(R.string.period)
+  val topSongsTitle = stringResource(R.string.top_songs)
+  val emptyLabel =
+      stringResource(R.string.nothing_to_show_yet_listen_to_a_few_songs_and_your_t)
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+  SettingsScaffold(title = stringResource(R.string.listening_stats_text), onBack = onBack) {
+    SettingsSection(title = null) {
+      choice(
+          icon = Icons.Rounded.DateRange,
+          title = periodTitle,
+          value = range,
+          options = StatsRange.entries.toList(),
+          label = { it.label },
+          onSelect = viewModel::setRange,
+      )
+    }
+    Spacer(Modifier.height(6.dp))
+
+    Row(
+        modifier = Modifier.padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       StatTile(
           AppStrings.get(R.string.s_listening_time),
           formatDuration(stats.totalMs),
@@ -79,50 +87,34 @@ fun StatsPage(
     Spacer(Modifier.height(16.dp))
 
     if (stats.dayMs.isNotEmpty()) {
-      Surface(
-          modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(30.dp),
-          color = MaterialTheme.colorScheme.surfaceContainer,
-      ) {
-        Column(Modifier.padding(18.dp)) {
-          Text(
-              stringResource(R.string.daily_listening),
-              style = MaterialTheme.typography.titleMedium,
-          )
-          Spacer(Modifier.height(14.dp))
-          DayBars(stats.dayMs)
-        }
+      SettingsCard(modifier = Modifier.padding(horizontal = 14.dp)) {
+        Text(
+            stringResource(R.string.daily_listening),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(Modifier.height(14.dp))
+        DayBars(stats.dayMs)
       }
       Spacer(Modifier.height(20.dp))
     }
 
     if (stats.topTracks.isEmpty()) {
-      SettingsGroup(
-          title = null,
-          items =
-              listOf({
-                Text(
-                    stringResource(R.string.nothing_to_show_yet_listen_to_a_few_songs_and_your_t),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }),
-      )
+      SettingsSection(title = null) {
+        entry(icon = Icons.Rounded.BarChart, title = topSongsTitle, description = emptyLabel)
+      }
       return@SettingsScaffold
     }
 
-    Text(
-        stringResource(R.string.top_songs),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 8.dp, bottom = 10.dp),
-    )
+    SettingsSectionTitle(topSongsTitle)
     val queue = stats.topTracks.map { it.first }
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(
+        modifier = Modifier.padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
       stats.topTracks.forEachIndexed { index, (beatmap, count) ->
         TrackRow(
             beatmap = beatmap,
-            shape = segmentedShape(index, stats.topTracks.size),
+            shape = groupShape(index, stats.topTracks.size),
             onClick = { actions.play(queue, index) },
             trailing = {
               Text(
@@ -179,34 +171,21 @@ private fun RankedList(
 ) {
   if (items.isEmpty()) return
   val max = items.first().second.coerceAtLeast(1)
-  SettingsGroup(
-      title = title,
-      items =
-          items.map { (name, count) ->
-            @Composable {
-              Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  Text(
-                      name,
-                      style = MaterialTheme.typography.titleMedium,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
-                      modifier = Modifier.weight(1f),
-                  )
-                  Spacer(Modifier.width(12.dp))
-                  Text(
-                      pluralStringResource(R.plurals.play_count, count, count),
-                      style = MaterialTheme.typography.labelMedium,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { count.toFloat() / max },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-              }
-            }
-          },
-  )
+  SettingsSection(title = title) {
+    items.forEach { (name, count) ->
+      custom {
+        PrefItem(
+            title = name,
+            description = pluralStringResource(R.plurals.play_count, count, count),
+            content = {
+              Spacer(Modifier.height(10.dp))
+              LinearProgressIndicator(
+                  progress = { count.toFloat() / max },
+                  modifier = Modifier.fillMaxWidth(),
+              )
+            },
+        )
+      }
+    }
+  }
 }

@@ -1,6 +1,7 @@
 package vn.kozu.data.mirror
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
@@ -21,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -37,6 +39,7 @@ import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.Mirrors
 import vn.kozu.domain.model.StreamMode
+import vn.kozu.player.PlaybackService
 import vn.kozu.util.AppStrings
 import vn.kozu.util.NetworkInfo
 
@@ -169,6 +172,38 @@ class StreamResolver(
 
   fun trimTo(limitMb: Int) = prune(limitMb * STREAM_FILES_SHARE_PERCENT / 100)
 
+  fun trimStale(maxAgeMs: Long) {
+    val cutoff = System.currentTimeMillis() - maxAgeMs
+    streamDir
+        .listFiles { file -> file.isFile && file.lastModified() < cutoff }
+        ?.forEach { it.delete() }
+    backgroundDir
+        .listFiles { file -> file.isFile && file.lastModified() < cutoff }
+        ?.forEach { it.delete() }
+  }
+
+  private fun zipMediaKey(
+      id: Long,
+      sourceId: String,
+  ): String =
+      Uri.Builder()
+          .scheme(ZIP_AUDIO_SCHEME)
+          .authority(id.toString())
+          .appendQueryParameter("source", sourceId)
+          .build()
+          .toString()
+
+  private fun dropMediaCopy(
+      id: Long,
+      sourceId: String,
+  ) {
+    val key = zipMediaKey(id, sourceId)
+    scope.launch(Dispatchers.IO) {
+      delay(MEDIA_COPY_DROP_DELAY_MS)
+      PlaybackService.dropCachedResource(key)
+    }
+  }
+
   fun clearCache() {
     streamDir.listFiles()?.forEach { it.deleteRecursively() }
     backgroundDir.listFiles()?.forEach { it.deleteRecursively() }
@@ -266,6 +301,7 @@ class StreamResolver(
       val sourceId = sourceIdFromCachedFile(id, file)
       if (sourceId !in excluded) {
         file.setLastModified(System.currentTimeMillis())
+        if (sourceId != "zip-cache") dropMediaCopy(id, sourceId)
         return remember(
             id,
             ResolvedAudio(Uri.fromFile(file), "Cached · full song", sourceId),
@@ -486,6 +522,8 @@ class StreamResolver(
 
     target.setLastModified(System.currentTimeMillis())
     preferredZipMirrorId = sourceId
+    if (fullUrlCache[id]?.uri?.scheme == ZIP_AUDIO_SCHEME) fullUrlCache.remove(id)
+    dropMediaCopy(id, sourceId)
     prune(current.streamCacheMb * STREAM_FILES_SHARE_PERCENT / 100)
     Log.i(TAG, "Full song $id cached after streaming from $sourceId")
     return true
@@ -841,6 +879,7 @@ class StreamResolver(
           temporary.delete()
         }
         if (isImageFile(target)) {
+          shrinkBackground(target)
           target.setLastModified(System.currentTimeMillis())
           Log.i(TAG, "Background for $id came from Hinai")
           pruneBackgrounds()
@@ -908,11 +947,52 @@ class StreamResolver(
       if (!temporary.renameTo(target)) {
         temporary.copyTo(target, overwrite = true)
       }
+      shrinkBackground(target)
       pruneBackgrounds()
       return target.takeIf(::isImageFile)
     } finally {
       temporary.delete()
     }
+  }
+
+  private fun shrinkBackground(file: File) {
+    try {
+      if (!file.isFile) return
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeFile(file.absolutePath, bounds)
+      val longest = maxOf(bounds.outWidth, bounds.outHeight)
+      if (longest <= 0) return
+      if (file.length() <= BACKGROUND_KEEP_BYTES && longest <= BACKGROUND_MAX_EDGE) return
+
+      var sample = 1
+      while (longest / (sample * 2) >= BACKGROUND_MAX_EDGE) sample *= 2
+      val decode = BitmapFactory.Options().apply { inSampleSize = sample }
+      val bitmap = BitmapFactory.decodeFile(file.absolutePath, decode) ?: return
+      val edge = maxOf(bitmap.width, bitmap.height)
+      val scaled =
+          if (edge > BACKGROUND_MAX_EDGE) {
+            val ratio = BACKGROUND_MAX_EDGE.toFloat() / edge
+            Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * ratio).toInt().coerceAtLeast(1),
+                (bitmap.height * ratio).toInt().coerceAtLeast(1),
+                true,
+            )
+          } else {
+            bitmap
+          }
+      val temporary = File(file.parentFile, file.name + ".shrink")
+      val written =
+          temporary.outputStream().buffered().use { output ->
+            scaled.compress(Bitmap.CompressFormat.JPEG, BACKGROUND_JPEG_QUALITY, output)
+          }
+      if (scaled !== bitmap) scaled.recycle()
+      bitmap.recycle()
+      if (written && temporary.length() > 0L && temporary.length() < file.length()) {
+        if (!temporary.renameTo(file)) temporary.copyTo(file, overwrite = true)
+      }
+      temporary.delete()
+    } catch (_: Exception) {} catch (_: OutOfMemoryError) {}
   }
 
   private fun pickBackgroundEntry(
@@ -1017,7 +1097,11 @@ class StreamResolver(
     private const val BACKGROUND_MAX_BYTES = 8L * 1024L * 1024L
     private const val STREAM_FILES_SHARE_PERCENT = 60
     private const val BACKGROUND_OSU_MAX_BYTES = 2L * 1024L * 1024L
-    private const val BACKGROUND_CACHE_LIMIT_BYTES = 24L * 1024L * 1024L
+    private const val BACKGROUND_CACHE_LIMIT_BYTES = 16L * 1024L * 1024L
+    private const val BACKGROUND_KEEP_BYTES = 450L * 1024L
+    private const val BACKGROUND_MAX_EDGE = 1920
+    private const val BACKGROUND_JPEG_QUALITY = 85
+    private const val MEDIA_COPY_DROP_DELAY_MS = 2_500L
     private val BACKGROUND_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
     private val BACKGROUND_EVENT = Regex("(?m)^\\s*(?:0|Background)\\s*,\\s*0\\s*,\\s*\"([^\"]+)\"")
 

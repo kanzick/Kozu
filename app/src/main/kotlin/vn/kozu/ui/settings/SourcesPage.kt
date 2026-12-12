@@ -13,6 +13,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +59,15 @@ fun SourcesPage(
   var showAdd by remember { mutableStateOf(false) }
 
   val mirrors = Mirrors.builtIn + settings.customMirrors
+  val findsAudioTitle = stringResource(R.string.how_kozu_finds_audio)
+  val findsAudioDesc = stringResource(R.string.full_song_mode_description)
+  val testLabel =
+      if (testing) stringResource(R.string.settings_testing)
+      else stringResource(R.string.settings_test_sources)
+  val reachableLabel = stringResource(R.string.osu_preview_reachable)
+  val unreachableLabel = stringResource(R.string.osu_preview_unreachable)
+  val addTitle = stringResource(R.string.settings_add_custom_mirror)
+  val addDesc = stringResource(R.string.settings_use_id_where_the_beatmapset_id_goes)
 
   SettingsScaffold(
       title = stringResource(R.string.sources),
@@ -62,76 +78,49 @@ fun SourcesPage(
         viewModel.testing.first { !it }
       },
   ) {
-    SettingsGroup(
-        title = null,
-        items =
-            listOf({
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    stringResource(R.string.how_kozu_finds_audio),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.full_song_mode_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  PrimaryPill(
-                      if (testing) stringResource(R.string.settings_testing)
-                      else stringResource(R.string.settings_test_sources),
-                      enabled = !testing,
-                  ) {
-                    viewModel.testMirrors()
-                  }
-                  Spacer(Modifier.width(12.dp))
-                  when (official) {
-                    true -> {
-                      Text(
-                          stringResource(R.string.osu_preview_reachable),
-                          style = MaterialTheme.typography.labelMedium,
-                          color = MaterialTheme.colorScheme.primary,
-                      )
-                    }
-
-                    false -> {
-                      Text(
-                          stringResource(R.string.osu_preview_unreachable),
-                          style = MaterialTheme.typography.labelMedium,
-                          color = MaterialTheme.colorScheme.error,
-                      )
-                    }
-
-                    null -> {}
-                  }
-                }
-              }
-            }),
-    )
-    Spacer(Modifier.height(24.dp))
-    SettingsGroup(
-        title = stringResource(R.string.mirrors),
-        items =
-            mirrors.map { mirror ->
-              @Composable {
-                MirrorRow(
-                    mirror = mirror,
-                    enabled = mirror.id !in settings.disabledMirrors,
-                    result = results[mirror.id],
-                    onToggle = { viewModel.setMirrorEnabled(mirror.id, it) },
-                    onRemove =
-                        if (mirror.builtIn) null else ({ viewModel.removeMirror(mirror.id) }),
-                )
-              }
-            } +
-                listOf<@Composable () -> Unit>({
-                  ActionRow(
-                      stringResource(R.string.settings_add_custom_mirror),
-                      stringResource(R.string.settings_use_id_where_the_beatmapset_id_goes),
-                      { showAdd = true },
+    SettingsSection(title = null) {
+      entry(
+          icon = Icons.Rounded.Cloud,
+          title = findsAudioTitle,
+          description = findsAudioDesc,
+          onClick = { if (!testing) viewModel.testMirrors() },
+          trailing = { PrefPill(testLabel, enabled = !testing) },
+          content =
+              if (official != null) {
+                {
+                  Spacer(Modifier.height(8.dp))
+                  Text(
+                      text = if (official == true) reachableLabel else unreachableLabel,
+                      style = MaterialTheme.typography.labelMedium,
+                      color =
+                          if (official == true) MaterialTheme.colorScheme.primary
+                          else MaterialTheme.colorScheme.error,
                   )
-                }),
-    )
+                }
+              } else {
+                null
+              },
+      )
+    }
+    SettingsSection(title = stringResource(R.string.mirrors)) {
+      mirrors.forEach { mirror ->
+        custom {
+          MirrorEntry(
+              mirror = mirror,
+              enabled = mirror.id !in settings.disabledMirrors,
+              result = results[mirror.id],
+              onToggle = { viewModel.setMirrorEnabled(mirror.id, it) },
+              onRemove = if (mirror.builtIn) null else ({ viewModel.removeMirror(mirror.id) }),
+          )
+        }
+      }
+      entry(
+          icon = Icons.Rounded.Add,
+          title = addTitle,
+          description = addDesc,
+          onClick = { showAdd = true },
+      )
+    }
   }
 
   if (showAdd) {
@@ -146,45 +135,55 @@ fun SourcesPage(
 }
 
 @Composable
-private fun MirrorRow(
+private fun MirrorEntry(
     mirror: Mirror,
     enabled: Boolean,
     result: MirrorTestResult?,
     onToggle: (Boolean) -> Unit,
     onRemove: (() -> Unit)?,
 ) {
-  Column {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Column(Modifier.weight(1f)) {
-        Text(mirror.name, style = MaterialTheme.typography.titleMedium)
-        Text(
-            mirror.downloadUrl.substringAfter("://").substringBefore('/'),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+  val removeLabel = stringResource(R.string.remove)
+  val resultText =
+      result?.let {
+        "${it.note} · ${it.millis} ms" +
+            when (it.previewOk) {
+              true -> " · preview ok"
+              false -> " · preview failed"
+              null -> ""
+            }
       }
-      Switch(checked = enabled, onCheckedChange = onToggle)
-    }
-    if (result != null) {
-      Spacer(Modifier.height(6.dp))
-      val color =
-          if (result.reachable) MaterialTheme.colorScheme.primary
-          else MaterialTheme.colorScheme.error
-      Text(
-          "${result.note} · ${result.millis} ms" +
-              when (result.previewOk) {
-                true -> " · preview ok"
-                false -> " · preview failed"
-                null -> ""
-              },
-          style = MaterialTheme.typography.labelMedium,
-          color = color,
-      )
-    }
-    if (onRemove != null) {
-      TextButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
-    }
-  }
+  PrefItem(
+      title = mirror.name,
+      description = mirror.downloadUrl.substringAfter("://").substringBefore('/'),
+      icon = Icons.Rounded.Public,
+      checked = enabled,
+      onCheckedChange = onToggle,
+      trailing = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          if (onRemove != null) {
+            IconButton(onClick = onRemove) {
+              Icon(Icons.Rounded.Delete, contentDescription = removeLabel)
+            }
+          }
+          PrefSwitchControl(checked = enabled, enabled = true)
+        }
+      },
+      content =
+          if (result != null && resultText != null) {
+            {
+              Spacer(Modifier.height(6.dp))
+              Text(
+                  text = resultText,
+                  style = MaterialTheme.typography.labelMedium,
+                  color =
+                      if (result.reachable) MaterialTheme.colorScheme.primary
+                      else MaterialTheme.colorScheme.error,
+              )
+            }
+          } else {
+            null
+          },
+  )
 }
 
 @Composable

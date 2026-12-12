@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="kozu_window_background">#FFFFF7F9</color>
+    <color name="kozu_window_light">#FFFAFAFC</color>
+    <color name="kozu_window_dark">#FF121316</color>
 </resources>

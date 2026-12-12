@@ -60,7 +60,7 @@ class SettingsStore(
             streamCacheMb =
                 prefsCache
                     .getInt("startup_stream_cache_mb", latestSnapshot.streamCacheMb)
-                    .coerceIn(128, 2048),
+                    .coerceIn(64, 2048),
             hiFiMode = prefsCache.getBoolean("startup_hifi_mode", latestSnapshot.hiFiMode),
             rememberShuffle =
                 prefsCache.getBoolean("startup_remember_shuffle", latestSnapshot.rememberShuffle),
@@ -72,7 +72,7 @@ class SettingsStore(
   val cachedThemePreset: ThemePreset
     get() =
         prefsCache.getString("theme_preset", null)?.let(ThemePreset::fromKey)
-            ?: if (prefsCache.contains("accent")) ThemePreset.CUSTOM else ThemePreset.OSU
+            ?: if (prefsCache.contains("accent")) ThemePreset.CUSTOM else ThemePreset.DYNAMIC
 
   private val onboardingPrefs =
       appContext.getSharedPreferences("kozu_onboarding", Context.MODE_PRIVATE)
@@ -302,7 +302,7 @@ class SettingsStore(
                     themePreset =
                         prefs[Keys.themePreset]?.let(ThemePreset::fromKey)
                             ?: if (prefs[Keys.accent] != null) ThemePreset.CUSTOM
-                            else ThemePreset.OSU,
+                            else ThemePreset.DYNAMIC,
                     displayName = prefs[Keys.displayName].orEmpty(),
                     osuClientId = prefs[Keys.clientId].orEmpty(),
                     osuClientSecret = prefs[Keys.clientSecret].orEmpty(),
@@ -349,7 +349,7 @@ class SettingsStore(
                             prefs[Keys.artworkQualityWifi] ?: ArtworkQuality.HIGH.key
                         ),
                     artworkQualityMobile = ArtworkQuality.fromKey(prefs[Keys.artworkQualityMobile]),
-                    imageCacheMb = (prefs[Keys.imageCacheMb] ?: 128).coerceIn(32, 1024),
+                    imageCacheMb = (prefs[Keys.imageCacheMb] ?: 64).coerceIn(16, 256),
                     keepPlayingAfterClose = prefs[Keys.keepPlayingAfterClose] ?: true,
                     resumeOnHeadset = prefs[Keys.resumeOnHeadset] ?: false,
                     pauseOnHeadsetDisconnect = prefs[Keys.pauseOnHeadsetDisconnect] ?: true,
@@ -406,7 +406,7 @@ class SettingsStore(
             if (prefsCache.getInt("startup_stream_cache_mb", -1) != snapshot.streamCacheMb) {
               cacheEditor.putInt(
                   "startup_stream_cache_mb",
-                  snapshot.streamCacheMb.coerceIn(128, 2048),
+                  snapshot.streamCacheMb.coerceIn(64, 2048),
               )
             }
             if (
@@ -497,7 +497,7 @@ class SettingsStore(
   }
 
   suspend fun setStreamCacheMb(mb: Int) {
-    val normalized = mb.coerceIn(128, 2048)
+    val normalized = mb.coerceIn(64, 2048)
     withContext(Dispatchers.IO) {
       check(prefsCache.edit().putInt("startup_stream_cache_mb", normalized).commit()) {
         "Could not persist the startup audio cache preference"
@@ -620,7 +620,7 @@ class SettingsStore(
   }
 
   suspend fun setImageCacheMb(value: Int) {
-    val normalized = value.coerceIn(32, 1024)
+    val normalized = value.coerceIn(16, 256)
     withContext(Dispatchers.IO) {
       check(prefsCache.edit().putInt("image_cache_mb", normalized).commit()) {
         "Could not persist the image cache limit"

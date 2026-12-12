@@ -58,8 +58,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -141,10 +143,33 @@ import vn.kozu.ui.theme.AppTheme
 import vn.kozu.ui.theme.ArtworkPalette
 import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.KozuTransitions
+import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
 
 @Composable
 fun App() {
+  ProvideAppLocale { AppContent() }
+}
+
+@Composable
+private fun ProvideAppLocale(content: @Composable () -> Unit) {
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    content()
+    return
+  }
+  val base = LocalContext.current
+  val revision by AppLocaleManager.revision.collectAsStateWithLifecycle()
+  val localized = remember(base, revision) { AppLocaleManager.localizedContext(base) }
+  CompositionLocalProvider(
+      LocalContext provides localized,
+      LocalConfiguration provides localized.resources.configuration,
+      LocalResources provides localized.resources,
+      content = content,
+  )
+}
+
+@Composable
+private fun AppContent() {
   val context = LocalContext.current
   val container = remember { (context.applicationContext as MainApplication).container }
   val playback = container.playback
@@ -209,6 +234,7 @@ fun App() {
       darkTheme = dark,
       amoled = settings.amoled,
       glass = glassEnabled,
+      animateColors = !settings.performanceMode,
       appStyle = settings.appStyle,
       appFont = settings.appFont,
       appearance = settings.appearance,

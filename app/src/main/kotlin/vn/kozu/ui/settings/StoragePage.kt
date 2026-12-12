@@ -156,7 +156,7 @@ fun StoragePage(
       dropdown(
           Setting.STREAM_CACHE,
           settings.streamCacheMb,
-          listOf(128, 256, 512, 1024, 2048),
+          listOf(64, 128, 256, 512, 1024, 2048),
           { sizeLabel(it) },
           description =
               AppStrings.get(R.string.s_using_for_cached_audio_streams, formatBytes(streamBytes)),

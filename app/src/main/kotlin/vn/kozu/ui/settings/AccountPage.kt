@@ -28,6 +28,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -103,6 +107,35 @@ fun AccountPage(
     }
   }
 
+  val refreshLabel = stringResource(R.string.settings_refresh)
+  val refreshingLabel = stringResource(R.string.refreshing)
+  val signOutLabel = stringResource(R.string.sign_out)
+  val signedInLabel = stringResource(R.string.signed_in)
+  val profileLoadingDesc =
+      stringResource(R.string.your_osu_profile_is_loading_refresh_it_if_it_takes_t)
+  val loadProfileLabel = stringResource(R.string.settings_load_profile)
+  val signInLabel = stringResource(R.string.sign_in_with_osu)
+  val signInAction =
+      if (verify == VerifyState.Checking) {
+        stringResource(R.string.settings_checking_oauth_application)
+      } else {
+        stringResource(R.string.sign_in_with_osu)
+      }
+  val connectDesc =
+      stringResource(R.string.connect_your_osu_profile_to_show_your_avatar_ranks_a)
+  val credentialsNote =
+      stringResource(R.string.your_oauth_application_details_will_be_requested_in)
+  val startLogin: () -> Unit = {
+    if (verify != VerifyState.Checking) {
+      continueLoginAfterVerify = true
+      if (settings.hasCredentials) {
+        viewModel.saveAndVerify(settings.osuClientId, settings.osuClientSecret)
+      } else {
+        showCredentialsDialog = true
+      }
+    }
+  }
+
   SettingsScaffold(
       title = stringResource(R.string.account),
       onBack = onBack,
@@ -114,104 +147,69 @@ fun AccountPage(
   ) {
     val current = profile
     if (loggedIn && current != null) {
-      ProfileHeader(current)
-      Spacer(Modifier.height(14.dp))
-      ProfileStats(current)
-      Spacer(Modifier.height(14.dp))
-      Row(
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-      ) {
-        SecondaryPill(
-            if (loading) stringResource(R.string.refreshing)
-            else stringResource(R.string.settings_refresh)
-        ) {
-          viewModel.refreshProfile()
-        }
-        TextButton(onClick = { viewModel.logout() }) {
-          Text(text = stringResource(R.string.sign_out))
-        }
+      Box(Modifier.padding(horizontal = 14.dp)) { ProfileHeader(current) }
+      Spacer(Modifier.height(10.dp))
+      Box(Modifier.padding(horizontal = 14.dp)) { ProfileStats(current) }
+      Spacer(Modifier.height(16.dp))
+      SettingsSection(title = null) {
+        entry(
+            icon = Icons.Rounded.Refresh,
+            title = if (loading) refreshingLabel else refreshLabel,
+            onClick = { viewModel.refreshProfile() },
+        )
+        entry(
+            icon = Icons.AutoMirrored.Rounded.Logout,
+            title = signOutLabel,
+            onClick = { viewModel.logout() },
+        )
       }
-      Spacer(Modifier.height(24.dp))
     } else if (loggedIn) {
-      SettingsGroup(
-          title = null,
-          items =
-              listOf({
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                  Text(
-                      text = stringResource(R.string.signed_in),
-                      style = MaterialTheme.typography.titleMedium,
-                  )
-                  Text(
-                      text =
-                          stringResource(
-                              R.string.your_osu_profile_is_loading_refresh_it_if_it_takes_t
-                          ),
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                  if (loading) KozuInlineLoading()
-                  Row(
-                      horizontalArrangement = Arrangement.spacedBy(10.dp),
-                      verticalAlignment = Alignment.CenterVertically,
-                  ) {
-                    SecondaryPill(stringResource(R.string.settings_load_profile)) {
-                      viewModel.refreshProfile()
-                    }
-                    TextButton(onClick = { viewModel.logout() }) {
-                      Text(text = stringResource(R.string.sign_out))
-                    }
+      SettingsSection(title = null) {
+        entry(
+            icon = Icons.Rounded.AccountCircle,
+            title = signedInLabel,
+            description = profileLoadingDesc,
+            onClick = { viewModel.refreshProfile() },
+            trailing = { PrefPill(loadProfileLabel) },
+            content =
+                if (loading) {
+                  {
+                    Spacer(Modifier.height(10.dp))
+                    KozuInlineLoading()
                   }
-                }
-              }),
-      )
-      Spacer(Modifier.height(24.dp))
+                } else {
+                  null
+                },
+        )
+        entry(
+            icon = Icons.AutoMirrored.Rounded.Logout,
+            title = signOutLabel,
+            onClick = { viewModel.logout() },
+        )
+      }
     } else {
-      SettingsGroup(
-          title = null,
-          items =
-              listOf({
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                  Text(
-                      text = stringResource(R.string.sign_in_with_osu),
-                      style = MaterialTheme.typography.titleLarge,
-                  )
-                  Text(
-                      text =
-                          stringResource(
-                              R.string.connect_your_osu_profile_to_show_your_avatar_ranks_a
-                          ),
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                  PrimaryPill(
-                      label =
-                          if (verify == VerifyState.Checking)
-                              stringResource(R.string.settings_checking_oauth_application)
-                          else stringResource(R.string.sign_in_with_osu),
-                      enabled = verify != VerifyState.Checking,
-                  ) {
-                    continueLoginAfterVerify = true
-                    if (settings.hasCredentials) {
-                      viewModel.saveAndVerify(settings.osuClientId, settings.osuClientSecret)
-                    } else {
-                      showCredentialsDialog = true
-                    }
-                  }
-                  if (!settings.hasCredentials) {
+      SettingsSection(title = null) {
+        entry(
+            icon = Icons.AutoMirrored.Rounded.Login,
+            title = signInLabel,
+            description = connectDesc,
+            onClick = startLogin,
+            trailing = { PrefPill(signInAction, enabled = verify != VerifyState.Checking) },
+            content =
+                if (!settings.hasCredentials) {
+                  {
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        text =
-                            stringResource(
-                                R.string.your_oauth_application_details_will_be_requested_in
-                            ),
+                        text = credentialsNote,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
                   }
-                }
-              }),
-      )
+                } else {
+                  null
+                },
+        )
+      }
     }
   }
 

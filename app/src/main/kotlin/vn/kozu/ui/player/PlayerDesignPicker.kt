@@ -16,10 +16,7 @@ fun PlayerDesignSheet(
       options = PlayerLayoutStyle.entries.toList(),
       selected = selected,
       label = { it.label },
-      onSelect = { style ->
-        onSelect(style)
-        onDismiss()
-      },
+      onSelect = onSelect,
       onDismiss = onDismiss,
   )
 }

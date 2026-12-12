@@ -28,9 +28,12 @@ class CacheCleaner(
 
         streams.trimTo(current.streamCacheMb)
         if (!current.autoCleanCache) return@withContext false
-        val limit = current.streamCacheMb.coerceAtLeast(1) * 1024L * 1024L
-        if (streamBytes() <= limit) return@withContext false
-        clearStreams()
+        streams.trimStale(STALE_MS)
+        PlaybackService.trimStaleMedia()
         true
       }
+
+  private companion object {
+    const val STALE_MS = 14L * 24L * 60L * 60L * 1000L
+  }
 }

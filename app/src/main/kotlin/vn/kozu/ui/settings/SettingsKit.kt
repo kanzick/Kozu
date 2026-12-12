@@ -1,15 +1,34 @@
+@file:OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalFoundationApi::class,
+)
+
 package vn.kozu.ui.settings
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,91 +42,148 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SheetValue
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp as lerpDp
-import kotlinx.coroutines.delay
+import androidx.graphics.shapes.Morph
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
-import vn.kozu.ui.components.LocalScrollViewport
-import vn.kozu.ui.components.ScrollViewport
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.Slider
-import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.popupContainerColor
+import vn.kozu.ui.components.rememberKozuSheetState
 import vn.kozu.ui.components.rememberKozuHaptics
-import vn.kozu.ui.components.scrollReveal
 import vn.kozu.ui.components.sheetContentMaxHeight
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
+import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.MorphShape
 
 val LocalSettingsHighlight = compositionLocalOf<String?> { null }
 
-private val LargeCorner = 26.dp
-private val SmallCorner = 5.dp
+enum class PrefPosition {
+  Single,
+  First,
+  Middle,
+  Last,
+}
+
+val LocalPrefPosition = compositionLocalOf<PrefPosition?> { null }
+
+private val GroupLargeCorner = 28.dp
+private val GroupSmallCorner = 6.dp
+private val PressedCorner = 20.dp
+private val GroupInset = 14.dp
+private val ItemPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+private val BadgeSize = 40.dp
+private const val BadgeRotation = 40f
+private const val SheetOptionMaxHeight = 520
 
 fun groupShape(
     index: Int,
     count: Int,
-): Shape {
-  val top = if (index == 0) LargeCorner else SmallCorner
-  val bottom = if (index == count - 1) LargeCorner else SmallCorner
-  return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}
+): Shape = positionShape(positionOf(index, count))
+
+private fun positionOf(
+    index: Int,
+    count: Int,
+): PrefPosition =
+    when {
+      count <= 1 -> PrefPosition.Single
+      index == 0 -> PrefPosition.First
+      index == count - 1 -> PrefPosition.Last
+      else -> PrefPosition.Middle
+    }
+
+private fun positionShape(position: PrefPosition?): Shape =
+    when (position) {
+      null,
+      PrefPosition.Single -> RoundedCornerShape(GroupLargeCorner)
+
+      PrefPosition.First ->
+          RoundedCornerShape(
+              topStart = GroupLargeCorner,
+              topEnd = GroupLargeCorner,
+              bottomEnd = GroupSmallCorner,
+              bottomStart = GroupSmallCorner,
+          )
+
+      PrefPosition.Middle -> RoundedCornerShape(GroupSmallCorner)
+
+      PrefPosition.Last ->
+          RoundedCornerShape(
+              topStart = GroupSmallCorner,
+              topEnd = GroupSmallCorner,
+              bottomEnd = GroupLargeCorner,
+              bottomStart = GroupLargeCorner,
+          )
+    }
 
 @Composable
 fun SettingsPageScaffold(
@@ -117,146 +193,664 @@ fun SettingsPageScaffold(
     onRefresh: (suspend () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-  val density = LocalDensity.current
-  val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-  val maxPx = with(density) { (statusTop + 176.dp).toPx() }
-  val minPx = with(density) { (statusTop + 64.dp).toPx() }
-  var headerPx by remember(maxPx) { mutableFloatStateOf(maxPx) }
-  val scroll = rememberScrollState()
+  val bottomInset =
+      WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+          LocalOverlayBottomInset.current
+  val backLabel = stringResource(R.string.back)
 
-  val connection =
-      remember(minPx, maxPx) {
-        object : NestedScrollConnection {
-          override fun onPreScroll(
-              available: Offset,
-              source: NestedScrollSource,
-          ): Offset {
-            val dy = available.y
-            if (dy > 0f && scroll.value > 0) return Offset.Zero
-            val old = headerPx
-            val updated = (old + dy).coerceIn(minPx, maxPx)
-            headerPx = updated
-            return Offset(0f, updated - old)
-          }
+  Scaffold(
+      modifier = modifier.fillMaxSize().tonalBackdrop(),
+      containerColor = Color.Transparent,
+      contentWindowInsets = WindowInsets(0, 0, 0, 0),
+      topBar = {
+        TopAppBar(
+            title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = {
+              IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backLabel)
+              }
+            },
+            colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                ),
+        )
+      },
+  ) { innerPadding ->
+    val scroll = rememberScrollState()
+    val page: @Composable () -> Unit = {
+      Column(
+          modifier =
+              Modifier.fillMaxSize()
+                  .imePadding()
+                  .verticalScroll(scroll)
+                  .padding(horizontal = 16.dp)
+                  .padding(top = 4.dp, bottom = bottomInset + 32.dp),
+          content = content,
+      )
+    }
+    Box(
+        modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+      Box(modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize()) {
+        if (onRefresh != null) {
+          AutoRefreshBox(onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) { page() }
+        } else {
+          page()
         }
-      }
-
-  LaunchedEffect(scroll.isScrollInProgress, minPx, maxPx) {
-    if (scroll.isScrollInProgress) return@LaunchedEffect
-    val expand = headerPx > (minPx + maxPx) / 2f && scroll.value == 0
-    val target = if (expand) maxPx else minPx
-    if (headerPx != target) {
-      animate(
-          initialValue = headerPx,
-          targetValue = target,
-          animationSpec = spring(stiffness = Spring.StiffnessMedium),
-      ) { value, _ ->
-        headerPx = value
       }
     }
   }
+}
 
-  val fraction = ((maxPx - headerPx) / (maxPx - minPx)).coerceIn(0f, 1f)
-  val headerDp = with(density) { headerPx.toDp() }
+@Composable
+private fun <T> prefSpec(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    if (LocalPerformanceMode.current) {
+      androidx.compose.animation.core.snap()
+    } else {
+      KozuMotion.press()
+    }
 
-  val viewport = remember { ScrollViewport() }
-  val overlayInset = LocalOverlayBottomInset.current
-  val navBottomPx = WindowInsets.navigationBars.getBottom(density)
-  val overlayInsetPx = with(density) { overlayInset.toPx() }
+@Composable
+private fun prefItemColors(container: Color): ListItemColors {
+  val scheme = MaterialTheme.colorScheme
+  return ListItemDefaults.segmentedColors(
+      containerColor = container,
+      contentColor = scheme.onSurface,
+      supportingContentColor = scheme.onSurfaceVariant,
+      trailingContentColor = scheme.onSurfaceVariant,
+      disabledContainerColor = container,
+      selectedContainerColor = container,
+      selectedContentColor = scheme.onSurface,
+      selectedSupportingContentColor = scheme.onSurfaceVariant,
+      selectedTrailingContentColor = scheme.onSurfaceVariant,
+  )
+}
+
+@Composable
+private fun prefSheetColors(): ListItemColors =
+    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+
+@Composable
+internal fun PrefItem(
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    icon: ImageVector? = null,
+    setting: Setting? = null,
+    enabled: Boolean = true,
+    checked: Boolean? = null,
+    selected: Boolean = false,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    content: (@Composable () -> Unit)? = null,
+    shape: Shape? = null,
+) {
+  val position = LocalPrefPosition.current
+  val inGroup = position != null
+  val resting = shape ?: positionShape(position)
+  val shapes =
+      ListItemDefaults.shapes(
+          shape = resting,
+          selectedShape = resting,
+          pressedShape = if (shape != null) resting else RoundedCornerShape(PressedCorner),
+      )
+  val bring = remember { BringIntoViewRequester() }
+  val flash = rememberHubFlash(setting, bring)
+  val scheme = MaterialTheme.colorScheme
+  val colors = prefItemColors(lerp(scheme.surfaceContainerLow, scheme.primaryContainer, flash))
+  val interaction = remember { MutableInteractionSource() }
+  val pressed by interaction.collectIsPressedAsState()
+  val isChecked = checked == true || selected
+
+  val itemModifier =
+      modifier
+          .fillMaxWidth()
+          .bringIntoViewRequester(bring)
+          .padding(horizontal = if (inGroup) 0.dp else 16.dp, vertical = if (inGroup) 0.dp else 3.dp)
+
+  val leading: (@Composable () -> Unit)? =
+      icon?.let { vector ->
+        {
+          PrefIconBadge(
+              icon = vector,
+              active = pressed || isChecked,
+              highlighted = isChecked,
+              enabled = enabled,
+          )
+        }
+      }
+  val supporting: (@Composable () -> Unit)? =
+      if (!description.isNullOrBlank() || content != null) {
+        {
+          Column {
+            if (!description.isNullOrBlank()) {
+              Text(text = description, style = MaterialTheme.typography.bodyMedium)
+            }
+            content?.invoke()
+          }
+        }
+      } else {
+        null
+      }
+  val headline: @Composable () -> Unit = {
+    ProvideTextStyle(MaterialTheme.typography.titleMedium) { Text(text = title) }
+  }
+
+  when {
+    checked != null && onCheckedChange != null ->
+        SegmentedListItem(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            shapes = shapes,
+            modifier = itemModifier,
+            enabled = enabled,
+            leadingContent = leading,
+            trailingContent = trailing,
+            supportingContent = supporting,
+            colors = colors,
+            contentPadding = ItemPadding,
+            interactionSource = interaction,
+            content = headline,
+        )
+
+    onClick != null ->
+        SegmentedListItem(
+            onClick = onClick,
+            shapes = shapes,
+            modifier = itemModifier,
+            enabled = enabled,
+            leadingContent = leading,
+            trailingContent = trailing,
+            supportingContent = supporting,
+            colors = colors,
+            contentPadding = ItemPadding,
+            interactionSource = interaction,
+            content = headline,
+        )
+
+    else ->
+        SegmentedListItem(
+            shapes = shapes,
+            modifier = itemModifier,
+            enabled = enabled,
+            leadingContent = leading,
+            trailingContent = trailing,
+            supportingContent = supporting,
+            colors = colors,
+            contentPadding = ItemPadding,
+            content = headline,
+        )
+  }
+}
+
+@Composable
+internal fun PrefIconBadge(
+    icon: ImageVector,
+    active: Boolean = false,
+    highlighted: Boolean = false,
+    enabled: Boolean = true,
+) {
+  val scheme = MaterialTheme.colorScheme
+  val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+  val progress by
+      animateFloatAsState(
+          targetValue = if (active) 1f else 0f,
+          animationSpec = prefSpec(),
+          label = "prefBadgeMorph",
+      )
+  val container by
+      animateColorAsState(
+          targetValue = if (highlighted) scheme.primaryContainer else scheme.secondaryContainer,
+          animationSpec = prefSpec(),
+          label = "prefBadgeContainer",
+      )
+  val content by
+      animateColorAsState(
+          targetValue = if (highlighted) scheme.onPrimaryContainer else scheme.onSecondaryContainer,
+          animationSpec = prefSpec(),
+          label = "prefBadgeContent",
+      )
 
   Box(
       modifier =
-          modifier.fillMaxSize().tonalBackdrop().nestedScroll(connection).onGloballyPositioned {
-            viewport.bottomPx =
-                it.positionInWindow().y + it.size.height - navBottomPx - overlayInsetPx
-          },
+          Modifier.size(BadgeSize).graphicsLayer { alpha = if (enabled) 1f else 0.38f },
+      contentAlignment = Alignment.Center,
   ) {
-    CompositionLocalProvider(LocalScrollViewport provides viewport) {
-      val page: @Composable () -> Unit = {
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    .imePadding()
-                    .softTopEdge(scroll)
-                    .verticalScroll(scroll)
-                    .navigationBarsPadding()
-                    .padding(bottom = overlayInset)
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = 32.dp),
-        ) {
-          content()
-        }
-      }
-      if (onRefresh != null) {
-        AutoRefreshBox(
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize().padding(top = headerDp),
-        ) {
-          page()
-        }
-      } else {
-        Box(Modifier.fillMaxSize().padding(top = headerDp)) { page() }
+    Box(
+        modifier =
+            Modifier.matchParentSize()
+                .graphicsLayer {
+                  val value = progress.coerceIn(0f, 1f)
+                  rotationZ = progress * BadgeRotation
+                  shape = MorphShape(morph, value)
+                  clip = true
+                }
+                .background(container),
+    )
+    CompositionLocalProvider(LocalContentColor provides content) {
+      Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(24.dp))
+    }
+  }
+}
+
+@Composable
+internal fun IconBadge(
+    icon: ImageVector,
+    enabled: Boolean = true,
+) {
+  PrefIconBadge(icon = icon, enabled = enabled)
+}
+
+@Composable
+fun ValueChip(
+    text: String,
+    leading: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+  val performance = LocalPerformanceMode.current
+  Box(
+      modifier =
+          Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
+              .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+              .padding(horizontal = 14.dp, vertical = 6.dp),
+  ) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      leading?.invoke()
+      AnimatedContent(
+          targetState = text,
+          transitionSpec = {
+            if (performance) {
+              EnterTransition.None togetherWith ExitTransition.None
+            } else {
+              (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
+                  fadeIn(KozuMotion.effects<Float>())) togetherWith
+                  (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
+                      fadeOut(KozuMotion.effects<Float>())) using
+                  SizeTransform(clip = false) { _, _ -> KozuMotion.spatial<IntSize>() }
+            }
+          },
+          label = "prefValueChip",
+      ) { value ->
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
       }
     }
+  }
+}
 
-    CollapsingHeader(
-        title = title,
-        fraction = fraction,
-        height = headerDp,
-        statusTop = statusTop,
-        onBack = onBack,
+@Composable
+private fun PrefChevron() {
+  Icon(
+      imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+      contentDescription = null,
+      modifier = Modifier.size(20.dp),
+  )
+}
+
+@Composable
+internal fun PrefPill(
+    label: String,
+    destructive: Boolean = false,
+    enabled: Boolean = true,
+) {
+  val scheme = MaterialTheme.colorScheme
+  Box(
+      modifier =
+          Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
+              .background(
+                  if (destructive) scheme.errorContainer else scheme.secondaryContainer,
+                  CircleShape,
+              )
+              .padding(horizontal = 16.dp, vertical = 8.dp),
+  ) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = if (destructive) scheme.onErrorContainer else scheme.onSecondaryContainer,
+        maxLines = 1,
     )
   }
 }
 
 @Composable
-private fun CollapsingHeader(
+internal fun PrefSwitch(
     title: String,
-    fraction: Float,
-    height: Dp,
-    statusTop: Dp,
-    onBack: () -> Unit,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    icon: ImageVector? = null,
+    setting: Setting? = null,
+    enabled: Boolean = true,
 ) {
-  val colors = MaterialTheme.colorScheme
-  Box(
-      modifier = Modifier.fillMaxWidth().height(height),
+  val haptics = rememberKozuHaptics()
+  PrefItem(
+      title = title,
+      modifier = modifier,
+      description = description,
+      icon = icon,
+      setting = setting,
+      enabled = enabled,
+      checked = checked,
+      onCheckedChange = {
+        haptics.tick()
+        onChange(it)
+      },
+      trailing = { PrefSwitchControl(checked = checked, enabled = enabled) },
+  )
+}
+
+@Composable
+internal fun PrefSwitchControl(
+    checked: Boolean,
+    enabled: Boolean,
+) {
+  val performance = LocalPerformanceMode.current
+  Switch(
+      checked = checked,
+      onCheckedChange = null,
+      enabled = enabled,
+      thumbContent = {
+        AnimatedContent(
+            targetState = checked,
+            transitionSpec = {
+              if (performance) {
+                EnterTransition.None togetherWith ExitTransition.None
+              } else {
+                (fadeIn(KozuMotion.effects<Float>()) +
+                    scaleIn(KozuMotion.press<Float>(), initialScale = 0.4f)) togetherWith
+                    (fadeOut(KozuMotion.effects<Float>()) +
+                        scaleOut(KozuMotion.press<Float>(), targetScale = 0.4f))
+              }
+            },
+            label = "prefSwitchThumb",
+        ) { value ->
+          Icon(
+              imageVector = if (value) Icons.Rounded.Check else Icons.Rounded.Close,
+              contentDescription = null,
+              modifier = Modifier.size(SwitchDefaults.IconSize),
+          )
+        }
+      },
+  )
+}
+
+@Composable
+private fun SheetScaffold(
+    title: String,
+    sheetState: SheetState,
+    onDismiss: () -> Unit,
+    actions: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+  ModalBottomSheet(
+      onDismissRequest = onDismiss,
+      sheetState = sheetState,
+      dragHandle = { SheetHandle() },
+      containerColor = MaterialTheme.colorScheme.surface,
   ) {
-    Surface(
+    Column(
         modifier =
-            Modifier.padding(start = 16.dp, top = statusTop + 8.dp)
-                .size(48.dp)
-                .bounceClick(onClick = onBack),
-        shape = CircleShape,
-        color = colors.surfaceContainerHighest,
+            Modifier.fillMaxWidth()
+                .navigationBarsPadding()
+                .sheetContentMaxHeight()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp),
     ) {
-      Box(contentAlignment = Alignment.Center) {
-        Icon(
-            Icons.AutoMirrored.Rounded.ArrowBack,
-            contentDescription = stringResource(R.string.back),
+      Box(
+          modifier =
+              Modifier.fillMaxWidth()
+                  .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 20.dp)
+                  .semantics { heading() },
+      ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
         )
       }
+      Box(modifier = Modifier.weight(1f, fill = false)) { content() }
+      if (actions != null) {
+        Spacer(Modifier.height(16.dp))
+        actions()
+      }
     }
-    Text(
-        text = title,
-        style = MaterialTheme.typography.displaySmall,
-        color = colors.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier =
-            Modifier.align(Alignment.BottomStart)
-                .padding(
-                    start = lerpDp(24.dp, 80.dp, fraction),
-                    end = 24.dp,
-                    bottom = lerpDp(20.dp, 17.dp, fraction),
-                )
-                .graphicsLayer {
-                  val scale = 1f - 0.4f * fraction
-                  scaleX = scale
-                  scaleY = scale
-                  transformOrigin = TransformOrigin(0f, 1f)
-                },
-    )
   }
+}
+
+@Composable
+private fun <T> SelectionSheet(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    leading: (@Composable (T) -> Unit)?,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
+  val sheetState = rememberKozuSheetState()
+  val scope = rememberCoroutineScope()
+  val colors = prefSheetColors()
+  val listState =
+      rememberLazyListState(initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0))
+  val dismiss: () -> Unit = {
+    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+  }
+
+  SheetScaffold(title = title, sheetState = sheetState, onDismiss = onDismiss) {
+    LazyColumn(
+        state = listState,
+        modifier =
+            Modifier.fillMaxWidth().heightIn(max = SheetOptionMaxHeight.dp).selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        contentPadding = PaddingValues(bottom = 8.dp),
+    ) {
+      itemsIndexed(options) { index, option ->
+        val isSelected = option == selected
+        SegmentedListItem(
+            selected = isSelected,
+            onClick = {
+              onSelect(option)
+              dismiss()
+            },
+            shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
+            leadingContent = { RadioButton(selected = isSelected, onClick = null) },
+            colors = colors,
+        ) {
+          Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            leading?.invoke(option)
+            Text(
+                text = label(option),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun <T> OptionSheet(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    leading: (@Composable (T) -> Unit)? = null,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
+  SelectionSheet(
+      title = title,
+      options = options,
+      selected = selected,
+      label = label,
+      leading = leading,
+      onSelect = onSelect,
+      onDismiss = onDismiss,
+  )
+}
+
+@Composable
+private fun <T> MultiSelectionSheet(
+    title: String,
+    options: List<T>,
+    selected: Set<T>,
+    label: @Composable (T) -> String,
+    toggle: (Set<T>, T, Boolean) -> Set<T>,
+    onApply: (Set<T>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+  val sheetState = rememberKozuSheetState()
+  val scope = rememberCoroutineScope()
+  val colors = prefSheetColors()
+  var draft by remember(selected) { mutableStateOf(selected) }
+  val dismiss: () -> Unit = {
+    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+  }
+
+  SheetScaffold(
+      title = title,
+      sheetState = sheetState,
+      onDismiss = onDismiss,
+      actions = {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          TextButton(onClick = dismiss, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.cancel))
+          }
+          FilledTonalButton(
+              onClick = {
+                onApply(draft)
+                dismiss()
+              },
+              modifier = Modifier.weight(1f),
+          ) {
+            Text(stringResource(R.string.done))
+          }
+        }
+      },
+  ) {
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().heightIn(max = SheetOptionMaxHeight.dp),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        contentPadding = PaddingValues(bottom = 8.dp),
+    ) {
+      itemsIndexed(options) { index, option ->
+        val checked = option in draft
+        SegmentedListItem(
+            checked = checked,
+            onCheckedChange = { draft = toggle(draft, option, it) },
+            shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
+            trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
+            colors = colors,
+        ) {
+          Text(
+              text = label(option),
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SliderDialog(
+    title: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    valueLabel: (Float) -> String,
+    description: String?,
+    onConfirm: (Float) -> Unit,
+    onDismiss: () -> Unit,
+) {
+  var draft by remember(value) { mutableFloatStateOf(value) }
+  val performance = LocalPerformanceMode.current
+  AlertDialog(
+      onDismissRequest = onDismiss,
+      containerColor = popupContainerColor(),
+      title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+      text = {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          AnimatedContent(
+              targetState = valueLabel(draft),
+              transitionSpec = {
+                if (performance) {
+                  EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                  (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
+                      fadeIn(KozuMotion.effects<Float>())) togetherWith
+                      (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
+                          fadeOut(KozuMotion.effects<Float>())) using
+                      SizeTransform(clip = false) { _, _ -> KozuMotion.spatial<IntSize>() }
+                }
+              },
+              contentAlignment = Alignment.Center,
+              label = "prefSliderValue",
+          ) { text ->
+            Text(
+                text = text,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+          }
+          if (!description.isNullOrBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          Spacer(Modifier.height(20.dp))
+          Slider(
+              value = draft,
+              onValueChange = { draft = it },
+              valueRange = range,
+              steps = steps,
+              modifier = Modifier.fillMaxWidth(),
+              contentDescription = title,
+          )
+        }
+      },
+      dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+      confirmButton = {
+        TextButton(onClick = { onConfirm(draft) }) { Text(stringResource(R.string.done)) }
+      },
+  )
 }
 
 class SettingsGroupScope {
@@ -272,8 +866,34 @@ class SettingsGroupScope {
       enabled: Boolean = true,
       description: String? = null,
       onChange: (Boolean) -> Unit,
-  ) = custom { shape ->
-    SwitchItem(setting, checked, enabled, description, shape, onChange)
+  ) = custom {
+    PrefSwitch(
+        title = setting.titleText(),
+        checked = checked,
+        onChange = onChange,
+        description = description ?: setting.descriptionText(),
+        icon = setting.icon,
+        setting = setting,
+        enabled = enabled,
+    )
+  }
+
+  fun toggle(
+      icon: ImageVector,
+      title: String,
+      checked: Boolean,
+      description: String? = null,
+      enabled: Boolean = true,
+      onChange: (Boolean) -> Unit,
+  ) = custom {
+    PrefSwitch(
+        title = title,
+        checked = checked,
+        onChange = onChange,
+        description = description,
+        icon = icon,
+        enabled = enabled,
+    )
   }
 
   fun <T> dropdown(
@@ -285,8 +905,44 @@ class SettingsGroupScope {
       leading: (@Composable (T) -> Unit)? = null,
       enabled: Boolean = true,
       onSelect: (T) -> Unit,
-  ) = custom { shape ->
-    DropdownItem(setting, value, options, label, description, leading, shape, enabled, onSelect)
+  ) = custom {
+    PrefChoice(
+        title = setting.titleText(),
+        description = description ?: setting.descriptionText(),
+        icon = setting.icon,
+        setting = setting,
+        value = value,
+        options = options,
+        label = label,
+        leading = leading,
+        enabled = enabled,
+        onSelect = onSelect,
+    )
+  }
+
+  fun <T> choice(
+      icon: ImageVector,
+      title: String,
+      value: T,
+      options: List<T>,
+      label: @Composable (T) -> String,
+      description: String? = null,
+      leading: (@Composable (T) -> Unit)? = null,
+      enabled: Boolean = true,
+      onSelect: (T) -> Unit,
+  ) = custom {
+    PrefChoice(
+        title = title,
+        description = description,
+        icon = icon,
+        setting = null,
+        value = value,
+        options = options,
+        label = label,
+        leading = leading,
+        enabled = enabled,
+        onSelect = onSelect,
+    )
   }
 
   fun <T> multiChoice(
@@ -298,18 +954,32 @@ class SettingsGroupScope {
       enabled: Boolean = true,
       toggle: (Set<T>, T, Boolean) -> Set<T>,
       onSelect: (Set<T>) -> Unit,
-  ) = custom { shape ->
-    MultiChoiceDropdownItem(
-        setting,
-        selected,
-        options,
-        label,
-        summary,
-        shape,
-        enabled,
-        toggle,
-        onSelect,
+  ) = custom {
+    var open by rememberSaveable { mutableStateOf(false) }
+    PrefItem(
+        title = setting.titleText(),
+        description = setting.descriptionText(),
+        icon = setting.icon,
+        setting = setting,
+        enabled = enabled,
+        onClick = { open = true },
+        trailing = { PrefChevron() },
+        content = {
+          Spacer(Modifier.height(8.dp))
+          ValueChip(summary, enabled = enabled)
+        },
     )
+    if (open) {
+      MultiSelectionSheet(
+          title = setting.titleText(),
+          options = options,
+          selected = selected,
+          label = label,
+          toggle = toggle,
+          onApply = onSelect,
+          onDismiss = { open = false },
+      )
+    }
   }
 
   fun slider(
@@ -322,23 +992,44 @@ class SettingsGroupScope {
       description: String? = null,
       unit: Float = 0f,
       onChange: (Float) -> Unit,
-  ) = custom { shape ->
-    val resolvedSteps =
-        if (unit > 0f) {
-          (((range.endInclusive - range.start) / unit).let { Math.round(it) } - 1).coerceAtLeast(0)
-        } else {
-          steps
-        }
-    SliderItem(
-        setting,
-        value,
-        range,
-        resolvedSteps,
-        valueLabel,
-        enabled,
-        description,
-        shape,
-        onChange,
+  ) = custom {
+    PrefSlider(
+        title = setting.titleText(),
+        description = description ?: setting.descriptionText(),
+        icon = setting.icon,
+        setting = setting,
+        value = value,
+        range = range,
+        steps = resolveSteps(range, steps, unit),
+        valueLabel = valueLabel,
+        enabled = enabled,
+        onChange = onChange,
+    )
+  }
+
+  fun slide(
+      icon: ImageVector,
+      title: String,
+      value: Float,
+      range: ClosedFloatingPointRange<Float>,
+      valueLabel: (Float) -> String,
+      steps: Int = 0,
+      enabled: Boolean = true,
+      description: String? = null,
+      unit: Float = 0f,
+      onChange: (Float) -> Unit,
+  ) = custom {
+    PrefSlider(
+        title = title,
+        description = description,
+        icon = icon,
+        setting = null,
+        value = value,
+        range = range,
+        steps = resolveSteps(range, steps, unit),
+        valueLabel = valueLabel,
+        enabled = enabled,
+        onChange = onChange,
     )
   }
 
@@ -347,8 +1038,24 @@ class SettingsGroupScope {
       value: String? = null,
       description: String? = null,
       onClick: () -> Unit,
-  ) = custom { shape ->
-    NavigationItem(setting, value, description, shape, onClick)
+  ) = custom {
+    PrefItem(
+        title = setting.titleText(),
+        description = description ?: setting.descriptionText(),
+        icon = setting.icon,
+        setting = setting,
+        onClick = onClick,
+        trailing = { PrefChevron() },
+        content =
+            if (value != null) {
+              {
+                Spacer(Modifier.height(8.dp))
+                ValueChip(value)
+              }
+            } else {
+              null
+            },
+    )
   }
 
   fun action(
@@ -358,8 +1065,52 @@ class SettingsGroupScope {
       enabled: Boolean = true,
       destructive: Boolean = false,
       onClick: () -> Unit,
-  ) = custom { shape ->
-    ActionItem(setting, label, description, enabled, destructive, shape, onClick)
+  ) = custom {
+    PrefItem(
+        title = setting.titleText(),
+        description = description ?: setting.descriptionText(),
+        icon = setting.icon,
+        setting = setting,
+        enabled = enabled,
+        onClick = onClick,
+        trailing = { PrefPill(label, destructive, enabled) },
+    )
+  }
+
+  fun entry(
+      icon: ImageVector?,
+      title: String,
+      description: String? = null,
+      value: String? = null,
+      enabled: Boolean = true,
+      onClick: (() -> Unit)? = null,
+      trailing: (@Composable () -> Unit)? = null,
+      content: (@Composable () -> Unit)? = null,
+  ) = custom {
+    val chevron: (@Composable () -> Unit)? =
+        if (onClick != null) {
+          { PrefChevron() }
+        } else {
+          null
+        }
+    val chip: (@Composable () -> Unit)? =
+        if (value != null) {
+          {
+            Spacer(Modifier.height(8.dp))
+            ValueChip(value, enabled = enabled)
+          }
+        } else {
+          null
+        }
+    PrefItem(
+        title = title,
+        description = description,
+        icon = icon,
+        enabled = enabled,
+        onClick = onClick,
+        trailing = trailing ?: chevron,
+        content = content ?: chip,
+    )
   }
 
   fun info(
@@ -367,8 +1118,117 @@ class SettingsGroupScope {
       title: String,
       value: String,
       description: String? = null,
-  ) = custom { shape ->
-    InfoItem(icon, title, value, description, shape)
+  ) = custom {
+    PrefItem(
+        title = title,
+        description = description,
+        icon = icon,
+        trailing = {
+          Text(
+              text = value,
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.primary,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.widthIn(max = 160.dp),
+          )
+        },
+    )
+  }
+}
+
+private fun resolveSteps(
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    unit: Float,
+): Int =
+    if (unit > 0f) {
+      (((range.endInclusive - range.start) / unit).roundToInt() - 1).coerceAtLeast(0)
+    } else {
+      steps
+    }
+
+@Composable
+private fun PrefSlider(
+    title: String,
+    description: String?,
+    icon: ImageVector,
+    setting: Setting?,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    valueLabel: (Float) -> String,
+    enabled: Boolean,
+    onChange: (Float) -> Unit,
+) {
+  var open by rememberSaveable { mutableStateOf(false) }
+  PrefItem(
+      title = title,
+      description = description,
+      icon = icon,
+      setting = setting,
+      enabled = enabled,
+      onClick = { open = true },
+      trailing = { PrefChevron() },
+      content = {
+        Spacer(Modifier.height(8.dp))
+        ValueChip(valueLabel(value), enabled = enabled)
+      },
+  )
+  if (open) {
+    SliderDialog(
+        title = title,
+        value = value,
+        range = range,
+        steps = steps,
+        valueLabel = valueLabel,
+        description = description,
+        onConfirm = {
+          onChange(it)
+          open = false
+        },
+        onDismiss = { open = false },
+    )
+  }
+}
+
+@Composable
+private fun <T> PrefChoice(
+    title: String,
+    description: String?,
+    icon: ImageVector,
+    setting: Setting?,
+    value: T,
+    options: List<T>,
+    label: @Composable (T) -> String,
+    leading: (@Composable (T) -> Unit)?,
+    enabled: Boolean,
+    onSelect: (T) -> Unit,
+) {
+  var open by rememberSaveable { mutableStateOf(false) }
+  PrefItem(
+      title = title,
+      description = description,
+      icon = icon,
+      setting = setting,
+      enabled = enabled,
+      onClick = { open = true },
+      trailing = { PrefChevron() },
+      content = {
+        Spacer(Modifier.height(8.dp))
+        ValueChip(label(value), leading?.let { { it(value) } }, enabled)
+      },
+  )
+  if (open) {
+    SelectionSheet(
+        title = title,
+        options = options,
+        selected = value,
+        label = label,
+        leading = leading,
+        onSelect = onSelect,
+        onDismiss = { open = false },
+    )
   }
 }
 
@@ -379,14 +1239,27 @@ fun SettingsSection(
     content: SettingsGroupScope.() -> Unit,
 ) {
   val scope = SettingsGroupScope().apply(content)
-  Column(modifier.fillMaxWidth()) {
-    if (title != null) {
-      SettingsSectionTitle(title)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      val count = scope.entries.size
+  val count = scope.entries.size
+  if (count == 0) return
+  val performance = LocalPerformanceMode.current
+
+  Column(modifier = modifier.fillMaxWidth()) {
+    if (title != null) SettingsSectionTitle(title)
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .then(
+                    if (performance) Modifier
+                    else Modifier.animateContentSize(KozuMotion.spatial<IntSize>()),
+                )
+                .padding(horizontal = GroupInset),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
       scope.entries.forEachIndexed { index, entry ->
-        entry(groupShape(index, count))
+        val position = positionOf(index, count)
+        CompositionLocalProvider(LocalPrefPosition provides position) {
+          entry(positionShape(position))
+        }
       }
     }
     Spacer(Modifier.height(10.dp))
@@ -398,12 +1271,15 @@ fun SettingsSectionTitle(title: String) {
   Text(
       text = title,
       style = MaterialTheme.typography.titleSmall,
+      fontWeight = FontWeight.SemiBold,
       color = MaterialTheme.colorScheme.primary,
-      modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 10.dp),
+      modifier =
+          Modifier.padding(horizontal = GroupInset + 20.dp, vertical = 10.dp).semantics {
+            heading()
+          },
   )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SettingCard(
     setting: Setting?,
@@ -412,31 +1288,11 @@ internal fun SettingCard(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-  val highlight = LocalSettingsHighlight.current
-  val isTarget = setting != null && highlight == setting.name
+  val scheme = MaterialTheme.colorScheme
   val bring = remember { BringIntoViewRequester() }
-  val flash = remember { Animatable(0f) }
-  val performance = LocalPerformanceMode.current
-
-  LaunchedEffect(isTarget) {
-    if (!isTarget) return@LaunchedEffect
-    delay(380)
-    bring.bringIntoView()
-    if (performance) {
-      flash.snapTo(1f)
-      delay(900)
-      flash.snapTo(0f)
-    } else {
-      repeat(2) {
-        flash.animateTo(1f, tween(260))
-        flash.animateTo(0f, tween(480))
-      }
-    }
-  }
-
-  val colors = MaterialTheme.colorScheme
-  val container = lerp(colors.surfaceContainer, colors.primaryContainer, flash.value)
-  val modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bring).scrollReveal()
+  val flash = rememberHubFlash(setting, bring)
+  val container = lerp(scheme.surfaceContainerLow, scheme.primaryContainer, flash)
+  val modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bring)
 
   if (onClick != null) {
     Surface(
@@ -445,7 +1301,7 @@ internal fun SettingCard(
         modifier = modifier,
         shape = shape,
         color = container,
-        contentColor = colors.onSurface,
+        contentColor = scheme.onSurface,
     ) {
       content()
     }
@@ -454,26 +1310,9 @@ internal fun SettingCard(
         modifier = modifier,
         shape = shape,
         color = container,
-        contentColor = colors.onSurface,
+        contentColor = scheme.onSurface,
     ) {
       content()
-    }
-  }
-}
-
-@Composable
-internal fun IconBadge(
-    icon: ImageVector,
-    enabled: Boolean = true,
-) {
-  Surface(
-      modifier = Modifier.size(44.dp),
-      shape = CircleShape,
-      color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (enabled) 1f else 0.5f),
-      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-  ) {
-    Box(contentAlignment = Alignment.Center) {
-      Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
     }
   }
 }
@@ -511,516 +1350,13 @@ internal fun ItemText(
 }
 
 @Composable
-private fun SwitchItem(
-    setting: Setting,
-    checked: Boolean,
-    enabled: Boolean,
-    description: String?,
-    shape: Shape,
-    onChange: (Boolean) -> Unit,
-) {
-  val haptics = rememberKozuHaptics()
-  SettingCard(
-      setting = setting,
-      shape = shape,
-      enabled = enabled,
-      onClick = {
-        haptics.tick()
-        onChange(!checked)
-      },
-  ) {
-    Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      IconBadge(setting.icon, enabled)
-      Spacer(Modifier.width(14.dp))
-      ItemText(
-          setting.titleText(),
-          description ?: setting.descriptionText(),
-          enabled,
-          Modifier.weight(1f),
-      )
-      Spacer(Modifier.width(12.dp))
-      Switch(
-          checked = checked,
-          onCheckedChange = {
-            haptics.tick()
-            onChange(it)
-          },
-          enabled = enabled,
-          thumbContent = {
-            Icon(
-                imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-            )
-          },
-      )
-    }
-  }
-}
-
-@Composable
-private fun <T> DropdownItem(
-    setting: Setting,
-    value: T,
-    options: List<T>,
-    label: @Composable (T) -> String,
-    description: String?,
-    leading: (@Composable (T) -> Unit)?,
-    shape: Shape,
-    enabled: Boolean,
-    onSelect: (T) -> Unit,
-) {
-  var open by rememberSaveable { mutableStateOf(false) }
-  SettingCard(
-      setting = setting,
-      shape = shape,
-      onClick = if (enabled) ({ open = true }) else null,
-  ) {
-    Row(
-        modifier =
-            Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.5f }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-      IconBadge(setting.icon)
-      Spacer(Modifier.width(14.dp))
-      ItemText(
-          setting.titleText(),
-          description ?: setting.descriptionText(),
-          modifier = Modifier.weight(1f),
-      ) {
-        Spacer(Modifier.height(10.dp))
-        ValueChip(label(value), leading?.let { { it(value) } })
-      }
-    }
-  }
-  if (open) {
-    OptionSheet(
-        title = setting.titleText(),
-        options = options,
-        selected = value,
-        label = label,
-        leading = leading,
-        onSelect = {
-          onSelect(it)
-          open = false
-        },
-        onDismiss = { open = false },
-    )
-  }
-}
-
-@Composable
-private fun <T> MultiChoiceDropdownItem(
-    setting: Setting,
-    selected: Set<T>,
-    options: List<T>,
-    label: @Composable (T) -> String,
-    summary: String,
-    shape: Shape,
-    enabled: Boolean,
-    toggle: (Set<T>, T, Boolean) -> Set<T>,
-    onSelect: (Set<T>) -> Unit,
-) {
-  var open by rememberSaveable { mutableStateOf(false) }
-  SettingCard(
-      setting = setting,
-      shape = shape,
-      onClick = if (enabled) ({ open = true }) else null,
-  ) {
-    Row(
-        modifier =
-            Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.5f }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-      IconBadge(setting.icon, enabled)
-      Spacer(Modifier.width(14.dp))
-      ItemText(setting.titleText(), setting.descriptionText(), modifier = Modifier.weight(1f)) {
-        Spacer(Modifier.height(10.dp))
-        ValueChip(summary)
-      }
-    }
-  }
-  if (open) {
-    MultiChoiceOptionSheet(
-        title = setting.titleText(),
-        options = options,
-        selected = selected,
-        label = label,
-        toggle = toggle,
-        onApply = {
-          onSelect(it)
-          open = false
-        },
-        onDismiss = { open = false },
-    )
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun <T> MultiChoiceOptionSheet(
-    title: String,
-    options: List<T>,
-    selected: Set<T>,
-    label: @Composable (T) -> String,
-    toggle: (Set<T>, T, Boolean) -> Set<T>,
-    onApply: (Set<T>) -> Unit,
-    onDismiss: () -> Unit,
-) {
-  var draft by remember(selected) { mutableStateOf(selected) }
-  ModalBottomSheet(
-      onDismissRequest = onDismiss,
-      dragHandle = { SheetHandle() },
-      sheetState =
-          rememberBottomSheetState(
-              initialValue = SheetValue.Hidden,
-              enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-          ),
-      containerColor = MaterialTheme.colorScheme.surface,
-  ) {
-    Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .navigationBarsPadding()
-                .sheetContentMaxHeight()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-    ) {
-      Text(
-          title,
-          style = MaterialTheme.typography.headlineSmall,
-          modifier = Modifier.padding(vertical = 8.dp),
-      )
-      Spacer(Modifier.height(8.dp))
-      options.forEachIndexed { index, option ->
-        val checked = option in draft
-        Surface(
-            onClick = {
-              draft = toggle(draft, option, !checked)
-            },
-            shape = groupShape(index, options.size),
-            color =
-                if (checked) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
-        ) {
-          Row(
-              modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-              verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-                text = label(option),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                color =
-                    if (checked) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurface,
-            )
-            Checkbox(
-                checked = checked,
-                onCheckedChange = { isChecked ->
-                  draft = toggle(draft, option, isChecked)
-                },
-            )
-          }
-        }
-        if (index < options.lastIndex) Spacer(Modifier.height(2.dp))
-      }
-      Spacer(Modifier.height(14.dp))
-      FilledTonalButton(
-          onClick = { onApply(draft) },
-          modifier = Modifier.fillMaxWidth(),
-      ) {
-        Text(stringResource(R.string.done))
-      }
-    }
-  }
-}
-
-@Composable
-fun ValueChip(
-    text: String,
-    leading: (@Composable () -> Unit)? = null,
-) {
-  Surface(
-      shape = RoundedCornerShape(16.dp),
-      color = MaterialTheme.colorScheme.surfaceContainerLowest,
-  ) {
-    Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      leading?.invoke()
-      Text(
-          text = text,
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.primary,
-          maxLines = 1,
-          softWrap = false,
-          overflow = TextOverflow.Ellipsis,
-      )
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> OptionSheet(
-    title: String,
-    options: List<T>,
-    selected: T,
-    label: @Composable (T) -> String,
-    leading: (@Composable (T) -> Unit)? = null,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
-) {
-  ModalBottomSheet(
-      onDismissRequest = onDismiss,
-      dragHandle = { SheetHandle() },
-      sheetState =
-          rememberBottomSheetState(
-              initialValue = SheetValue.Hidden,
-              enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-          ),
-      containerColor = MaterialTheme.colorScheme.surface,
-  ) {
-    Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .navigationBarsPadding()
-                .sheetContentMaxHeight()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-    ) {
-      Text(
-          title,
-          style = MaterialTheme.typography.headlineSmall,
-          modifier = Modifier.padding(vertical = 8.dp),
-      )
-      Spacer(Modifier.height(8.dp))
-      options.forEachIndexed { index, option ->
-        val isSelected = option == selected
-        Surface(
-            onClick = { onSelect(option) },
-            shape = groupShape(index, options.size),
-            color =
-                if (isSelected) {
-                  MaterialTheme.colorScheme.primaryContainer
-                } else {
-                  MaterialTheme.colorScheme.surfaceContainerHigh
-                },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp),
-        ) {
-          Row(
-              modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-              verticalAlignment = Alignment.CenterVertically,
-          ) {
-            leading?.let {
-              it(option)
-              Spacer(Modifier.width(12.dp))
-            }
-            Text(
-                label(option),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                color =
-                    if (isSelected) {
-                      MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                      MaterialTheme.colorScheme.onSurface
-                    },
-            )
-            if (isSelected) {
-              Icon(
-                  Icons.Rounded.Check,
-                  contentDescription = stringResource(R.string.selected),
-                  tint = MaterialTheme.colorScheme.onPrimaryContainer,
-              )
-            }
-          }
-        }
-        if (index < options.lastIndex) Spacer(Modifier.height(2.dp))
-      }
-    }
-  }
-}
-
-@Composable
-private fun SliderItem(
-    setting: Setting,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    valueLabel: (Float) -> String,
-    enabled: Boolean,
-    description: String?,
-    shape: Shape,
-    onChange: (Float) -> Unit,
-) {
-  var draft by remember { mutableFloatStateOf(value) }
-  var interacting by remember { mutableStateOf(false) }
-
-  LaunchedEffect(value) { if (!interacting) draft = value }
-  SettingCard(setting = setting, shape = shape, onClick = null) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-      Row(
-          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-          verticalAlignment = Alignment.CenterVertically,
-      ) {
-        IconBadge(setting.icon, enabled)
-        Spacer(Modifier.width(14.dp))
-
-        ItemText(
-            title = setting.titleText(),
-            description = description ?: setting.descriptionText(),
-            enabled = enabled,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            titleMaxLines = 1,
-            descriptionMaxLines = 2,
-        )
-        Spacer(Modifier.width(12.dp))
-        Box(
-            modifier = Modifier.width(92.dp),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-          ValueChip(valueLabel(draft))
-        }
-      }
-      Slider(
-          value = draft,
-          onValueChange = {
-            interacting = true
-            draft = it
-          },
-          onValueChangeFinished = {
-            interacting = false
-            onChange(draft)
-          },
-          valueRange = range,
-          steps = steps,
-          enabled = enabled,
-          contentDescription = setting.titleText(),
-          modifier = Modifier.padding(top = 10.dp),
-      )
-    }
-  }
-}
-
-@Composable
-private fun NavigationItem(
-    setting: Setting,
-    value: String?,
-    description: String?,
-    shape: Shape,
-    onClick: () -> Unit,
-) {
-  SettingCard(setting = setting, shape = shape, onClick = onClick) {
-    Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      IconBadge(setting.icon)
-      Spacer(Modifier.width(14.dp))
-      ItemText(
-          setting.titleText(),
-          description ?: setting.descriptionText(),
-          modifier = Modifier.weight(1f),
-      ) {
-        if (value != null) {
-          Spacer(Modifier.height(10.dp))
-          ValueChip(value)
-        }
-      }
-      Icon(
-          Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-  }
-}
-
-@Composable
-private fun ActionItem(
-    setting: Setting,
-    label: String,
-    description: String?,
-    enabled: Boolean,
-    destructive: Boolean,
-    shape: Shape,
-    onClick: () -> Unit,
-) {
-  SettingCard(setting = setting, shape = shape, onClick = null) {
-    Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-      IconBadge(setting.icon, enabled)
-      Spacer(Modifier.width(14.dp))
-      ItemText(
-          setting.titleText(),
-          description ?: setting.descriptionText(),
-          enabled,
-          Modifier.weight(1f),
-      ) {
-        Spacer(Modifier.height(12.dp))
-        if (destructive) {
-          OutlinedButton(onClick = onClick, enabled = enabled) {
-            Text(label, color = MaterialTheme.colorScheme.error)
-          }
-        } else {
-          FilledTonalButton(onClick = onClick, enabled = enabled) { Text(label) }
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun InfoItem(
-    icon: ImageVector,
-    title: String,
-    value: String,
-    description: String?,
-    shape: Shape,
-) {
-  SettingCard(setting = null, shape = shape, onClick = null) {
-    Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      IconBadge(icon)
-      Spacer(Modifier.width(14.dp))
-      ItemText(title, description, modifier = Modifier.weight(1f))
-      Spacer(Modifier.width(12.dp))
-      Text(
-          text = value,
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.primary,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.widthIn(max = 160.dp),
-      )
-    }
-  }
-}
-
-@Composable
 fun SettingsCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(LargeCorner),
-    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    shape: Shape = RoundedCornerShape(GroupLargeCorner),
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
   Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color) {
-    Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), content = content)
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), content = content)
   }
 }

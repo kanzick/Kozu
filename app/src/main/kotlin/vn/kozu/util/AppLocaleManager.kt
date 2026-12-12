@@ -1,16 +1,24 @@
 package vn.kozu.util
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import vn.kozu.domain.model.AppLanguage
 
 object AppLocaleManager {
   private const val PREFERENCES_NAME = "app_locale_preferences"
   private const val KEY_LANGUAGE_TAG = "app_language_tag"
   private const val KEY_PLATFORM_LOCALE_MIGRATED = "platform_locale_migrated"
+
+  private val revisionState = MutableStateFlow(0)
+  val revision: StateFlow<Int> = revisionState.asStateFlow()
 
   fun currentLanguageTag(context: Context): String {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -53,6 +61,7 @@ object AppLocaleManager {
           .edit()
           .putBoolean(KEY_PLATFORM_LOCALE_MIGRATED, true)
           .apply()
+      revisionState.value += 1
       return
     }
 
@@ -61,6 +70,30 @@ object AppLocaleManager {
         .edit()
         .putString(KEY_LANGUAGE_TAG, normalized)
         .apply()
+    Locale.setDefault(
+        if (normalized.isBlank()) {
+          Resources.getSystem().configuration.locales.get(0)
+        } else {
+          Locale.forLanguageTag(normalized)
+        },
+    )
+    revisionState.value += 1
+  }
+
+  fun localizedContext(base: Context): Context {
+    val tag = currentLanguageTag(base)
+    val configuration = Configuration(base.resources.configuration)
+    if (tag.isBlank()) {
+      configuration.setLocales(Resources.getSystem().configuration.locales)
+    } else {
+      val locale = Locale.forLanguageTag(tag)
+      configuration.setLocale(locale)
+      configuration.setLayoutDirection(locale)
+    }
+    val resources = base.createConfigurationContext(configuration).resources
+    return object : ContextWrapper(base) {
+      override fun getResources(): Resources = resources
+    }
   }
 
   private fun migrateLegacyPreference(

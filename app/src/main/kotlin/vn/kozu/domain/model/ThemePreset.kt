@@ -26,7 +26,7 @@ enum class ThemePreset(
       "dynamic",
       R.string.theme_preset_dynamic,
       R.string.theme_preset_dynamic_desc,
-      Color(0xFFFF66AA),
+      Color(0xFF6750A4),
   ),
   SAGE_GREEN(
       "sage_green",
@@ -90,6 +90,6 @@ enum class ThemePreset(
     get() = AppStrings.get(descriptionRes)
 
   companion object {
-    fun fromKey(key: String?): ThemePreset = entries.firstOrNull { it.key == key } ?: OSU
+    fun fromKey(key: String?): ThemePreset = entries.firstOrNull { it.key == key } ?: DYNAMIC
   }
 }

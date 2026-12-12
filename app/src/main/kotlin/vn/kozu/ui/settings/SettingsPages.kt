@@ -569,8 +569,9 @@ fun MusicPage(
       slider(
           Setting.IMAGE_CACHE,
           settings.imageCacheMb.toFloat(),
-          32f..1024f,
+          16f..256f,
           valueLabel = { "${it.toInt()} MB" },
+          unit = 16f,
       ) { value ->
         viewModel.save { setImageCacheMb(value.toInt()) }
       }

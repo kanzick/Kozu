@@ -187,6 +187,9 @@ class PlaybackService : MediaSessionService() {
         )
     mediaCache = cache
     liveCache = cache
+    if (initialSettings.autoCleanCache) {
+      scope.launch(Dispatchers.IO) { trimStaleMedia() }
+    }
 
     val playbackClient =
         container.httpClient
@@ -674,7 +677,8 @@ class PlaybackService : MediaSessionService() {
   companion object {
     private const val TAG = "PlaybackService"
     private const val MEDIA_CACHE_DIRECTORY = "kozu-media3-cache"
-    private const val MIN_CACHE_MB = 128
+    private const val MIN_CACHE_MB = 64
+    private const val STALE_CACHE_MS = 14L * 24L * 60L * 60L * 1000L
     private const val MAX_CACHE_MB = 2048
     private const val BYTES_PER_MEGABYTE = 1024L * 1024L
     private const val MEDIA_CACHE_SHARE_PERCENT = 40L
@@ -693,6 +697,30 @@ class PlaybackService : MediaSessionService() {
               MEDIA_CACHE_DIRECTORY,
           )
       return directory.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }
+
+    fun dropCachedResource(key: String) {
+      val cache = liveCache ?: return
+      try {
+        cache.removeResource(key)
+      } catch (e: Exception) {
+        Log.w(TAG, "Could not drop the duplicate playback cache entry", e)
+      }
+    }
+
+    fun trimStaleMedia() {
+      val cache = liveCache ?: return
+      val cutoff = System.currentTimeMillis() - STALE_CACHE_MS
+      try {
+        for (key in HashSet(cache.keys)) {
+          val spans = cache.getCachedSpans(key)
+          if (spans.isNotEmpty() && spans.all { it.lastTouchTimestamp < cutoff }) {
+            cache.removeResource(key)
+          }
+        }
+      } catch (e: Exception) {
+        Log.w(TAG, "Could not trim stale playback cache entries", e)
+      }
     }
 
     fun clearMediaCache(context: android.content.Context) {

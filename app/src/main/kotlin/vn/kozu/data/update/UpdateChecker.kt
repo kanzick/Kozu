@@ -11,6 +11,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -65,15 +68,23 @@ class UpdateChecker(
   private val currentVersion: String
     get() = installedVersion(appContext)
 
-  @Suppress("UNUSED_PARAMETER")
+  private val availableState = MutableStateFlow<UpdateResult.Available?>(null)
+  val available: StateFlow<UpdateResult.Available?> = availableState.asStateFlow()
+
   suspend fun check(channel: UpdateChannel = UpdateChannel.STABLE): UpdateResult =
       withContext(Dispatchers.IO) {
-        val viaApi = checkViaApi()
-        if (viaApi !is UpdateResult.Failed) return@withContext viaApi
-        checkViaFeed() ?: viaApi
+        val viaApi = checkViaApi(channel)
+        val result =
+            if (viaApi !is UpdateResult.Failed) viaApi else checkViaFeed(channel) ?: viaApi
+        when (result) {
+          is UpdateResult.Available -> availableState.value = result
+          is UpdateResult.UpToDate -> availableState.value = null
+          is UpdateResult.Failed -> Unit
+        }
+        result
       }
 
-  private fun checkViaApi(): UpdateResult {
+  private fun checkViaApi(channel: UpdateChannel): UpdateResult {
     val request =
         Request.Builder()
             .url(RELEASES_URL_API)
@@ -92,7 +103,7 @@ class UpdateChecker(
           }
 
           else -> {
-            parseReleases(response.body.string())
+            parseReleases(response.body.string(), channel)
           }
         }
       }
@@ -105,7 +116,7 @@ class UpdateChecker(
     }
   }
 
-  private fun checkViaFeed(): UpdateResult? =
+  private fun checkViaFeed(channel: UpdateChannel): UpdateResult? =
       try {
         val request =
             Request.Builder()
@@ -127,8 +138,10 @@ class UpdateChecker(
             if (title.isNullOrBlank()) null else Triple(title, entry, link ?: RELEASES_URL)
           }
           val best =
-              candidates.maxWithOrNull { x, y -> compareVersions(x.first, y.first) }
-                  ?: return@use null
+              candidates
+                  .filter { channel.isPrerelease || ParsedVersion.of(it.first).pre.isEmpty() }
+                  .maxWithOrNull { x, y -> compareVersions(x.first, y.first) }
+                  ?: return@use UpdateResult.UpToDate(currentVersion)
           val latest = best.first.trim()
           if (compareVersions(latest, currentVersion) > 0) {
             val notes =
@@ -172,7 +185,6 @@ class UpdateChecker(
       page: Int = 1,
   ): RecentCommitsResult =
       withContext(Dispatchers.IO) {
-        @Suppress("UNUSED_VARIABLE") val ignored = channel
         val requestedBranch = DEFAULT_BRANCH
         loadRecentPage(requestedBranch, page)?.let {
           return@withContext it
@@ -323,7 +335,10 @@ class UpdateChecker(
     return null
   }
 
-  private fun parseReleases(body: String): UpdateResult {
+  private fun parseReleases(
+      body: String,
+      channel: UpdateChannel,
+  ): UpdateResult {
     val releases =
         try {
           JSONArray(body)
@@ -335,7 +350,9 @@ class UpdateChecker(
         (0 until releases.length())
             .mapNotNull { releases.optJSONObject(it) }
             .filter {
-              !it.optBoolean("draft") && it.optString("tag_name").isNotBlank()
+              !it.optBoolean("draft") &&
+                  it.optString("tag_name").isNotBlank() &&
+                  (channel.isPrerelease || !it.optBoolean("prerelease"))
             }
             .maxWithOrNull { x, y ->
               compareVersions(x.optString("tag_name"), y.optString("tag_name"))
