@@ -148,119 +148,119 @@ import vn.kozu.util.AppStrings
 
 @Composable
 fun App() {
-  ProvideAppLocale { AppContent() }
+    ProvideAppLocale { AppContent() }
 }
 
 @Composable
 private fun ProvideAppLocale(content: @Composable () -> Unit) {
-  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-    content()
-    return
-  }
-  val base = LocalContext.current
-  val revision by AppLocaleManager.revision.collectAsStateWithLifecycle()
-  val localized = remember(base, revision) { AppLocaleManager.localizedContext(base) }
-  CompositionLocalProvider(
-      LocalContext provides localized,
-      LocalConfiguration provides localized.resources.configuration,
-      LocalResources provides localized.resources,
-      content = content,
-  )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        content()
+        return
+    }
+    val base = LocalContext.current
+    val revision by AppLocaleManager.revision.collectAsStateWithLifecycle()
+    val localized = remember(base, revision) { AppLocaleManager.localizedContext(base) }
+    CompositionLocalProvider(
+        LocalContext provides localized,
+        LocalConfiguration provides localized.resources.configuration,
+        LocalResources provides localized.resources,
+        content = content,
+    )
 }
 
 @Composable
 private fun AppContent() {
-  val context = LocalContext.current
-  val container = remember { (context.applicationContext as MainApplication).container }
-  val playback = container.playback
-  val cachedTheme = remember { container.settings.cachedThemeMode }
-  val cachedAccent = remember { container.settings.cachedAccent }
-  val cachedAmoled = remember { container.settings.cachedAmoled }
-  val settings by
-      container.settings.settings.collectAsStateWithLifecycle(
-          initialValue =
-              AppSettings(
-                  themeMode = cachedTheme,
-                  accent = cachedAccent,
-                  themePreset = container.settings.cachedThemePreset,
-                  amoled = cachedAmoled,
-                  startTab = container.settings.cachedStartTab,
-                  appFont = container.settings.cachedAppFont,
-                  appearance = container.settings.cachedAppearance,
-                  paletteStyle = container.settings.cachedPaletteStyle,
-                  refreshRate = container.settings.cachedRefreshRate,
-                  performanceMode = container.settings.cachedPerformanceMode,
-              ),
-      )
+    val context = LocalContext.current
+    val container = remember { (context.applicationContext as MainApplication).container }
+    val playback = container.playback
+    val cachedTheme = remember { container.settings.cachedThemeMode }
+    val cachedAccent = remember { container.settings.cachedAccent }
+    val cachedAmoled = remember { container.settings.cachedAmoled }
+    val settings by
+        container.settings.settings.collectAsStateWithLifecycle(
+            initialValue =
+                AppSettings(
+                    themeMode = cachedTheme,
+                    accent = cachedAccent,
+                    themePreset = container.settings.cachedThemePreset,
+                    amoled = cachedAmoled,
+                    startTab = container.settings.cachedStartTab,
+                    appFont = container.settings.cachedAppFont,
+                    appearance = container.settings.cachedAppearance,
+                    paletteStyle = container.settings.cachedPaletteStyle,
+                    refreshRate = container.settings.cachedRefreshRate,
+                    performanceMode = container.settings.cachedPerformanceMode,
+                ),
+        )
 
-  val state by playback.state.collectAsStateWithLifecycle()
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    container.localMusic.launchAutoScan()
-  }
-  val systemDark = isSystemInDarkTheme()
-  val dark =
-      when (settings.themeMode) {
-        ThemeMode.SYSTEM -> systemDark
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-      }
-
-  var artworkSeed by remember { mutableStateOf<Color?>(null) }
-  val currentTrack = state.current
-  LaunchedEffect(currentTrack?.id, settings.artworkColors) {
-    artworkSeed =
-        when {
-          !settings.artworkColors || currentTrack == null -> null
-          currentTrack.isLocal -> {
-            container.streams.resolveBackground(currentTrack.id, false)?.let {
-              ArtworkPalette.seedColor(it.toURI().toString())
-            }
-          }
-          else -> ArtworkPalette.seedColor(currentTrack.thumbUrl)
+    val state by playback.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        container.localMusic.launchAutoScan()
+    }
+    val systemDark = isSystemInDarkTheme()
+    val dark =
+        when (settings.themeMode) {
+            ThemeMode.SYSTEM -> systemDark
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
         }
-  }
 
-  val artwork = if (state.current != null) artworkSeed else null
-  val preset = settings.themePreset
-  val seed = artwork ?: if (preset == ThemePreset.CUSTOM) settings.accent.color else preset.seed
-  val paletteStyle =
-      if (artwork != null || preset == ThemePreset.CUSTOM) settings.paletteStyle else preset.style
-  val fixedPreset = artwork == null && preset != ThemePreset.CUSTOM
-
-  val glassEnabled = settings.glassActive
-
-  AppTheme(
-      seed = seed,
-      darkTheme = dark,
-      amoled = settings.amoled,
-      glass = glassEnabled,
-      animateColors = !settings.performanceMode,
-      appStyle = settings.appStyle,
-      appFont = settings.appFont,
-      appearance = settings.appearance,
-      paletteStyle = paletteStyle,
-      secondarySeed = if (fixedPreset) preset.secondary else null,
-      tertiarySeed = if (fixedPreset) preset.tertiary else null,
-      useSystemDynamic = artwork == null && preset == ThemePreset.DYNAMIC,
-  ) {
-    val view = LocalView.current
-    LaunchedEffect(settings.refreshRate) {
-      (view.context as? vn.kozu.MainActivity)?.applyRefreshRate(settings.refreshRate)
+    var artworkSeed by remember { mutableStateOf<Color?>(null) }
+    val currentTrack = state.current
+    LaunchedEffect(currentTrack?.id, settings.artworkColors) {
+        artworkSeed =
+            when {
+                !settings.artworkColors || currentTrack == null -> null
+                currentTrack.isLocal -> {
+                    container.streams.resolveBackground(currentTrack.id, false)?.let {
+                        ArtworkPalette.seedColor(it.toURI().toString())
+                    }
+                }
+                else -> ArtworkPalette.seedColor(currentTrack.thumbUrl)
+            }
     }
-    SideEffect {
-      val window = (view.context as? Activity)?.window
-      if (window != null) {
-        val controller = WindowCompat.getInsetsController(window, view)
-        controller.isAppearanceLightStatusBars = !dark
-        controller.isAppearanceLightNavigationBars = !dark
-      }
+
+    val artwork = if (state.current != null) artworkSeed else null
+    val preset = settings.themePreset
+    val seed = artwork ?: if (preset == ThemePreset.CUSTOM) settings.accent.color else preset.seed
+    val paletteStyle =
+        if (artwork != null || preset == ThemePreset.CUSTOM) settings.paletteStyle else preset.style
+    val fixedPreset = artwork == null && preset != ThemePreset.CUSTOM
+
+    val glassEnabled = settings.glassActive
+
+    AppTheme(
+        seed = seed,
+        darkTheme = dark,
+        amoled = settings.amoled,
+        glass = glassEnabled,
+        animateColors = !settings.performanceMode,
+        appStyle = settings.appStyle,
+        appFont = settings.appFont,
+        appearance = settings.appearance,
+        paletteStyle = paletteStyle,
+        secondarySeed = if (fixedPreset) preset.secondary else null,
+        tertiarySeed = if (fixedPreset) preset.tertiary else null,
+        useSystemDynamic = artwork == null && preset == ThemePreset.DYNAMIC,
+    ) {
+        val view = LocalView.current
+        LaunchedEffect(settings.refreshRate) {
+            (view.context as? vn.kozu.MainActivity)?.applyRefreshRate(settings.refreshRate)
+        }
+        SideEffect {
+            val window = (view.context as? Activity)?.window
+            if (window != null) {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !dark
+                controller.isAppearanceLightNavigationBars = !dark
+            }
+        }
+        KozuShell(container = container, settings = settings)
     }
-    KozuShell(container = container, settings = settings)
-  }
 }
 
 private val AppSettings.glassActive: Boolean
-  get() = liquidGlass && !performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    get() = liquidGlass && !performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 private fun MutableTransitionState<Boolean>.isFullyShown(): Boolean = currentState && targetState
 
@@ -269,833 +269,852 @@ private fun KozuShell(
     container: AppContainer,
     settings: AppSettings,
 ) {
-  val context = LocalContext.current
-  val playback = container.playback
-  val scope = rememberCoroutineScope()
-  val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val playback = container.playback
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
 
-  val state by playback.state.collectAsStateWithLifecycle()
-  val favoriteIds by
-      container.favorites.favoriteIds.collectAsStateWithLifecycle(initialValue = emptySet())
-  val isSupporter by
-      container.accounts.isSupporter.collectAsStateWithLifecycle(initialValue = false)
-  val playlists by
-      container.playlists.playlists.collectAsStateWithLifecycle(
-          initialValue = emptyList<Playlist>()
-      )
-  val downloadedSets by
-      container.downloadsStore.sets.collectAsStateWithLifecycle(
-          initialValue = emptyList<DownloadedSet>()
-      )
-  val activeDownloads by container.downloads.status.collectAsStateWithLifecycle()
-
-  val downloadInfo =
-      remember(downloadedSets, activeDownloads) {
-        DownloadInfo(
-            downloaded = downloadedSets.map { it.beatmap.id }.toSet(),
-            outdated = downloadedSets.filter { it.outdated }.map { it.beatmap.id }.toSet(),
-            active = activeDownloads,
+    val state by playback.state.collectAsStateWithLifecycle()
+    val favoriteIds by
+        container.favorites.favoriteIds.collectAsStateWithLifecycle(initialValue = emptySet())
+    val isSupporter by
+        container.accounts.isSupporter.collectAsStateWithLifecycle(initialValue = false)
+    val playlists by
+        container.playlists.playlists.collectAsStateWithLifecycle(
+            initialValue = emptyList<Playlist>(),
         )
-      }
+    val downloadedSets by
+        container.downloadsStore.sets.collectAsStateWithLifecycle(
+            initialValue = emptyList<DownloadedSet>(),
+        )
+    val activeDownloads by container.downloads.status.collectAsStateWithLifecycle()
 
-  var tab by rememberSaveable { mutableStateOf(settings.startTab.toNavigationTab()) }
-  var searchFocusSignal by remember { mutableIntStateOf(0) }
-  var lastSearchTap by remember { mutableLongStateOf(0L) }
-  var lastMainTab by rememberSaveable { mutableStateOf(NavigationTab.HOME) }
-  LaunchedEffect(tab) { if (tab != NavigationTab.SEARCH) lastMainTab = tab }
-  var playerOpen by rememberSaveable { mutableStateOf(false) }
-  var settingsOpen by rememberSaveable { mutableStateOf(false) }
-  var statsOpen by rememberSaveable { mutableStateOf(false) }
-  var newsOpen by rememberSaveable { mutableStateOf(false) }
-  var personName by rememberSaveable { mutableStateOf<String?>(null) }
-  var personKindKey by rememberSaveable { mutableStateOf(PersonKind.ARTIST.name) }
-  var personOnTopOfPlayer by rememberSaveable { mutableStateOf(false) }
-  var lastPersonName by remember { mutableStateOf("") }
-  var lastPersonKind by remember { mutableStateOf(PersonKind.ARTIST) }
-  LaunchedEffect(personName) {
-    personName?.let {
-      lastPersonName = it
-      lastPersonKind = PersonKind.valueOf(personKindKey)
-    }
-  }
-  val showOnboardingFirst = remember { !container.settings.onboardingCompleted }
-  var onboardingOpen by rememberSaveable { mutableStateOf(showOnboardingFirst) }
-  var allBeatmapsOpen by rememberSaveable { mutableStateOf(false) }
-  var formgamepage by rememberSaveable { mutableStateOf(false) }
-  var gameMapPickerViewModel by remember { mutableStateOf<GameViewModel?>(null) }
-  var gamePlayActive by remember { mutableStateOf(false) }
-
-  val settingsVisibility = remember {
-    MutableTransitionState(settingsOpen)
-  }
-      .apply { targetState = settingsOpen }
-  val allBeatmapsVisibility = remember {
-    MutableTransitionState(allBeatmapsOpen)
-  }
-      .apply { targetState = allBeatmapsOpen }
-  val statsVisibility = remember {
-    MutableTransitionState(statsOpen)
-  }
-      .apply { targetState = statsOpen }
-  val newsVisibility = remember {
-    MutableTransitionState(newsOpen)
-  }
-      .apply { targetState = newsOpen }
-  val playerVisibility = remember {
-    MutableTransitionState(false)
-  }
-      .apply {
-        targetState = playerOpen && state.current != null && !personOnTopOfPlayer
-      }
-  val personVisibility = remember {
-    MutableTransitionState(false)
-  }
-      .apply {
-        targetState = personName != null && (!playerOpen || personOnTopOfPlayer)
-      }
-  val onboardingVisibility = remember {
-    MutableTransitionState(onboardingOpen)
-  }
-      .apply { targetState = onboardingOpen }
-
-  DisposableEffect(playback) {
-    vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = { playback.pause() }
-    onDispose { vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = null }
-  }
-  LaunchedEffect(state.isPlaying) {
-    if (state.isPlaying) {
-      vn.kozu.game.mania.previewstage.PreviewStageModule.peek()?.stopPreview()
-    }
-  }
-  var menuTarget by remember { mutableStateOf<Beatmap?>(null) }
-  var playlistTarget by remember { mutableStateOf<Beatmap?>(null) }
-  var infoTarget by remember { mutableStateOf<Beatmap?>(null) }
-  var isAppRefreshing by remember { mutableStateOf(false) }
-
-  LaunchedEffect(settingsOpen, allBeatmapsOpen, statsOpen, newsOpen, personName, onboardingOpen) {
-    if (
-        settingsOpen ||
-            allBeatmapsOpen ||
-            statsOpen ||
-            newsOpen ||
-            personName != null ||
-            onboardingOpen
-    ) {
-      menuTarget = null
-      playlistTarget = null
-      infoTarget = null
-    }
-  }
-
-  val density = LocalDensity.current
-  var chromeHeightPx by remember { mutableIntStateOf(0) }
-  val bottomPadding = with(density) { chromeHeightPx.toDp() } + 16.dp
-
-  var overlayMiniPx by remember { mutableIntStateOf(0) }
-  val overlayScreenOpen = settingsOpen || allBeatmapsOpen || statsOpen || newsOpen
-  val pageDepth by
-      animateFloatAsState(
-          targetValue =
-              if (
-                  settingsVisibility.targetState ||
-                      allBeatmapsVisibility.targetState ||
-                      statsVisibility.targetState ||
-                      newsVisibility.targetState ||
-                      personVisibility.targetState
-              ) {
-                1f
-              } else {
-                0f
-              },
-          animationSpec = tween(320),
-          label = "pageDepth",
-      )
-  val mainPageVisible =
-      !(settingsVisibility.isFullyShown() ||
-          allBeatmapsVisibility.isFullyShown() ||
-          statsVisibility.isFullyShown() ||
-          newsVisibility.isFullyShown() ||
-          playerVisibility.isFullyShown() ||
-          personVisibility.isFullyShown() ||
-          onboardingVisibility.currentState ||
-          onboardingVisibility.targetState)
-  val overlayMiniInset = if (state.current != null) with(density) { overlayMiniPx.toDp() } else 0.dp
-
-  fun closeAllBeatmaps() {
-    allBeatmapsOpen = false
-    formgamepage = false
-  }
-
-  fun closePerson() {
-    personName = null
-    personOnTopOfPlayer = false
-  }
-
-  val homeList = rememberLazyListState()
-  val exploreList = rememberLazyListState()
-  val libraryList = rememberLazyListState()
-
-  fun notify(message: String) {
-    scope.launch {
-      snackbar.currentSnackbarData?.dismiss()
-      snackbar.showSnackbar(message)
-    }
-  }
-
-  fun refreshApp() {
-    if (isAppRefreshing) return
-    isAppRefreshing = true
-    container.discover.refresh()
-    scope.launch {
-      try {
-        coroutineScope {
-          val catalogUpdate = async {
-            container.discover.state.first { !it.isRefreshing }
-          }
-          val profileUpdate = async {
-            container.accounts.refreshIfSignedIn(force = true)
-          }
-          val libraryUpdate = async { container.sync.run() }
-          profileUpdate.await()
-          libraryUpdate.await()
-          catalogUpdate.await()
+    val downloadInfo =
+        remember(downloadedSets, activeDownloads) {
+            DownloadInfo(
+                downloaded = downloadedSets.map { it.beatmap.id }.toSet(),
+                outdated = downloadedSets.filter { it.outdated }.map { it.beatmap.id }.toSet(),
+                active = activeDownloads,
+            )
         }
-      } catch (e: kotlinx.coroutines.CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        notify(AppStrings.get(R.string.s_some_app_data_could_not_be_refreshed))
-      } finally {
-        isAppRefreshing = false
-      }
-    }
-  }
 
-  val latestSettings by rememberUpdatedState(settings)
-  val actions =
-      remember(playback, container) {
-        object : TrackActions {
-          override fun play(
-              queue: List<Beatmap>,
-              index: Int,
-          ) {
-            playback.playQueue(queue, index)
-            if (latestSettings.autoOpenPlayer) {
-              personOnTopOfPlayer = false
-              playerOpen = true
-            }
-          }
-
-          override fun togglePlayPause() {
-            playback.togglePlayPause()
-          }
-
-          override fun playShuffled(queue: List<Beatmap>) {
-            playback.playShuffled(queue)
-            if (latestSettings.autoOpenPlayer) {
-              personOnTopOfPlayer = false
-              playerOpen = true
-            }
-          }
-
-          override fun playShuffledWithOrder(queue: List<Beatmap>): List<Beatmap> {
-            val shuffled = playback.playShuffledWithOrder(queue)
-            if (latestSettings.autoOpenPlayer) {
-              personOnTopOfPlayer = false
-              playerOpen = true
-            }
-            return shuffled
-          }
-
-          override fun toggleFavorite(beatmap: Beatmap) {
-            scope.launch { container.favorites.toggle(beatmap) }
-          }
-
-          override fun openMenu(beatmap: Beatmap) {
-            menuTarget = beatmap
-          }
-
-          override fun openInfo(beatmap: Beatmap) {
-            infoTarget = beatmap
-          }
-
-          override fun download(
-              beatmap: Beatmap,
-              force: Boolean,
-          ) {
-            container.downloads.enqueue(beatmap, force)
-          }
-
-          override fun downloadAll(beatmaps: List<Beatmap>) {
-            container.downloads.enqueueAll(beatmaps)
-            if (beatmaps.isNotEmpty())
-                notify(AppStrings.get(R.string.s_downloading_songs, beatmaps.size))
-          }
-
-          override fun removeDownload(id: Long) {
-            scope.launch { container.downloads.delete(id) }
-          }
+    var tab by rememberSaveable { mutableStateOf(settings.startTab.toNavigationTab()) }
+    var searchFocusSignal by remember { mutableIntStateOf(0) }
+    var lastSearchTap by remember { mutableLongStateOf(0L) }
+    var lastMainTab by rememberSaveable { mutableStateOf(NavigationTab.HOME) }
+    LaunchedEffect(tab) { if (tab != NavigationTab.SEARCH) lastMainTab = tab }
+    var playerOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var statsOpen by rememberSaveable { mutableStateOf(false) }
+    var newsOpen by rememberSaveable { mutableStateOf(false) }
+    var personName by rememberSaveable { mutableStateOf<String?>(null) }
+    var personKindKey by rememberSaveable { mutableStateOf(PersonKind.ARTIST.name) }
+    var personOnTopOfPlayer by rememberSaveable { mutableStateOf(false) }
+    var lastPersonName by remember { mutableStateOf("") }
+    var lastPersonKind by remember { mutableStateOf(PersonKind.ARTIST) }
+    LaunchedEffect(personName) {
+        personName?.let {
+            lastPersonName = it
+            lastPersonKind = PersonKind.valueOf(personKindKey)
         }
-      }
-
-  val lifecycleOwner = LocalLifecycleOwner.current
-  DisposableEffect(lifecycleOwner, container) {
-    val observer = LifecycleEventObserver { _, event ->
-      if (event == Lifecycle.Event.ON_START) {
-        NewsReadState.initialize(context)
-        scope.launch {
-          runCatching { container.news.load() }
-              .onSuccess { page -> NewsReadState.updateLatest(context, page.posts) }
-        }
-      }
     }
-    lifecycleOwner.lifecycle.addObserver(observer)
-    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-  }
-  LaunchedEffect(playback) { playback.messages.collect { notify(it) } }
-  LaunchedEffect(container) { container.downloads.events.collect { notify(it) } }
-  LaunchedEffect(container) { container.lazerImporter.events.collect { notify(it) } }
-  LaunchedEffect(container) { container.accounts.events.collect { notify(it) } }
-  LaunchedEffect(container) {
-    container.settings.settings
-        .map { it.autoSyncLibrary }
-        .distinctUntilChanged()
-        .collect { enabled -> if (enabled) container.sync.runIfStale() }
-  }
-  LaunchedEffect(container) { container.accounts.refreshIfSignedIn() }
-  LaunchedEffect(container) {
-    container.settings.settings
-        .map { it.autoUpdateCheck }
-        .distinctUntilChanged()
-        .collect {
-          val result = runCatching { container.updates.checkIfDue(container.settings) }.getOrNull()
-          if (result is UpdateResult.Available)
-              notify(AppStrings.get(R.string.s_kozu_is_available, result.version))
-        }
-  }
+    val showOnboardingFirst = remember { !container.settings.onboardingCompleted }
+    var onboardingOpen by rememberSaveable { mutableStateOf(showOnboardingFirst) }
+    var allBeatmapsOpen by rememberSaveable { mutableStateOf(false) }
+    var formgamepage by rememberSaveable { mutableStateOf(false) }
+    var gameMapPickerViewModel by remember { mutableStateOf<GameViewModel?>(null) }
+    var gamePlayActive by remember { mutableStateOf(false) }
 
-  val permissionLauncher =
-      rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-  var askedNotifications by rememberSaveable { mutableStateOf(false) }
-  LaunchedEffect(state.current != null) {
-    if (
-        state.current != null &&
-            !askedNotifications &&
-            Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED
-    ) {
-      askedNotifications = true
-      permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    val settingsVisibility = remember {
+        MutableTransitionState(settingsOpen)
     }
-  }
+        .apply { targetState = settingsOpen }
+    val allBeatmapsVisibility = remember {
+        MutableTransitionState(allBeatmapsOpen)
+    }
+        .apply { targetState = allBeatmapsOpen }
+    val statsVisibility = remember {
+        MutableTransitionState(statsOpen)
+    }
+        .apply { targetState = statsOpen }
+    val newsVisibility = remember {
+        MutableTransitionState(newsOpen)
+    }
+        .apply { targetState = newsOpen }
+    val playerVisibility = remember {
+        MutableTransitionState(false)
+    }
+        .apply {
+            targetState = playerOpen && state.current != null && !personOnTopOfPlayer
+        }
+    val personVisibility = remember {
+        MutableTransitionState(false)
+    }
+        .apply {
+            targetState = personName != null && (!playerOpen || personOnTopOfPlayer)
+        }
+    val onboardingVisibility = remember {
+        MutableTransitionState(onboardingOpen)
+    }
+        .apply { targetState = onboardingOpen }
 
-  val metered by rememberIsMetered()
-  val backgroundResolver =
-      remember<suspend (Long, Boolean) -> java.io.File?>(container) {
-        { id, allowRemote -> container.streams.resolveBackground(id, allowRemote) }
-      }
-  val glassEnabled = settings.glassActive
-  val glassBackdrop = rememberLayerBackdrop()
-  val tonalGlow = rememberTonalGlow()
-  val surfaceBackdrop =
-      rememberLayerBackdrop(onDraw = remember(tonalGlow) { { tonalGlow.drawSurface(this) } })
+    DisposableEffect(playback) {
+        vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = { playback.pause() }
+        onDispose { vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = null }
+    }
+    LaunchedEffect(state.isPlaying) {
+        if (state.isPlaying) {
+            vn.kozu.game.mania.previewstage.PreviewStageModule.peek()?.stopPreview()
+        }
+    }
+    var menuTarget by remember { mutableStateOf<Beatmap?>(null) }
+    var playlistTarget by remember { mutableStateOf<Beatmap?>(null) }
+    var infoTarget by remember { mutableStateOf<Beatmap?>(null) }
+    var isAppRefreshing by remember { mutableStateOf(false) }
 
-  CompositionLocalProvider(
-      LocalBackgroundResolver provides backgroundResolver,
-      LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-      LocalAppSettings provides settings,
-      LocalMetered provides metered,
-      LocalPerformanceMode provides settings.performanceMode,
-      LocalMotionBlurIntensity provides
-          if (settings.performanceMode) 0f else settings.motionBlur.intensity,
-      LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled },
-      LocalGlassSurfaceBackdrop provides surfaceBackdrop.takeIf { glassEnabled },
-      LocalTrackActions provides actions,
-      LocalNowPlaying provides NowPlayingInfo(state.current?.id, state.isPlaying),
-      LocalFavoriteIds provides favoriteIds,
-      LocalIsSupporter provides isSupporter,
-      LocalDownloads provides downloadInfo,
-  ) {
-    Box(
-        Modifier.fillMaxSize().tonalBackdrop(),
-    ) {
-      if (mainPageVisible) {
-        Box(
-            Modifier.fillMaxSize()
-                .graphicsLayer {
-                  val depth = 1f - 0.05f * pageDepth
-                  scaleX = depth
-                  scaleY = depth
-                  alpha = 1f - 0.3f * pageDepth
-                }
-                .then(
-                    if (glassEnabled) Modifier.tonalBackdrop().layerBackdrop(glassBackdrop)
-                    else Modifier
-                ),
+    LaunchedEffect(settingsOpen, allBeatmapsOpen, statsOpen, newsOpen, personName, onboardingOpen) {
+        if (
+            settingsOpen ||
+                allBeatmapsOpen ||
+                statsOpen ||
+                newsOpen ||
+                personName != null ||
+                onboardingOpen
         ) {
-          TabHost(selected = tab) { current ->
-            when (current) {
-              NavigationTab.HOME -> {
-                HomeScreen(
-                    listState = homeList,
-                    bottomPadding = bottomPadding,
-                    onOpenSettings = { settingsOpen = true },
-                    onOpenExplore = { tab = NavigationTab.EXPLORE },
-                    onOpenLibrary = { tab = NavigationTab.LIBRARY },
-                    onOpenStats = { statsOpen = true },
-                    onOpenNews = { newsOpen = true },
-                    onRefresh = ::refreshApp,
-                    isAppRefreshing = isAppRefreshing,
-                )
-              }
+            menuTarget = null
+            playlistTarget = null
+            infoTarget = null
+        }
+    }
 
-              NavigationTab.EXPLORE -> {
-                ExploreScreen(
-                    listState = exploreList,
-                    bottomPadding = bottomPadding,
-                    onOpenSettings = { settingsOpen = true },
-                    onOpenNews = { newsOpen = true },
-                    onOpenLibrary = { tab = NavigationTab.LIBRARY },
-                    onOpenSearch = { tab = NavigationTab.SEARCH },
-                    onOpenAllBeatmaps = {
-                      formgamepage = false
-                      allBeatmapsOpen = true
-                    },
-                    onRefresh = ::refreshApp,
-                    isAppRefreshing = isAppRefreshing,
-                )
-              }
+    val density = LocalDensity.current
+    var chromeHeightPx by remember { mutableIntStateOf(0) }
+    val bottomPadding = with(density) { chromeHeightPx.toDp() } + 16.dp
 
-              NavigationTab.LIBRARY -> {
-                LibraryScreen(
-                    listState = libraryList,
-                    bottomPadding = bottomPadding,
-                    onOpenSettings = { settingsOpen = true },
-                    onOpenNews = { newsOpen = true },
-                    onSyncError = ::notify,
-                )
-              }
+    var overlayMiniPx by remember { mutableIntStateOf(0) }
+    val overlayScreenOpen = settingsOpen || allBeatmapsOpen || statsOpen || newsOpen
+    val pageDepth by
+        animateFloatAsState(
+            targetValue =
+                if (
+                    settingsVisibility.targetState ||
+                        allBeatmapsVisibility.targetState ||
+                        statsVisibility.targetState ||
+                        newsVisibility.targetState ||
+                        personVisibility.targetState
+                ) {
+                    1f
+                } else {
+                    0f
+                },
+            animationSpec = tween(320),
+            label = "pageDepth",
+        )
+    val mainPageVisible =
+        !(settingsVisibility.isFullyShown() ||
+            allBeatmapsVisibility.isFullyShown() ||
+            statsVisibility.isFullyShown() ||
+            newsVisibility.isFullyShown() ||
+            playerVisibility.isFullyShown() ||
+            personVisibility.isFullyShown() ||
+            onboardingVisibility.currentState ||
+            onboardingVisibility.targetState)
+    val overlayMiniInset =
+        if (state.current != null) with(density) { overlayMiniPx.toDp() } else 0.dp
 
-              NavigationTab.SEARCH -> {
-                SearchScreen(
-                    focusSignal = searchFocusSignal,
-                    bottomPadding = bottomPadding,
-                    onOpenSettings = { settingsOpen = true },
-                    onRefresh = ::refreshApp,
-                    isAppRefreshing = isAppRefreshing,
-                )
-              }
+    fun closeAllBeatmaps() {
+        allBeatmapsOpen = false
+        formgamepage = false
+    }
 
-              NavigationTab.GAME -> {
-                GameScreen(
-                    isSelected = tab == NavigationTab.GAME,
-                    bottomPadding = bottomPadding,
-                    onOpenSettings = { settingsOpen = true },
-                    onOpenNews = { newsOpen = true },
-                    onGameplayChanged = { active ->
-                      if (active != gamePlayActive) {
-                        gamePlayActive = active
-                        if (active) playback.pause()
-                      }
-                    },
-                    onOpenAllBeatmapsFromPreview = { gameViewModel ->
-                      gameMapPickerViewModel = gameViewModel
-                      formgamepage = true
-                      allBeatmapsOpen = true
-                    },
-                )
-              }
+    fun closePerson() {
+        personName = null
+        personOnTopOfPlayer = false
+    }
+
+    val homeList = rememberLazyListState()
+    val exploreList = rememberLazyListState()
+    val libraryList = rememberLazyListState()
+
+    fun notify(message: String) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message)
+        }
+    }
+
+    fun refreshApp() {
+        if (isAppRefreshing) return
+        isAppRefreshing = true
+        container.discover.refresh()
+        scope.launch {
+            try {
+                coroutineScope {
+                    val catalogUpdate = async {
+                        container.discover.state.first { !it.isRefreshing }
+                    }
+                    val profileUpdate = async {
+                        container.accounts.refreshIfSignedIn(force = true)
+                    }
+                    val libraryUpdate = async { container.sync.run() }
+                    profileUpdate.await()
+                    libraryUpdate.await()
+                    catalogUpdate.await()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notify(AppStrings.get(R.string.s_some_app_data_could_not_be_refreshed))
+            } finally {
+                isAppRefreshing = false
             }
-          }
+        }
+    }
+
+    val latestSettings by rememberUpdatedState(settings)
+    val actions =
+        remember(playback, container) {
+            object : TrackActions {
+                override fun play(
+                    queue: List<Beatmap>,
+                    index: Int,
+                ) {
+                    playback.playQueue(queue, index)
+                    if (latestSettings.autoOpenPlayer) {
+                        personOnTopOfPlayer = false
+                        playerOpen = true
+                    }
+                }
+
+                override fun togglePlayPause() {
+                    playback.togglePlayPause()
+                }
+
+                override fun playShuffled(queue: List<Beatmap>) {
+                    playback.playShuffled(queue)
+                    if (latestSettings.autoOpenPlayer) {
+                        personOnTopOfPlayer = false
+                        playerOpen = true
+                    }
+                }
+
+                override fun playShuffledWithOrder(queue: List<Beatmap>): List<Beatmap> {
+                    val shuffled = playback.playShuffledWithOrder(queue)
+                    if (latestSettings.autoOpenPlayer) {
+                        personOnTopOfPlayer = false
+                        playerOpen = true
+                    }
+                    return shuffled
+                }
+
+                override fun toggleFavorite(beatmap: Beatmap) {
+                    scope.launch { container.favorites.toggle(beatmap) }
+                }
+
+                override fun openMenu(beatmap: Beatmap) {
+                    menuTarget = beatmap
+                }
+
+                override fun openInfo(beatmap: Beatmap) {
+                    infoTarget = beatmap
+                }
+
+                override fun download(
+                    beatmap: Beatmap,
+                    force: Boolean,
+                ) {
+                    container.downloads.enqueue(beatmap, force)
+                }
+
+                override fun downloadAll(beatmaps: List<Beatmap>) {
+                    container.downloads.enqueueAll(beatmaps)
+                    if (beatmaps.isNotEmpty())
+                        notify(AppStrings.get(R.string.s_downloading_songs, beatmaps.size))
+                }
+
+                override fun removeDownload(id: Long) {
+                    scope.launch { container.downloads.delete(id) }
+                }
+            }
         }
 
-        if (!gamePlayActive) {
-          Column(
-              modifier =
-                  Modifier.align(Alignment.BottomCenter)
-                      .then(
-                          if (glassEnabled) {
-                            Modifier
-                          } else {
-                            Modifier.background(
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, container) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) {
+                NewsReadState.initialize(context)
+                scope.launch {
+                    runCatching { container.news.load() }
+                        .onSuccess { page -> NewsReadState.updateLatest(context, page.posts) }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(playback) { playback.messages.collect { notify(it) } }
+    LaunchedEffect(container) { container.downloads.events.collect { notify(it) } }
+    LaunchedEffect(container) { container.lazerImporter.events.collect { notify(it) } }
+    LaunchedEffect(container) { container.accounts.events.collect { notify(it) } }
+    LaunchedEffect(container) {
+        container.settings.settings
+            .map { it.autoSyncLibrary }
+            .distinctUntilChanged()
+            .collect { enabled -> if (enabled) container.sync.runIfStale() }
+    }
+    LaunchedEffect(container) { container.accounts.refreshIfSignedIn() }
+    LaunchedEffect(container) {
+        container.settings.settings
+            .map { it.autoUpdateCheck }
+            .distinctUntilChanged()
+            .collect {
+                val result = runCatching {
+                    container.updates.checkIfDue(container.settings)
+                }
+                    .getOrNull()
+                if (result is UpdateResult.Available)
+                    notify(AppStrings.get(R.string.s_kozu_is_available, result.version))
+            }
+    }
+
+    val permissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var askedNotifications by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.current != null) {
+        if (
+            state.current != null &&
+                !askedNotifications &&
+                Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            askedNotifications = true
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    val metered by rememberIsMetered()
+    val backgroundResolver =
+        remember<suspend (Long, Boolean) -> java.io.File?>(container) {
+            { id, allowRemote -> container.streams.resolveBackground(id, allowRemote) }
+        }
+    val glassEnabled = settings.glassActive
+    val glassBackdrop = rememberLayerBackdrop()
+    val tonalGlow = rememberTonalGlow()
+    val surfaceBackdrop =
+        rememberLayerBackdrop(onDraw = remember(tonalGlow) { { tonalGlow.drawSurface(this) } })
+
+    CompositionLocalProvider(
+        LocalBackgroundResolver provides backgroundResolver,
+        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+        LocalAppSettings provides settings,
+        LocalMetered provides metered,
+        LocalPerformanceMode provides settings.performanceMode,
+        LocalMotionBlurIntensity provides
+            if (settings.performanceMode) 0f else settings.motionBlur.intensity,
+        LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled },
+        LocalGlassSurfaceBackdrop provides surfaceBackdrop.takeIf { glassEnabled },
+        LocalTrackActions provides actions,
+        LocalNowPlaying provides NowPlayingInfo(state.current?.id, state.isPlaying),
+        LocalFavoriteIds provides favoriteIds,
+        LocalIsSupporter provides isSupporter,
+        LocalDownloads provides downloadInfo,
+    ) {
+        Box(
+            Modifier.fillMaxSize().tonalBackdrop(),
+        ) {
+            if (mainPageVisible) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .graphicsLayer {
+                            val depth = 1f - 0.05f * pageDepth
+                            scaleX = depth
+                            scaleY = depth
+                            alpha = 1f - 0.3f * pageDepth
+                        }
+                        .then(
+                            if (glassEnabled) Modifier.tonalBackdrop().layerBackdrop(glassBackdrop)
+                            else Modifier,
+                        ),
+                ) {
+                    TabHost(selected = tab) { current ->
+                        when (current) {
+                            NavigationTab.HOME -> {
+                                HomeScreen(
+                                    listState = homeList,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenExplore = { tab = NavigationTab.EXPLORE },
+                                    onOpenLibrary = { tab = NavigationTab.LIBRARY },
+                                    onOpenStats = { statsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onRefresh = ::refreshApp,
+                                    isAppRefreshing = isAppRefreshing,
+                                )
+                            }
+
+                            NavigationTab.EXPLORE -> {
+                                ExploreScreen(
+                                    listState = exploreList,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onOpenLibrary = { tab = NavigationTab.LIBRARY },
+                                    onOpenSearch = { tab = NavigationTab.SEARCH },
+                                    onOpenAllBeatmaps = {
+                                        formgamepage = false
+                                        allBeatmapsOpen = true
+                                    },
+                                    onRefresh = ::refreshApp,
+                                    isAppRefreshing = isAppRefreshing,
+                                )
+                            }
+
+                            NavigationTab.LIBRARY -> {
+                                LibraryScreen(
+                                    listState = libraryList,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onSyncError = ::notify,
+                                )
+                            }
+
+                            NavigationTab.SEARCH -> {
+                                SearchScreen(
+                                    focusSignal = searchFocusSignal,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onRefresh = ::refreshApp,
+                                    isAppRefreshing = isAppRefreshing,
+                                )
+                            }
+
+                            NavigationTab.GAME -> {
+                                GameScreen(
+                                    isSelected = tab == NavigationTab.GAME,
+                                    bottomPadding = bottomPadding,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onGameplayChanged = { active ->
+                                        if (active != gamePlayActive) {
+                                            gamePlayActive = active
+                                            if (active) playback.pause()
+                                        }
+                                    },
+                                    onOpenAllBeatmapsFromPreview = { gameViewModel ->
+                                        gameMapPickerViewModel = gameViewModel
+                                        formgamepage = true
+                                        allBeatmapsOpen = true
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (!gamePlayActive) {
+                    Column(
+                        modifier =
+                            Modifier.align(Alignment.BottomCenter)
+                                .then(
+                                    if (glassEnabled) {
+                                        Modifier
+                                    } else {
+                                        Modifier.background(
+                                            Brush.verticalGradient(
+                                                0f to Color.Transparent,
+                                                0.3f to
+                                                    MaterialTheme.colorScheme.surface.copy(
+                                                        alpha = 0.92f,
+                                                    ),
+                                                0.5f to MaterialTheme.colorScheme.surface,
+                                            ),
+                                        )
+                                    },
+                                )
+                                .onSizeChanged { chromeHeightPx = it.height },
+                    ) {
+                        AnimatedVisibility(
+                            visible = state.current != null,
+                            enter = slideInVertically(KozuMotion.spatial()) { it } + fadeIn(),
+                            exit = slideOutVertically { it } + fadeOut(),
+                        ) {
+                            state.current?.let { beatmap ->
+                                MiniPlayer(
+                                    beatmap = beatmap,
+                                    isPlaying = state.isPlaying,
+                                    position = playback.position,
+                                    duration = playback.duration,
+                                    onOpen = {
+                                        personOnTopOfPlayer = false
+                                        playerOpen = true
+                                    },
+                                    onPlayPause = playback::togglePlayPause,
+                                    onPrevious = playback::previous,
+                                    onNext = playback::next,
+                                    onDismiss = playback::clearQueue,
+                                )
+                            }
+                        }
+                        FloatingNavBar(
+                            selected = tab,
+                            style = settings.navigationStyle,
+                            compact = settings.compactNavigation,
+                            cornerRadius = settings.navCornerRadius,
+                            onSelect = { target ->
+                                if (
+                                    target == NavigationTab.SEARCH && latestSettings.doubleTapSearch
+                                ) {
+                                    val now = SystemClock.elapsedRealtime()
+                                    if (now - lastSearchTap <= 380L) searchFocusSignal++
+                                    lastSearchTap = now
+                                }
+                                tab = target
+                            },
+                        )
+                    }
+                }
+
+                if (tab == NavigationTab.SEARCH) {
+                    BackHandler { tab = lastMainTab }
+                }
+            }
+
+            CompositionLocalProvider(
+                LocalOverlayBottomInset provides overlayMiniInset,
+                LocalReplayOnboarding provides
+                    {
+                        settingsOpen = false
+                        onboardingOpen = true
+                    },
+            ) {
+                AnimatedVisibility(
+                    visibleState = settingsVisibility,
+                    enter =
+                        slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 6 } +
+                            fadeIn(tween(180)),
+                    exit =
+                        slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 6 } +
+                            fadeOut(tween(150)),
+                ) {
+                    SettingsScreen(
+                        onBack = { settingsOpen = false },
+                    )
+                }
+
+                AnimatedVisibility(
+                    visibleState = allBeatmapsVisibility,
+                    enter = KozuTransitions.pageEnter,
+                    exit = KozuTransitions.pageExit,
+                ) {
+                    AllBeatmapsScreen(
+                        onBack = ::closeAllBeatmaps,
+                        onRetry = ::refreshApp,
+                        isAppRefreshing = isAppRefreshing,
+                        formgamepage = formgamepage,
+                        gameViewModel = if (formgamepage) gameMapPickerViewModel else null,
+                        onPlayGameMap = { beatmapSetId ->
+                            gameMapPickerViewModel?.requestOpenMap(beatmapSetId)
+                            closeAllBeatmaps()
+                        },
+                    )
+                }
+
+                AnimatedVisibility(
+                    visibleState = statsVisibility,
+                    enter = KozuTransitions.pageEnter,
+                    exit = KozuTransitions.pageExit,
+                ) {
+                    val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
+                        androidx.lifecycle.viewmodel.compose.viewModel(
+                            factory = vn.kozu.ui.settings.SettingsViewModel.Factory,
+                        )
+                    Box(
+                        Modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) {
+                            detectTapGestures {}
+                        },
+                    ) {
+                        vn.kozu.ui.settings.StatsPage(settingsViewModel) { statsOpen = false }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visibleState = newsVisibility,
+                    enter = KozuTransitions.pageEnter,
+                    exit = KozuTransitions.pageExit,
+                ) {
+                    vn.kozu.ui.news.NewsScreen(
+                        onBack = { newsOpen = false },
+                        container = container,
+                    )
+                }
+            }
+            if (allBeatmapsOpen && !settingsOpen && !statsOpen) BackHandler { closeAllBeatmaps() }
+            if (statsOpen && !settingsOpen) BackHandler { statsOpen = false }
+
+            AnimatedVisibility(
+                visibleState = playerVisibility,
+                enter = slideInVertically(KozuMotion.spatial()) { it } + fadeIn(),
+                exit = slideOutVertically(tween(260)) { it } + fadeOut(),
+            ) {
+                state.current?.let { beatmap ->
+                    PlayerScreen(
+                        beatmap = beatmap,
+                        state = state,
+                        position = playback.position,
+                        duration = playback.duration,
+                        isFavorite = beatmap.id in favoriteIds,
+                        onClose = { playerOpen = false },
+                        onPlayPause = playback::togglePlayPause,
+                        onPrevious = playback::previous,
+                        onNext = playback::next,
+                        onSeek = playback::seekTo,
+                        onToggleAutoplay = {
+                            scope.launch { container.settings.setAutoplay(!settings.autoplay) }
+                        },
+                        onShuffle = playback::toggleShuffle,
+                        onRepeat = playback::cycleRepeat,
+                        onFavorite = { actions.toggleFavorite(beatmap) },
+                        onMore = { menuTarget = beatmap },
+                        onArtistClick = { artist ->
+                            if (artist.isNotBlank()) {
+                                personKindKey = PersonKind.ARTIST.name
+                                personOnTopOfPlayer = true
+                                personName = artist
+                            }
+                        },
+                        onMapperClick = { mapper ->
+                            if (mapper.isNotBlank()) {
+                                personKindKey = PersonKind.MAPPER.name
+                                personOnTopOfPlayer = true
+                                personName = mapper
+                            }
+                        },
+                        onSkipToQueueItem = playback::skipToQueueItem,
+                        onRemoveFromQueue = playback::removeFromQueue,
+                        audioInfo = playback.audioInfo,
+                        sleepTimer = playback.sleepTimer,
+                        onSetSleepTimer = playback::setSleepTimer,
+                        onSleepAtEndOfTrack = playback::sleepAtEndOfTrack,
+                        onCancelSleepTimer = playback::cancelSleepTimer,
+                        onClearQueue = playback::clearQueue,
+                        onMoveQueueItem = playback::moveQueueItem,
+                        onSaveAsPlaylist = { tracks ->
+                            val unique = tracks.distinctBy { it.id }
+                            if (unique.isNotEmpty()) {
+                                scope.launch {
+                                    val id =
+                                        container.playlists.create(
+                                            AppStrings.get(R.string.s_queue_tracks, unique.size),
+                                        )
+                                    unique.forEach { container.playlists.addTrack(id, it) }
+                                    snackbar.showSnackbar(
+                                        context.getString(R.string.saved_playlist, unique.size),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+            if (playerOpen && !personOnTopOfPlayer) BackHandler { playerOpen = false }
+
+            AnimatedVisibility(
+                visibleState = personVisibility,
+                enter = KozuTransitions.pageEnter,
+                exit = KozuTransitions.pageExit,
+            ) {
+                CompositionLocalProvider(LocalOverlayBottomInset provides overlayMiniInset) {
+                    PersonScreen(
+                        kind =
+                            personName?.let { PersonKind.valueOf(personKindKey) } ?: lastPersonKind,
+                        name = personName ?: lastPersonName,
+                        onBack = ::closePerson,
+                    )
+                }
+            }
+            if (personName != null && (!playerOpen || personOnTopOfPlayer))
+                BackHandler { closePerson() }
+
+            AnimatedVisibility(
+                visible =
+                    state.current != null &&
+                        ((personName != null && (!playerOpen || personOnTopOfPlayer)) ||
+                            (overlayScreenOpen && !playerOpen)),
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(tween(160)) + slideInVertically(KozuMotion.spatial()) { it / 2 },
+                exit = fadeOut(tween(120)) + slideOutVertically { it / 2 },
+            ) {
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .background(
                                 Brush.verticalGradient(
                                     0f to Color.Transparent,
                                     0.3f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                                     0.5f to MaterialTheme.colorScheme.surface,
                                 ),
                             )
-                          },
-                      )
-                      .onSizeChanged { chromeHeightPx = it.height },
-          ) {
-            AnimatedVisibility(
-                visible = state.current != null,
-                enter = slideInVertically(KozuMotion.spatial()) { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
-            ) {
-              state.current?.let { beatmap ->
-                MiniPlayer(
-                    beatmap = beatmap,
-                    isPlaying = state.isPlaying,
-                    position = playback.position,
-                    duration = playback.duration,
-                    onOpen = {
-                      personOnTopOfPlayer = false
-                      playerOpen = true
-                    },
-                    onPlayPause = playback::togglePlayPause,
-                    onPrevious = playback::previous,
-                    onNext = playback::next,
-                    onDismiss = playback::clearQueue,
-                )
-              }
+                            .navigationBarsPadding(),
+                ) {
+                    Spacer(Modifier.height(20.dp))
+                    Box(Modifier.onSizeChanged { overlayMiniPx = it.height }) {
+                        state.current?.let { beatmap ->
+                            MiniPlayer(
+                                beatmap = beatmap,
+                                isPlaying = state.isPlaying,
+                                position = playback.position,
+                                duration = playback.duration,
+                                onOpen = {
+                                    personOnTopOfPlayer = false
+                                    playerOpen = true
+                                },
+                                onPlayPause = playback::togglePlayPause,
+                                onPrevious = playback::previous,
+                                onNext = playback::next,
+                                onDismiss = playback::clearQueue,
+                            )
+                        }
+                    }
+                }
             }
-            FloatingNavBar(
-                selected = tab,
-                style = settings.navigationStyle,
-                compact = settings.compactNavigation,
-                cornerRadius = settings.navCornerRadius,
-                onSelect = { target ->
-                  if (target == NavigationTab.SEARCH && latestSettings.doubleTapSearch) {
-                    val now = SystemClock.elapsedRealtime()
-                    if (now - lastSearchTap <= 380L) searchFocusSignal++
-                    lastSearchTap = now
-                  }
-                  tab = target
+
+            val overlayOpen = settingsOpen || playerOpen || allBeatmapsOpen || statsOpen || newsOpen
+            SnackbarHost(
+                hostState = snackbar,
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .then(
+                            if (overlayOpen) {
+                                Modifier.navigationBarsPadding()
+                                    .padding(
+                                        bottom = 16.dp + if (playerOpen) 0.dp else overlayMiniInset,
+                                    )
+                            } else {
+                                Modifier.padding(bottom = bottomPadding)
+                            },
+                        ),
+            )
+
+            AnimatedVisibility(
+                visibleState = onboardingVisibility,
+                enter = fadeIn(tween(200)),
+                exit = fadeOut(tween(260)),
+            ) {
+                OnboardingScreen(
+                    container = container,
+                    onFinish = {
+                        container.settings.onboardingCompleted = true
+                        onboardingOpen = false
+                    },
+                )
+            }
+        }
+
+        menuTarget?.let { beatmap ->
+            TrackMenuSheet(
+                beatmap = beatmap,
+                isFavorite = beatmap.id in favoriteIds,
+                isDownloaded = beatmap.id in downloadInfo.downloaded,
+                isOutdated = beatmap.id in downloadInfo.outdated,
+                onDismiss = { menuTarget = null },
+                onPlayNext = {
+                    playback.playNext(beatmap)
+                    menuTarget = null
+                    notify(AppStrings.get(R.string.will_play_next))
+                },
+                onAddToQueue = {
+                    playback.addToQueue(beatmap)
+                    menuTarget = null
+                    notify(AppStrings.get(R.string.added_to_queue))
+                },
+                onToggleFavorite = {
+                    actions.toggleFavorite(beatmap)
+                    menuTarget = null
+                },
+                onAddToPlaylist = {
+                    playlistTarget = beatmap
+                    menuTarget = null
+                },
+                onDownload = {
+                    actions.download(beatmap, beatmap.id in downloadInfo.outdated)
+                    menuTarget = null
+                    notify(AppStrings.get(R.string.s_downloading, beatmap.title))
+                },
+                onRemoveDownload = {
+                    actions.removeDownload(beatmap.id)
+                    menuTarget = null
+                    notify(AppStrings.get(R.string.removed_offline_copy))
+                },
+                onInfo = {
+                    infoTarget = beatmap
+                    menuTarget = null
+                },
+                onOpenInOsu = {
+                    if (!beatmap.isLocal)
+                        context.startActivity(Intent(Intent.ACTION_VIEW, beatmap.webUrl.toUri()))
+                    menuTarget = null
+                },
+                onRemoveLocal = {
+                    scope.launch { container.localMusic.remove(setOf(beatmap.id)) }
+                    menuTarget = null
+                },
+                onShare = {
+                    val send =
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(
+                                Intent.EXTRA_TEXT,
+                                listOfNotNull(
+                                        "${beatmap.title} — ${beatmap.artist}",
+                                        beatmap.webUrl.takeUnless { beatmap.isLocal },
+                                    )
+                                    .joinToString("\n"),
+                            )
+                        }
+                    context.startActivity(Intent.createChooser(send, null))
+                    menuTarget = null
                 },
             )
-          }
         }
 
-        if (tab == NavigationTab.SEARCH) {
-          BackHandler { tab = lastMainTab }
-        }
-      }
-
-      CompositionLocalProvider(
-          LocalOverlayBottomInset provides overlayMiniInset,
-          LocalReplayOnboarding provides
-              {
-                settingsOpen = false
-                onboardingOpen = true
-              },
-      ) {
-        AnimatedVisibility(
-            visibleState = settingsVisibility,
-            enter =
-                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 6 } +
-                    fadeIn(tween(180)),
-            exit =
-                slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 6 } +
-                    fadeOut(tween(150)),
-        ) {
-          SettingsScreen(
-              onBack = { settingsOpen = false },
-          )
+        playlistTarget?.let { beatmap ->
+            PlaylistPickerSheet(
+                beatmap = beatmap,
+                playlists = playlists,
+                onDismiss = { playlistTarget = null },
+                onPick = { playlist ->
+                    scope.launch { container.playlists.addTrack(playlist.id, beatmap) }
+                    playlistTarget = null
+                    notify(AppStrings.get(R.string.s_added_to, playlist.name))
+                },
+                onCreate = { name ->
+                    scope.launch { container.playlists.create(name, beatmap) }
+                    playlistTarget = null
+                    notify(AppStrings.get(R.string.s_added_to_2, name))
+                },
+            )
         }
 
-        AnimatedVisibility(
-            visibleState = allBeatmapsVisibility,
-            enter = KozuTransitions.pageEnter,
-            exit = KozuTransitions.pageExit,
-        ) {
-          AllBeatmapsScreen(
-              onBack = ::closeAllBeatmaps,
-              onRetry = ::refreshApp,
-              isAppRefreshing = isAppRefreshing,
-              formgamepage = formgamepage,
-              gameViewModel = if (formgamepage) gameMapPickerViewModel else null,
-              onPlayGameMap = { beatmapSetId ->
-                gameMapPickerViewModel?.requestOpenMap(beatmapSetId)
-                closeAllBeatmaps()
-              },
-          )
+        infoTarget?.let { beatmap ->
+            BeatmapInfoSheet(
+                beatmap = beatmap,
+                loadInfo = container.catalog::setInfo,
+                onDismiss = { infoTarget = null },
+            )
         }
-
-        AnimatedVisibility(
-            visibleState = statsVisibility,
-            enter = KozuTransitions.pageEnter,
-            exit = KozuTransitions.pageExit,
-        ) {
-          val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
-              androidx.lifecycle.viewmodel.compose.viewModel(
-                  factory = vn.kozu.ui.settings.SettingsViewModel.Factory
-              )
-          Box(
-              Modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) { detectTapGestures {} },
-          ) {
-            vn.kozu.ui.settings.StatsPage(settingsViewModel) { statsOpen = false }
-          }
-        }
-
-        AnimatedVisibility(
-            visibleState = newsVisibility,
-            enter = KozuTransitions.pageEnter,
-            exit = KozuTransitions.pageExit,
-        ) {
-          vn.kozu.ui.news.NewsScreen(
-              onBack = { newsOpen = false },
-              container = container,
-          )
-        }
-      }
-      if (allBeatmapsOpen && !settingsOpen && !statsOpen) BackHandler { closeAllBeatmaps() }
-      if (statsOpen && !settingsOpen) BackHandler { statsOpen = false }
-
-      AnimatedVisibility(
-          visibleState = playerVisibility,
-          enter = slideInVertically(KozuMotion.spatial()) { it } + fadeIn(),
-          exit = slideOutVertically(tween(260)) { it } + fadeOut(),
-      ) {
-        state.current?.let { beatmap ->
-          PlayerScreen(
-              beatmap = beatmap,
-              state = state,
-              position = playback.position,
-              duration = playback.duration,
-              isFavorite = beatmap.id in favoriteIds,
-              onClose = { playerOpen = false },
-              onPlayPause = playback::togglePlayPause,
-              onPrevious = playback::previous,
-              onNext = playback::next,
-              onSeek = playback::seekTo,
-              onToggleAutoplay = {
-                scope.launch { container.settings.setAutoplay(!settings.autoplay) }
-              },
-              onShuffle = playback::toggleShuffle,
-              onRepeat = playback::cycleRepeat,
-              onFavorite = { actions.toggleFavorite(beatmap) },
-              onMore = { menuTarget = beatmap },
-              onArtistClick = { artist ->
-                if (artist.isNotBlank()) {
-                  personKindKey = PersonKind.ARTIST.name
-                  personOnTopOfPlayer = true
-                  personName = artist
-                }
-              },
-              onMapperClick = { mapper ->
-                if (mapper.isNotBlank()) {
-                  personKindKey = PersonKind.MAPPER.name
-                  personOnTopOfPlayer = true
-                  personName = mapper
-                }
-              },
-              onSkipToQueueItem = playback::skipToQueueItem,
-              onRemoveFromQueue = playback::removeFromQueue,
-              audioInfo = playback.audioInfo,
-              sleepTimer = playback.sleepTimer,
-              onSetSleepTimer = playback::setSleepTimer,
-              onSleepAtEndOfTrack = playback::sleepAtEndOfTrack,
-              onCancelSleepTimer = playback::cancelSleepTimer,
-              onClearQueue = playback::clearQueue,
-              onMoveQueueItem = playback::moveQueueItem,
-              onSaveAsPlaylist = { tracks ->
-                val unique = tracks.distinctBy { it.id }
-                if (unique.isNotEmpty()) {
-                  scope.launch {
-                    val id =
-                        container.playlists.create(
-                            AppStrings.get(R.string.s_queue_tracks, unique.size)
-                        )
-                    unique.forEach { container.playlists.addTrack(id, it) }
-                    snackbar.showSnackbar(context.getString(R.string.saved_playlist, unique.size))
-                  }
-                }
-              },
-          )
-        }
-      }
-      if (playerOpen && !personOnTopOfPlayer) BackHandler { playerOpen = false }
-
-      AnimatedVisibility(
-          visibleState = personVisibility,
-          enter = KozuTransitions.pageEnter,
-          exit = KozuTransitions.pageExit,
-      ) {
-        CompositionLocalProvider(LocalOverlayBottomInset provides overlayMiniInset) {
-          PersonScreen(
-              kind = personName?.let { PersonKind.valueOf(personKindKey) } ?: lastPersonKind,
-              name = personName ?: lastPersonName,
-              onBack = ::closePerson,
-          )
-        }
-      }
-      if (personName != null && (!playerOpen || personOnTopOfPlayer)) BackHandler { closePerson() }
-
-      AnimatedVisibility(
-          visible =
-              state.current != null &&
-                  ((personName != null && (!playerOpen || personOnTopOfPlayer)) ||
-                      (overlayScreenOpen && !playerOpen)),
-          modifier = Modifier.align(Alignment.BottomCenter),
-          enter = fadeIn(tween(160)) + slideInVertically(KozuMotion.spatial()) { it / 2 },
-          exit = fadeOut(tween(120)) + slideOutVertically { it / 2 },
-      ) {
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.3f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                            0.5f to MaterialTheme.colorScheme.surface,
-                        ),
-                    )
-                    .navigationBarsPadding(),
-        ) {
-          Spacer(Modifier.height(20.dp))
-          Box(Modifier.onSizeChanged { overlayMiniPx = it.height }) {
-            state.current?.let { beatmap ->
-              MiniPlayer(
-                  beatmap = beatmap,
-                  isPlaying = state.isPlaying,
-                  position = playback.position,
-                  duration = playback.duration,
-                  onOpen = {
-                    personOnTopOfPlayer = false
-                    playerOpen = true
-                  },
-                  onPlayPause = playback::togglePlayPause,
-                  onPrevious = playback::previous,
-                  onNext = playback::next,
-                  onDismiss = playback::clearQueue,
-              )
-            }
-          }
-        }
-      }
-
-      val overlayOpen = settingsOpen || playerOpen || allBeatmapsOpen || statsOpen || newsOpen
-      SnackbarHost(
-          hostState = snackbar,
-          modifier =
-              Modifier.align(Alignment.BottomCenter)
-                  .then(
-                      if (overlayOpen) {
-                        Modifier.navigationBarsPadding()
-                            .padding(bottom = 16.dp + if (playerOpen) 0.dp else overlayMiniInset)
-                      } else {
-                        Modifier.padding(bottom = bottomPadding)
-                      },
-                  ),
-      )
-
-      AnimatedVisibility(
-          visibleState = onboardingVisibility,
-          enter = fadeIn(tween(200)),
-          exit = fadeOut(tween(260)),
-      ) {
-        OnboardingScreen(
-            container = container,
-            onFinish = {
-              container.settings.onboardingCompleted = true
-              onboardingOpen = false
-            },
-        )
-      }
     }
-
-    menuTarget?.let { beatmap ->
-      TrackMenuSheet(
-          beatmap = beatmap,
-          isFavorite = beatmap.id in favoriteIds,
-          isDownloaded = beatmap.id in downloadInfo.downloaded,
-          isOutdated = beatmap.id in downloadInfo.outdated,
-          onDismiss = { menuTarget = null },
-          onPlayNext = {
-            playback.playNext(beatmap)
-            menuTarget = null
-            notify(AppStrings.get(R.string.will_play_next))
-          },
-          onAddToQueue = {
-            playback.addToQueue(beatmap)
-            menuTarget = null
-            notify(AppStrings.get(R.string.added_to_queue))
-          },
-          onToggleFavorite = {
-            actions.toggleFavorite(beatmap)
-            menuTarget = null
-          },
-          onAddToPlaylist = {
-            playlistTarget = beatmap
-            menuTarget = null
-          },
-          onDownload = {
-            actions.download(beatmap, beatmap.id in downloadInfo.outdated)
-            menuTarget = null
-            notify(AppStrings.get(R.string.s_downloading, beatmap.title))
-          },
-          onRemoveDownload = {
-            actions.removeDownload(beatmap.id)
-            menuTarget = null
-            notify(AppStrings.get(R.string.removed_offline_copy))
-          },
-          onInfo = {
-            infoTarget = beatmap
-            menuTarget = null
-          },
-          onOpenInOsu = {
-            if (!beatmap.isLocal)
-                context.startActivity(Intent(Intent.ACTION_VIEW, beatmap.webUrl.toUri()))
-            menuTarget = null
-          },
-          onRemoveLocal = {
-            scope.launch { container.localMusic.remove(setOf(beatmap.id)) }
-            menuTarget = null
-          },
-          onShare = {
-            val send =
-                Intent(Intent.ACTION_SEND).apply {
-                  type = "text/plain"
-                  putExtra(
-                      Intent.EXTRA_TEXT,
-                      listOfNotNull(
-                              "${beatmap.title} — ${beatmap.artist}",
-                              beatmap.webUrl.takeUnless { beatmap.isLocal },
-                          )
-                          .joinToString("\n"),
-                  )
-                }
-            context.startActivity(Intent.createChooser(send, null))
-            menuTarget = null
-          },
-      )
-    }
-
-    playlistTarget?.let { beatmap ->
-      PlaylistPickerSheet(
-          beatmap = beatmap,
-          playlists = playlists,
-          onDismiss = { playlistTarget = null },
-          onPick = { playlist ->
-            scope.launch { container.playlists.addTrack(playlist.id, beatmap) }
-            playlistTarget = null
-            notify(AppStrings.get(R.string.s_added_to, playlist.name))
-          },
-          onCreate = { name ->
-            scope.launch { container.playlists.create(name, beatmap) }
-            playlistTarget = null
-            notify(AppStrings.get(R.string.s_added_to_2, name))
-          },
-      )
-    }
-
-    infoTarget?.let { beatmap ->
-      BeatmapInfoSheet(
-          beatmap = beatmap,
-          loadInfo = container.catalog::setInfo,
-          onDismiss = { infoTarget = null },
-      )
-    }
-  }
 }
 
 private fun StartTab.toNavigationTab(): NavigationTab =
     when (this) {
-      StartTab.HOME -> NavigationTab.HOME
-      StartTab.EXPLORE -> NavigationTab.EXPLORE
-      StartTab.LIBRARY -> NavigationTab.LIBRARY
-      StartTab.GAME -> NavigationTab.GAME
+        StartTab.HOME -> NavigationTab.HOME
+        StartTab.EXPLORE -> NavigationTab.EXPLORE
+        StartTab.LIBRARY -> NavigationTab.LIBRARY
+        StartTab.GAME -> NavigationTab.GAME
     }
 
 @Composable
@@ -1103,14 +1122,14 @@ private fun TabHost(
     selected: NavigationTab,
     content: @Composable (NavigationTab) -> Unit,
 ) {
-  AnimatedContent(
-      targetState = selected,
-      modifier = Modifier.fillMaxSize(),
-      transitionSpec = {
-        KozuTransitions.axis(forward = targetState.ordinal > initialState.ordinal)
-      },
-      label = "appTabs",
-  ) { tab ->
-    content(tab)
-  }
+    AnimatedContent(
+        targetState = selected,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            KozuTransitions.axis(forward = targetState.ordinal > initialState.ordinal)
+        },
+        label = "appTabs",
+    ) { tab ->
+        content(tab)
+    }
 }

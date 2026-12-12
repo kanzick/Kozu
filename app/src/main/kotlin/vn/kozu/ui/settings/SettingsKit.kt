@@ -118,8 +118,8 @@ import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.Slider
 import vn.kozu.ui.components.popupContainerColor
-import vn.kozu.ui.components.rememberKozuSheetState
 import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.components.rememberKozuSheetState
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.theme.KozuMotion
@@ -128,10 +128,10 @@ import vn.kozu.ui.theme.MorphShape
 val LocalSettingsHighlight = compositionLocalOf<String?> { null }
 
 enum class PrefPosition {
-  Single,
-  First,
-  Middle,
-  Last,
+    Single,
+    First,
+    Middle,
+    Last,
 }
 
 val LocalPrefPosition = compositionLocalOf<PrefPosition?> { null }
@@ -155,34 +155,34 @@ private fun positionOf(
     count: Int,
 ): PrefPosition =
     when {
-      count <= 1 -> PrefPosition.Single
-      index == 0 -> PrefPosition.First
-      index == count - 1 -> PrefPosition.Last
-      else -> PrefPosition.Middle
+        count <= 1 -> PrefPosition.Single
+        index == 0 -> PrefPosition.First
+        index == count - 1 -> PrefPosition.Last
+        else -> PrefPosition.Middle
     }
 
 private fun positionShape(position: PrefPosition?): Shape =
     when (position) {
-      null,
-      PrefPosition.Single -> RoundedCornerShape(GroupLargeCorner)
+        null,
+        PrefPosition.Single -> RoundedCornerShape(GroupLargeCorner)
 
-      PrefPosition.First ->
-          RoundedCornerShape(
-              topStart = GroupLargeCorner,
-              topEnd = GroupLargeCorner,
-              bottomEnd = GroupSmallCorner,
-              bottomStart = GroupSmallCorner,
-          )
+        PrefPosition.First ->
+            RoundedCornerShape(
+                topStart = GroupLargeCorner,
+                topEnd = GroupLargeCorner,
+                bottomEnd = GroupSmallCorner,
+                bottomStart = GroupSmallCorner,
+            )
 
-      PrefPosition.Middle -> RoundedCornerShape(GroupSmallCorner)
+        PrefPosition.Middle -> RoundedCornerShape(GroupSmallCorner)
 
-      PrefPosition.Last ->
-          RoundedCornerShape(
-              topStart = GroupSmallCorner,
-              topEnd = GroupSmallCorner,
-              bottomEnd = GroupLargeCorner,
-              bottomStart = GroupLargeCorner,
-          )
+        PrefPosition.Last ->
+            RoundedCornerShape(
+                topStart = GroupSmallCorner,
+                topEnd = GroupSmallCorner,
+                bottomEnd = GroupLargeCorner,
+                bottomStart = GroupLargeCorner,
+            )
     }
 
 @Composable
@@ -193,85 +193,89 @@ fun SettingsPageScaffold(
     onRefresh: (suspend () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-  val bottomInset =
-      WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-          LocalOverlayBottomInset.current
-  val backLabel = stringResource(R.string.back)
+    val bottomInset =
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+            LocalOverlayBottomInset.current
+    val backLabel = stringResource(R.string.back)
 
-  Scaffold(
-      modifier = modifier.fillMaxSize().tonalBackdrop(),
-      containerColor = Color.Transparent,
-      contentWindowInsets = WindowInsets(0, 0, 0, 0),
-      topBar = {
-        TopAppBar(
-            title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = {
-              IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backLabel)
-              }
-            },
-            colors =
-                TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent,
-                ),
-        )
-      },
-  ) { innerPadding ->
-    val scroll = rememberScrollState()
-    val page: @Composable () -> Unit = {
-      Column(
-          modifier =
-              Modifier.fillMaxSize()
-                  .imePadding()
-                  .verticalScroll(scroll)
-                  .padding(horizontal = 16.dp)
-                  .padding(top = 4.dp, bottom = bottomInset + 32.dp),
-          content = content,
-      )
-    }
-    Box(
-        modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-      Box(modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize()) {
-        if (onRefresh != null) {
-          AutoRefreshBox(onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) { page() }
-        } else {
-          page()
+    Scaffold(
+        modifier = modifier.fillMaxSize().tonalBackdrop(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backLabel)
+                    }
+                },
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+            )
+        },
+    ) { innerPadding ->
+        val scroll = rememberScrollState()
+        val page: @Composable () -> Unit = {
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .imePadding()
+                        .verticalScroll(scroll)
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 4.dp, bottom = bottomInset + 32.dp),
+                content = content,
+            )
         }
-      }
+        Box(
+            modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize()) {
+                if (onRefresh != null) {
+                    AutoRefreshBox(onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+                        page()
+                    }
+                } else {
+                    page()
+                }
+            }
+        }
     }
-  }
 }
 
 @Composable
 private fun <T> prefSpec(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
     if (LocalPerformanceMode.current) {
-      androidx.compose.animation.core.snap()
+        androidx.compose.animation.core.snap()
     } else {
-      KozuMotion.press()
+        KozuMotion.press()
     }
 
 @Composable
 private fun prefItemColors(container: Color): ListItemColors {
-  val scheme = MaterialTheme.colorScheme
-  return ListItemDefaults.segmentedColors(
-      containerColor = container,
-      contentColor = scheme.onSurface,
-      supportingContentColor = scheme.onSurfaceVariant,
-      trailingContentColor = scheme.onSurfaceVariant,
-      disabledContainerColor = container,
-      selectedContainerColor = container,
-      selectedContentColor = scheme.onSurface,
-      selectedSupportingContentColor = scheme.onSurfaceVariant,
-      selectedTrailingContentColor = scheme.onSurfaceVariant,
-  )
+    val scheme = MaterialTheme.colorScheme
+    return ListItemDefaults.segmentedColors(
+        containerColor = container,
+        contentColor = scheme.onSurface,
+        supportingContentColor = scheme.onSurfaceVariant,
+        trailingContentColor = scheme.onSurfaceVariant,
+        disabledContainerColor = container,
+        selectedContainerColor = container,
+        selectedContentColor = scheme.onSurface,
+        selectedSupportingContentColor = scheme.onSurfaceVariant,
+        selectedTrailingContentColor = scheme.onSurfaceVariant,
+    )
 }
 
 @Composable
 private fun prefSheetColors(): ListItemColors =
-    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    )
 
 @Composable
 internal fun PrefItem(
@@ -289,102 +293,104 @@ internal fun PrefItem(
     content: (@Composable () -> Unit)? = null,
     shape: Shape? = null,
 ) {
-  val position = LocalPrefPosition.current
-  val inGroup = position != null
-  val resting = shape ?: positionShape(position)
-  val shapes =
-      ListItemDefaults.shapes(
-          shape = resting,
-          selectedShape = resting,
-          pressedShape = if (shape != null) resting else RoundedCornerShape(PressedCorner),
-      )
-  val bring = remember { BringIntoViewRequester() }
-  val flash = rememberHubFlash(setting, bring)
-  val scheme = MaterialTheme.colorScheme
-  val colors = prefItemColors(lerp(scheme.surfaceContainerLow, scheme.primaryContainer, flash))
-  val interaction = remember { MutableInteractionSource() }
-  val pressed by interaction.collectIsPressedAsState()
-  val isChecked = checked == true || selected
+    val position = LocalPrefPosition.current
+    val inGroup = position != null
+    val resting = shape ?: positionShape(position)
+    val shapes =
+        ListItemDefaults.shapes(
+            shape = resting,
+            selectedShape = resting,
+            pressedShape = if (shape != null) resting else RoundedCornerShape(PressedCorner),
+        )
+    val bring = remember { BringIntoViewRequester() }
+    val flash = rememberHubFlash(setting, bring)
+    val scheme = MaterialTheme.colorScheme
+    val colors = prefItemColors(lerp(scheme.surfaceContainerLow, scheme.primaryContainer, flash))
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val isChecked = checked == true || selected
 
-  val itemModifier =
-      modifier
-          .fillMaxWidth()
-          .bringIntoViewRequester(bring)
-          .padding(horizontal = if (inGroup) 0.dp else 16.dp, vertical = if (inGroup) 0.dp else 3.dp)
+    val itemModifier =
+        modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(bring)
+            .padding(
+                horizontal = if (inGroup) 0.dp else 16.dp,
+                vertical = if (inGroup) 0.dp else 3.dp,
+            )
 
-  val leading: (@Composable () -> Unit)? =
-      icon?.let { vector ->
+    val leading: (@Composable () -> Unit)? = icon?.let { vector ->
         {
-          PrefIconBadge(
-              icon = vector,
-              active = pressed || isChecked,
-              highlighted = isChecked,
-              enabled = enabled,
-          )
+            PrefIconBadge(
+                icon = vector,
+                active = pressed || isChecked,
+                highlighted = isChecked,
+                enabled = enabled,
+            )
         }
-      }
-  val supporting: (@Composable () -> Unit)? =
-      if (!description.isNullOrBlank() || content != null) {
-        {
-          Column {
-            if (!description.isNullOrBlank()) {
-              Text(text = description, style = MaterialTheme.typography.bodyMedium)
+    }
+    val supporting: (@Composable () -> Unit)? =
+        if (!description.isNullOrBlank() || content != null) {
+            {
+                Column {
+                    if (!description.isNullOrBlank()) {
+                        Text(text = description, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    content?.invoke()
+                }
             }
-            content?.invoke()
-          }
+        } else {
+            null
         }
-      } else {
-        null
-      }
-  val headline: @Composable () -> Unit = {
-    ProvideTextStyle(MaterialTheme.typography.titleMedium) { Text(text = title) }
-  }
+    val headline: @Composable () -> Unit = {
+        ProvideTextStyle(MaterialTheme.typography.titleMedium) { Text(text = title) }
+    }
 
-  when {
-    checked != null && onCheckedChange != null ->
-        SegmentedListItem(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            shapes = shapes,
-            modifier = itemModifier,
-            enabled = enabled,
-            leadingContent = leading,
-            trailingContent = trailing,
-            supportingContent = supporting,
-            colors = colors,
-            contentPadding = ItemPadding,
-            interactionSource = interaction,
-            content = headline,
-        )
+    when {
+        checked != null && onCheckedChange != null ->
+            SegmentedListItem(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                shapes = shapes,
+                modifier = itemModifier,
+                enabled = enabled,
+                leadingContent = leading,
+                trailingContent = trailing,
+                supportingContent = supporting,
+                colors = colors,
+                contentPadding = ItemPadding,
+                interactionSource = interaction,
+                content = headline,
+            )
 
-    onClick != null ->
-        SegmentedListItem(
-            onClick = onClick,
-            shapes = shapes,
-            modifier = itemModifier,
-            enabled = enabled,
-            leadingContent = leading,
-            trailingContent = trailing,
-            supportingContent = supporting,
-            colors = colors,
-            contentPadding = ItemPadding,
-            interactionSource = interaction,
-            content = headline,
-        )
+        onClick != null ->
+            SegmentedListItem(
+                onClick = onClick,
+                shapes = shapes,
+                modifier = itemModifier,
+                enabled = enabled,
+                leadingContent = leading,
+                trailingContent = trailing,
+                supportingContent = supporting,
+                colors = colors,
+                contentPadding = ItemPadding,
+                interactionSource = interaction,
+                content = headline,
+            )
 
-    else ->
-        SegmentedListItem(
-            shapes = shapes,
-            modifier = itemModifier,
-            enabled = enabled,
-            leadingContent = leading,
-            trailingContent = trailing,
-            supportingContent = supporting,
-            colors = colors,
-            contentPadding = ItemPadding,
-            content = headline,
-        )
-  }
+        else ->
+            SegmentedListItem(
+                shapes = shapes,
+                modifier = itemModifier,
+                enabled = enabled,
+                leadingContent = leading,
+                trailingContent = trailing,
+                supportingContent = supporting,
+                colors = colors,
+                contentPadding = ItemPadding,
+                content = headline,
+            )
+    }
 }
 
 @Composable
@@ -394,47 +400,47 @@ internal fun PrefIconBadge(
     highlighted: Boolean = false,
     enabled: Boolean = true,
 ) {
-  val scheme = MaterialTheme.colorScheme
-  val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
-  val progress by
-      animateFloatAsState(
-          targetValue = if (active) 1f else 0f,
-          animationSpec = prefSpec(),
-          label = "prefBadgeMorph",
-      )
-  val container by
-      animateColorAsState(
-          targetValue = if (highlighted) scheme.primaryContainer else scheme.secondaryContainer,
-          animationSpec = prefSpec(),
-          label = "prefBadgeContainer",
-      )
-  val content by
-      animateColorAsState(
-          targetValue = if (highlighted) scheme.onPrimaryContainer else scheme.onSecondaryContainer,
-          animationSpec = prefSpec(),
-          label = "prefBadgeContent",
-      )
+    val scheme = MaterialTheme.colorScheme
+    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+    val progress by
+        animateFloatAsState(
+            targetValue = if (active) 1f else 0f,
+            animationSpec = prefSpec(),
+            label = "prefBadgeMorph",
+        )
+    val container by
+        animateColorAsState(
+            targetValue = if (highlighted) scheme.primaryContainer else scheme.secondaryContainer,
+            animationSpec = prefSpec(),
+            label = "prefBadgeContainer",
+        )
+    val content by
+        animateColorAsState(
+            targetValue =
+                if (highlighted) scheme.onPrimaryContainer else scheme.onSecondaryContainer,
+            animationSpec = prefSpec(),
+            label = "prefBadgeContent",
+        )
 
-  Box(
-      modifier =
-          Modifier.size(BadgeSize).graphicsLayer { alpha = if (enabled) 1f else 0.38f },
-      contentAlignment = Alignment.Center,
-  ) {
     Box(
-        modifier =
-            Modifier.matchParentSize()
-                .graphicsLayer {
-                  val value = progress.coerceIn(0f, 1f)
-                  rotationZ = progress * BadgeRotation
-                  shape = MorphShape(morph, value)
-                  clip = true
-                }
-                .background(container),
-    )
-    CompositionLocalProvider(LocalContentColor provides content) {
-      Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(24.dp))
+        modifier = Modifier.size(BadgeSize).graphicsLayer { alpha = if (enabled) 1f else 0.38f },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier.matchParentSize()
+                    .graphicsLayer {
+                        val value = progress.coerceIn(0f, 1f)
+                        rotationZ = progress * BadgeRotation
+                        shape = MorphShape(morph, value)
+                        clip = true
+                    }
+                    .background(container),
+        )
+        CompositionLocalProvider(LocalContentColor provides content) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(24.dp))
+        }
     }
-  }
 }
 
 @Composable
@@ -442,7 +448,7 @@ internal fun IconBadge(
     icon: ImageVector,
     enabled: Boolean = true,
 ) {
-  PrefIconBadge(icon = icon, enabled = enabled)
+    PrefIconBadge(icon = icon, enabled = enabled)
 }
 
 @Composable
@@ -451,54 +457,54 @@ fun ValueChip(
     leading: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
 ) {
-  val performance = LocalPerformanceMode.current
-  Box(
-      modifier =
-          Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
-              .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-              .padding(horizontal = 14.dp, vertical = 6.dp),
-  ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val performance = LocalPerformanceMode.current
+    Box(
+        modifier =
+            Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
+                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
-      leading?.invoke()
-      AnimatedContent(
-          targetState = text,
-          transitionSpec = {
-            if (performance) {
-              EnterTransition.None togetherWith ExitTransition.None
-            } else {
-              (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
-                  fadeIn(KozuMotion.effects<Float>())) togetherWith
-                  (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
-                      fadeOut(KozuMotion.effects<Float>())) using
-                  SizeTransform(clip = false) { _, _ -> KozuMotion.spatial<IntSize>() }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            leading?.invoke()
+            AnimatedContent(
+                targetState = text,
+                transitionSpec = {
+                    if (performance) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
+                            fadeIn(KozuMotion.effects<Float>())) togetherWith
+                            (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
+                                fadeOut(KozuMotion.effects<Float>())) using
+                            SizeTransform(clip = false) { _, _ -> KozuMotion.spatial<IntSize>() }
+                    }
+                },
+                label = "prefValueChip",
+            ) { value ->
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-          },
-          label = "prefValueChip",
-      ) { value ->
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
-      }
+        }
     }
-  }
 }
 
 @Composable
 private fun PrefChevron() {
-  Icon(
-      imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-      contentDescription = null,
-      modifier = Modifier.size(20.dp),
-  )
+    Icon(
+        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+        contentDescription = null,
+        modifier = Modifier.size(20.dp),
+    )
 }
 
 @Composable
@@ -507,24 +513,24 @@ internal fun PrefPill(
     destructive: Boolean = false,
     enabled: Boolean = true,
 ) {
-  val scheme = MaterialTheme.colorScheme
-  Box(
-      modifier =
-          Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
-              .background(
-                  if (destructive) scheme.errorContainer else scheme.secondaryContainer,
-                  CircleShape,
-              )
-              .padding(horizontal = 16.dp, vertical = 8.dp),
-  ) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = if (destructive) scheme.onErrorContainer else scheme.onSecondaryContainer,
-        maxLines = 1,
-    )
-  }
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier =
+            Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
+                .background(
+                    if (destructive) scheme.errorContainer else scheme.secondaryContainer,
+                    CircleShape,
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = if (destructive) scheme.onErrorContainer else scheme.onSecondaryContainer,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
@@ -538,21 +544,21 @@ internal fun PrefSwitch(
     setting: Setting? = null,
     enabled: Boolean = true,
 ) {
-  val haptics = rememberKozuHaptics()
-  PrefItem(
-      title = title,
-      modifier = modifier,
-      description = description,
-      icon = icon,
-      setting = setting,
-      enabled = enabled,
-      checked = checked,
-      onCheckedChange = {
-        haptics.tick()
-        onChange(it)
-      },
-      trailing = { PrefSwitchControl(checked = checked, enabled = enabled) },
-  )
+    val haptics = rememberKozuHaptics()
+    PrefItem(
+        title = title,
+        modifier = modifier,
+        description = description,
+        icon = icon,
+        setting = setting,
+        enabled = enabled,
+        checked = checked,
+        onCheckedChange = {
+            haptics.tick()
+            onChange(it)
+        },
+        trailing = { PrefSwitchControl(checked = checked, enabled = enabled) },
+    )
 }
 
 @Composable
@@ -560,34 +566,34 @@ internal fun PrefSwitchControl(
     checked: Boolean,
     enabled: Boolean,
 ) {
-  val performance = LocalPerformanceMode.current
-  Switch(
-      checked = checked,
-      onCheckedChange = null,
-      enabled = enabled,
-      thumbContent = {
-        AnimatedContent(
-            targetState = checked,
-            transitionSpec = {
-              if (performance) {
-                EnterTransition.None togetherWith ExitTransition.None
-              } else {
-                (fadeIn(KozuMotion.effects<Float>()) +
-                    scaleIn(KozuMotion.press<Float>(), initialScale = 0.4f)) togetherWith
-                    (fadeOut(KozuMotion.effects<Float>()) +
-                        scaleOut(KozuMotion.press<Float>(), targetScale = 0.4f))
-              }
-            },
-            label = "prefSwitchThumb",
-        ) { value ->
-          Icon(
-              imageVector = if (value) Icons.Rounded.Check else Icons.Rounded.Close,
-              contentDescription = null,
-              modifier = Modifier.size(SwitchDefaults.IconSize),
-          )
-        }
-      },
-  )
+    val performance = LocalPerformanceMode.current
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        enabled = enabled,
+        thumbContent = {
+            AnimatedContent(
+                targetState = checked,
+                transitionSpec = {
+                    if (performance) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        (fadeIn(KozuMotion.effects<Float>()) +
+                            scaleIn(KozuMotion.press<Float>(), initialScale = 0.4f)) togetherWith
+                            (fadeOut(KozuMotion.effects<Float>()) +
+                                scaleOut(KozuMotion.press<Float>(), targetScale = 0.4f))
+                    }
+                },
+                label = "prefSwitchThumb",
+            ) { value ->
+                Icon(
+                    imageVector = if (value) Icons.Rounded.Check else Icons.Rounded.Close,
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                )
+            }
+        },
+    )
 }
 
 @Composable
@@ -598,39 +604,39 @@ private fun SheetScaffold(
     actions: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-  ModalBottomSheet(
-      onDismissRequest = onDismiss,
-      sheetState = sheetState,
-      dragHandle = { SheetHandle() },
-      containerColor = MaterialTheme.colorScheme.surface,
-  ) {
-    Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .navigationBarsPadding()
-                .sheetContentMaxHeight()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { SheetHandle() },
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
-      Box(
-          modifier =
-              Modifier.fillMaxWidth()
-                  .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 20.dp)
-                  .semantics { heading() },
-      ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-      }
-      Box(modifier = Modifier.weight(1f, fill = false)) { content() }
-      if (actions != null) {
-        Spacer(Modifier.height(16.dp))
-        actions()
-      }
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .navigationBarsPadding()
+                    .sheetContentMaxHeight()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 20.dp)
+                        .semantics { heading() },
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Box(modifier = Modifier.weight(1f, fill = false)) { content() }
+            if (actions != null) {
+                Spacer(Modifier.height(16.dp))
+                actions()
+            }
+        }
     }
-  }
 }
 
 @Composable
@@ -643,52 +649,54 @@ private fun <T> SelectionSheet(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
-  val sheetState = rememberKozuSheetState()
-  val scope = rememberCoroutineScope()
-  val colors = prefSheetColors()
-  val listState =
-      rememberLazyListState(initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0))
-  val dismiss: () -> Unit = {
-    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-  }
-
-  SheetScaffold(title = title, sheetState = sheetState, onDismiss = onDismiss) {
-    LazyColumn(
-        state = listState,
-        modifier =
-            Modifier.fillMaxWidth().heightIn(max = SheetOptionMaxHeight.dp).selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        contentPadding = PaddingValues(bottom = 8.dp),
-    ) {
-      itemsIndexed(options) { index, option ->
-        val isSelected = option == selected
-        SegmentedListItem(
-            selected = isSelected,
-            onClick = {
-              onSelect(option)
-              dismiss()
-            },
-            shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
-            leadingContent = { RadioButton(selected = isSelected, onClick = null) },
-            colors = colors,
-        ) {
-          Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(12.dp),
-          ) {
-            leading?.invoke(option)
-            Text(
-                text = label(option),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-          }
-        }
-      }
+    val sheetState = rememberKozuSheetState()
+    val scope = rememberCoroutineScope()
+    val colors = prefSheetColors()
+    val listState =
+        rememberLazyListState(
+            initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0),
+        )
+    val dismiss: () -> Unit = {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
-  }
+
+    SheetScaffold(title = title, sheetState = sheetState, onDismiss = onDismiss) {
+        LazyColumn(
+            state = listState,
+            modifier =
+                Modifier.fillMaxWidth().heightIn(max = SheetOptionMaxHeight.dp).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            contentPadding = PaddingValues(bottom = 8.dp),
+        ) {
+            itemsIndexed(options) { index, option ->
+                val isSelected = option == selected
+                SegmentedListItem(
+                    selected = isSelected,
+                    onClick = {
+                        onSelect(option)
+                        dismiss()
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
+                    leadingContent = { RadioButton(selected = isSelected, onClick = null) },
+                    colors = colors,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        leading?.invoke(option)
+                        Text(
+                            text = label(option),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -701,15 +709,15 @@ fun <T> OptionSheet(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
-  SelectionSheet(
-      title = title,
-      options = options,
-      selected = selected,
-      label = label,
-      leading = leading,
-      onSelect = onSelect,
-      onDismiss = onDismiss,
-  )
+    SelectionSheet(
+        title = title,
+        options = options,
+        selected = selected,
+        label = label,
+        leading = leading,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable
@@ -722,63 +730,63 @@ private fun <T> MultiSelectionSheet(
     onApply: (Set<T>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-  val sheetState = rememberKozuSheetState()
-  val scope = rememberCoroutineScope()
-  val colors = prefSheetColors()
-  var draft by remember(selected) { mutableStateOf(selected) }
-  val dismiss: () -> Unit = {
-    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-  }
-
-  SheetScaffold(
-      title = title,
-      sheetState = sheetState,
-      onDismiss = onDismiss,
-      actions = {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          TextButton(onClick = dismiss, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.cancel))
-          }
-          FilledTonalButton(
-              onClick = {
-                onApply(draft)
-                dismiss()
-              },
-              modifier = Modifier.weight(1f),
-          ) {
-            Text(stringResource(R.string.done))
-          }
-        }
-      },
-  ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth().heightIn(max = SheetOptionMaxHeight.dp),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        contentPadding = PaddingValues(bottom = 8.dp),
-    ) {
-      itemsIndexed(options) { index, option ->
-        val checked = option in draft
-        SegmentedListItem(
-            checked = checked,
-            onCheckedChange = { draft = toggle(draft, option, it) },
-            shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
-            trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
-            colors = colors,
-        ) {
-          Text(
-              text = label(option),
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-          )
-        }
-      }
+    val sheetState = rememberKozuSheetState()
+    val scope = rememberCoroutineScope()
+    val colors = prefSheetColors()
+    var draft by remember(selected) { mutableStateOf(selected) }
+    val dismiss: () -> Unit = {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
-  }
+
+    SheetScaffold(
+        title = title,
+        sheetState = sheetState,
+        onDismiss = onDismiss,
+        actions = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TextButton(onClick = dismiss, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.cancel))
+                }
+                FilledTonalButton(
+                    onClick = {
+                        onApply(draft)
+                        dismiss()
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.done))
+                }
+            }
+        },
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().heightIn(max = SheetOptionMaxHeight.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            contentPadding = PaddingValues(bottom = 8.dp),
+        ) {
+            itemsIndexed(options) { index, option ->
+                val checked = option in draft
+                SegmentedListItem(
+                    checked = checked,
+                    onCheckedChange = { draft = toggle(draft, option, it) },
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
+                    trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
+                    colors = colors,
+                ) {
+                    Text(
+                        text = label(option),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -792,349 +800,353 @@ private fun SliderDialog(
     onConfirm: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-  var draft by remember(value) { mutableFloatStateOf(value) }
-  val performance = LocalPerformanceMode.current
-  AlertDialog(
-      onDismissRequest = onDismiss,
-      containerColor = popupContainerColor(),
-      title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-      text = {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          AnimatedContent(
-              targetState = valueLabel(draft),
-              transitionSpec = {
-                if (performance) {
-                  EnterTransition.None togetherWith ExitTransition.None
-                } else {
-                  (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
-                      fadeIn(KozuMotion.effects<Float>())) togetherWith
-                      (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
-                          fadeOut(KozuMotion.effects<Float>())) using
-                      SizeTransform(clip = false) { _, _ -> KozuMotion.spatial<IntSize>() }
+    var draft by remember(value) { mutableFloatStateOf(value) }
+    val performance = LocalPerformanceMode.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = popupContainerColor(),
+        title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AnimatedContent(
+                    targetState = valueLabel(draft),
+                    transitionSpec = {
+                        if (performance) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
+                                fadeIn(KozuMotion.effects<Float>())) togetherWith
+                                (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
+                                    fadeOut(KozuMotion.effects<Float>())) using
+                                SizeTransform(clip = false) { _, _ ->
+                                    KozuMotion.spatial<IntSize>()
+                                }
+                        }
+                    },
+                    contentAlignment = Alignment.Center,
+                    label = "prefSliderValue",
+                ) { text ->
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
                 }
-              },
-              contentAlignment = Alignment.Center,
-              label = "prefSliderValue",
-          ) { text ->
-            Text(
-                text = text,
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-            )
-          }
-          if (!description.isNullOrBlank()) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-          Spacer(Modifier.height(20.dp))
-          Slider(
-              value = draft,
-              onValueChange = { draft = it },
-              valueRange = range,
-              steps = steps,
-              modifier = Modifier.fillMaxWidth(),
-              contentDescription = title,
-          )
-        }
-      },
-      dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-      confirmButton = {
-        TextButton(onClick = { onConfirm(draft) }) { Text(stringResource(R.string.done)) }
-      },
-  )
+                if (!description.isNullOrBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
+                Slider(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    valueRange = range,
+                    steps = steps,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentDescription = title,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(draft) }) { Text(stringResource(R.string.done)) }
+        },
+    )
 }
 
 class SettingsGroupScope {
-  internal val entries = mutableListOf<@Composable (Shape) -> Unit>()
+    internal val entries = mutableListOf<@Composable (Shape) -> Unit>()
 
-  fun custom(content: @Composable (Shape) -> Unit) {
-    entries += content
-  }
-
-  fun switch(
-      setting: Setting,
-      checked: Boolean,
-      enabled: Boolean = true,
-      description: String? = null,
-      onChange: (Boolean) -> Unit,
-  ) = custom {
-    PrefSwitch(
-        title = setting.titleText(),
-        checked = checked,
-        onChange = onChange,
-        description = description ?: setting.descriptionText(),
-        icon = setting.icon,
-        setting = setting,
-        enabled = enabled,
-    )
-  }
-
-  fun toggle(
-      icon: ImageVector,
-      title: String,
-      checked: Boolean,
-      description: String? = null,
-      enabled: Boolean = true,
-      onChange: (Boolean) -> Unit,
-  ) = custom {
-    PrefSwitch(
-        title = title,
-        checked = checked,
-        onChange = onChange,
-        description = description,
-        icon = icon,
-        enabled = enabled,
-    )
-  }
-
-  fun <T> dropdown(
-      setting: Setting,
-      value: T,
-      options: List<T>,
-      label: @Composable (T) -> String,
-      description: String? = null,
-      leading: (@Composable (T) -> Unit)? = null,
-      enabled: Boolean = true,
-      onSelect: (T) -> Unit,
-  ) = custom {
-    PrefChoice(
-        title = setting.titleText(),
-        description = description ?: setting.descriptionText(),
-        icon = setting.icon,
-        setting = setting,
-        value = value,
-        options = options,
-        label = label,
-        leading = leading,
-        enabled = enabled,
-        onSelect = onSelect,
-    )
-  }
-
-  fun <T> choice(
-      icon: ImageVector,
-      title: String,
-      value: T,
-      options: List<T>,
-      label: @Composable (T) -> String,
-      description: String? = null,
-      leading: (@Composable (T) -> Unit)? = null,
-      enabled: Boolean = true,
-      onSelect: (T) -> Unit,
-  ) = custom {
-    PrefChoice(
-        title = title,
-        description = description,
-        icon = icon,
-        setting = null,
-        value = value,
-        options = options,
-        label = label,
-        leading = leading,
-        enabled = enabled,
-        onSelect = onSelect,
-    )
-  }
-
-  fun <T> multiChoice(
-      setting: Setting,
-      selected: Set<T>,
-      options: List<T>,
-      label: @Composable (T) -> String,
-      summary: String,
-      enabled: Boolean = true,
-      toggle: (Set<T>, T, Boolean) -> Set<T>,
-      onSelect: (Set<T>) -> Unit,
-  ) = custom {
-    var open by rememberSaveable { mutableStateOf(false) }
-    PrefItem(
-        title = setting.titleText(),
-        description = setting.descriptionText(),
-        icon = setting.icon,
-        setting = setting,
-        enabled = enabled,
-        onClick = { open = true },
-        trailing = { PrefChevron() },
-        content = {
-          Spacer(Modifier.height(8.dp))
-          ValueChip(summary, enabled = enabled)
-        },
-    )
-    if (open) {
-      MultiSelectionSheet(
-          title = setting.titleText(),
-          options = options,
-          selected = selected,
-          label = label,
-          toggle = toggle,
-          onApply = onSelect,
-          onDismiss = { open = false },
-      )
+    fun custom(content: @Composable (Shape) -> Unit) {
+        entries += content
     }
-  }
 
-  fun slider(
-      setting: Setting,
-      value: Float,
-      range: ClosedFloatingPointRange<Float>,
-      valueLabel: (Float) -> String,
-      steps: Int = 0,
-      enabled: Boolean = true,
-      description: String? = null,
-      unit: Float = 0f,
-      onChange: (Float) -> Unit,
-  ) = custom {
-    PrefSlider(
-        title = setting.titleText(),
-        description = description ?: setting.descriptionText(),
-        icon = setting.icon,
-        setting = setting,
-        value = value,
-        range = range,
-        steps = resolveSteps(range, steps, unit),
-        valueLabel = valueLabel,
-        enabled = enabled,
-        onChange = onChange,
-    )
-  }
+    fun switch(
+        setting: Setting,
+        checked: Boolean,
+        enabled: Boolean = true,
+        description: String? = null,
+        onChange: (Boolean) -> Unit,
+    ) = custom {
+        PrefSwitch(
+            title = setting.titleText(),
+            checked = checked,
+            onChange = onChange,
+            description = description ?: setting.descriptionText(),
+            icon = setting.icon,
+            setting = setting,
+            enabled = enabled,
+        )
+    }
 
-  fun slide(
-      icon: ImageVector,
-      title: String,
-      value: Float,
-      range: ClosedFloatingPointRange<Float>,
-      valueLabel: (Float) -> String,
-      steps: Int = 0,
-      enabled: Boolean = true,
-      description: String? = null,
-      unit: Float = 0f,
-      onChange: (Float) -> Unit,
-  ) = custom {
-    PrefSlider(
-        title = title,
-        description = description,
-        icon = icon,
-        setting = null,
-        value = value,
-        range = range,
-        steps = resolveSteps(range, steps, unit),
-        valueLabel = valueLabel,
-        enabled = enabled,
-        onChange = onChange,
-    )
-  }
+    fun toggle(
+        icon: ImageVector,
+        title: String,
+        checked: Boolean,
+        description: String? = null,
+        enabled: Boolean = true,
+        onChange: (Boolean) -> Unit,
+    ) = custom {
+        PrefSwitch(
+            title = title,
+            checked = checked,
+            onChange = onChange,
+            description = description,
+            icon = icon,
+            enabled = enabled,
+        )
+    }
 
-  fun navigation(
-      setting: Setting,
-      value: String? = null,
-      description: String? = null,
-      onClick: () -> Unit,
-  ) = custom {
-    PrefItem(
-        title = setting.titleText(),
-        description = description ?: setting.descriptionText(),
-        icon = setting.icon,
-        setting = setting,
-        onClick = onClick,
-        trailing = { PrefChevron() },
-        content =
-            if (value != null) {
-              {
+    fun <T> dropdown(
+        setting: Setting,
+        value: T,
+        options: List<T>,
+        label: @Composable (T) -> String,
+        description: String? = null,
+        leading: (@Composable (T) -> Unit)? = null,
+        enabled: Boolean = true,
+        onSelect: (T) -> Unit,
+    ) = custom {
+        PrefChoice(
+            title = setting.titleText(),
+            description = description ?: setting.descriptionText(),
+            icon = setting.icon,
+            setting = setting,
+            value = value,
+            options = options,
+            label = label,
+            leading = leading,
+            enabled = enabled,
+            onSelect = onSelect,
+        )
+    }
+
+    fun <T> choice(
+        icon: ImageVector,
+        title: String,
+        value: T,
+        options: List<T>,
+        label: @Composable (T) -> String,
+        description: String? = null,
+        leading: (@Composable (T) -> Unit)? = null,
+        enabled: Boolean = true,
+        onSelect: (T) -> Unit,
+    ) = custom {
+        PrefChoice(
+            title = title,
+            description = description,
+            icon = icon,
+            setting = null,
+            value = value,
+            options = options,
+            label = label,
+            leading = leading,
+            enabled = enabled,
+            onSelect = onSelect,
+        )
+    }
+
+    fun <T> multiChoice(
+        setting: Setting,
+        selected: Set<T>,
+        options: List<T>,
+        label: @Composable (T) -> String,
+        summary: String,
+        enabled: Boolean = true,
+        toggle: (Set<T>, T, Boolean) -> Set<T>,
+        onSelect: (Set<T>) -> Unit,
+    ) = custom {
+        var open by rememberSaveable { mutableStateOf(false) }
+        PrefItem(
+            title = setting.titleText(),
+            description = setting.descriptionText(),
+            icon = setting.icon,
+            setting = setting,
+            enabled = enabled,
+            onClick = { open = true },
+            trailing = { PrefChevron() },
+            content = {
                 Spacer(Modifier.height(8.dp))
-                ValueChip(value)
-              }
-            } else {
-              null
+                ValueChip(summary, enabled = enabled)
             },
-    )
-  }
-
-  fun action(
-      setting: Setting,
-      label: String,
-      description: String? = null,
-      enabled: Boolean = true,
-      destructive: Boolean = false,
-      onClick: () -> Unit,
-  ) = custom {
-    PrefItem(
-        title = setting.titleText(),
-        description = description ?: setting.descriptionText(),
-        icon = setting.icon,
-        setting = setting,
-        enabled = enabled,
-        onClick = onClick,
-        trailing = { PrefPill(label, destructive, enabled) },
-    )
-  }
-
-  fun entry(
-      icon: ImageVector?,
-      title: String,
-      description: String? = null,
-      value: String? = null,
-      enabled: Boolean = true,
-      onClick: (() -> Unit)? = null,
-      trailing: (@Composable () -> Unit)? = null,
-      content: (@Composable () -> Unit)? = null,
-  ) = custom {
-    val chevron: (@Composable () -> Unit)? =
-        if (onClick != null) {
-          { PrefChevron() }
-        } else {
-          null
+        )
+        if (open) {
+            MultiSelectionSheet(
+                title = setting.titleText(),
+                options = options,
+                selected = selected,
+                label = label,
+                toggle = toggle,
+                onApply = onSelect,
+                onDismiss = { open = false },
+            )
         }
-    val chip: (@Composable () -> Unit)? =
-        if (value != null) {
-          {
-            Spacer(Modifier.height(8.dp))
-            ValueChip(value, enabled = enabled)
-          }
-        } else {
-          null
-        }
-    PrefItem(
-        title = title,
-        description = description,
-        icon = icon,
-        enabled = enabled,
-        onClick = onClick,
-        trailing = trailing ?: chevron,
-        content = content ?: chip,
-    )
-  }
+    }
 
-  fun info(
-      icon: ImageVector,
-      title: String,
-      value: String,
-      description: String? = null,
-  ) = custom {
-    PrefItem(
-        title = title,
-        description = description,
-        icon = icon,
-        trailing = {
-          Text(
-              text = value,
-              style = MaterialTheme.typography.titleSmall,
-              color = MaterialTheme.colorScheme.primary,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-              modifier = Modifier.widthIn(max = 160.dp),
-          )
-        },
-    )
-  }
+    fun slider(
+        setting: Setting,
+        value: Float,
+        range: ClosedFloatingPointRange<Float>,
+        valueLabel: (Float) -> String,
+        steps: Int = 0,
+        enabled: Boolean = true,
+        description: String? = null,
+        unit: Float = 0f,
+        onChange: (Float) -> Unit,
+    ) = custom {
+        PrefSlider(
+            title = setting.titleText(),
+            description = description ?: setting.descriptionText(),
+            icon = setting.icon,
+            setting = setting,
+            value = value,
+            range = range,
+            steps = resolveSteps(range, steps, unit),
+            valueLabel = valueLabel,
+            enabled = enabled,
+            onChange = onChange,
+        )
+    }
+
+    fun slide(
+        icon: ImageVector,
+        title: String,
+        value: Float,
+        range: ClosedFloatingPointRange<Float>,
+        valueLabel: (Float) -> String,
+        steps: Int = 0,
+        enabled: Boolean = true,
+        description: String? = null,
+        unit: Float = 0f,
+        onChange: (Float) -> Unit,
+    ) = custom {
+        PrefSlider(
+            title = title,
+            description = description,
+            icon = icon,
+            setting = null,
+            value = value,
+            range = range,
+            steps = resolveSteps(range, steps, unit),
+            valueLabel = valueLabel,
+            enabled = enabled,
+            onChange = onChange,
+        )
+    }
+
+    fun navigation(
+        setting: Setting,
+        value: String? = null,
+        description: String? = null,
+        onClick: () -> Unit,
+    ) = custom {
+        PrefItem(
+            title = setting.titleText(),
+            description = description ?: setting.descriptionText(),
+            icon = setting.icon,
+            setting = setting,
+            onClick = onClick,
+            trailing = { PrefChevron() },
+            content =
+                if (value != null) {
+                    {
+                        Spacer(Modifier.height(8.dp))
+                        ValueChip(value)
+                    }
+                } else {
+                    null
+                },
+        )
+    }
+
+    fun action(
+        setting: Setting,
+        label: String,
+        description: String? = null,
+        enabled: Boolean = true,
+        destructive: Boolean = false,
+        onClick: () -> Unit,
+    ) = custom {
+        PrefItem(
+            title = setting.titleText(),
+            description = description ?: setting.descriptionText(),
+            icon = setting.icon,
+            setting = setting,
+            enabled = enabled,
+            onClick = onClick,
+            trailing = { PrefPill(label, destructive, enabled) },
+        )
+    }
+
+    fun entry(
+        icon: ImageVector?,
+        title: String,
+        description: String? = null,
+        value: String? = null,
+        enabled: Boolean = true,
+        onClick: (() -> Unit)? = null,
+        trailing: (@Composable () -> Unit)? = null,
+        content: (@Composable () -> Unit)? = null,
+    ) = custom {
+        val chevron: (@Composable () -> Unit)? =
+            if (onClick != null) {
+                { PrefChevron() }
+            } else {
+                null
+            }
+        val chip: (@Composable () -> Unit)? =
+            if (value != null) {
+                {
+                    Spacer(Modifier.height(8.dp))
+                    ValueChip(value, enabled = enabled)
+                }
+            } else {
+                null
+            }
+        PrefItem(
+            title = title,
+            description = description,
+            icon = icon,
+            enabled = enabled,
+            onClick = onClick,
+            trailing = trailing ?: chevron,
+            content = content ?: chip,
+        )
+    }
+
+    fun info(
+        icon: ImageVector,
+        title: String,
+        value: String,
+        description: String? = null,
+    ) = custom {
+        PrefItem(
+            title = title,
+            description = description,
+            icon = icon,
+            trailing = {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 160.dp),
+                )
+            },
+        )
+    }
 }
 
 private fun resolveSteps(
@@ -1143,9 +1155,9 @@ private fun resolveSteps(
     unit: Float,
 ): Int =
     if (unit > 0f) {
-      (((range.endInclusive - range.start) / unit).roundToInt() - 1).coerceAtLeast(0)
+        (((range.endInclusive - range.start) / unit).roundToInt() - 1).coerceAtLeast(0)
     } else {
-      steps
+        steps
     }
 
 @Composable
@@ -1161,35 +1173,35 @@ private fun PrefSlider(
     enabled: Boolean,
     onChange: (Float) -> Unit,
 ) {
-  var open by rememberSaveable { mutableStateOf(false) }
-  PrefItem(
-      title = title,
-      description = description,
-      icon = icon,
-      setting = setting,
-      enabled = enabled,
-      onClick = { open = true },
-      trailing = { PrefChevron() },
-      content = {
-        Spacer(Modifier.height(8.dp))
-        ValueChip(valueLabel(value), enabled = enabled)
-      },
-  )
-  if (open) {
-    SliderDialog(
+    var open by rememberSaveable { mutableStateOf(false) }
+    PrefItem(
         title = title,
-        value = value,
-        range = range,
-        steps = steps,
-        valueLabel = valueLabel,
         description = description,
-        onConfirm = {
-          onChange(it)
-          open = false
+        icon = icon,
+        setting = setting,
+        enabled = enabled,
+        onClick = { open = true },
+        trailing = { PrefChevron() },
+        content = {
+            Spacer(Modifier.height(8.dp))
+            ValueChip(valueLabel(value), enabled = enabled)
         },
-        onDismiss = { open = false },
     )
-  }
+    if (open) {
+        SliderDialog(
+            title = title,
+            value = value,
+            range = range,
+            steps = steps,
+            valueLabel = valueLabel,
+            description = description,
+            onConfirm = {
+                onChange(it)
+                open = false
+            },
+            onDismiss = { open = false },
+        )
+    }
 }
 
 @Composable
@@ -1205,31 +1217,31 @@ private fun <T> PrefChoice(
     enabled: Boolean,
     onSelect: (T) -> Unit,
 ) {
-  var open by rememberSaveable { mutableStateOf(false) }
-  PrefItem(
-      title = title,
-      description = description,
-      icon = icon,
-      setting = setting,
-      enabled = enabled,
-      onClick = { open = true },
-      trailing = { PrefChevron() },
-      content = {
-        Spacer(Modifier.height(8.dp))
-        ValueChip(label(value), leading?.let { { it(value) } }, enabled)
-      },
-  )
-  if (open) {
-    SelectionSheet(
+    var open by rememberSaveable { mutableStateOf(false) }
+    PrefItem(
         title = title,
-        options = options,
-        selected = value,
-        label = label,
-        leading = leading,
-        onSelect = onSelect,
-        onDismiss = { open = false },
+        description = description,
+        icon = icon,
+        setting = setting,
+        enabled = enabled,
+        onClick = { open = true },
+        trailing = { PrefChevron() },
+        content = {
+            Spacer(Modifier.height(8.dp))
+            ValueChip(label(value), leading?.let { { it(value) } }, enabled)
+        },
     )
-  }
+    if (open) {
+        SelectionSheet(
+            title = title,
+            options = options,
+            selected = value,
+            label = label,
+            leading = leading,
+            onSelect = onSelect,
+            onDismiss = { open = false },
+        )
+    }
 }
 
 @Composable
@@ -1238,46 +1250,46 @@ fun SettingsSection(
     modifier: Modifier = Modifier,
     content: SettingsGroupScope.() -> Unit,
 ) {
-  val scope = SettingsGroupScope().apply(content)
-  val count = scope.entries.size
-  if (count == 0) return
-  val performance = LocalPerformanceMode.current
+    val scope = SettingsGroupScope().apply(content)
+    val count = scope.entries.size
+    if (count == 0) return
+    val performance = LocalPerformanceMode.current
 
-  Column(modifier = modifier.fillMaxWidth()) {
-    if (title != null) SettingsSectionTitle(title)
-    Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .then(
-                    if (performance) Modifier
-                    else Modifier.animateContentSize(KozuMotion.spatial<IntSize>()),
-                )
-                .padding(horizontal = GroupInset),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-    ) {
-      scope.entries.forEachIndexed { index, entry ->
-        val position = positionOf(index, count)
-        CompositionLocalProvider(LocalPrefPosition provides position) {
-          entry(positionShape(position))
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (title != null) SettingsSectionTitle(title)
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(
+                        if (performance) Modifier
+                        else Modifier.animateContentSize(KozuMotion.spatial<IntSize>()),
+                    )
+                    .padding(horizontal = GroupInset),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+            scope.entries.forEachIndexed { index, entry ->
+                val position = positionOf(index, count)
+                CompositionLocalProvider(LocalPrefPosition provides position) {
+                    entry(positionShape(position))
+                }
+            }
         }
-      }
+        Spacer(Modifier.height(10.dp))
     }
-    Spacer(Modifier.height(10.dp))
-  }
 }
 
 @Composable
 fun SettingsSectionTitle(title: String) {
-  Text(
-      text = title,
-      style = MaterialTheme.typography.titleSmall,
-      fontWeight = FontWeight.SemiBold,
-      color = MaterialTheme.colorScheme.primary,
-      modifier =
-          Modifier.padding(horizontal = GroupInset + 20.dp, vertical = 10.dp).semantics {
-            heading()
-          },
-  )
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier =
+            Modifier.padding(horizontal = GroupInset + 20.dp, vertical = 10.dp).semantics {
+                heading()
+            },
+    )
 }
 
 @Composable
@@ -1288,33 +1300,33 @@ internal fun SettingCard(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-  val scheme = MaterialTheme.colorScheme
-  val bring = remember { BringIntoViewRequester() }
-  val flash = rememberHubFlash(setting, bring)
-  val container = lerp(scheme.surfaceContainerLow, scheme.primaryContainer, flash)
-  val modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bring)
+    val scheme = MaterialTheme.colorScheme
+    val bring = remember { BringIntoViewRequester() }
+    val flash = rememberHubFlash(setting, bring)
+    val container = lerp(scheme.surfaceContainerLow, scheme.primaryContainer, flash)
+    val modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bring)
 
-  if (onClick != null) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier,
-        shape = shape,
-        color = container,
-        contentColor = scheme.onSurface,
-    ) {
-      content()
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            shape = shape,
+            color = container,
+            contentColor = scheme.onSurface,
+        ) {
+            content()
+        }
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            color = container,
+            contentColor = scheme.onSurface,
+        ) {
+            content()
+        }
     }
-  } else {
-    Surface(
-        modifier = modifier,
-        shape = shape,
-        color = container,
-        contentColor = scheme.onSurface,
-    ) {
-      content()
-    }
-  }
 }
 
 @Composable
@@ -1327,26 +1339,26 @@ internal fun ItemText(
     descriptionMaxLines: Int = Int.MAX_VALUE,
     extra: (@Composable () -> Unit)? = null,
 ) {
-  val alpha = if (enabled) 1f else 0.5f
-  Column(modifier) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
-        maxLines = titleMaxLines,
-        overflow = TextOverflow.Ellipsis,
-    )
-    if (!description.isNullOrBlank()) {
-      Text(
-          text = description,
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-          maxLines = descriptionMaxLines,
-          overflow = TextOverflow.Ellipsis,
-      )
+    val alpha = if (enabled) 1f else 0.5f
+    Column(modifier) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+            maxLines = titleMaxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!description.isNullOrBlank()) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                maxLines = descriptionMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        extra?.invoke()
     }
-    extra?.invoke()
-  }
 }
 
 @Composable
@@ -1356,7 +1368,7 @@ fun SettingsCard(
     color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-  Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), content = content)
-  }
+    Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), content = content)
+    }
 }

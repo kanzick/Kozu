@@ -67,8 +67,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,28 +106,28 @@ import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.MorphShape
 
 internal object HubDimens {
-  val ScreenPadding = 16.dp
-  val ContentMaxWidth = 840.dp
-  val TileMinHeight = 148.dp
-  val TileGap = 10.dp
-  val TileWideBreakpoint = 600.dp
-  val GlyphSize = 52.dp
-  val GlyphIconSize = 26.dp
-  val ItemIconSize = 44.dp
-  val ItemIconInnerSize = 22.dp
-  val ItemMinHeight = 76.dp
-  val ChevronSize = 20.dp
-  val RevealOffset = 28.dp
-  const val RevealStaggerMillis = 45L
-  const val RevealMaxSteps = 12
-  const val RevealStartScale = 0.94f
+    val ScreenPadding = 16.dp
+    val ContentMaxWidth = 840.dp
+    val TileMinHeight = 148.dp
+    val TileGap = 10.dp
+    val TileWideBreakpoint = 600.dp
+    val GlyphSize = 52.dp
+    val GlyphIconSize = 26.dp
+    val ItemIconSize = 44.dp
+    val ItemIconInnerSize = 22.dp
+    val ItemMinHeight = 76.dp
+    val ChevronSize = 20.dp
+    val RevealOffset = 28.dp
+    const val RevealStaggerMillis = 45L
+    const val RevealMaxSteps = 12
+    const val RevealStartScale = 0.94f
 }
 
 internal enum class HubTone {
-  PRIMARY,
-  SECONDARY,
-  TERTIARY,
-  NEUTRAL,
+    PRIMARY,
+    SECONDARY,
+    TERTIARY,
+    NEUTRAL,
 }
 
 @Immutable
@@ -145,29 +145,29 @@ internal data class HubTileData(
 internal class HubRevealState(
     private val animate: Boolean,
 ) {
-  private val claimed = HashSet<Any>()
+    private val claimed = HashSet<Any>()
 
-  var initialPass: Boolean = true
-    private set
+    var initialPass: Boolean = true
+        private set
 
-  fun claim(key: Any): Boolean = animate && claimed.add(key)
+    fun claim(key: Any): Boolean = animate && claimed.add(key)
 
-  fun finishInitialPass() {
-    initialPass = false
-  }
+    fun finishInitialPass() {
+        initialPass = false
+    }
 }
 
 @Composable
 internal fun rememberHubRevealState(): HubRevealState {
-  val performance = LocalPerformanceMode.current
-  var played by rememberSaveable { mutableStateOf(false) }
-  val state = remember { HubRevealState(animate = !played && !performance) }
-  LaunchedEffect(state) {
-    withFrameNanos {}
-    state.finishInitialPass()
-    played = true
-  }
-  return state
+    val performance = LocalPerformanceMode.current
+    var played by rememberSaveable { mutableStateOf(false) }
+    val state = remember { HubRevealState(animate = !played && !performance) }
+    LaunchedEffect(state) {
+        withFrameNanos {}
+        state.finishInitialPass()
+        played = true
+    }
+    return state
 }
 
 @Composable
@@ -176,27 +176,27 @@ internal fun Modifier.hubReveal(
     key: Any,
     order: Int,
 ): Modifier {
-  val shouldAnimate = remember(state, key) { state.claim(key) }
-  val progress = remember(state, key) { Animatable(if (shouldAnimate) 0f else 1f) }
-  val offsetPx = with(LocalDensity.current) { HubDimens.RevealOffset.toPx() }
+    val shouldAnimate = remember(state, key) { state.claim(key) }
+    val progress = remember(state, key) { Animatable(if (shouldAnimate) 0f else 1f) }
+    val offsetPx = with(LocalDensity.current) { HubDimens.RevealOffset.toPx() }
 
-  LaunchedEffect(progress) {
-    if (progress.value < 1f) {
-      if (state.initialPass) {
-        delay(order.coerceIn(0, HubDimens.RevealMaxSteps) * HubDimens.RevealStaggerMillis)
-      }
-      progress.animateTo(1f, KozuMotion.spatial<Float>())
+    LaunchedEffect(progress) {
+        if (progress.value < 1f) {
+            if (state.initialPass) {
+                delay(order.coerceIn(0, HubDimens.RevealMaxSteps) * HubDimens.RevealStaggerMillis)
+            }
+            progress.animateTo(1f, KozuMotion.spatial<Float>())
+        }
     }
-  }
 
-  return graphicsLayer {
-    val value = progress.value
-    val scale = HubDimens.RevealStartScale + (1f - HubDimens.RevealStartScale) * value
-    alpha = value.coerceIn(0f, 1f)
-    translationY = (1f - value) * offsetPx
-    scaleX = scale
-    scaleY = scale
-  }
+    return graphicsLayer {
+        val value = progress.value
+        val scale = HubDimens.RevealStartScale + (1f - HubDimens.RevealStartScale) * value
+        alpha = value.coerceIn(0f, 1f)
+        translationY = (1f - value) * offsetPx
+        scaleX = scale
+        scaleY = scale
+    }
 }
 
 @Composable
@@ -204,26 +204,26 @@ internal fun rememberHubFlash(
     setting: Setting?,
     bring: BringIntoViewRequester,
 ): Float {
-  val highlight = LocalSettingsHighlight.current
-  val isTarget = setting != null && highlight == setting.name
-  val performance = LocalPerformanceMode.current
-  val flash = remember { Animatable(0f) }
-  LaunchedEffect(isTarget) {
-    if (!isTarget) return@LaunchedEffect
-    delay(380)
-    bring.bringIntoView()
-    if (performance) {
-      flash.snapTo(1f)
-      delay(900)
-      flash.snapTo(0f)
-    } else {
-      repeat(2) {
-        flash.animateTo(1f, tween(260))
-        flash.animateTo(0f, tween(480))
-      }
+    val highlight = LocalSettingsHighlight.current
+    val isTarget = setting != null && highlight == setting.name
+    val performance = LocalPerformanceMode.current
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(isTarget) {
+        if (!isTarget) return@LaunchedEffect
+        delay(380)
+        bring.bringIntoView()
+        if (performance) {
+            flash.snapTo(1f)
+            delay(900)
+            flash.snapTo(0f)
+        } else {
+            repeat(2) {
+                flash.animateTo(1f, tween(260))
+                flash.animateTo(0f, tween(480))
+            }
+        }
     }
-  }
-  return flash.value
+    return flash.value
 }
 
 @Composable
@@ -241,72 +241,72 @@ internal fun HubScaffold(
     listState: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
-  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-  val colors = MaterialTheme.colorScheme
-  val bottomInset =
-      WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-          LocalOverlayBottomInset.current
-  val backLabel = stringResource(R.string.back)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val colors = MaterialTheme.colorScheme
+    val bottomInset =
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+            LocalOverlayBottomInset.current
+    val backLabel = stringResource(R.string.back)
 
-  Scaffold(
-      modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-      containerColor = Color.Transparent,
-      contentWindowInsets = WindowInsets(0, 0, 0, 0),
-      snackbarHost = snackbarHost,
-      topBar = {
-        val barColors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                scrolledContainerColor = colors.surfaceContainer,
+    Scaffold(
+        modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = snackbarHost,
+        topBar = {
+            val barColors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = colors.surfaceContainer,
+                )
+            val titleContent: @Composable () -> Unit = {
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val backContent: @Composable () -> Unit = {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backLabel)
+                }
+            }
+            if (large) {
+                LargeFlexibleTopAppBar(
+                    title = titleContent,
+                    navigationIcon = backContent,
+                    actions = actions,
+                    colors = barColors,
+                    scrollBehavior = scrollBehavior,
+                )
+            } else {
+                MediumFlexibleTopAppBar(
+                    title = titleContent,
+                    navigationIcon = backContent,
+                    actions = actions,
+                    colors = barColors,
+                    scrollBehavior = scrollBehavior,
+                )
+            }
+        },
+    ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        start = HubDimens.ScreenPadding,
+                        end = HubDimens.ScreenPadding,
+                        top = innerPadding.calculateTopPadding() + 8.dp,
+                        bottom = bottomInset + 32.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                content = content,
             )
-        val titleContent: @Composable () -> Unit = {
-          Text(
-              text = title,
-              fontWeight = FontWeight.Bold,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-          )
         }
-        val backContent: @Composable () -> Unit = {
-          IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backLabel)
-          }
-        }
-        if (large) {
-          LargeFlexibleTopAppBar(
-              title = titleContent,
-              navigationIcon = backContent,
-              actions = actions,
-              colors = barColors,
-              scrollBehavior = scrollBehavior,
-          )
-        } else {
-          MediumFlexibleTopAppBar(
-              title = titleContent,
-              navigationIcon = backContent,
-              actions = actions,
-              colors = barColors,
-              scrollBehavior = scrollBehavior,
-          )
-        }
-      },
-  ) { innerPadding ->
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-      LazyColumn(
-          state = listState,
-          modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize(),
-          contentPadding =
-              PaddingValues(
-                  start = HubDimens.ScreenPadding,
-                  end = HubDimens.ScreenPadding,
-                  top = innerPadding.calculateTopPadding() + 8.dp,
-                  bottom = bottomInset + 32.dp,
-              ),
-          verticalArrangement = Arrangement.spacedBy(2.dp),
-          content = content,
-      )
     }
-  }
 }
 
 @Composable
@@ -315,24 +315,24 @@ internal fun HubSectionHeader(
     modifier: Modifier = Modifier,
     first: Boolean = false,
 ) {
-  Text(
-      text = title,
-      style = MaterialTheme.typography.titleSmall,
-      fontWeight = FontWeight.SemiBold,
-      color = MaterialTheme.colorScheme.primary,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-      modifier =
-          modifier
-              .fillMaxWidth()
-              .padding(
-                  start = HubDimens.ScreenPadding,
-                  end = HubDimens.ScreenPadding,
-                  top = if (first) 4.dp else 26.dp,
-                  bottom = 10.dp,
-              )
-              .semantics { heading() },
-  )
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    start = HubDimens.ScreenPadding,
+                    end = HubDimens.ScreenPadding,
+                    top = if (first) 4.dp else 26.dp,
+                    bottom = 10.dp,
+                )
+                .semantics { heading() },
+    )
 }
 
 @Composable
@@ -344,116 +344,119 @@ internal fun HubTile(
     data: HubTileData,
     modifier: Modifier = Modifier,
 ) {
-  val colors = MaterialTheme.colorScheme
-  val containerColor: Color
-  val contentColor: Color
-  val glyphColor: Color
-  val glyphContentColor: Color
-  when (data.tone) {
-    HubTone.PRIMARY -> {
-      containerColor = colors.primaryContainer
-      contentColor = colors.onPrimaryContainer
-      glyphColor = colors.primary
-      glyphContentColor = colors.onPrimary
-    }
-
-    HubTone.SECONDARY -> {
-      containerColor = colors.secondaryContainer
-      contentColor = colors.onSecondaryContainer
-      glyphColor = colors.secondary
-      glyphContentColor = colors.onSecondary
-    }
-
-    HubTone.TERTIARY -> {
-      containerColor = colors.tertiaryContainer
-      contentColor = colors.onTertiaryContainer
-      glyphColor = colors.tertiary
-      glyphContentColor = colors.onTertiary
-    }
-
-    HubTone.NEUTRAL -> {
-      containerColor = colors.surfaceContainerHighest
-      contentColor = colors.onSurface
-      glyphColor = colors.inverseSurface
-      glyphContentColor = colors.inverseOnSurface
-    }
-  }
-
-  val interaction = remember { MutableInteractionSource() }
-  val pressed by interaction.collectIsPressedAsState()
-  val corner by
-      animateDpAsState(
-          targetValue = if (pressed) 40.dp else 28.dp,
-          animationSpec = hubSpec(),
-          label = "hubTileCorner",
-      )
-  val glyphRotation by
-      animateFloatAsState(
-          targetValue = if (pressed) 45f else 0f,
-          animationSpec = hubSpec(),
-          label = "hubGlyphRotation",
-      )
-  val glyphScale by
-      animateFloatAsState(
-          targetValue = if (pressed) 1.1f else 1f,
-          animationSpec = hubSpec(),
-          label = "hubGlyphScale",
-      )
-  val shape = glyphShape(data.glyph)
-
-  Surface(
-      onClick = data.onClick,
-      modifier = modifier.heightIn(min = HubDimens.TileMinHeight),
-      shape = RoundedCornerShape(corner),
-      color = containerColor,
-      contentColor = contentColor,
-      interactionSource = interaction,
-  ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(HubDimens.ScreenPadding),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-      Box(modifier = Modifier.size(HubDimens.GlyphSize), contentAlignment = Alignment.Center) {
-        Box(
-            modifier =
-                Modifier.matchParentSize()
-                    .graphicsLayer {
-                      rotationZ = glyphRotation
-                      scaleX = glyphScale
-                      scaleY = glyphScale
-                    }
-                    .background(glyphColor, shape),
-        )
-        Icon(
-            imageVector = data.icon,
-            contentDescription = null,
-            tint = glyphContentColor,
-            modifier = Modifier.size(HubDimens.GlyphIconSize),
-        )
-      }
-      Column(
-          modifier = Modifier.padding(top = 16.dp),
-          verticalArrangement = Arrangement.spacedBy(2.dp),
-      ) {
-        Text(
-            text = data.title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!data.subtitle.isNullOrBlank()) {
-          Text(
-              text = data.subtitle,
-              style = MaterialTheme.typography.bodySmall,
-              color = contentColor.copy(alpha = 0.78f),
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-          )
+    val colors = MaterialTheme.colorScheme
+    val containerColor: Color
+    val contentColor: Color
+    val glyphColor: Color
+    val glyphContentColor: Color
+    when (data.tone) {
+        HubTone.PRIMARY -> {
+            containerColor = colors.primaryContainer
+            contentColor = colors.onPrimaryContainer
+            glyphColor = colors.primary
+            glyphContentColor = colors.onPrimary
         }
-      }
+
+        HubTone.SECONDARY -> {
+            containerColor = colors.secondaryContainer
+            contentColor = colors.onSecondaryContainer
+            glyphColor = colors.secondary
+            glyphContentColor = colors.onSecondary
+        }
+
+        HubTone.TERTIARY -> {
+            containerColor = colors.tertiaryContainer
+            contentColor = colors.onTertiaryContainer
+            glyphColor = colors.tertiary
+            glyphContentColor = colors.onTertiary
+        }
+
+        HubTone.NEUTRAL -> {
+            containerColor = colors.surfaceContainerHighest
+            contentColor = colors.onSurface
+            glyphColor = colors.inverseSurface
+            glyphContentColor = colors.inverseOnSurface
+        }
     }
-  }
+
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val corner by
+        animateDpAsState(
+            targetValue = if (pressed) 40.dp else 28.dp,
+            animationSpec = hubSpec(),
+            label = "hubTileCorner",
+        )
+    val glyphRotation by
+        animateFloatAsState(
+            targetValue = if (pressed) 45f else 0f,
+            animationSpec = hubSpec(),
+            label = "hubGlyphRotation",
+        )
+    val glyphScale by
+        animateFloatAsState(
+            targetValue = if (pressed) 1.1f else 1f,
+            animationSpec = hubSpec(),
+            label = "hubGlyphScale",
+        )
+    val shape = glyphShape(data.glyph)
+
+    Surface(
+        onClick = data.onClick,
+        modifier = modifier.heightIn(min = HubDimens.TileMinHeight),
+        shape = RoundedCornerShape(corner),
+        color = containerColor,
+        contentColor = contentColor,
+        interactionSource = interaction,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(HubDimens.ScreenPadding),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(
+                modifier = Modifier.size(HubDimens.GlyphSize),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier =
+                        Modifier.matchParentSize()
+                            .graphicsLayer {
+                                rotationZ = glyphRotation
+                                scaleX = glyphScale
+                                scaleY = glyphScale
+                            }
+                            .background(glyphColor, shape),
+                )
+                Icon(
+                    imageVector = data.icon,
+                    contentDescription = null,
+                    tint = glyphContentColor,
+                    modifier = Modifier.size(HubDimens.GlyphIconSize),
+                )
+            }
+            Column(
+                modifier = Modifier.padding(top = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = data.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!data.subtitle.isNullOrBlank()) {
+                    Text(
+                        text = data.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = contentColor.copy(alpha = 0.78f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -463,32 +466,32 @@ internal fun HubTileGrid(
     orderStart: Int,
     modifier: Modifier = Modifier,
 ) {
-  BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-    val columns = if (maxWidth >= HubDimens.TileWideBreakpoint) 4 else 2
-    Column(verticalArrangement = Arrangement.spacedBy(HubDimens.TileGap)) {
-      tiles.chunked(columns).forEachIndexed { rowIndex, row ->
-        Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(HubDimens.TileGap),
-        ) {
-          row.forEachIndexed { columnIndex, tile ->
-            HubTile(
-                data = tile,
-                modifier =
-                    Modifier.weight(1f)
-                        .fillMaxHeight()
-                        .hubReveal(
-                            state = reveal,
-                            key = tile.key,
-                            order = orderStart + rowIndex * columns + columnIndex,
-                        ),
-            )
-          }
-          repeat(columns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= HubDimens.TileWideBreakpoint) 4 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(HubDimens.TileGap)) {
+            tiles.chunked(columns).forEachIndexed { rowIndex, row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(HubDimens.TileGap),
+                ) {
+                    row.forEachIndexed { columnIndex, tile ->
+                        HubTile(
+                            data = tile,
+                            modifier =
+                                Modifier.weight(1f)
+                                    .fillMaxHeight()
+                                    .hubReveal(
+                                        state = reveal,
+                                        key = tile.key,
+                                        order = orderStart + rowIndex * columns + columnIndex,
+                                    ),
+                        )
+                    }
+                    repeat(columns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+                }
+            }
         }
-      }
     }
-  }
 }
 
 @Composable
@@ -508,111 +511,114 @@ internal fun HubListItem(
     setting: Setting? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-  val colors = MaterialTheme.colorScheme
-  val bring = remember { BringIntoViewRequester() }
-  val flash = rememberHubFlash(setting, bring)
-  val interaction = remember { MutableInteractionSource() }
-  val pressed by interaction.collectIsPressedAsState()
-  val iconCorner by
-      animateDpAsState(
-          targetValue = if (pressed) HubDimens.ItemIconSize / 2 else 14.dp,
-          animationSpec = hubSpec(),
-          label = "hubItemIconCorner",
-      )
-  val chevronShift by
-      animateDpAsState(
-          targetValue = if (pressed) 4.dp else 0.dp,
-          animationSpec = hubSpec(),
-          label = "hubItemChevron",
-      )
+    val colors = MaterialTheme.colorScheme
+    val bring = remember { BringIntoViewRequester() }
+    val flash = rememberHubFlash(setting, bring)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val iconCorner by
+        animateDpAsState(
+            targetValue = if (pressed) HubDimens.ItemIconSize / 2 else 14.dp,
+            animationSpec = hubSpec(),
+            label = "hubItemIconCorner",
+        )
+    val chevronShift by
+        animateDpAsState(
+            targetValue = if (pressed) 4.dp else 0.dp,
+            animationSpec = hubSpec(),
+            label = "hubItemChevron",
+        )
 
-  Surface(
-      onClick = onClick,
-      enabled = enabled,
-      modifier =
-          modifier
-              .fillMaxWidth()
-              .heightIn(min = HubDimens.ItemMinHeight)
-              .bringIntoViewRequester(bring),
-      shape = groupShape(index, count),
-      color = lerp(colors.surfaceContainer, colors.primaryContainer, flash),
-      interactionSource = interaction,
-  ) {
-    Row(
-        modifier = Modifier.padding(horizontal = HubDimens.ScreenPadding, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = HubDimens.ItemMinHeight)
+                .bringIntoViewRequester(bring),
+        shape = groupShape(index, count),
+        color = lerp(colors.surfaceContainer, colors.primaryContainer, flash),
+        interactionSource = interaction,
     ) {
-      Box(
-          modifier =
-              Modifier.size(HubDimens.ItemIconSize)
-                  .background(accent.copy(alpha = 0.16f), RoundedCornerShape(iconCorner)),
-          contentAlignment = Alignment.Center,
-      ) {
-        if (showDot) {
-          BadgedBox(badge = { Badge(containerColor = colors.error) }) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(HubDimens.ItemIconInnerSize),
-            )
-          }
-        } else {
-          Icon(
-              imageVector = icon,
-              contentDescription = null,
-              tint = accent,
-              modifier = Modifier.size(HubDimens.ItemIconInnerSize),
-          )
-        }
-      }
-      Spacer(Modifier.width(14.dp))
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!subtitle.isNullOrBlank()) {
-          Text(
-              text = subtitle,
-              style = MaterialTheme.typography.bodyMedium,
-              color = if (highlightSubtitle) accent else colors.onSurfaceVariant,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-          )
-        }
-      }
-      if (badge != null) {
-        Spacer(Modifier.width(8.dp))
-        Surface(
-            shape = CircleShape,
-            color = colors.surfaceContainerHighest,
-            contentColor = colors.onSurfaceVariant,
+        Row(
+            modifier = Modifier.padding(horizontal = HubDimens.ScreenPadding, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-          Text(
-              text = badge,
-              style = MaterialTheme.typography.labelMedium,
-              maxLines = 1,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-          )
+            Box(
+                modifier =
+                    Modifier.size(HubDimens.ItemIconSize)
+                        .background(accent.copy(alpha = 0.16f), RoundedCornerShape(iconCorner)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (showDot) {
+                    BadgedBox(badge = { Badge(containerColor = colors.error) }) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(HubDimens.ItemIconInnerSize),
+                        )
+                    }
+                } else {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(HubDimens.ItemIconInnerSize),
+                    )
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (highlightSubtitle) accent else colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (badge != null) {
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceContainerHighest,
+                    contentColor = colors.onSurfaceVariant,
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(8.dp))
+                trailing()
+            } else {
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.size(HubDimens.ChevronSize).offset(x = chevronShift),
+                )
+            }
         }
-      }
-      if (trailing != null) {
-        Spacer(Modifier.width(8.dp))
-        trailing()
-      } else {
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = colors.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.size(HubDimens.ChevronSize).offset(x = chevronShift),
-        )
-      }
     }
-  }
 }
 
 @Composable
@@ -625,81 +631,84 @@ internal fun HubBanner(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-  val colors = MaterialTheme.colorScheme
-  val containerColor =
-      when (tone) {
-        HubTone.PRIMARY -> colors.primaryContainer
-        HubTone.SECONDARY -> colors.secondaryContainer
-        HubTone.TERTIARY -> colors.tertiaryContainer
-        HubTone.NEUTRAL -> colors.surfaceContainerHighest
-      }
-  val contentColor =
-      when (tone) {
-        HubTone.PRIMARY -> colors.onPrimaryContainer
-        HubTone.SECONDARY -> colors.onSecondaryContainer
-        HubTone.TERTIARY -> colors.onTertiaryContainer
-        HubTone.NEUTRAL -> colors.onSurface
-      }
-  val glyphColor =
-      when (tone) {
-        HubTone.PRIMARY -> colors.primary
-        HubTone.SECONDARY -> colors.secondary
-        HubTone.TERTIARY -> colors.tertiary
-        HubTone.NEUTRAL -> colors.inverseSurface
-      }
-  val glyphContent =
-      when (tone) {
-        HubTone.PRIMARY -> colors.onPrimary
-        HubTone.SECONDARY -> colors.onSecondary
-        HubTone.TERTIARY -> colors.onTertiary
-        HubTone.NEUTRAL -> colors.inverseOnSurface
-      }
-  val shape = glyphShape(glyph)
+    val colors = MaterialTheme.colorScheme
+    val containerColor =
+        when (tone) {
+            HubTone.PRIMARY -> colors.primaryContainer
+            HubTone.SECONDARY -> colors.secondaryContainer
+            HubTone.TERTIARY -> colors.tertiaryContainer
+            HubTone.NEUTRAL -> colors.surfaceContainerHighest
+        }
+    val contentColor =
+        when (tone) {
+            HubTone.PRIMARY -> colors.onPrimaryContainer
+            HubTone.SECONDARY -> colors.onSecondaryContainer
+            HubTone.TERTIARY -> colors.onTertiaryContainer
+            HubTone.NEUTRAL -> colors.onSurface
+        }
+    val glyphColor =
+        when (tone) {
+            HubTone.PRIMARY -> colors.primary
+            HubTone.SECONDARY -> colors.secondary
+            HubTone.TERTIARY -> colors.tertiary
+            HubTone.NEUTRAL -> colors.inverseSurface
+        }
+    val glyphContent =
+        when (tone) {
+            HubTone.PRIMARY -> colors.onPrimary
+            HubTone.SECONDARY -> colors.onSecondary
+            HubTone.TERTIARY -> colors.onTertiary
+            HubTone.NEUTRAL -> colors.inverseOnSurface
+        }
+    val shape = glyphShape(glyph)
 
-  Surface(
-      onClick = onClick,
-      modifier = modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(24.dp),
-      color = containerColor,
-      contentColor = contentColor,
-  ) {
-    Row(
-        modifier = Modifier.padding(HubDimens.ScreenPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor,
+        contentColor = contentColor,
     ) {
-      Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-        Box(modifier = Modifier.matchParentSize().background(glyphColor, shape))
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = glyphContent,
-            modifier = Modifier.size(24.dp),
-        )
-      }
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = contentColor.copy(alpha = 0.82f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-      }
-      Icon(
-          imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-          contentDescription = null,
-          modifier = Modifier.size(HubDimens.ChevronSize),
-      )
+        Row(
+            modifier = Modifier.padding(HubDimens.ScreenPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.matchParentSize().background(glyphColor, shape))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = glyphContent,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = contentColor.copy(alpha = 0.82f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(HubDimens.ChevronSize),
+            )
+        }
     }
-  }
 }
 
 @Composable
@@ -710,98 +719,101 @@ internal fun HubProfileCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-  val colors = MaterialTheme.colorScheme
-  Surface(
-      onClick = onClick,
-      modifier = modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(28.dp),
-      color = colors.surfaceContainer,
-  ) {
-    Column {
-      Box(modifier = Modifier.fillMaxWidth().height(116.dp)) {
-        if (profile.coverUrl.isNotBlank()) {
-          AsyncImage(
-              model = profile.coverUrl,
-              contentDescription = null,
-              contentScale = ContentScale.Crop,
-              modifier = Modifier.fillMaxSize(),
-          )
-        } else {
-          Box(
-              modifier =
-                  Modifier.fillMaxSize()
-                      .background(
-                          Brush.linearGradient(
-                              listOf(colors.primaryContainer, colors.tertiaryContainer),
-                          ),
-                      ),
-          )
-        }
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            1f to colors.surfaceContainer.copy(alpha = 0.9f),
-                        ),
-                    ),
-        )
-      }
-      Row(
-          modifier = Modifier.fillMaxWidth().padding(HubDimens.ScreenPadding),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(14.dp),
-      ) {
-        if (profile.avatarUrl.isNotBlank()) {
-          AsyncImage(
-              model = profile.avatarUrl,
-              contentDescription = null,
-              contentScale = ContentScale.Crop,
-              modifier = Modifier.size(56.dp).clip(CircleShape),
-          )
-        } else {
-          Surface(
-              modifier = Modifier.size(56.dp),
-              shape = CircleShape,
-              color = colors.secondaryContainer,
-              contentColor = colors.onSecondaryContainer,
-          ) {
-            Box(contentAlignment = Alignment.Center) {
-              Icon(Icons.Rounded.AccountCircle, contentDescription = null)
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.surfaceContainer,
+    ) {
+        Column {
+            Box(modifier = Modifier.fillMaxWidth().height(116.dp)) {
+                if (profile.coverUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = profile.coverUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Box(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(colors.primaryContainer, colors.tertiaryContainer),
+                                    ),
+                                ),
+                    )
+                }
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    1f to colors.surfaceContainer.copy(alpha = 0.9f),
+                                ),
+                            ),
+                )
             }
-          }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(HubDimens.ScreenPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                if (profile.avatarUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = profile.avatarUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(56.dp).clip(CircleShape),
+                    )
+                } else {
+                    Surface(
+                        modifier = Modifier.size(56.dp),
+                        shape = CircleShape,
+                        color = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.AccountCircle, contentDescription = null)
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = profile.username,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Text(
+                        text = manageLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-          Text(
-              text = profile.username,
-              style = MaterialTheme.typography.titleLarge,
-              fontWeight = FontWeight.SemiBold,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-          )
-          Text(
-              text = subtitle,
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.onSurfaceVariant,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-          )
-        }
-        Surface(
-            shape = CircleShape,
-            color = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
-        ) {
-          Text(
-              text = manageLabel,
-              style = MaterialTheme.typography.labelLarge,
-              modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-          )
-        }
-      }
     }
-  }
 }
 
 @Composable
@@ -809,37 +821,37 @@ internal fun HubProgressDialog(
     title: String,
     message: String,
 ) {
-  AlertDialog(
-      onDismissRequest = {},
-      properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-      confirmButton = {},
-      title = { Text(title) },
-      text = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-          Spacer(Modifier.width(16.dp))
-          Text(message, style = MaterialTheme.typography.bodyMedium)
-        }
-      },
-  )
+    AlertDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        confirmButton = {},
+        title = { Text(title) },
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                Spacer(Modifier.width(16.dp))
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+    )
 }
 
 internal object HubGlyphs {
-  val Appearance: RoundedPolygon
-    get() = MaterialShapes.Cookie9Sided
+    val Appearance: RoundedPolygon
+        get() = MaterialShapes.Cookie9Sided
 
-  val Playback: RoundedPolygon
-    get() = MaterialShapes.Clover4Leaf
+    val Playback: RoundedPolygon
+        get() = MaterialShapes.Clover4Leaf
 
-  val Library: RoundedPolygon
-    get() = MaterialShapes.Sunny
+    val Library: RoundedPolygon
+        get() = MaterialShapes.Sunny
 
-  val Stats: RoundedPolygon
-    get() = MaterialShapes.Puffy
+    val Stats: RoundedPolygon
+        get() = MaterialShapes.Puffy
 
-  val Burst: RoundedPolygon
-    get() = MaterialShapes.SoftBurst
+    val Burst: RoundedPolygon
+        get() = MaterialShapes.SoftBurst
 
-  val Flower: RoundedPolygon
-    get() = MaterialShapes.Flower
+    val Flower: RoundedPolygon
+        get() = MaterialShapes.Flower
 }

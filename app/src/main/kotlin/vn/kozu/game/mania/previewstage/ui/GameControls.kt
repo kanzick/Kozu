@@ -45,49 +45,54 @@ internal fun GamePill(
     showArrow: Boolean = true,
     enabled: Boolean = true,
 ) {
-  val colors = MaterialTheme.colorScheme
-  Surface(
-      modifier =
-          modifier
-              .bounceClick(pressedScale = 0.96f, onClick = { if (enabled) onClick() })
-              .glassSurface(GamePillShape),
-      shape = GamePillShape,
-      color = glassContainerColor(colors.surfaceContainerHigh),
-      contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
-  ) {
-    Row(
+    val colors = MaterialTheme.colorScheme
+    Surface(
         modifier =
-            Modifier.heightIn(min = 44.dp)
-                .padding(start = 14.dp, end = if (showArrow) 8.dp else 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            modifier
+                .bounceClick(pressedScale = 0.96f, onClick = { if (enabled) onClick() })
+                .glassSurface(GamePillShape),
+        shape = GamePillShape,
+        color = glassContainerColor(colors.surfaceContainerHigh),
+        contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
     ) {
-      Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
-      Spacer(Modifier.width(8.dp))
-      Text(
-          title,
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.onSurfaceVariant,
-          maxLines = 1,
-      )
-      if (!value.isNullOrEmpty()) {
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 140.dp),
-        )
-      }
-      if (showArrow) {
-        Icon(
-            Icons.Rounded.KeyboardArrowDown,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-        )
-      }
+        Row(
+            modifier =
+                Modifier.heightIn(min = 44.dp)
+                    .padding(start = 14.dp, end = if (showArrow) 8.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+            )
+            if (!value.isNullOrEmpty()) {
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 140.dp),
+                )
+            }
+            if (showArrow) {
+                Icon(
+                    Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
-  }
 }
 
 @Composable
@@ -100,32 +105,32 @@ internal fun <T> GameOptionPill(
     onSelect: (T) -> Unit,
     enabled: Boolean = true,
 ) {
-  var expanded by remember { mutableStateOf(false) }
-  Box {
-    GamePill(
-        icon = icon,
-        title = title,
-        value = label(selected),
-        enabled = enabled,
-        onClick = { expanded = true },
-    )
-    DropdownMenu(
-        containerColor = popupContainerColor(),
-        expanded = expanded,
-        onDismissRequest = { expanded = false },
-    ) {
-      options.forEach { option ->
-        DropdownMenuItem(
-            text = { Text(label(option)) },
-            trailingIcon = {
-              if (option == selected) Icon(Icons.Rounded.Check, contentDescription = null)
-            },
-            onClick = {
-              expanded = false
-              onSelect(option)
-            },
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        GamePill(
+            icon = icon,
+            title = title,
+            value = label(selected),
+            enabled = enabled,
+            onClick = { expanded = true },
         )
-      }
+        DropdownMenu(
+            containerColor = popupContainerColor(),
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(label(option)) },
+                    trailingIcon = {
+                        if (option == selected) Icon(Icons.Rounded.Check, contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    },
+                )
+            }
+        }
     }
-  }
 }

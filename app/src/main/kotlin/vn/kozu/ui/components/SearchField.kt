@@ -45,65 +45,65 @@ fun SearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
 ) {
-  val onSurface = MaterialTheme.colorScheme.onSurface
-  Surface(
-      modifier =
-          modifier
-              .fillMaxWidth()
-              .height(SearchFieldHeight)
-              .glassSurface(RoundedCornerShape(SearchFieldHeight / 2)),
-      shape = RoundedCornerShape(SearchFieldHeight / 2),
-      color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-      contentColor = onSurface,
-  ) {
-    Row(
-        modifier = Modifier.padding(start = 16.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    Surface(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(SearchFieldHeight)
+                .glassSurface(RoundedCornerShape(SearchFieldHeight / 2)),
+        shape = RoundedCornerShape(SearchFieldHeight / 2),
+        color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentColor = onSurface,
     ) {
-      Icon(
-          Icons.Rounded.Search,
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(22.dp),
-      )
-      Spacer(Modifier.width(12.dp))
-      val textState = rememberSyncedTextFieldState(query, onQueryChange)
-      BasicTextField(
-          state = textState,
-          modifier = Modifier.weight(1f),
-          lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
-          textStyle = MaterialTheme.typography.bodyLarge.copy(color = onSurface),
-          cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-          onKeyboardAction = { onSearch() },
-          decorator = { innerTextField ->
-            Box(contentAlignment = Alignment.CenterStart) {
-              if (textState.text.toString().isEmpty()) {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-              }
-              innerTextField()
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Rounded.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            val textState = rememberSyncedTextFieldState(query, onQueryChange)
+            BasicTextField(
+                state = textState,
+                modifier = Modifier.weight(1f),
+                lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                onKeyboardAction = { onSearch() },
+                decorator = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (textState.text.toString().isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
+                    }
+                },
+            )
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(44.dp)) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.clear_search),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Spacer(Modifier.width(12.dp))
             }
-          },
-      )
-      if (query.isNotEmpty()) {
-        IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(44.dp)) {
-          Icon(
-              Icons.Rounded.Close,
-              contentDescription = stringResource(R.string.clear_search),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
         }
-      } else {
-        Spacer(Modifier.width(12.dp))
-      }
     }
-  }
 }
 
 @Composable
@@ -111,32 +111,32 @@ fun SearchSyntaxChips(
     query: String,
     modifier: Modifier = Modifier,
 ) {
-  val recognised =
-      androidx.compose.runtime.remember(query) {
-        runCatching { OsuSearchSyntax.parse(query).recognised }.getOrDefault(emptyList())
-      }
-  if (recognised.isEmpty()) return
-  androidx.compose.foundation.layout.Row(
-      modifier =
-          modifier
-              .fillMaxWidth()
-              .horizontalScroll(rememberScrollState())
-              .padding(horizontal = 24.dp, vertical = 4.dp),
-      horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-  ) {
-    recognised.forEach { token ->
-      Surface(
-          shape = RoundedCornerShape(10.dp),
-          color = MaterialTheme.colorScheme.secondaryContainer,
-          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-      ) {
-        Text(
-            text = token,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-        )
-      }
+    val recognised =
+        androidx.compose.runtime.remember(query) {
+            runCatching { OsuSearchSyntax.parse(query).recognised }.getOrDefault(emptyList())
+        }
+    if (recognised.isEmpty()) return
+    androidx.compose.foundation.layout.Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 4.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    ) {
+        recognised.forEach { token ->
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+                Text(
+                    text = token,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        }
     }
-  }
 }

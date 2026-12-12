@@ -13,15 +13,15 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun SheetHandle(modifier: Modifier = Modifier) {
-  Box(
-      modifier =
-          modifier
-              .clearAndSetSemantics {}
-              .padding(vertical = 14.dp)
-              .size(width = 36.dp, height = 4.dp)
-              .background(
-                  MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                  RoundedCornerShape(2.dp),
-              ),
-  )
+    Box(
+        modifier =
+            modifier
+                .clearAndSetSemantics {}
+                .padding(vertical = 14.dp)
+                .size(width = 36.dp, height = 4.dp)
+                .background(
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    RoundedCornerShape(2.dp),
+                ),
+    )
 }

@@ -24,66 +24,66 @@ import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
 
 class MainApplication : Application(), SingletonImageLoader.Factory {
-  val container: AppContainer by lazy { AppContainer(this) }
-  private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    val container: AppContainer by lazy { AppContainer(this) }
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-  override fun onCreate() {
-    super.onCreate()
+    override fun onCreate() {
+        super.onCreate()
 
-    AppStrings.init(this)
-    AppLocaleManager.currentLanguageTag(this)
-    observeImageCacheLimit()
-  }
-
-  override fun newImageLoader(context: PlatformContext): ImageLoader {
-    val limitMb =
-        getSharedPreferences(IMAGE_CACHE_PREFS, MODE_PRIVATE)
-            .getInt(IMAGE_CACHE_KEY, DEFAULT_IMAGE_CACHE_MB)
-            .coerceIn(MIN_IMAGE_CACHE_MB, MAX_IMAGE_CACHE_MB)
-    return buildImageLoader(context, limitMb)
-  }
-
-  private fun buildImageLoader(
-      context: PlatformContext,
-      limitMb: Int,
-  ): ImageLoader =
-      ImageLoader.Builder(context)
-          .components {
-            add(OkHttpNetworkFetcherFactory(callFactory = { container.httpClient }))
-          }
-          .diskCache {
-            DiskCache.Builder()
-                .directory(cacheDir.resolve("image_cache").toOkioPath())
-                .maxSizeBytes(limitMb.toLong() * 1024L * 1024L)
-                .build()
-          }
-          .build()
-
-  @OptIn(FlowPreview::class, DelicateCoilApi::class)
-  private fun observeImageCacheLimit() {
-    appScope.launch {
-      container.settings.settings
-          .map { it.imageCacheMb.coerceIn(MIN_IMAGE_CACHE_MB, MAX_IMAGE_CACHE_MB) }
-          .distinctUntilChanged()
-          .drop(1)
-          .debounce(IMAGE_CACHE_APPLY_DELAY_MS)
-          .collect { limitMb ->
-            withContext(Dispatchers.IO) {
-              val previous = SingletonImageLoader.get(this@MainApplication)
-              val next = buildImageLoader(this@MainApplication, limitMb)
-              SingletonImageLoader.setUnsafe(next)
-              previous.shutdown()
-            }
-          }
+        AppStrings.init(this)
+        AppLocaleManager.currentLanguageTag(this)
+        observeImageCacheLimit()
     }
-  }
 
-  private companion object {
-    const val DEFAULT_IMAGE_CACHE_MB = 64
-    const val MIN_IMAGE_CACHE_MB = 16
-    const val MAX_IMAGE_CACHE_MB = 256
-    const val IMAGE_CACHE_PREFS = "kozu_theme_sync"
-    const val IMAGE_CACHE_KEY = "image_cache_mb"
-    const val IMAGE_CACHE_APPLY_DELAY_MS = 700L
-  }
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        val limitMb =
+            getSharedPreferences(IMAGE_CACHE_PREFS, MODE_PRIVATE)
+                .getInt(IMAGE_CACHE_KEY, DEFAULT_IMAGE_CACHE_MB)
+                .coerceIn(MIN_IMAGE_CACHE_MB, MAX_IMAGE_CACHE_MB)
+        return buildImageLoader(context, limitMb)
+    }
+
+    private fun buildImageLoader(
+        context: PlatformContext,
+        limitMb: Int,
+    ): ImageLoader =
+        ImageLoader.Builder(context)
+            .components {
+                add(OkHttpNetworkFetcherFactory(callFactory = { container.httpClient }))
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache").toOkioPath())
+                    .maxSizeBytes(limitMb.toLong() * 1024L * 1024L)
+                    .build()
+            }
+            .build()
+
+    @OptIn(FlowPreview::class, DelicateCoilApi::class)
+    private fun observeImageCacheLimit() {
+        appScope.launch {
+            container.settings.settings
+                .map { it.imageCacheMb.coerceIn(MIN_IMAGE_CACHE_MB, MAX_IMAGE_CACHE_MB) }
+                .distinctUntilChanged()
+                .drop(1)
+                .debounce(IMAGE_CACHE_APPLY_DELAY_MS)
+                .collect { limitMb ->
+                    withContext(Dispatchers.IO) {
+                        val previous = SingletonImageLoader.get(this@MainApplication)
+                        val next = buildImageLoader(this@MainApplication, limitMb)
+                        SingletonImageLoader.setUnsafe(next)
+                        previous.shutdown()
+                    }
+                }
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_IMAGE_CACHE_MB = 64
+        const val MIN_IMAGE_CACHE_MB = 16
+        const val MAX_IMAGE_CACHE_MB = 256
+        const val IMAGE_CACHE_PREFS = "kozu_theme_sync"
+        const val IMAGE_CACHE_KEY = "image_cache_mb"
+        const val IMAGE_CACHE_APPLY_DELAY_MS = 700L
+    }
 }

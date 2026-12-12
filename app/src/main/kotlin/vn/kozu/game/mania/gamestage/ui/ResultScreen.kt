@@ -46,111 +46,111 @@ fun ResultScreen(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
-  BackHandler(onBack = onBack)
-  val r = data.result
-  Surface(
-      Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-      color = MaterialTheme.colorScheme.surface,
-  ) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    BackHandler(onBack = onBack)
+    val r = data.result
+    Surface(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        color = MaterialTheme.colorScheme.surface,
     ) {
-      Text(
-          "${difficulty.title} [${difficulty.version}]",
-          color = MaterialTheme.colorScheme.onSurface,
-          style = MaterialTheme.typography.titleMedium,
-      )
-      if (r.mods.enabled.isNotEmpty()) {
-        Text(
-            r.mods.storageKey,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-        )
-      }
-      Spacer(Modifier.height(8.dp))
-      Text(
-          r.rank,
-          color = PlayColors.rank(r.rank),
-          fontSize = 96.sp,
-          fontWeight = FontWeight.ExtraBold,
-      )
-      Text(
-          "%,d".format(r.score),
-          color = MaterialTheme.colorScheme.onSurface,
-          fontSize = 40.sp,
-          fontWeight = FontWeight.Bold,
-      )
-      Text(
-          "%.2f%%".format(r.accuracyPercent),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          fontSize = 22.sp,
-      )
-      Spacer(Modifier.height(6.dp))
-      when {
-        data.saveError != null -> {
-          Text(
-              stringResource(R.string.could_not_save_score, data.saveError),
-              color = Color(0xFFFFB4B4),
-          )
-        }
-
-        data.outcome == null -> {
-          Text(stringResource(R.string.saving_score), color = Color(0xFFBBBBBB))
-        }
-
-        !data.outcome.recorded -> {
-          Text(stringResource(R.string.top_50_score_not_saved), color = Color(0xFFBBBBBB))
-        }
-
-        data.outcome.isNewBest -> {
-          Text(
-              stringResource(R.string.new_personal_best),
-              color = Color(0xFFFFE066),
-              fontWeight = FontWeight.Bold,
-          )
-        }
-
-        else -> {
-          data.outcome.previousBest?.let {
-            Text(
-                stringResource(R.string.personal_best_d).format(it.score),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-      }
-      Spacer(Modifier.height(16.dp))
-
-      Column(Modifier.fillMaxWidth(0.8f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Line(Judgement.PERFECT, r.perfect)
-        Line(Judgement.GREAT, r.great)
-        Line(Judgement.GOOD, r.good)
-        Line(Judgement.OK, r.ok)
-        Line(Judgement.MEH, r.meh)
-        Line(Judgement.MISS, r.miss)
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          Text(
-              stringResource(R.string.true_combo_max_combo),
-              color = MaterialTheme.colorScheme.onSurface,
-          )
-          Text(
-              "${r.trueCombo} / ${r.maxCombo}",
-              color = MaterialTheme.colorScheme.onSurface,
-              fontWeight = FontWeight.Bold,
-          )
+            Text(
+                "${difficulty.title} [${difficulty.version}]",
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (r.mods.enabled.isNotEmpty()) {
+                Text(
+                    r.mods.storageKey,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                r.rank,
+                color = PlayColors.rank(r.rank),
+                fontSize = 96.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+            Text(
+                "%,d".format(r.score),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "%.2f%%".format(r.accuracyPercent),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 22.sp,
+            )
+            Spacer(Modifier.height(6.dp))
+            when {
+                data.saveError != null -> {
+                    Text(
+                        stringResource(R.string.could_not_save_score, data.saveError),
+                        color = Color(0xFFFFB4B4),
+                    )
+                }
+
+                data.outcome == null -> {
+                    Text(stringResource(R.string.saving_score), color = Color(0xFFBBBBBB))
+                }
+
+                !data.outcome.recorded -> {
+                    Text(stringResource(R.string.top_50_score_not_saved), color = Color(0xFFBBBBBB))
+                }
+
+                data.outcome.isNewBest -> {
+                    Text(
+                        stringResource(R.string.new_personal_best),
+                        color = Color(0xFFFFE066),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                else -> {
+                    data.outcome.previousBest?.let {
+                        Text(
+                            stringResource(R.string.personal_best_d).format(it.score),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+
+            Column(Modifier.fillMaxWidth(0.8f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Line(Judgement.PERFECT, r.perfect)
+                Line(Judgement.GREAT, r.great)
+                Line(Judgement.GOOD, r.good)
+                Line(Judgement.OK, r.ok)
+                Line(Judgement.MEH, r.meh)
+                Line(Judgement.MISS, r.miss)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        stringResource(R.string.true_combo_max_combo),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        "${r.trueCombo} / ${r.maxCombo}",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back_to_chart)) }
+                Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            }
         }
-      }
-      Spacer(Modifier.height(24.dp))
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back_to_chart)) }
-        Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-      }
     }
-  }
 }
 
 @Composable
@@ -158,8 +158,8 @@ private fun Line(
     j: Judgement,
     count: Int,
 ) {
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-    Text(j.label, color = PlayColors.judgement(j), fontWeight = FontWeight.Bold)
-    Text("$count", color = MaterialTheme.colorScheme.onSurface)
-  }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(j.label, color = PlayColors.judgement(j), fontWeight = FontWeight.Bold)
+        Text("$count", color = MaterialTheme.colorScheme.onSurface)
+    }
 }

@@ -25,58 +25,66 @@ internal fun ModSelectionDialog(
     onChange: (GameMods) -> Unit,
     onDismiss: () -> Unit,
 ) {
-  AlertDialog(
-      containerColor = popupContainerColor(),
-      onDismissRequest = onDismiss,
-      title = { Text(stringResource(R.string.game_mod_title)) },
-      text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text(stringResource(R.string.game_mod_easy), style = MaterialTheme.typography.titleSmall)
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(GameMod.HT, GameMod.NF).forEach { mod ->
-              FilterChip(
-                  selected = mod in mods.enabled,
-                  onClick = { onChange(mods.toggle(mod)) },
-                  label = { Text(mod.name) },
-              )
+    AlertDialog(
+        containerColor = popupContainerColor(),
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.game_mod_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.game_mod_easy),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(GameMod.HT, GameMod.NF).forEach { mod ->
+                        FilterChip(
+                            selected = mod in mods.enabled,
+                            onClick = { onChange(mods.toggle(mod)) },
+                            label = { Text(mod.name) },
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.game_mod_easy_description),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    stringResource(R.string.game_mod_hard),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(GameMod.DT, GameMod.FL, GameMod.HD).forEach { mod ->
+                        FilterChip(
+                            selected = mod in mods.enabled,
+                            onClick = { onChange(mods.toggle(mod)) },
+                            label = { Text(mod.name) },
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.game_mod_hard_description),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (GameMod.HD in mods.enabled && GameMod.FL in mods.enabled) {
+                    Text(
+                        stringResource(R.string.game_mod_hidden_combination),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Text(
+                    stringResource(R.string.game_mod_multiplier, mods.scoreMultiplier),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
-          }
-          Text(
-              stringResource(R.string.game_mod_easy_description),
-              style = MaterialTheme.typography.bodySmall,
-          )
-          Text(stringResource(R.string.game_mod_hard), style = MaterialTheme.typography.titleSmall)
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(GameMod.DT, GameMod.FL, GameMod.HD).forEach { mod ->
-              FilterChip(
-                  selected = mod in mods.enabled,
-                  onClick = { onChange(mods.toggle(mod)) },
-                  label = { Text(mod.name) },
-              )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { onChange(GameMods()) }) {
+                Text(stringResource(R.string.game_mod_clear))
             }
-          }
-          Text(
-              stringResource(R.string.game_mod_hard_description),
-              style = MaterialTheme.typography.bodySmall,
-          )
-          if (GameMod.HD in mods.enabled && GameMod.FL in mods.enabled) {
-            Text(
-                stringResource(R.string.game_mod_hidden_combination),
-                color = MaterialTheme.colorScheme.error,
-            )
-          }
-          Text(
-              stringResource(R.string.game_mod_multiplier, mods.scoreMultiplier),
-              modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-              style = MaterialTheme.typography.labelLarge,
-          )
-        }
-      },
-      confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
-      dismissButton = {
-        TextButton(onClick = { onChange(GameMods()) }) {
-          Text(stringResource(R.string.game_mod_clear))
-        }
-      },
-  )
+        },
+    )
 }

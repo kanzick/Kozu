@@ -66,43 +66,43 @@ private fun SheetAction(
     label: String,
     onClick: () -> Unit,
 ) {
-  Row(
-      modifier =
-          Modifier.fillMaxWidth()
-              .clickable(onClick = onClick)
-              .padding(horizontal = 24.dp, vertical = 14.dp),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    Spacer(Modifier.width(18.dp))
-    Text(label, style = MaterialTheme.typography.titleMedium)
-  }
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(18.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 @Composable
 private fun SheetTrackHeader(beatmap: Beatmap) {
-  Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    BeatmapArt(beatmap, Modifier.size(56.dp), shape = RoundedCornerShape(18.dp))
-    Spacer(Modifier.width(14.dp))
-    Column(Modifier.weight(1f)) {
-      Text(
-          beatmap.title,
-          style = MaterialTheme.typography.titleMedium,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-      )
-      Text(
-          beatmap.artist,
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-      )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BeatmapArt(beatmap, Modifier.size(56.dp), shape = RoundedCornerShape(18.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                beatmap.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                beatmap.artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
-  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,75 +124,80 @@ fun TrackMenuSheet(
     onShare: () -> Unit,
     onRemoveLocal: (() -> Unit)? = null,
 ) {
-  ModalBottomSheet(
-      onDismissRequest = onDismiss,
-      dragHandle = { SheetHandle() },
-      sheetState = rememberKozuSheetState(),
-      containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-  ) {
-    Column(
-        Modifier.navigationBarsPadding()
-            .sheetContentMaxHeight()
-            .verticalScroll(rememberScrollState())
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        dragHandle = { SheetHandle() },
+        sheetState = rememberKozuSheetState(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-      SheetTrackHeader(beatmap)
-      Spacer(Modifier.height(8.dp))
-      SheetAction(
-          Icons.AutoMirrored.Rounded.PlaylistPlay,
-          stringResource(R.string.play_next),
-          onPlayNext,
-      )
-      SheetAction(
-          Icons.AutoMirrored.Rounded.QueueMusic,
-          stringResource(R.string.add_to_queue),
-          onAddToQueue,
-      )
-      SheetAction(
-          if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-          stringResource(
-              if (isFavorite) R.string.remove_from_liked_songs else R.string.add_to_liked_songs
-          ),
-          onToggleFavorite,
-      )
-      SheetAction(
-          Icons.AutoMirrored.Rounded.PlaylistAdd,
-          stringResource(R.string.add_to_playlist),
-          onAddToPlaylist,
-      )
-      if (isDownloaded) {
-        if (isOutdated)
+        Column(
+            Modifier.navigationBarsPadding()
+                .sheetContentMaxHeight()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            SheetTrackHeader(beatmap)
+            Spacer(Modifier.height(8.dp))
             SheetAction(
-                Icons.Rounded.Update,
-                stringResource(R.string.update_offline_copy),
-                onDownload,
+                Icons.AutoMirrored.Rounded.PlaylistPlay,
+                stringResource(R.string.play_next),
+                onPlayNext,
             )
-        SheetAction(
-            Icons.Rounded.Delete,
-            stringResource(R.string.remove_download),
-            onRemoveDownload,
-        )
-      } else if (!beatmap.isLocal) {
-        SheetAction(
-            Icons.Rounded.Download,
-            stringResource(R.string.download_for_offline),
-            onDownload,
-        )
-      }
-      if (!beatmap.isLocal) {
-        SheetAction(Icons.Rounded.Info, stringResource(R.string.beatmap_info), onInfo)
-        SheetAction(Icons.Rounded.Language, stringResource(R.string.open_on_osu), onOpenInOsu)
-      }
-      if (beatmap.isLocalAudio && onRemoveLocal != null) {
-        SheetAction(
-            Icons.Rounded.Delete,
-            stringResource(R.string.local_remove_from_library),
-            onRemoveLocal,
-        )
-      }
-      SheetAction(Icons.Rounded.Share, stringResource(R.string.share), onShare)
-      Spacer(Modifier.height(16.dp))
+            SheetAction(
+                Icons.AutoMirrored.Rounded.QueueMusic,
+                stringResource(R.string.add_to_queue),
+                onAddToQueue,
+            )
+            SheetAction(
+                if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                stringResource(
+                    if (isFavorite) R.string.remove_from_liked_songs
+                    else R.string.add_to_liked_songs,
+                ),
+                onToggleFavorite,
+            )
+            SheetAction(
+                Icons.AutoMirrored.Rounded.PlaylistAdd,
+                stringResource(R.string.add_to_playlist),
+                onAddToPlaylist,
+            )
+            if (isDownloaded) {
+                if (isOutdated)
+                    SheetAction(
+                        Icons.Rounded.Update,
+                        stringResource(R.string.update_offline_copy),
+                        onDownload,
+                    )
+                SheetAction(
+                    Icons.Rounded.Delete,
+                    stringResource(R.string.remove_download),
+                    onRemoveDownload,
+                )
+            } else if (!beatmap.isLocal) {
+                SheetAction(
+                    Icons.Rounded.Download,
+                    stringResource(R.string.download_for_offline),
+                    onDownload,
+                )
+            }
+            if (!beatmap.isLocal) {
+                SheetAction(Icons.Rounded.Info, stringResource(R.string.beatmap_info), onInfo)
+                SheetAction(
+                    Icons.Rounded.Language,
+                    stringResource(R.string.open_on_osu),
+                    onOpenInOsu,
+                )
+            }
+            if (beatmap.isLocalAudio && onRemoveLocal != null) {
+                SheetAction(
+                    Icons.Rounded.Delete,
+                    stringResource(R.string.local_remove_from_library),
+                    onRemoveLocal,
+                )
+            }
+            SheetAction(Icons.Rounded.Share, stringResource(R.string.share), onShare)
+            Spacer(Modifier.height(16.dp))
+        }
     }
-  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -204,49 +209,51 @@ fun PlaylistPickerSheet(
     onPick: (Playlist) -> Unit,
     onCreate: (String) -> Unit,
 ) {
-  var showCreate by remember { mutableStateOf(false) }
+    var showCreate by remember { mutableStateOf(false) }
 
-  ModalBottomSheet(
-      onDismissRequest = onDismiss,
-      dragHandle = { SheetHandle() },
-      sheetState = rememberKozuSheetState(),
-      containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-  ) {
-    Column(Modifier.navigationBarsPadding()) {
-      Text(
-          stringResource(R.string.add_to_playlist),
-          style = MaterialTheme.typography.headlineSmall,
-          modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-      )
-      SheetTrackHeader(beatmap)
-      Spacer(Modifier.height(8.dp))
-      SheetAction(Icons.Rounded.Add, stringResource(R.string.new_playlist)) { showCreate = true }
-      val addedLabel = stringResource(R.string.added)
-      LazyColumn {
-        items(playlists, key = { it.id }) { playlist ->
-          val already = playlist.tracks.any { it.id == beatmap.id }
-          SheetAction(
-              icon = Icons.AutoMirrored.Rounded.QueueMusic,
-              label = if (already) "${playlist.name} · $addedLabel" else playlist.name,
-              onClick = { if (!already) onPick(playlist) },
-          )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        dragHandle = { SheetHandle() },
+        sheetState = rememberKozuSheetState(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.navigationBarsPadding()) {
+            Text(
+                stringResource(R.string.add_to_playlist),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+            SheetTrackHeader(beatmap)
+            Spacer(Modifier.height(8.dp))
+            SheetAction(Icons.Rounded.Add, stringResource(R.string.new_playlist)) {
+                showCreate = true
+            }
+            val addedLabel = stringResource(R.string.added)
+            LazyColumn {
+                items(playlists, key = { it.id }) { playlist ->
+                    val already = playlist.tracks.any { it.id == beatmap.id }
+                    SheetAction(
+                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                        label = if (already) "${playlist.name} · $addedLabel" else playlist.name,
+                        onClick = { if (!already) onPick(playlist) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
         }
-      }
-      Spacer(Modifier.height(16.dp))
     }
-  }
 
-  if (showCreate) {
-    NamePlaylistDialog(
-        title = stringResource(R.string.new_playlist),
-        confirmLabel = stringResource(R.string.create),
-        onDismiss = { showCreate = false },
-        onConfirm = {
-          showCreate = false
-          onCreate(it)
-        },
-    )
-  }
+    if (showCreate) {
+        NamePlaylistDialog(
+            title = stringResource(R.string.new_playlist),
+            confirmLabel = stringResource(R.string.create),
+            onDismiss = { showCreate = false },
+            onConfirm = {
+                showCreate = false
+                onCreate(it)
+            },
+        )
+    }
 }
 
 @Composable
@@ -257,29 +264,31 @@ fun NamePlaylistDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-  var name by remember { mutableStateOf(initial) }
-  val nameState = rememberSyncedTextFieldState(name) { name = it }
-  AlertDialog(
-      containerColor = popupContainerColor(),
-      onDismissRequest = onDismiss,
-      modifier = Modifier.imePadding(),
-      title = { Text(title) },
-      text = {
-        OutlinedTextField(
-            state = nameState,
-            inputTransformation = transformTextInput { it.take(40) },
-            lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
-            placeholder = { Text(stringResource(R.string.playlist_name)) },
-            shape = RoundedCornerShape(20.dp),
-        )
-      },
-      confirmButton = {
-        TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
-          Text(confirmLabel)
-        }
-      },
-      dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-  )
+    var name by remember { mutableStateOf(initial) }
+    val nameState = rememberSyncedTextFieldState(name) { name = it }
+    AlertDialog(
+        containerColor = popupContainerColor(),
+        onDismissRequest = onDismiss,
+        modifier = Modifier.imePadding(),
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                state = nameState,
+                inputTransformation = transformTextInput { it.take(40) },
+                lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+                placeholder = { Text(stringResource(R.string.playlist_name)) },
+                shape = RoundedCornerShape(20.dp),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 @Composable

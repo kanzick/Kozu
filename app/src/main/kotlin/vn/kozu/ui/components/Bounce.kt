@@ -17,22 +17,22 @@ fun Modifier.bounceClick(
     pressedScale: Float = 0.94f,
     onClick: () -> Unit,
 ): Modifier {
-  val interaction = remember { MutableInteractionSource() }
-  val pressed by interaction.collectIsPressedAsState()
-  val scale by
-      animateFloatAsState(
-          targetValue = if (pressed && enabled) pressedScale else 1f,
-          animationSpec = KozuMotion.press(),
-          label = "bounceScale",
-      )
-  return this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-      }
-      .clickable(
-          interactionSource = interaction,
-          indication = null,
-          enabled = enabled,
-          onClick = onClick,
-      )
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by
+        animateFloatAsState(
+            targetValue = if (pressed && enabled) pressedScale else 1f,
+            animationSpec = KozuMotion.press(),
+            label = "bounceScale",
+        )
+    return this.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .clickable(
+            interactionSource = interaction,
+            indication = null,
+            enabled = enabled,
+            onClick = onClick,
+        )
 }

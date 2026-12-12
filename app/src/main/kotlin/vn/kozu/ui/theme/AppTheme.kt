@@ -37,56 +37,65 @@ fun AppTheme(
     animateColors: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-  val context = LocalContext.current
-  val dynamicAvailable = useSystemDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-  val target =
-      remember(
-          seed,
-          darkTheme,
-          amoled,
-          paletteStyle,
-          secondarySeed,
-          tertiarySeed,
-          dynamicAvailable,
-          glass,
-      ) {
-        val scheme =
-            if (dynamicAvailable) {
-              systemDynamicScheme(context, darkTheme, amoled)
-            } else {
-              appColorScheme(seed, darkTheme, amoled, paletteStyle, secondarySeed, tertiarySeed)
-            }
-        if (glass) scheme.translucent(darkTheme) else scheme
-      }
-  val typography =
-      remember(
-          appFont,
-          appearance.fontWeightShift,
-          appearance.fontWidth,
-          appearance.fontRoundness,
-      ) {
-        typographyFor(appFont, appearance)
-      }
+    val context = LocalContext.current
+    val dynamicAvailable = useSystemDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val target =
+        remember(
+            seed,
+            darkTheme,
+            amoled,
+            paletteStyle,
+            secondarySeed,
+            tertiarySeed,
+            dynamicAvailable,
+            glass,
+        ) {
+            val scheme =
+                if (dynamicAvailable) {
+                    systemDynamicScheme(context, darkTheme, amoled)
+                } else {
+                    appColorScheme(
+                        seed,
+                        darkTheme,
+                        amoled,
+                        paletteStyle,
+                        secondarySeed,
+                        tertiarySeed,
+                    )
+                }
+            if (glass) scheme.translucent(darkTheme) else scheme
+        }
+    val typography =
+        remember(
+            appFont,
+            appearance.fontWeightShift,
+            appearance.fontWidth,
+            appearance.fontRoundness,
+        ) {
+            typographyFor(appFont, appearance)
+        }
 
-  val expressive = appStyle == AppStyle.EXPRESSIVE
-  val motionScheme =
-      remember(expressive) { if (expressive) MotionScheme.expressive() else MotionScheme.standard() }
-  val shapes = remember(expressive) { if (expressive) KozuShapes else Shapes() }
-  val scheme =
-      if (animateColors) {
-        animatedScheme(target, motionScheme.defaultEffectsSpec())
-      } else {
-        target
-      }
+    val expressive = appStyle == AppStyle.EXPRESSIVE
+    val motionScheme =
+        remember(expressive) {
+            if (expressive) MotionScheme.expressive() else MotionScheme.standard()
+        }
+    val shapes = remember(expressive) { if (expressive) KozuShapes else Shapes() }
+    val scheme =
+        if (animateColors) {
+            animatedScheme(target, motionScheme.defaultEffectsSpec())
+        } else {
+            target
+        }
 
-  MaterialExpressiveTheme(
-      colorScheme = scheme,
-      motionScheme = motionScheme,
-      shapes = shapes,
-      typography = typography,
-  ) {
-    ProvideKozuDensity(appearance, content)
-  }
+    MaterialExpressiveTheme(
+        colorScheme = scheme,
+        motionScheme = motionScheme,
+        shapes = shapes,
+        typography = typography,
+    ) {
+        ProvideKozuDensity(appearance, content)
+    }
 }
 
 @Composable
@@ -145,31 +154,31 @@ private fun systemDynamicScheme(
     dark: Boolean,
     amoled: Boolean,
 ): ColorScheme {
-  if (!dark) return dynamicLightColorScheme(context)
-  val scheme = dynamicDarkColorScheme(context)
-  if (!amoled) return scheme
-  return scheme.copy(
-      background = Color.Black,
-      surface = Color.Black,
-      surfaceDim = Color.Black,
-      surfaceContainerLowest = Color.Black,
-      surfaceContainerLow = Color(0xFF0A0A0A),
-      surfaceContainer = Color(0xFF121212),
-      surfaceContainerHigh = Color(0xFF1B1B1B),
-      surfaceContainerHighest = Color(0xFF242424),
-  )
+    if (!dark) return dynamicLightColorScheme(context)
+    val scheme = dynamicDarkColorScheme(context)
+    if (!amoled) return scheme
+    return scheme.copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceDim = Color.Black,
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF0A0A0A),
+        surfaceContainer = Color(0xFF121212),
+        surfaceContainerHigh = Color(0xFF1B1B1B),
+        surfaceContainerHighest = Color(0xFF242424),
+    )
 }
 
 private fun ColorScheme.translucent(dark: Boolean): ColorScheme {
-  val tonal = if (dark) 0.3f else 0.55f
-  return copy(
-      surfaceContainerLow = surface.copy(alpha = 0.9f),
-      surfaceContainer = surfaceContainer.copy(alpha = if (dark) 0.34f else 0.5f),
-      surfaceContainerHigh = surfaceContainerHigh.copy(alpha = if (dark) 0.42f else 0.58f),
-      surfaceContainerHighest = surfaceContainerHighest.copy(alpha = if (dark) 0.5f else 0.66f),
-      primaryContainer = primaryContainer.copy(alpha = tonal + 0.1f),
-      secondaryContainer = secondaryContainer.copy(alpha = tonal),
-      tertiaryContainer = tertiaryContainer.copy(alpha = tonal + 0.05f),
-      errorContainer = errorContainer.copy(alpha = tonal + 0.1f),
-  )
+    val tonal = if (dark) 0.3f else 0.55f
+    return copy(
+        surfaceContainerLow = surface.copy(alpha = 0.9f),
+        surfaceContainer = surfaceContainer.copy(alpha = if (dark) 0.34f else 0.5f),
+        surfaceContainerHigh = surfaceContainerHigh.copy(alpha = if (dark) 0.42f else 0.58f),
+        surfaceContainerHighest = surfaceContainerHighest.copy(alpha = if (dark) 0.5f else 0.66f),
+        primaryContainer = primaryContainer.copy(alpha = tonal + 0.1f),
+        secondaryContainer = secondaryContainer.copy(alpha = tonal),
+        tertiaryContainer = tertiaryContainer.copy(alpha = tonal + 0.05f),
+        errorContainer = errorContainer.copy(alpha = tonal + 0.1f),
+    )
 }

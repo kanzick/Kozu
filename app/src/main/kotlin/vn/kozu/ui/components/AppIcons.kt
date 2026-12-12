@@ -32,58 +32,60 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import vn.kozu.domain.model.IconStyle
 
 object AppIcons {
-  fun skipPrevious(style: IconStyle): ImageVector =
-      when (style) {
-        IconStyle.ROUNDED -> Icons.Rounded.SkipPrevious
-        IconStyle.OUTLINED -> Icons.Outlined.SkipPrevious
-        IconStyle.SHARP -> Icons.Sharp.SkipPrevious
-      }
+    fun skipPrevious(style: IconStyle): ImageVector =
+        when (style) {
+            IconStyle.ROUNDED -> Icons.Rounded.SkipPrevious
+            IconStyle.OUTLINED -> Icons.Outlined.SkipPrevious
+            IconStyle.SHARP -> Icons.Sharp.SkipPrevious
+        }
 
-  fun skipNext(style: IconStyle): ImageVector =
-      when (style) {
-        IconStyle.ROUNDED -> Icons.Rounded.SkipNext
-        IconStyle.OUTLINED -> Icons.Outlined.SkipNext
-        IconStyle.SHARP -> Icons.Sharp.SkipNext
-      }
+    fun skipNext(style: IconStyle): ImageVector =
+        when (style) {
+            IconStyle.ROUNDED -> Icons.Rounded.SkipNext
+            IconStyle.OUTLINED -> Icons.Outlined.SkipNext
+            IconStyle.SHARP -> Icons.Sharp.SkipNext
+        }
 
-  fun shuffle(style: IconStyle): ImageVector =
-      when (style) {
-        IconStyle.ROUNDED -> Icons.Rounded.Shuffle
-        IconStyle.OUTLINED -> Icons.Outlined.Shuffle
-        IconStyle.SHARP -> Icons.Sharp.Shuffle
-      }
+    fun shuffle(style: IconStyle): ImageVector =
+        when (style) {
+            IconStyle.ROUNDED -> Icons.Rounded.Shuffle
+            IconStyle.OUTLINED -> Icons.Outlined.Shuffle
+            IconStyle.SHARP -> Icons.Sharp.Shuffle
+        }
 
-  fun repeat(
-      style: IconStyle,
-      one: Boolean,
-  ): ImageVector =
-      when (style) {
-        IconStyle.ROUNDED -> if (one) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
-        IconStyle.OUTLINED -> if (one) Icons.Outlined.RepeatOne else Icons.Outlined.Repeat
-        IconStyle.SHARP -> if (one) Icons.Sharp.RepeatOne else Icons.Sharp.Repeat
-      }
+    fun repeat(
+        style: IconStyle,
+        one: Boolean,
+    ): ImageVector =
+        when (style) {
+            IconStyle.ROUNDED -> if (one) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
+            IconStyle.OUTLINED -> if (one) Icons.Outlined.RepeatOne else Icons.Outlined.Repeat
+            IconStyle.SHARP -> if (one) Icons.Sharp.RepeatOne else Icons.Sharp.Repeat
+        }
 
-  fun favorite(
-      style: IconStyle,
-      filled: Boolean,
-  ): ImageVector =
-      when (style) {
-        IconStyle.ROUNDED -> if (filled) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder
-        IconStyle.OUTLINED -> if (filled) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder
-        IconStyle.SHARP -> if (filled) Icons.Sharp.Favorite else Icons.Sharp.FavoriteBorder
-      }
+    fun favorite(
+        style: IconStyle,
+        filled: Boolean,
+    ): ImageVector =
+        when (style) {
+            IconStyle.ROUNDED ->
+                if (filled) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder
+            IconStyle.OUTLINED ->
+                if (filled) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder
+            IconStyle.SHARP -> if (filled) Icons.Sharp.Favorite else Icons.Sharp.FavoriteBorder
+        }
 
-  fun play(style: IconStyle): ImageVector =
-      when (style) {
-        IconStyle.ROUNDED -> Icons.Rounded.PlayArrow
-        IconStyle.OUTLINED -> Icons.Outlined.PlayArrow
-        IconStyle.SHARP -> Icons.Sharp.PlayArrow
-      }
+    fun play(style: IconStyle): ImageVector =
+        when (style) {
+            IconStyle.ROUNDED -> Icons.Rounded.PlayArrow
+            IconStyle.OUTLINED -> Icons.Outlined.PlayArrow
+            IconStyle.SHARP -> Icons.Sharp.PlayArrow
+        }
 
-  fun pause(style: IconStyle): ImageVector =
-      when (style) {
-        IconStyle.ROUNDED -> Icons.Rounded.Pause
-        IconStyle.OUTLINED -> Icons.Outlined.Pause
-        IconStyle.SHARP -> Icons.Sharp.Pause
-      }
+    fun pause(style: IconStyle): ImageVector =
+        when (style) {
+            IconStyle.ROUNDED -> Icons.Rounded.Pause
+            IconStyle.OUTLINED -> Icons.Outlined.Pause
+            IconStyle.SHARP -> Icons.Sharp.Pause
+        }
 }

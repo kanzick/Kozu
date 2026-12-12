@@ -11,22 +11,22 @@ import androidx.room.RoomDatabase
     exportSchema = true,
 )
 abstract class PlaylistDatabase : RoomDatabase() {
-  abstract fun playlistDao(): PlaylistDao
+    abstract fun playlistDao(): PlaylistDao
 
-  companion object {
-    @Volatile private var instance: PlaylistDatabase? = null
+    companion object {
+        @Volatile private var instance: PlaylistDatabase? = null
 
-    fun get(context: Context): PlaylistDatabase =
-        instance
-            ?: synchronized(this) {
-              instance
-                  ?: Room.databaseBuilder(
-                          context.applicationContext,
-                          PlaylistDatabase::class.java,
-                          "kozu.db",
-                      )
-                      .build()
-                      .also { instance = it }
-            }
-  }
+        fun get(context: Context): PlaylistDatabase =
+            instance
+                ?: synchronized(this) {
+                    instance
+                        ?: Room.databaseBuilder(
+                                context.applicationContext,
+                                PlaylistDatabase::class.java,
+                                "kozu.db",
+                            )
+                            .build()
+                            .also { instance = it }
+                }
+    }
 }

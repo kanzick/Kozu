@@ -33,64 +33,67 @@ fun glassContainerColor(color: Color): Color = if (isGlassActive()) Color.Transp
 @Composable
 fun glassFill(color: Color): Color =
     when {
-      !isGlassActive() -> color
-      isDarkGlass() -> Color.White.copy(alpha = 0.22f)
-      else -> Color.White.copy(alpha = 0.7f)
+        !isGlassActive() -> color
+        isDarkGlass() -> Color.White.copy(alpha = 0.22f)
+        else -> Color.White.copy(alpha = 0.7f)
     }
 
 @Composable
 fun popupContainerColor(): Color {
-  val colors = MaterialTheme.colorScheme
-  if (!isGlassActive()) return colors.surfaceContainerHigh
-  val veil = if (isDarkGlass()) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.7f)
-  return veil.compositeOver(colors.surface.copy(alpha = 1f))
+    val colors = MaterialTheme.colorScheme
+    if (!isGlassActive()) return colors.surfaceContainerHigh
+    val veil =
+        if (isDarkGlass()) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.7f)
+    return veil.compositeOver(colors.surface.copy(alpha = 1f))
 }
 
 @Composable
 fun Modifier.liquidGlass(shape: Shape): Modifier {
-  val backdrop = LocalGlassBackdrop.current ?: return this
-  val tint = if (isDarkGlass()) Color.White.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.38f)
-  return drawBackdrop(
-      backdrop = backdrop,
-      shape = { shape },
-      shadow = null,
-      effects = {
-        vibrancy()
-        blur(10.dp.toPx())
-        lens(16.dp.toPx(), 32.dp.toPx())
-      },
-      onDrawSurface = { drawRect(tint) },
-  )
+    val backdrop = LocalGlassBackdrop.current ?: return this
+    val tint =
+        if (isDarkGlass()) Color.White.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.38f)
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        shadow = null,
+        effects = {
+            vibrancy()
+            blur(10.dp.toPx())
+            lens(16.dp.toPx(), 32.dp.toPx())
+        },
+        onDrawSurface = { drawRect(tint) },
+    )
 }
 
 @Composable
 fun Modifier.glassSurface(shape: Shape): Modifier {
-  val backdrop = LocalGlassSurfaceBackdrop.current ?: return this
-  if (!isGlassActive()) return this
-  val tint = if (isDarkGlass()) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.3f)
-  return drawBackdrop(
-      backdrop = backdrop,
-      shape = { shape },
-      shadow = null,
-      effects = {
-        vibrancy()
-        blur(8.dp.toPx())
-        lens(10.dp.toPx(), 22.dp.toPx())
-      },
-      onDrawSurface = { drawRect(tint) },
-  )
+    val backdrop = LocalGlassSurfaceBackdrop.current ?: return this
+    if (!isGlassActive()) return this
+    val tint =
+        if (isDarkGlass()) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.3f)
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        shadow = null,
+        effects = {
+            vibrancy()
+            blur(8.dp.toPx())
+            lens(10.dp.toPx(), 22.dp.toPx())
+        },
+        onDrawSurface = { drawRect(tint) },
+    )
 }
 
 @Composable
 fun Modifier.glassEdge(shape: Shape): Modifier {
-  if (!isGlassActive()) return this
-  val sheen =
-      Brush.linearGradient(
-          listOf(
-              Color.White.copy(alpha = 0.5f),
-              Color.White.copy(alpha = 0.06f),
-              Color.White.copy(alpha = 0.28f),
-          ),
-      )
-  return border(0.8.dp, sheen, shape)
+    if (!isGlassActive()) return this
+    val sheen =
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.5f),
+                Color.White.copy(alpha = 0.06f),
+                Color.White.copy(alpha = 0.28f),
+            ),
+        )
+    return border(0.8.dp, sheen, shape)
 }

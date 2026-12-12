@@ -8,23 +8,23 @@ enum class AppLanguage(
     val tag: String,
     @param:StringRes val labelRes: Int,
 ) {
-  SYSTEM("", R.string.language_system),
-  ENGLISH("en", R.string.language_english),
-  VIETNAMESE("vi", R.string.language_vietnamese),
-  ;
+    SYSTEM("", R.string.language_system),
+    ENGLISH("en", R.string.language_english),
+    VIETNAMESE("vi", R.string.language_vietnamese);
 
-  companion object {
-    fun normalize(tag: String?): String {
-      val value = tag?.trim().orEmpty()
-      if (value.isEmpty()) return SYSTEM.tag
+    companion object {
+        fun normalize(tag: String?): String {
+            val value = tag?.trim().orEmpty()
+            if (value.isEmpty()) return SYSTEM.tag
 
-      val language = Locale.forLanguageTag(value.replace('_', '-')).language.lowercase(Locale.ROOT)
-      return entries.firstOrNull { it != SYSTEM && it.tag == language }?.tag ?: SYSTEM.tag
+            val language =
+                Locale.forLanguageTag(value.replace('_', '-')).language.lowercase(Locale.ROOT)
+            return entries.firstOrNull { it != SYSTEM && it.tag == language }?.tag ?: SYSTEM.tag
+        }
+
+        fun fromTag(tag: String?): AppLanguage {
+            val normalized = normalize(tag)
+            return entries.firstOrNull { it.tag == normalized } ?: SYSTEM
+        }
     }
-
-    fun fromTag(tag: String?): AppLanguage {
-      val normalized = normalize(tag)
-      return entries.firstOrNull { it.tag == normalized } ?: SYSTEM
-    }
-  }
 }
