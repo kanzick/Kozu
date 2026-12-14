@@ -1,26 +1,63 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
 package vn.kozu.ui.components
 
+import android.content.Context
+import android.os.Build
+import android.os.PowerManager
+import android.view.WindowManager
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
+import androidx.compose.ui.window.DialogProperties
+import vn.kozu.ui.backdrop.Backdrop
+import vn.kozu.ui.backdrop.backdrops.LayerBackdrop
+import vn.kozu.ui.backdrop.drawBackdrop
+import vn.kozu.ui.backdrop.effects.blur
+import vn.kozu.ui.backdrop.effects.lens
+import vn.kozu.ui.backdrop.effects.vibrancy
+
+@Immutable
+data class GlassStyle(
+    val blur: Int = 6,
+    val lens: Int = 70,
+    val tint: Int = 20,
+    val vibrancy: Int = 80,
+    val dispersion: Boolean = true,
+    val nav: Boolean = true,
+    val mini: Boolean = true,
+    val popups: Boolean = true,
+)
 
 val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 val LocalGlassSurfaceBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
+val LocalGlassStyle = staticCompositionLocalOf { GlassStyle() }
 
 @Composable fun isGlassActive(): Boolean = LocalGlassBackdrop.current != null
 
@@ -28,7 +65,26 @@ val LocalGlassSurfaceBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null 
 private fun isDarkGlass(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
 @Composable
+fun GlassScope(enabled: Boolean, content: @Composable () -> Unit) {
+    if (enabled || LocalGlassBackdrop.current == null) {
+        content()
+    } else {
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides null,
+            LocalGlassSurfaceBackdrop provides null,
+            content = content,
+        )
+    }
+}
+
+@Composable
 fun glassContainerColor(color: Color): Color = if (isGlassActive()) Color.Transparent else color
+
+@Composable
+fun glassContentColor(color: Color): Color =
+    if (isGlassActive()) MaterialTheme.colorScheme.onSurface else color
+
+@Composable fun Modifier.glassCard(shape: Shape): Modifier = glassSurface(shape).glassEdge(shape)
 
 @Composable
 fun glassFill(color: Color): Color =
@@ -39,49 +95,190 @@ fun glassFill(color: Color): Color =
     }
 
 @Composable
+private fun rememberCrossWindowBlur(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+    val context = LocalContext.current
+    return context.getSystemService(WindowManager::class.java)?.isCrossWindowBlurEnabled == true
+}
+
+@Composable
 fun popupContainerColor(): Color {
     val colors = MaterialTheme.colorScheme
-    if (!isGlassActive()) return colors.surfaceContainerHigh
-    val veil =
-        if (isDarkGlass()) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.7f)
-    return veil.compositeOver(colors.surface.copy(alpha = 1f))
+    val style = LocalGlassStyle.current
+    if (!isGlassActive() || !style.popups) return colors.surfaceContainerHigh
+    return if (rememberCrossWindowBlur()) {
+        colors.surfaceContainerHigh.copy(alpha = 0.74f)
+    } else {
+        colors.surfaceContainerHigh
+    }
+}
+
+@Composable
+private fun glassPopupColor(color: Color): Color {
+    val style = LocalGlassStyle.current
+    val glass = isGlassActive() && style.popups && rememberCrossWindowBlur()
+    return if (glass) color.copy(alpha = 0.74f) else color
+}
+
+@Composable
+fun GlassAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: @Composable (() -> Unit)? = null,
+    title: @Composable (() -> Unit)? = null,
+    text: @Composable (() -> Unit)? = null,
+    shape: Shape = AlertDialogDefaults.shape,
+    containerColor: Color = AlertDialogDefaults.containerColor,
+    properties: DialogProperties = DialogProperties(),
+) {
+    val glass = isGlassActive() && LocalGlassStyle.current.popups && rememberCrossWindowBlur()
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            if (glass) GlassWindowBlur()
+            confirmButton()
+        },
+        modifier = modifier,
+        dismissButton = dismissButton,
+        title = title,
+        text = text,
+        shape = shape,
+        containerColor = glassPopupColor(containerColor),
+        properties = properties,
+    )
+}
+
+@Composable
+fun GlassDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    containerColor: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val glass = isGlassActive() && LocalGlassStyle.current.popups && rememberCrossWindowBlur()
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        containerColor = glassPopupColor(containerColor),
+    ) {
+        if (glass) GlassWindowBlur(radius = 20.dp)
+        content()
+    }
+}
+
+@Composable
+fun GlassWindowBlur(radius: Dp = 28.dp) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    val view = LocalView.current
+    val px = with(LocalDensity.current) { radius.roundToPx() }
+    SideEffect {
+        runCatching {
+                val root = view.rootView
+                val params = root.layoutParams as? WindowManager.LayoutParams
+                if (params != null && root.isAttachedToWindow && params.blurBehindRadius != px) {
+                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                    params.blurBehindRadius = px
+                    root.context
+                        .getSystemService(WindowManager::class.java)
+                        ?.updateViewLayout(root, params)
+                }
+            }
+            .fold(onSuccess = {}, onFailure = {})
+    }
+}
+
+@Composable
+fun GlassModalBottomSheet(
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState,
+    containerColor: Color,
+    dragHandle: @Composable (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    scrimColor: Color = BottomSheetDefaults.ScrimColor,
+    sheetGesturesEnabled: Boolean = true,
+    shape: Shape = BottomSheetDefaults.ExpandedShape,
+    tonalElevation: Dp = BottomSheetDefaults.Elevation,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val style = LocalGlassStyle.current
+    val glass = isGlassActive() && style.popups && rememberCrossWindowBlur()
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        sheetState = sheetState,
+        sheetGesturesEnabled = sheetGesturesEnabled,
+        shape = shape,
+        containerColor = glassPopupColor(containerColor),
+        tonalElevation = tonalElevation,
+        scrimColor = scrimColor,
+        dragHandle = dragHandle,
+    ) {
+        if (glass) GlassWindowBlur(radius = (style.blur * 4).coerceIn(12, 48).dp)
+        content()
+    }
+}
+
+@Composable
+private fun Modifier.glassBackdrop(backdrop: Backdrop, shape: Shape, strength: Float): Modifier {
+    val style = LocalGlassStyle.current
+    val dark = isDarkGlass()
+    val lensScale = style.lens / 70f * strength
+    val lensHeight = (16f * lensScale).coerceIn(0f, 20f)
+    val lensAmount = (32f * lensScale).coerceIn(0f, 48f)
+    val blurDp = style.blur * strength
+    val opacity = style.tint / 100f
+    val base = if (dark) Color(0xFF1C1C1E) else Color(0xFFFAFAFA)
+    val top = base.copy(alpha = (opacity * 1.2f).coerceIn(0f, 1f))
+    val bottom = base.copy(alpha = (opacity * 0.8f).coerceIn(0f, 1f))
+    val context = LocalContext.current
+    val resolutionScale = remember(blurDp, context) { glassResolutionScale(context, blurDp) }
+    val useVibrancy = style.vibrancy >= 30
+    val useLens = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lensAmount > 0f
+    val dispersion = style.dispersion
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = {
+            if (useVibrancy) vibrancy()
+            if (blurDp > 0f) blur(blurDp.dp.toPx() * resolutionScale)
+            if (useLens) {
+                lens(
+                    refractionHeight = lensHeight.dp.toPx() * resolutionScale,
+                    refractionAmount = lensAmount.dp.toPx() * resolutionScale,
+                    depthEffect = dispersion,
+                    chromaticAberration = dispersion,
+                )
+            }
+        },
+        onDrawSurface = { drawRect(brush = Brush.verticalGradient(listOf(top, bottom))) },
+        backdropScale = resolutionScale,
+    )
+}
+
+private const val MIN_GLASS_SCALE = 0.33f
+private const val FULL_QUALITY_BLUR_DP = 8f
+
+private fun glassResolutionScale(context: Context, blurDp: Float): Float {
+    val t = (blurDp / FULL_QUALITY_BLUR_DP).coerceIn(0f, 1f)
+    val scale = 1f - t * (1f - MIN_GLASS_SCALE)
+    val saving = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    return if (saving) (scale * 0.75f).coerceAtLeast(0.25f) else scale
 }
 
 @Composable
 fun Modifier.liquidGlass(shape: Shape): Modifier {
     val backdrop = LocalGlassBackdrop.current ?: return this
-    val tint =
-        if (isDarkGlass()) Color.White.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.38f)
-    return drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        shadow = null,
-        effects = {
-            vibrancy()
-            blur(10.dp.toPx())
-            lens(16.dp.toPx(), 32.dp.toPx())
-        },
-        onDrawSurface = { drawRect(tint) },
-    )
+    return glassBackdrop(backdrop, shape, 1f)
 }
 
 @Composable
 fun Modifier.glassSurface(shape: Shape): Modifier {
     val backdrop = LocalGlassSurfaceBackdrop.current ?: return this
     if (!isGlassActive()) return this
-    val tint =
-        if (isDarkGlass()) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.3f)
-    return drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        shadow = null,
-        effects = {
-            vibrancy()
-            blur(8.dp.toPx())
-            lens(10.dp.toPx(), 22.dp.toPx())
-        },
-        onDrawSurface = { drawRect(tint) },
-    )
+    return glassBackdrop(backdrop, shape, 0.7f)
 }
 
 @Composable
@@ -93,7 +290,7 @@ fun Modifier.glassEdge(shape: Shape): Modifier {
                 Color.White.copy(alpha = 0.5f),
                 Color.White.copy(alpha = 0.06f),
                 Color.White.copy(alpha = 0.28f),
-            ),
+            )
         )
     return border(0.8.dp, sheen, shape)
 }

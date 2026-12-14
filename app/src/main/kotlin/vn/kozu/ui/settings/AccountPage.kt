@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -68,17 +67,18 @@ import kotlinx.coroutines.flow.first
 import vn.kozu.R
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
+import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.KozuInlineLoading
+import vn.kozu.ui.components.glassCard
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 import vn.kozu.util.AppStrings
 
 @Composable
-fun AccountPage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
@@ -169,7 +169,7 @@ fun AccountPage(
                     title = signedInLabel,
                     description = profileLoadingDesc,
                     onClick = { viewModel.refreshProfile() },
-                    trailing = { PrefPill(loadProfileLabel) },
+                    pill = loadProfileLabel,
                     content =
                         if (loading) {
                             {
@@ -193,7 +193,8 @@ fun AccountPage(
                     title = signInLabel,
                     description = connectDesc,
                     onClick = startLogin,
-                    trailing = { PrefPill(signInAction, enabled = verify != VerifyState.Checking) },
+                    pill = signInAction,
+                    pillEnabled = verify != VerifyState.Checking,
                     content =
                         if (!settings.hasCredentials) {
                             {
@@ -227,9 +228,7 @@ fun AccountPage(
                 viewModel.saveAndVerify(clientId, clientSecret)
             },
             onClear = viewModel::clearCredentials,
-            onOpenOsuSettings = {
-                uriHandler.openUri("https://osu.ppy.sh/home/account/edit#oauth")
-            },
+            onOpenOsuSettings = { uriHandler.openUri("https://osu.ppy.sh/home/account/edit#oauth") },
         )
     }
 }
@@ -253,7 +252,7 @@ private fun OAuthCredentialsDialog(
     val canSave =
         clientId.isNotBlank() && clientSecret.isNotBlank() && verify != VerifyState.Checking
 
-    AlertDialog(
+    GlassAlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
@@ -266,7 +265,7 @@ private fun OAuthCredentialsDialog(
                 Text(
                     text =
                         stringResource(
-                            R.string.enter_the_client_id_and_client_secret_from_your_osu,
+                            R.string.enter_the_client_id_and_client_secret_from_your_osu
                         ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -292,9 +291,9 @@ private fun OAuthCredentialsDialog(
                                 context.getSystemService(Context.CLIPBOARD_SERVICE)
                                     as ClipboardManager
                             manager.setPrimaryClip(
-                                ClipData.newPlainText("callback", OsuAuth.REDIRECT_URI),
+                                ClipData.newPlainText("callback", OsuAuth.REDIRECT_URI)
                             )
-                        },
+                        }
                     ) {
                         Icon(
                             Icons.Rounded.ContentCopy,
@@ -366,7 +365,7 @@ private fun OAuthCredentialsDialog(
                 Text(
                     text =
                         if (verify == VerifyState.Checking) AppStrings.get(R.string.s_checking)
-                        else AppStrings.get(R.string.s_save_continue),
+                        else AppStrings.get(R.string.s_save_continue)
                 )
             }
         },
@@ -377,7 +376,7 @@ private fun OAuthCredentialsDialog(
                         onClick = {
                             onClear()
                             onDismiss()
-                        },
+                        }
                     ) {
                         Text(text = stringResource(R.string.remove))
                     }
@@ -391,9 +390,10 @@ private fun OAuthCredentialsDialog(
 @Composable
 private fun ProfileHeader(profile: OsuProfile) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().glassCard(RoundedCornerShape(36.dp)),
         shape = RoundedCornerShape(36.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainer),
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column {
             Box(Modifier.fillMaxWidth().height(150.dp)) {
@@ -405,9 +405,9 @@ private fun ProfileHeader(profile: OsuProfile) {
                                 listOf(
                                     MaterialTheme.colorScheme.primaryContainer,
                                     MaterialTheme.colorScheme.tertiaryContainer,
-                                ),
-                            ),
-                        ),
+                                )
+                            )
+                        )
                 )
                 if (profile.coverUrl.isNotBlank()) {
                     AsyncImage(
@@ -422,9 +422,9 @@ private fun ProfileHeader(profile: OsuProfile) {
                         .height(150.dp)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)),
-                            ),
-                        ),
+                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f))
+                            )
+                        )
                 )
                 AsyncImage(
                     model = profile.avatarUrl,
@@ -560,11 +560,12 @@ private fun ProfileStats(profile: OsuProfile) {
             )
         }
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().glassCard(RoundedCornerShape(24.dp)),
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(R.string.level, profile.level.toInt()),
@@ -611,14 +612,9 @@ private fun ProfileStats(profile: OsuProfile) {
 }
 
 @Composable
-private fun GradeTile(
-    label: String,
-    count: Int,
-    color: Color,
-    modifier: Modifier,
-) {
+private fun GradeTile(label: String, count: Int, color: Color, modifier: Modifier) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.glassSurface(RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
         color = color.copy(alpha = 0.22f),
     ) {

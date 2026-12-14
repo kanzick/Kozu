@@ -35,11 +35,7 @@ import vn.kozu.util.AppStrings
 
 const val MAX_BACKUP_ARCHIVE_BYTES = 8L * 1024L * 1024L * 1024L
 
-enum class BackupSection(
-    val key: String,
-    val label: String,
-    val description: String,
-) {
+enum class BackupSection(val key: String, val label: String, val description: String) {
     SETTINGS(
         "settings",
         "Settings",
@@ -68,15 +64,9 @@ enum class BackupSection(
     ),
 }
 
-class BackupException(
-    message: String,
-) : Exception(message)
+class BackupException(message: String) : Exception(message)
 
-data class BackupInfo(
-    val version: Int,
-    val createdAt: Long,
-    val counts: Map<BackupSection, Int>,
-) {
+data class BackupInfo(val version: Int, val createdAt: Long, val counts: Map<BackupSection, Int>) {
     val sections: Set<BackupSection>
         get() = counts.keys
 }
@@ -97,18 +87,10 @@ class BackupManager(
         )
     }
 
-    suspend fun create(
-        sections: Set<BackupSection>,
-        output: OutputStream,
-    ) =
-        withContext(Dispatchers.IO) {
-            createArchive(sections, output)
-        }
+    suspend fun create(sections: Set<BackupSection>, output: OutputStream) =
+        withContext(Dispatchers.IO) { createArchive(sections, output) }
 
-    private suspend fun createArchive(
-        sections: Set<BackupSection>,
-        output: OutputStream,
-    ) {
+    private suspend fun createArchive(sections: Set<BackupSection>, output: OutputStream) {
         if (sections.isEmpty())
             throw BackupException(AppStrings.get(R.string.s_select_at_least_one_section))
 
@@ -197,15 +179,10 @@ class BackupManager(
 
     fun inspect(json: String): BackupInfo = inspectRoot(parseRoot(json))
 
-    suspend fun restore(
-        json: String,
-        sections: Set<BackupSection>,
-    ): String = withContext(Dispatchers.IO) { restoreJson(json, sections) }
+    suspend fun restore(json: String, sections: Set<BackupSection>): String =
+        withContext(Dispatchers.IO) { restoreJson(json, sections) }
 
-    suspend fun restore(
-        file: File,
-        sections: Set<BackupSection>,
-    ): String =
+    suspend fun restore(file: File, sections: Set<BackupSection>): String =
         withContext(Dispatchers.IO) {
             if (!file.isFile)
                 throw BackupException(AppStrings.get(R.string.s_the_backup_file_could_not_be_read))
@@ -284,10 +261,7 @@ class BackupManager(
             }
         }
 
-    private suspend fun restoreJson(
-        json: String,
-        sections: Set<BackupSection>,
-    ): String {
+    private suspend fun restoreJson(json: String, sections: Set<BackupSection>): String {
         val root = parseRoot(json)
         val body =
             root.optJSONObject("sections") ?: throw BackupException("This file has no backup data")
@@ -585,11 +559,7 @@ class BackupManager(
         return normalized.take(MAX_STRING)
     }
 
-    private fun addDirectory(
-        archive: ZipOutputStream,
-        directory: File,
-        prefix: String,
-    ) {
+    private fun addDirectory(archive: ZipOutputStream, directory: File, prefix: String) {
         if (!directory.isDirectory) return
         val cleanPrefix = prefix.trimEnd('/')
         putBytes(archive, "$cleanPrefix/", ByteArray(0))
@@ -607,11 +577,7 @@ class BackupManager(
             }
     }
 
-    private fun putBytes(
-        archive: ZipOutputStream,
-        name: String,
-        bytes: ByteArray,
-    ) {
+    private fun putBytes(archive: ZipOutputStream, name: String, bytes: ByteArray) {
         archive.putNextEntry(ZipEntry(name))
         archive.write(bytes)
         archive.closeEntry()
@@ -692,10 +658,7 @@ class BackupManager(
         }
     }
 
-    private fun replaceDirectory(
-        source: File,
-        destination: File,
-    ) {
+    private fun replaceDirectory(source: File, destination: File) {
         val parent =
             destination.parentFile
                 ?: throw BackupException(
@@ -815,7 +778,6 @@ class BackupManager(
             listOf(
                     "stream_cache_mb",
                     "blur_intensity",
-                    "refresh_rate",
                     "nav_corner_radius",
                     "image_cache_mb",
                     "bass_boost",

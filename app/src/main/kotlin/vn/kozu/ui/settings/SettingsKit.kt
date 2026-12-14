@@ -51,6 +51,8 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,19 +60,17 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -81,7 +81,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -95,24 +94,35 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.Morph
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.ui.components.AutoRefreshBox
+import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.GlassModalBottomSheet
+import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
@@ -140,20 +150,14 @@ private val GroupLargeCorner = 28.dp
 private val GroupSmallCorner = 6.dp
 private val PressedCorner = 20.dp
 private val GroupInset = 14.dp
-private val ItemPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
-private val BadgeSize = 40.dp
+private val ItemPadding = PaddingValues(horizontal = 22.dp, vertical = 20.dp)
+private val BadgeSize = 48.dp
 private const val BadgeRotation = 40f
 private const val SheetOptionMaxHeight = 520
 
-fun groupShape(
-    index: Int,
-    count: Int,
-): Shape = positionShape(positionOf(index, count))
+fun groupShape(index: Int, count: Int): Shape = positionShape(positionOf(index, count))
 
-private fun positionOf(
-    index: Int,
-    count: Int,
-): PrefPosition =
+private fun positionOf(index: Int, count: Int): PrefPosition =
     when {
         count <= 1 -> PrefPosition.Single
         index == 0 -> PrefPosition.First
@@ -197,24 +201,42 @@ fun SettingsPageScaffold(
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
             LocalOverlayBottomInset.current
     val backLabel = stringResource(R.string.back)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        modifier = modifier.fillMaxSize().tonalBackdrop(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .tonalBackdrop()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            LargeFlexibleTopAppBar(
+                title = {
+                    Text(
+                        text = title,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backLabel)
-                    }
+                    HeaderAction(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = backLabel,
+                        onClick = onBack,
+                        container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        content = MaterialTheme.colorScheme.onSurface,
+                        startPadding = 4.dp,
+                    )
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -226,7 +248,7 @@ fun SettingsPageScaffold(
                         .imePadding()
                         .verticalScroll(scroll)
                         .padding(horizontal = 16.dp)
-                        .padding(top = 4.dp, bottom = bottomInset + 32.dp),
+                        .padding(top = 8.dp, bottom = bottomInset + 32.dp),
                 content = content,
             )
         }
@@ -274,7 +296,7 @@ private fun prefItemColors(container: Color): ListItemColors {
 @Composable
 private fun prefSheetColors(): ListItemColors =
     ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
 
 @Composable
@@ -319,22 +341,25 @@ internal fun PrefItem(
                 vertical = if (inGroup) 0.dp else 3.dp,
             )
 
-    val leading: (@Composable () -> Unit)? = icon?.let { vector ->
-        {
-            PrefIconBadge(
-                icon = vector,
-                active = pressed || isChecked,
-                highlighted = isChecked,
-                enabled = enabled,
-            )
+    val cappedTrailing: (@Composable () -> Unit)? =
+        trailing?.let { inner -> { Box(modifier = Modifier.widthIn(max = 168.dp)) { inner() } } }
+    val leading: (@Composable () -> Unit)? =
+        icon?.let { vector ->
+            {
+                PrefIconBadge(
+                    icon = vector,
+                    active = pressed || isChecked,
+                    highlighted = isChecked,
+                    enabled = enabled,
+                )
+            }
         }
-    }
     val supporting: (@Composable () -> Unit)? =
         if (!description.isNullOrBlank() || content != null) {
             {
                 Column {
                     if (!description.isNullOrBlank()) {
-                        Text(text = description, style = MaterialTheme.typography.bodyMedium)
+                        Text(text = description, style = MaterialTheme.typography.bodyLarge)
                     }
                     content?.invoke()
                 }
@@ -343,7 +368,11 @@ internal fun PrefItem(
             null
         }
     val headline: @Composable () -> Unit = {
-        ProvideTextStyle(MaterialTheme.typography.titleMedium) { Text(text = title) }
+        ProvideTextStyle(
+            MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp)
+        ) {
+            Text(text = title)
+        }
     }
 
     when {
@@ -355,7 +384,7 @@ internal fun PrefItem(
                 modifier = itemModifier,
                 enabled = enabled,
                 leadingContent = leading,
-                trailingContent = trailing,
+                trailingContent = cappedTrailing,
                 supportingContent = supporting,
                 colors = colors,
                 contentPadding = ItemPadding,
@@ -370,7 +399,7 @@ internal fun PrefItem(
                 modifier = itemModifier,
                 enabled = enabled,
                 leadingContent = leading,
-                trailingContent = trailing,
+                trailingContent = cappedTrailing,
                 supportingContent = supporting,
                 colors = colors,
                 contentPadding = ItemPadding,
@@ -384,7 +413,7 @@ internal fun PrefItem(
                 modifier = itemModifier,
                 enabled = enabled,
                 leadingContent = leading,
-                trailingContent = trailing,
+                trailingContent = cappedTrailing,
                 supportingContent = supporting,
                 colors = colors,
                 contentPadding = ItemPadding,
@@ -435,34 +464,27 @@ internal fun PrefIconBadge(
                         shape = MorphShape(morph, value)
                         clip = true
                     }
-                    .background(container),
+                    .background(container)
         )
         CompositionLocalProvider(LocalContentColor provides content) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(24.dp))
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(28.dp))
         }
     }
 }
 
 @Composable
-internal fun IconBadge(
-    icon: ImageVector,
-    enabled: Boolean = true,
-) {
+internal fun IconBadge(icon: ImageVector, enabled: Boolean = true) {
     PrefIconBadge(icon = icon, enabled = enabled)
 }
 
 @Composable
-fun ValueChip(
-    text: String,
-    leading: (@Composable () -> Unit)? = null,
-    enabled: Boolean = true,
-) {
+fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: Boolean = true) {
     val performance = LocalPerformanceMode.current
     Box(
         modifier =
             Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
                 .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -486,7 +508,7 @@ fun ValueChip(
             ) { value ->
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     maxLines = 1,
@@ -499,7 +521,7 @@ fun ValueChip(
 }
 
 @Composable
-private fun PrefChevron() {
+internal fun PrefChevron() {
     Icon(
         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
         contentDescription = null,
@@ -508,11 +530,7 @@ private fun PrefChevron() {
 }
 
 @Composable
-internal fun PrefPill(
-    label: String,
-    destructive: Boolean = false,
-    enabled: Boolean = true,
-) {
+internal fun PrefPill(label: String, destructive: Boolean = false, enabled: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier =
@@ -521,11 +539,11 @@ internal fun PrefPill(
                     if (destructive) scheme.errorContainer else scheme.secondaryContainer,
                     CircleShape,
                 )
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = if (destructive) scheme.onErrorContainer else scheme.onSecondaryContainer,
             maxLines = 1,
@@ -562,10 +580,7 @@ internal fun PrefSwitch(
 }
 
 @Composable
-internal fun PrefSwitchControl(
-    checked: Boolean,
-    enabled: Boolean,
-) {
+internal fun PrefSwitchControl(checked: Boolean, enabled: Boolean) {
     val performance = LocalPerformanceMode.current
     Switch(
         checked = checked,
@@ -604,7 +619,7 @@ private fun SheetScaffold(
     actions: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         dragHandle = { SheetHandle() },
@@ -616,17 +631,17 @@ private fun SheetScaffold(
                     .navigationBarsPadding()
                     .sheetContentMaxHeight()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = 16.dp)
         ) {
             Box(
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 20.dp)
-                        .semantics { heading() },
+                        .semantics { heading() }
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -654,7 +669,7 @@ private fun <T> SelectionSheet(
     val colors = prefSheetColors()
     val listState =
         rememberLazyListState(
-            initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0),
+            initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0)
         )
     val dismiss: () -> Unit = {
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
@@ -687,7 +702,7 @@ private fun <T> SelectionSheet(
                         leading?.invoke(option)
                         Text(
                             text = label(option),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -778,7 +793,7 @@ private fun <T> MultiSelectionSheet(
                 ) {
                     Text(
                         text = label(option),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -802,7 +817,7 @@ private fun SliderDialog(
 ) {
     var draft by remember(value) { mutableFloatStateOf(value) }
     val performance = LocalPerformanceMode.current
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = popupContainerColor(),
         title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -841,7 +856,7 @@ private fun SliderDialog(
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = description,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -1085,7 +1100,10 @@ class SettingsGroupScope {
             setting = setting,
             enabled = enabled,
             onClick = onClick,
-            trailing = { PrefPill(label, destructive, enabled) },
+            content = {
+                Spacer(Modifier.height(12.dp))
+                PrefPill(label, destructive, enabled)
+            },
         )
     }
 
@@ -1098,18 +1116,28 @@ class SettingsGroupScope {
         onClick: (() -> Unit)? = null,
         trailing: (@Composable () -> Unit)? = null,
         content: (@Composable () -> Unit)? = null,
+        pill: String? = null,
+        pillDestructive: Boolean = false,
+        pillEnabled: Boolean = true,
     ) = custom {
         val chevron: (@Composable () -> Unit)? =
-            if (onClick != null) {
+            if (onClick != null && pill == null) {
                 { PrefChevron() }
             } else {
                 null
             }
-        val chip: (@Composable () -> Unit)? =
-            if (value != null) {
+        val extra: (@Composable () -> Unit)? =
+            if (content != null || value != null || pill != null) {
                 {
-                    Spacer(Modifier.height(8.dp))
-                    ValueChip(value, enabled = enabled)
+                    content?.invoke()
+                    if (value != null) {
+                        Spacer(Modifier.height(10.dp))
+                        ValueChip(value, enabled = enabled)
+                    }
+                    if (pill != null) {
+                        Spacer(Modifier.height(12.dp))
+                        PrefPill(pill, pillDestructive, pillEnabled)
+                    }
                 }
             } else {
                 null
@@ -1121,39 +1149,31 @@ class SettingsGroupScope {
             enabled = enabled,
             onClick = onClick,
             trailing = trailing ?: chevron,
-            content = content ?: chip,
+            content = extra,
         )
     }
 
-    fun info(
-        icon: ImageVector,
-        title: String,
-        value: String,
-        description: String? = null,
-    ) = custom {
-        PrefItem(
-            title = title,
-            description = description,
-            icon = icon,
-            trailing = {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 160.dp),
-                )
-            },
-        )
-    }
+    fun info(icon: ImageVector, title: String, value: String, description: String? = null) =
+        custom {
+            PrefItem(
+                title = title,
+                description = description,
+                icon = icon,
+                trailing = {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 160.dp),
+                    )
+                },
+            )
+        }
 }
 
-private fun resolveSteps(
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    unit: Float,
-): Int =
+private fun resolveSteps(range: ClosedFloatingPointRange<Float>, steps: Int, unit: Float): Int =
     if (unit > 0f) {
         (((range.endInclusive - range.start) / unit).roundToInt() - 1).coerceAtLeast(0)
     } else {
@@ -1262,7 +1282,7 @@ fun SettingsSection(
                 Modifier.fillMaxWidth()
                     .then(
                         if (performance) Modifier
-                        else Modifier.animateContentSize(KozuMotion.spatial<IntSize>()),
+                        else Modifier.animateContentSize(KozuMotion.spatial<IntSize>())
                     )
                     .padding(horizontal = GroupInset),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -1282,11 +1302,11 @@ fun SettingsSection(
 fun SettingsSectionTitle(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
         modifier =
-            Modifier.padding(horizontal = GroupInset + 20.dp, vertical = 10.dp).semantics {
+            Modifier.padding(horizontal = GroupInset + 22.dp, vertical = 12.dp).semantics {
                 heading()
             },
     )
@@ -1307,13 +1327,24 @@ internal fun SettingCard(
     val modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bring)
 
     if (onClick != null) {
+        val interaction = remember { MutableInteractionSource() }
+        val pressed by interaction.collectIsPressedAsState()
+        val morph by
+            animateFloatAsState(
+                targetValue = if (pressed) 1f else 0f,
+                animationSpec = prefSpec(),
+                label = "settingCardMorph",
+            )
+        val cardShape =
+            if (shape is CornerBasedShape && morph > 0f) PressedCornerShape(shape, morph) else shape
         Surface(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier,
-            shape = shape,
+            shape = cardShape,
             color = container,
             contentColor = scheme.onSurface,
+            interactionSource = interaction,
         ) {
             content()
         }
@@ -1326,6 +1357,35 @@ internal fun SettingCard(
         ) {
             content()
         }
+    }
+}
+
+private class PressedCornerShape(private val base: CornerBasedShape, private val progress: Float) :
+    Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val target = with(density) { PressedCorner.toPx() }
+        fun mix(corner: CornerSize): CornerRadius {
+            val radius = corner.toPx(size, density)
+            val value = radius + (target - radius) * progress
+            return CornerRadius(value, value)
+        }
+        val ltr = layoutDirection == LayoutDirection.Ltr
+        return Outline.Rounded(
+            RoundRect(
+                left = 0f,
+                top = 0f,
+                right = size.width,
+                bottom = size.height,
+                topLeftCornerRadius = mix(if (ltr) base.topStart else base.topEnd),
+                topRightCornerRadius = mix(if (ltr) base.topEnd else base.topStart),
+                bottomRightCornerRadius = mix(if (ltr) base.bottomEnd else base.bottomStart),
+                bottomLeftCornerRadius = mix(if (ltr) base.bottomStart else base.bottomEnd),
+            )
+        )
     }
 }
 
@@ -1343,7 +1403,7 @@ internal fun ItemText(
     Column(modifier) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
             maxLines = titleMaxLines,
             overflow = TextOverflow.Ellipsis,
@@ -1351,7 +1411,7 @@ internal fun ItemText(
         if (!description.isNullOrBlank()) {
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
                 maxLines = descriptionMaxLines,
                 overflow = TextOverflow.Ellipsis,

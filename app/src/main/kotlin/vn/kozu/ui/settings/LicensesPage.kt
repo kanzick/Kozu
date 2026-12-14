@@ -5,14 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext as withCoroutineContext
 import vn.kozu.R
+import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
 
@@ -181,18 +184,19 @@ fun LicensesPage(onBack: () -> Unit) {
         loading = false
     }
 
-    val unknownCount = dependencies.count { dependency ->
-        dependency.licenses.isEmpty() ||
-            dependency.licenses.any {
-                it.name.contains("NOASSERTION", ignoreCase = true) ||
-                    it.spdxId.equals("NOASSERTION", ignoreCase = true) ||
-                    it.spdxId.equals("LicenseRef-scancode-unknown", ignoreCase = true)
-            }
-    }
+    val unknownCount =
+        dependencies.count { dependency ->
+            dependency.licenses.isEmpty() ||
+                dependency.licenses.any {
+                    it.name.contains("NOASSERTION", ignoreCase = true) ||
+                        it.spdxId.equals("NOASSERTION", ignoreCase = true) ||
+                        it.spdxId.equals("LicenseRef-scancode-unknown", ignoreCase = true)
+                }
+        }
 
     SettingsScaffold(title = stringResource(R.string.licenses), onBack = onBack) {
         SettingsSection(
-            stringResource(R.string.settings_open_source_dependencies_count, dependencies.size),
+            stringResource(R.string.settings_open_source_dependencies_count, dependencies.size)
         ) {
             if (loading) {
                 custom { shape ->
@@ -233,15 +237,11 @@ fun LicensesPage(onBack: () -> Unit) {
                     }
                 }
                 dependencies.take(visibleCount).forEach { entry ->
-                    custom { shape -> DependencyCard(shape, entry) { selectedDependency = entry } }
+                    custom { DependencyCard(entry) { selectedDependency = entry } }
                 }
                 if (visibleCount < dependencies.size) {
                     custom { shape ->
-                        SettingCard(
-                            setting = null,
-                            shape = shape,
-                            onClick = null,
-                        ) {
+                        SettingCard(setting = null, shape = shape, onClick = null) {
                             TextButton(
                                 onClick = {
                                     visibleCount =
@@ -253,7 +253,7 @@ fun LicensesPage(onBack: () -> Unit) {
                                     stringResource(
                                         R.string.show_more_licenses,
                                         dependencies.size - visibleCount,
-                                    ),
+                                    )
                                 )
                             }
                         }
@@ -263,7 +263,7 @@ fun LicensesPage(onBack: () -> Unit) {
         }
         SettingsSection(stringResource(R.string.settings_project_fonts_services)) {
             attributions().forEach { entry ->
-                custom { shape -> AttributionCard(shape, entry) { context.openLink(entry.url) } }
+                custom { AttributionCard(entry) { context.openLink(entry.url) } }
             }
             custom { shape ->
                 LicenseNote(
@@ -274,16 +274,13 @@ fun LicensesPage(onBack: () -> Unit) {
         }
         SettingsSection(stringResource(R.string.settings_project_notice)) {
             custom { shape ->
-                LicenseNote(
-                    shape,
-                    AppStrings.get(R.string.s_kozu_is_an_unofficial_fan_project_and),
-                )
+                LicenseNote(shape, AppStrings.get(R.string.s_kozu_is_an_unofficial_fan_project_and))
             }
         }
     }
 
     selectedDependency?.let { dependency ->
-        AlertDialog(
+        GlassAlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { selectedDependency = null },
             title = { Text(dependency.name) },
@@ -300,7 +297,7 @@ fun LicensesPage(onBack: () -> Unit) {
                     if (dependency.licenses.isEmpty()) {
                         Text(
                             stringResource(
-                                R.string.no_license_information_was_provided_by_the_dependenc,
+                                R.string.no_license_information_was_provided_by_the_dependenc
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -320,7 +317,7 @@ fun LicensesPage(onBack: () -> Unit) {
                         } else {
                             Text(
                                 stringResource(
-                                    R.string.full_license_text_was_not_included_in_the_generated,
+                                    R.string.full_license_text_was_not_included_in_the_generated
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -344,99 +341,72 @@ fun LicensesPage(onBack: () -> Unit) {
 }
 
 @Composable
-private fun DependencyCard(
-    shape: androidx.compose.ui.graphics.Shape,
-    entry: DependencyLicense,
-    onClick: () -> Unit,
-) {
-    SettingCard(setting = null, shape = shape, onClick = onClick) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(
-                entry.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                entry.version,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun DependencyCard(entry: DependencyLicense, onClick: () -> Unit) {
+    val missing =
+        entry.licenseLabel == AppStrings.get(R.string.s_license_metadata_not_provided) ||
+            entry.licenseLabel.contains("NOASSERTION", true)
+    PrefItem(
+        title = entry.name,
+        description = entry.version,
+        onClick = onClick,
+        trailing = { PrefChevron() },
+        content = {
+            Spacer(Modifier.height(6.dp))
             Text(
                 entry.licenseLabel,
                 style = MaterialTheme.typography.titleSmall,
                 color =
-                    if (
-                        entry.licenseLabel ==
-                            AppStrings.get(R.string.s_license_metadata_not_provided) ||
-                            entry.licenseLabel.contains("NOASSERTION", true)
-                    ) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
+                    if (missing) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary,
             )
             Text(
                 entry.coordinate,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable
-private fun AttributionCard(
-    shape: androidx.compose.ui.graphics.Shape,
-    entry: AttributionEntry,
-    onClick: () -> Unit,
-) {
-    SettingCard(setting = null, shape = shape, onClick = onClick) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(entry.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    entry.license,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    entry.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    entry.url.removePrefix("https://"),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
+private fun AttributionCard(entry: AttributionEntry, onClick: () -> Unit) {
+    PrefItem(
+        title = entry.name,
+        description = entry.description,
+        icon = Icons.Rounded.Description,
+        onClick = onClick,
+        trailing = {
             Icon(
                 Icons.AutoMirrored.Rounded.OpenInNew,
                 contentDescription = stringResource(R.string.open_source),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
             )
-        }
-    }
+        },
+        content = {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                entry.license,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                entry.url.removePrefix("https://"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
 }
 
 @Composable
-private fun LicenseNote(
-    shape: androidx.compose.ui.graphics.Shape,
-    text: String,
-) {
+private fun LicenseNote(shape: androidx.compose.ui.graphics.Shape, text: String) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 20.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Icon(

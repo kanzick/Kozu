@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.ThemePreset
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.sheetContentMaxHeight
@@ -50,10 +50,7 @@ import vn.kozu.ui.theme.appColorScheme
 import vn.kozu.util.AppStrings
 
 @Composable
-fun rememberPresetSwatches(
-    preset: ThemePreset,
-    accent: AccentColor,
-): List<Color> {
+fun rememberPresetSwatches(preset: ThemePreset, accent: AccentColor): List<Color> {
     val context = LocalContext.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return remember(preset, accent, dark) {
@@ -158,7 +155,7 @@ fun ThemePresetSheet(
     onArtworkColors: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState =

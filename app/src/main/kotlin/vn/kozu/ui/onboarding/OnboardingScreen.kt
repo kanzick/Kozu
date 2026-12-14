@@ -47,6 +47,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -55,7 +56,6 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
@@ -64,7 +64,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -102,10 +101,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import vn.kozu.R
+import vn.kozu.data.localmusic.LocalMusicLibrary
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.AppLanguage
 import vn.kozu.domain.model.AppSettings
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.rememberKozuSheetState
 import vn.kozu.ui.components.sheetContentMaxHeight
@@ -119,29 +120,19 @@ private const val ISSUES_URL = "https://github.com/kanzick/Kozu/issues"
 private const val RELEASES_URL = "https://github.com/kanzick/Kozu/releases"
 
 @Composable
-fun OnboardingScreen(
-    container: AppContainer,
-    onFinish: () -> Unit,
-) {
+fun OnboardingScreen(container: AppContainer, onFinish: () -> Unit) {
     OnboardingContent(container = container, onFinish = onFinish)
 }
 
 @Composable
-private fun OnboardingContent(
-    container: AppContainer,
-    onFinish: () -> Unit,
-) {
+private fun OnboardingContent(container: AppContainer, onFinish: () -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(enabled = step > 0) { step-- }
 
-    Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
-    ) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         if (step == 0) WelcomeBackdrop(Modifier.fillMaxSize())
 
-        Column(
-            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
-        ) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
                 modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -188,7 +179,7 @@ private fun OnboardingContent(
                             onFinish = {
                                 container.settings.onboardingCompleted = true
                                 onFinish()
-                            },
+                            }
                         )
                 }
             }
@@ -210,14 +201,14 @@ private fun SetupProgress(step: Int) {
                 .padding(horizontal = 24.dp)
                 .height(6.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Box(
             modifier =
                 Modifier.fillMaxHeight()
                     .fillMaxWidth(progress)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(MaterialTheme.colorScheme.primary)
         )
     }
     Spacer(Modifier.height(8.dp))
@@ -259,12 +250,7 @@ private fun WelcomeBackdrop(modifier: Modifier = Modifier) {
                 closed = false,
                 phase = phase * 0.14f,
             )
-        val stroke =
-            Stroke(
-                width = 1.5.dp.toPx(),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round,
-            )
+        val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         drawPath(topWave, lineColor, style = stroke)
         drawPath(lowerWave, lineColor, style = stroke)
     }
@@ -314,7 +300,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             modifier =
                 Modifier.fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = minimumHeight),
@@ -425,7 +411,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
         }
 
         if (languageSheetExpanded) {
-            ModalBottomSheet(
+            GlassModalBottomSheet(
                 onDismissRequest = { languageSheetExpanded = false },
                 dragHandle = { SheetHandle() },
                 sheetState = rememberKozuSheetState(),
@@ -436,7 +422,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
                         Modifier.navigationBarsPadding()
                             .sheetContentMaxHeight(0.65f)
                             .verticalScroll(rememberScrollState())
-                            .padding(bottom = 16.dp),
+                            .padding(bottom = 16.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.settings_language_title),
@@ -495,11 +481,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
 }
 
 @Composable
-private fun InfoChip(
-    label: String,
-    color: Color,
-    contentColor: Color,
-) {
+private fun InfoChip(label: String, color: Color, contentColor: Color) {
     Surface(shape = RoundedCornerShape(14.dp), color = color, contentColor = contentColor) {
         Text(
             text = label,
@@ -511,16 +493,23 @@ private fun InfoChip(
 }
 
 @Composable
-private fun PermissionsStep(
-    container: AppContainer,
-    onNext: () -> Unit,
-) {
+private fun PermissionsStep(container: AppContainer, onNext: () -> Unit) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val settings by
         container.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     var notificationsEnabled by remember(context) { mutableStateOf(notificationsGranted(context)) }
     var installAllowed by remember(context) { mutableStateOf(unknownAppsAllowed(context)) }
+    var audioGranted by
+        remember(context) { mutableStateOf(LocalMusicLibrary.hasAudioPermission(context)) }
+    val audioLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            audioGranted = granted || LocalMusicLibrary.hasAudioPermission(context)
+            if (audioGranted) {
+                scope.launch { container.settings.setLocalAutoScan(true) }
+                container.localMusic.launchRescan()
+            }
+        }
     val notificationLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             notificationsEnabled = granted || notificationsGranted(context)
@@ -529,14 +518,15 @@ private fun PermissionsStep(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         notificationsEnabled = notificationsGranted(context)
         installAllowed = unknownAppsAllowed(context)
+        audioGranted = LocalMusicLibrary.hasAudioPermission(context)
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val sizeScale = minOf(maxHeight.value / 700f, maxWidth.value / 360f).coerceIn(0.58f, 1f)
         val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
-        val showRowDescriptions = maxHeight >= 500.dp && maxWidth >= 340.dp
-        val showIntroDescription = maxHeight >= 560.dp && maxWidth >= 340.dp
-        val cardHeight = (maxHeight * 0.445f).coerceAtMost(340.dp)
+        val showRowDescriptions = maxHeight >= 700.dp && maxWidth >= 340.dp
+        val showIntroDescription = maxHeight >= 640.dp && maxWidth >= 340.dp
+        val cardHeight = (maxHeight * 0.6f).coerceAtMost(440.dp)
 
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp * sizeScale))
@@ -577,7 +567,7 @@ private fun PermissionsStep(
                         Modifier.fillMaxWidth()
                             .height(cardHeight)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     PermissionRow(
                         modifier = Modifier.weight(1f),
@@ -601,15 +591,30 @@ private fun PermissionsStep(
                     RowDivider()
                     PermissionRow(
                         modifier = Modifier.weight(1f),
+                        title = stringResource(R.string.setup_permission_audio_title),
+                        description = stringResource(R.string.setup_permission_audio_desc),
+                        icon = Icons.Rounded.LibraryMusic,
+                        checked = audioGranted,
+                        compactScale = sizeScale,
+                        showDescription = showRowDescriptions,
+                        onClick = {
+                            if (!audioGranted) {
+                                audioLauncher.launch(LocalMusicLibrary.audioPermission())
+                            } else {
+                                context.openAppDetailsSettings()
+                            }
+                        },
+                    )
+                    RowDivider()
+                    PermissionRow(
+                        modifier = Modifier.weight(1f),
                         title = stringResource(R.string.setup_permission_install_title),
                         description = stringResource(R.string.setup_permission_install_desc),
                         icon = Icons.Rounded.PhoneAndroid,
                         checked = installAllowed,
                         compactScale = sizeScale,
                         showDescription = showRowDescriptions,
-                        onClick = {
-                            context.openInstallPermissionSettings()
-                        },
+                        onClick = { context.openInstallPermissionSettings() },
                     )
                     RowDivider()
                     PermissionRow(
@@ -630,10 +635,7 @@ private fun PermissionsStep(
             }
 
             Spacer(Modifier.height(24.dp))
-            SetupActionButton(
-                text = stringResource(R.string.setup_btn_continue),
-                onClick = onNext,
-            )
+            SetupActionButton(text = stringResource(R.string.setup_btn_continue), onClick = onNext)
             Spacer(Modifier.height(24.dp * sizeScale))
         }
     }
@@ -685,10 +687,7 @@ private fun PermissionRow(
             }
         }
         Spacer(Modifier.width((12.dp * compactScale).coerceAtLeast(8.dp)))
-        Switch(
-            checked = checked,
-            onCheckedChange = { _ -> onClick() },
-        )
+        Switch(checked = checked, onCheckedChange = { _ -> onClick() })
     }
 }
 
@@ -698,7 +697,7 @@ private fun RowDivider() {
         Modifier.fillMaxWidth()
             .height(1.dp)
             .padding(horizontal = 1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)),
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f))
     )
 }
 
@@ -716,7 +715,14 @@ private fun Context.openAppNotificationSettings() {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { startActivity(intent) }
+    runCatching { startActivity(intent) }.fold(onSuccess = {}, onFailure = {})
+}
+
+private fun Context.openAppDetailsSettings() {
+    val intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+    runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .fold(onSuccess = {}, onFailure = {})
 }
 
 private fun Context.openInstallPermissionSettings() {
@@ -727,6 +733,7 @@ private fun Context.openInstallPermissionSettings() {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
         }
     runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .fold(onSuccess = {}, onFailure = {})
 }
 
 @Composable
@@ -763,7 +770,7 @@ private fun CommunityStep(onNext: () -> Unit) {
                         Modifier.fillMaxWidth()
                             .height(cardHeight)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     CommunityLinkRow(
                         modifier = Modifier.weight(1f),
@@ -771,7 +778,10 @@ private fun CommunityStep(onNext: () -> Unit) {
                         description = stringResource(R.string.setup_community_github_desc),
                         icon = Icons.Rounded.Code,
                         compactScale = sizeScale,
-                        onClick = { runCatching { uriHandler.openUri(GITHUB_URL) } },
+                        onClick = {
+                            runCatching { uriHandler.openUri(GITHUB_URL) }
+                                .fold(onSuccess = {}, onFailure = {})
+                        },
                     )
                     RowDivider()
                     CommunityLinkRow(
@@ -780,7 +790,10 @@ private fun CommunityStep(onNext: () -> Unit) {
                         description = stringResource(R.string.setup_community_issues_desc),
                         icon = Icons.Rounded.BugReport,
                         compactScale = sizeScale,
-                        onClick = { runCatching { uriHandler.openUri(ISSUES_URL) } },
+                        onClick = {
+                            runCatching { uriHandler.openUri(ISSUES_URL) }
+                                .fold(onSuccess = {}, onFailure = {})
+                        },
                     )
                     RowDivider()
                     CommunityLinkRow(
@@ -789,15 +802,15 @@ private fun CommunityStep(onNext: () -> Unit) {
                         description = stringResource(R.string.setup_community_releases_desc),
                         icon = Icons.Rounded.CloudDownload,
                         compactScale = sizeScale,
-                        onClick = { runCatching { uriHandler.openUri(RELEASES_URL) } },
+                        onClick = {
+                            runCatching { uriHandler.openUri(RELEASES_URL) }
+                                .fold(onSuccess = {}, onFailure = {})
+                        },
                     )
                 }
             }
             Spacer(Modifier.height(24.dp))
-            SetupActionButton(
-                text = stringResource(R.string.setup_btn_continue),
-                onClick = onNext,
-            )
+            SetupActionButton(text = stringResource(R.string.setup_btn_continue), onClick = onNext)
             Spacer(Modifier.height(24.dp * sizeScale))
         }
     }
@@ -845,7 +858,7 @@ private fun CommunityLinkRow(
         }
         Spacer(Modifier.width((10.dp * compactScale).coerceAtLeast(8.dp)))
         Icon(
-            imageVector = Icons.Rounded.OpenInNew,
+            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
             contentDescription = stringResource(R.string.setup_open_link),
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
@@ -887,7 +900,7 @@ private fun DoneStep(onFinish: () -> Unit) {
                         Modifier.fillMaxWidth()
                             .height(cardHeight)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     FeatureRow(
                         modifier = Modifier.weight(1f),
@@ -972,10 +985,7 @@ private fun FeatureRow(
 }
 
 @Composable
-private fun SetupActionButton(
-    text: String,
-    onClick: () -> Unit,
-) {
+private fun SetupActionButton(text: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
@@ -1026,10 +1036,7 @@ private val CookieShape: Shape = GenericShape { size, _ ->
             )
         }
     val smooth = 0.22f
-    fun toward(
-        from: androidx.compose.ui.geometry.Offset,
-        to: androidx.compose.ui.geometry.Offset,
-    ) =
+    fun toward(from: androidx.compose.ui.geometry.Offset, to: androidx.compose.ui.geometry.Offset) =
         androidx.compose.ui.geometry.Offset(
             from.x + (to.x - from.x) * smooth,
             from.y + (to.y - from.y) * smooth,

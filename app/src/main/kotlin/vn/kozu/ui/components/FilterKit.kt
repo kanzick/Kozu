@@ -25,7 +25,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,7 +52,7 @@ fun KozuFilterSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState = sheetState,
@@ -97,11 +96,7 @@ fun KozuFilterSheet(
 }
 
 @Composable
-fun FilterSection(
-    title: String,
-    hint: String? = null,
-    content: @Composable () -> Unit,
-) {
+fun FilterSection(title: String, hint: String? = null, content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -160,12 +155,7 @@ fun <T> MultiChoiceChips(
 }
 
 @Composable
-fun ChoiceChip(
-    label: String,
-    selected: Boolean,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
+fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
@@ -187,12 +177,7 @@ fun ChoiceChip(
 }
 
 @Composable
-fun DirectionChip(
-    label: String,
-    selected: Boolean,
-    ascending: Boolean,
-    onClick: () -> Unit,
-) {
+fun DirectionChip(label: String, selected: Boolean, ascending: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,

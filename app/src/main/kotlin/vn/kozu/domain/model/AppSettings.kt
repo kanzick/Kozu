@@ -1,14 +1,12 @@
 package vn.kozu.domain.model
 
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import vn.kozu.R
 import vn.kozu.util.AppStrings
 
-enum class ThemeMode(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class ThemeMode(val key: String, @param:StringRes private val labelRes: Int) {
     SYSTEM("system", R.string.theme_mode_system),
     LIGHT("light", R.string.theme_mode_light),
     DARK("dark", R.string.theme_mode_dark);
@@ -21,10 +19,7 @@ enum class ThemeMode(
     }
 }
 
-enum class AppStyle(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class AppStyle(val key: String, @param:StringRes private val labelRes: Int) {
     EXPRESSIVE("expressive", R.string.app_style_expressive),
     CLASSIC("classic", R.string.app_style_classic);
 
@@ -36,10 +31,7 @@ enum class AppStyle(
     }
 }
 
-enum class NavigationStyle(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class NavigationStyle(val key: String, @param:StringRes private val labelRes: Int) {
     FLOATING("floating", R.string.navigation_style_floating),
     DOCK("dock", R.string.navigation_style_dock),
     MINIMAL("minimal", R.string.navigation_style_minimal),
@@ -54,10 +46,7 @@ enum class NavigationStyle(
     }
 }
 
-enum class StartTab(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class StartTab(val key: String, @param:StringRes private val labelRes: Int) {
     HOME("home", R.string.start_tab_home),
     EXPLORE("explore", R.string.start_tab_explore),
     LIBRARY("library", R.string.start_tab_library),
@@ -93,10 +82,7 @@ enum class AccentColor(
     }
 }
 
-enum class StreamMode(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class StreamMode(val key: String, @param:StringRes private val labelRes: Int) {
     FULL("full", R.string.stream_mode_full),
     PREVIEW("preview", R.string.stream_mode_preview);
 
@@ -127,10 +113,7 @@ enum class ModeFilter(
     }
 }
 
-enum class StatusFilter(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class StatusFilter(val key: String, @param:StringRes private val labelRes: Int) {
     HAS_LEADERBOARD("has_leaderboard", R.string.status_filter_has_leaderboard),
     RANKED("ranked", R.string.status_filter_ranked),
     QUALIFIED("qualified", R.string.status_filter_qualified),
@@ -158,16 +141,7 @@ enum class StatusFilter(
     companion object {
         val DEFAULT_SELECTION: Set<StatusFilter> = linkedSetOf(RANKED, LOVED)
         val OPTIONS: List<StatusFilter> =
-            listOf(
-                HAS_LEADERBOARD,
-                RANKED,
-                QUALIFIED,
-                LOVED,
-                PENDING,
-                WIP,
-                GRAVEYARD,
-                ANY,
-            )
+            listOf(HAS_LEADERBOARD, RANKED, QUALIFIED, LOVED, PENDING, WIP, GRAVEYARD, ANY)
 
         fun toggleSelection(
             selection: Set<StatusFilter>,
@@ -226,10 +200,7 @@ enum class StatusFilter(
     }
 }
 
-enum class AppFont(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) {
     GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google_sans_flex),
     GOOGLE_SANS("google_sans", R.string.app_font_google_sans),
     KOZU("kozu", R.string.app_font_kozu),
@@ -248,10 +219,7 @@ enum class AppFont(
     }
 }
 
-enum class LibraryNavigationMode(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class LibraryNavigationMode(val key: String, @param:StringRes private val labelRes: Int) {
     COMPACT("compact", R.string.library_navigation_mode_compact),
     TAB_ROW("tab_row", R.string.library_navigation_mode_tab_row);
 
@@ -264,10 +232,7 @@ enum class LibraryNavigationMode(
     }
 }
 
-enum class LibraryDensity(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class LibraryDensity(val key: String, @param:StringRes private val labelRes: Int) {
     COMFORTABLE("comfortable", R.string.library_density_comfortable),
     COMPACT("compact", R.string.library_density_compact);
 
@@ -279,10 +244,7 @@ enum class LibraryDensity(
     }
 }
 
-enum class PlaybackIcon(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class PlaybackIcon(val key: String, @param:StringRes private val labelRes: Int) {
     ARROW("arrow", R.string.playback_icon_arrow),
     CIRCLE("circle", R.string.playback_icon_circle),
     CIRCLE_FILLED("circle_filled", R.string.playback_icon_circle_filled),
@@ -350,10 +312,7 @@ enum class CrossfadeDuration(
     }
 }
 
-enum class MixSize(
-    val count: Int,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class MixSize(val count: Int, @param:StringRes private val labelRes: Int) {
     TWENTY_FIVE(25, R.string.mix_size_twenty_five),
     FIFTY(50, R.string.mix_size_fifty),
     HUNDRED(100, R.string.mix_size_hundred);
@@ -366,10 +325,7 @@ enum class MixSize(
     }
 }
 
-enum class QuickPicksSource(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class QuickPicksSource(val key: String, @param:StringRes private val labelRes: Int) {
     MIX("mix", R.string.quick_picks_source_mix),
     TRENDING("trending", R.string.quick_picks_source_trending),
     NEW_RELEASES("new", R.string.quick_picks_source_new_releases),
@@ -383,10 +339,7 @@ enum class QuickPicksSource(
     }
 }
 
-enum class YourMixStyle(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class YourMixStyle(val key: String, @param:StringRes private val labelRes: Int) {
     BAND("band", R.string.your_mix_style_band),
     BACKDROP("backdrop", R.string.your_mix_style_backdrop),
     CARD("card", R.string.your_mix_style_card);
@@ -413,14 +366,11 @@ enum class MotionBlurLevel(
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): MotionBlurLevel = entries.firstOrNull { it.key == key } ?: LOW
+        fun fromKey(key: String?): MotionBlurLevel = entries.firstOrNull { it.key == key } ?: OFF
     }
 }
 
-enum class QuickPicksLayout(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class QuickPicksLayout(val key: String, @param:StringRes private val labelRes: Int) {
     CAROUSEL("carousel", R.string.quick_picks_layout_carousel),
     COMPACT("compact", R.string.quick_picks_layout_compact);
 
@@ -453,10 +403,7 @@ enum class ArtworkQuality(
     }
 }
 
-enum class ProxyType(
-    val key: String,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class ProxyType(val key: String, @param:StringRes private val labelRes: Int) {
     DISABLED("disabled", R.string.proxy_type_disabled),
     HTTP("http", R.string.proxy_type_http),
     SOCKS5("socks5", R.string.proxy_type_socks5);
@@ -469,10 +416,7 @@ enum class ProxyType(
     }
 }
 
-enum class TopSize(
-    val count: Int,
-    @param:StringRes private val labelRes: Int,
-) {
+enum class TopSize(val count: Int, @param:StringRes private val labelRes: Int) {
     TEN(10, R.string.top_size_ten),
     TWENTY_FIVE(25, R.string.top_size_twenty_five),
     FIFTY(50, R.string.top_size_fifty),
@@ -538,7 +482,7 @@ data class AppSettings(
     val osuClientSecret: String = "",
     val streamMode: StreamMode = StreamMode.FULL,
     val wifiOnlyStreaming: Boolean = false,
-    val streamCacheMb: Int = 256,
+    val streamCacheMb: Int = 128,
     val skipSilence: Boolean = false,
     val equalizerEnabled: Boolean = false,
     val equalizerGains: List<Float> = List(5) { 0f },
@@ -558,9 +502,19 @@ data class AppSettings(
     val libraryGrid: Boolean = false,
     val playbackIcon: PlaybackIcon = PlaybackIcon.ARROW,
     val paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
-    val refreshRate: Int = 0,
     val performanceMode: Boolean = false,
-    val liquidGlass: Boolean = false,
+    val liquidGlass: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+    val glassBlur: Int = 6,
+    val glassLens: Int = 70,
+    val glassTint: Int = 20,
+    val glassVibrancy: Int = 80,
+    val glassDispersion: Boolean = true,
+    val glassNav: Boolean = true,
+    val glassMini: Boolean = true,
+    val glassPopups: Boolean = true,
+    val pauseListenHistory: Boolean = false,
+    val pauseSearchHistory: Boolean = false,
+    val disableScreenshot: Boolean = false,
     val blurPlayer: Boolean = true,
     val blurIntensity: Int = 72,
     val showFileInfo: Boolean = false,
@@ -569,7 +523,7 @@ data class AppSettings(
     val showMixCard: Boolean = true,
     val artworkQualityWifi: ArtworkQuality = ArtworkQuality.HIGH,
     val artworkQualityMobile: ArtworkQuality = ArtworkQuality.MEDIUM,
-    val imageCacheMb: Int = 64,
+    val imageCacheMb: Int = 32,
     val keepPlayingAfterClose: Boolean = true,
     val resumeOnHeadset: Boolean = false,
     val pauseOnHeadsetDisconnect: Boolean = true,
@@ -595,7 +549,7 @@ data class AppSettings(
     val quickPicksSource: QuickPicksSource = QuickPicksSource.MIX,
     val quickPicksLayout: QuickPicksLayout = QuickPicksLayout.CAROUSEL,
     val yourMixStyle: YourMixStyle = YourMixStyle.BAND,
-    val motionBlur: MotionBlurLevel = MotionBlurLevel.LOW,
+    val motionBlur: MotionBlurLevel = MotionBlurLevel.OFF,
     val mixSize: MixSize = MixSize.HUNDRED,
     val topSize: TopSize = TopSize.FIFTY,
     val proxy: ProxySettings = ProxySettings(),

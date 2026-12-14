@@ -28,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
@@ -63,6 +62,7 @@ import vn.kozu.R
 import vn.kozu.data.lazer.ExportCandidate
 import vn.kozu.data.lazer.LazerExporter
 import vn.kozu.data.lazer.LazerImportState
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.rememberSyncedTextFieldState
@@ -71,10 +71,7 @@ import vn.kozu.ui.components.sheetContentMaxHeight
 private const val EXPORT_BATCH_SIZE = 20
 
 @Composable
-fun LazerPage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun LazerPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val container = viewModel.appContainer
     val importer = container.lazerImporter
     val exporter = container.lazerExporter
@@ -140,9 +137,7 @@ fun LazerPage(
         LazerLibrarySheet(
             library = container.lazerLibrary,
             importer = importer,
-            libraryIds = {
-                container.downloadsStore.sets.first().map { it.beatmap.id }.toSet()
-            },
+            libraryIds = { container.downloadsStore.sets.first().map { it.beatmap.id }.toSet() },
             onDismiss = { libraryOpen = false },
         )
     }
@@ -157,14 +152,10 @@ fun LazerPage(
 }
 
 @Composable
-private fun ImportProgressCard(
-    shape: Shape,
-    state: LazerImportState,
-    onClear: () -> Unit,
-) {
+private fun ImportProgressCard(shape: Shape, state: LazerImportState, onClear: () -> Unit) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when {
@@ -245,11 +236,7 @@ private fun ImportProgressCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LazerExportSheet(
-    exporter: LazerExporter,
-    installed: Boolean,
-    onDismiss: () -> Unit,
-) {
+private fun LazerExportSheet(exporter: LazerExporter, installed: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val numbers = remember { NumberFormat.getIntegerInstance() }
@@ -275,10 +262,7 @@ private fun LazerExportSheet(
             }
         }
 
-    fun sendBatch(
-        batches: List<List<ExportCandidate>>,
-        index: Int,
-    ) {
+    fun sendBatch(batches: List<List<ExportCandidate>>, index: Int) {
         val batch = batches[index]
         scope.launch {
             working = true
@@ -342,7 +326,7 @@ private fun LazerExportSheet(
             }
         }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState =
@@ -359,7 +343,7 @@ private fun LazerExportSheet(
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 20.dp),
+                    .padding(bottom = 20.dp)
         ) {
             Text(
                 stringResource(R.string.lazer_export_title),
@@ -538,7 +522,7 @@ private fun LazerExportSheet(
                                 stringResource(R.string.lazer_send_next, nextBatch + 1, plan.size)
                             installed -> stringResource(R.string.lazer_send_to_lazer)
                             else -> stringResource(R.string.lazer_send_with)
-                        },
+                        }
                     )
                 }
             }

@@ -39,7 +39,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -88,6 +87,7 @@ import vn.kozu.data.lazer.shizuku.ShizukuAccess
 import vn.kozu.data.lazer.shizuku.ShizukuState
 import vn.kozu.ui.components.DirectionChip
 import vn.kozu.ui.components.FilterSection
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.KozuFilterSheet
 import vn.kozu.ui.components.MultiChoiceChips
@@ -106,14 +106,9 @@ private val OSU_MODES = listOf(0 to "osu!", 1 to "taiko", 2 to "catch", 3 to "ma
 private sealed interface LibraryStage {
     data object Sources : LibraryStage
 
-    class Reading(
-        val copiedBytes: Long,
-    ) : LibraryStage
+    class Reading(val copiedBytes: Long) : LibraryStage
 
-    class Choose(
-        val source: LazerDataSource,
-        val data: LazerLibraryData,
-    ) : LibraryStage
+    class Choose(val source: LazerDataSource, val data: LazerLibraryData) : LibraryStage
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -204,7 +199,7 @@ internal fun LazerLibrarySheet(
             if (tree != null) scan { library.treeSource(tree) }
         }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState =
@@ -278,10 +273,7 @@ internal fun LazerLibrarySheet(
 }
 
 @Composable
-private fun SheetHeader(
-    title: String,
-    subtitle: String?,
-) {
+private fun SheetHeader(title: String, subtitle: String?) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
         Text(title, style = MaterialTheme.typography.headlineSmall)
         if (subtitle != null) {
@@ -629,12 +621,7 @@ private fun LibraryChooser(
 }
 
 @Composable
-private fun SetRow(
-    set: LazerLibrarySet,
-    checked: Boolean,
-    owned: Boolean,
-    onToggle: () -> Unit,
-) {
+private fun SetRow(set: LazerLibrarySet, checked: Boolean, owned: Boolean, onToggle: () -> Unit) {
     val modes = OSU_MODES.filter { it.first in set.rulesets }.joinToString(" · ") { it.second }
     val details =
         listOfNotNull(
@@ -843,7 +830,7 @@ private fun lazerStatusFilterText(filter: LazerStatusFilter): String =
             LazerStatusFilter.WIP -> R.string.lazer_status_wip
             LazerStatusFilter.GRAVEYARD -> R.string.lazer_status_graveyard
             LazerStatusFilter.LOCAL -> R.string.lazer_status_local
-        },
+        }
     )
 
 private fun lazerStatusText(status: Int): String =
@@ -857,7 +844,7 @@ private fun lazerStatusText(status: Int): String =
             -1 -> R.string.lazer_status_wip
             -2 -> R.string.lazer_status_graveyard
             else -> R.string.lazer_status_local
-        },
+        }
     )
 
 @Composable
@@ -873,22 +860,16 @@ private fun shizukuSubtitle(state: ShizukuState): String =
         ShizukuState.READY -> stringResource(R.string.lazer_source_shizuku_desc)
     }
 
-private fun openLink(
-    context: Context,
-    uri: Uri,
-) {
+private fun openLink(context: Context, uri: Uri) {
     runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
         .fold(onSuccess = {}, onFailure = {})
 }
 
-private fun accessMessage(
-    context: Context,
-    error: Throwable,
-): String =
+private fun accessMessage(context: Context, error: Throwable): String =
     if (error is LazerAccessException) {
         when (error.problem) {
             LazerAccessProblem.SHIZUKU_MISSING -> {

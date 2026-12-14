@@ -19,10 +19,12 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.DeveloperMode
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Dock
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Explore
@@ -40,11 +42,13 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lens
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayCircle
@@ -53,6 +57,7 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.RoundedCorner
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
@@ -74,6 +79,7 @@ import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewCompact
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Widgets
@@ -577,13 +583,6 @@ enum class Setting(
         R.string.motion_blur_desc,
         "scroll blur speed smooth",
     ),
-    REFRESH_RATE(
-        SettingsPage.APPEARANCE,
-        Icons.Rounded.Speed,
-        R.string.refresh_rate,
-        R.string.refresh_rate_desc,
-        "hz 60 90 120 144 fps smooth screen",
-    ),
     PERFORMANCE_MODE(
         SettingsPage.APPEARANCE,
         Icons.Rounded.Bolt,
@@ -597,6 +596,83 @@ enum class Setting(
         R.string.liquid_glass,
         R.string.liquid_glass_desc,
         "ios glass blur refraction frosted translucent",
+    ),
+    GLASS_BLUR(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.BlurOn,
+        R.string.glass_blur,
+        R.string.glass_blur_desc,
+        "liquid glass blur frosted ios",
+    ),
+    GLASS_LENS(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.Lens,
+        R.string.glass_lens,
+        R.string.glass_lens_desc,
+        "liquid glass refraction lens bend edge ios",
+    ),
+    GLASS_TINT(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.Opacity,
+        R.string.glass_tint,
+        R.string.glass_tint_desc,
+        "liquid glass tint opacity frosted ios",
+    ),
+    GLASS_VIBRANCY(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.Contrast,
+        R.string.glass_vibrancy,
+        R.string.glass_vibrancy_desc,
+        "liquid glass vibrancy saturation color ios",
+    ),
+    GLASS_DISPERSION(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.AutoAwesome,
+        R.string.glass_dispersion,
+        R.string.glass_dispersion_desc,
+        "liquid glass dispersion chromatic depth rainbow ios",
+    ),
+    GLASS_NAV(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.Dock,
+        R.string.glass_nav,
+        R.string.glass_nav_desc,
+        "liquid glass navigation bar dock",
+    ),
+    GLASS_MINI(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.MusicNote,
+        R.string.glass_mini,
+        R.string.glass_mini_desc,
+        "liquid glass mini player",
+    ),
+    GLASS_POPUPS(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.Layers,
+        R.string.glass_popups,
+        R.string.glass_popups_desc,
+        "liquid glass sheets dialogs menus popups",
+    ),
+    PAUSE_LISTEN_HISTORY(
+        SettingsPage.CONTENT,
+        Icons.Rounded.History,
+        R.string.pause_listen_history,
+        R.string.pause_listen_history_desc,
+        "pause listen history stop recording privacy",
+    ),
+    PAUSE_SEARCH_HISTORY(
+        SettingsPage.CONTENT,
+        Icons.Rounded.SearchOff,
+        R.string.pause_search_history,
+        R.string.pause_search_history_desc,
+        "pause search history stop saving privacy",
+    ),
+    DISABLE_SCREENSHOT(
+        SettingsPage.CONTENT,
+        Icons.Rounded.VisibilityOff,
+        R.string.disable_screenshot,
+        R.string.disable_screenshot_desc,
+        "disable screenshot screen capture secure privacy recents",
     ),
     BLUR_PLAYER(
         SettingsPage.PLAYER_STYLE,
@@ -1067,10 +1143,7 @@ fun SettingsPage.subtitleText(): String = if (subtitleRes == 0) "" else stringRe
 private val searchSkip = setOf(Setting.LICENSES_ENTRY)
 
 object SettingsSearch {
-    fun search(
-        context: Context,
-        query: String,
-    ): List<Setting> {
+    fun search(context: Context, query: String): List<Setting> {
         val tokens = fold(query).split(' ', '-', '_').filter { it.isNotBlank() }
         if (tokens.isEmpty()) return emptyList()
         return Setting.entries
@@ -1086,11 +1159,7 @@ object SettingsSearch {
             .replace(Regex("\\p{Mn}+"), "")
             .replace('\u0111', 'd')
 
-    private fun score(
-        context: Context,
-        setting: Setting,
-        tokens: List<String>,
-    ): Int {
+    private fun score(context: Context, setting: Setting, tokens: List<String>): Int {
         val title = fold(context.getString(setting.titleRes))
         val description = fold(context.getString(setting.descriptionRes))
         val keywords = fold(setting.keywords)
@@ -1118,10 +1187,7 @@ object SettingsSearch {
         return total
     }
 
-    private fun isSubsequence(
-        needle: String,
-        haystack: String,
-    ): Boolean {
+    private fun isSubsequence(needle: String, haystack: String): Boolean {
         var index = 0
         for (char in haystack) {
             if (index < needle.length && char == needle[index]) index++
@@ -1129,10 +1195,7 @@ object SettingsSearch {
         return index == needle.length
     }
 
-    private fun distance(
-        a: String,
-        b: String,
-    ): Int {
+    private fun distance(a: String, b: String): Int {
         if (a == b) return 0
         var previous = IntArray(b.length + 1) { it }
         for (i in 1..a.length) {

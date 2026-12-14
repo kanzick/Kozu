@@ -32,11 +32,9 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -61,11 +59,7 @@ import vn.kozu.domain.model.Playlist
 import vn.kozu.domain.model.isLocal
 
 @Composable
-private fun SheetAction(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-) {
+private fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -124,7 +118,7 @@ fun TrackMenuSheet(
     onShare: () -> Unit,
     onRemoveLocal: (() -> Unit)? = null,
 ) {
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState = rememberKozuSheetState(),
@@ -133,7 +127,7 @@ fun TrackMenuSheet(
         Column(
             Modifier.navigationBarsPadding()
                 .sheetContentMaxHeight()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
         ) {
             SheetTrackHeader(beatmap)
             Spacer(Modifier.height(8.dp))
@@ -151,7 +145,7 @@ fun TrackMenuSheet(
                 if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 stringResource(
                     if (isFavorite) R.string.remove_from_liked_songs
-                    else R.string.add_to_liked_songs,
+                    else R.string.add_to_liked_songs
                 ),
                 onToggleFavorite,
             )
@@ -211,7 +205,7 @@ fun PlaylistPickerSheet(
 ) {
     var showCreate by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState = rememberKozuSheetState(),
@@ -266,7 +260,7 @@ fun NamePlaylistDialog(
 ) {
     var name by remember { mutableStateOf(initial) }
     val nameState = rememberSyncedTextFieldState(name) { name = it }
-    AlertDialog(
+    GlassAlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),

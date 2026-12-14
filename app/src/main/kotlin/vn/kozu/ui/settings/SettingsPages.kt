@@ -2,7 +2,6 @@
 
 package vn.kozu.ui.settings
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -62,7 +61,6 @@ import vn.kozu.domain.model.ThemePreset
 import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UiDensity
 import vn.kozu.domain.model.YourMixStyle
-import vn.kozu.supportedRefreshRates
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 import vn.kozu.util.AppIcon
@@ -78,9 +76,6 @@ fun AppearancePage(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val appearance = settings.appearance
     val context = LocalContext.current
-    val activity = context as? Activity
-    val refreshRates =
-        remember(activity) { listOf(0) + activity?.let(::supportedRefreshRates).orEmpty() }
     var appIcon by remember { mutableStateOf(AppIcon.current(context)) }
     val floating = settings.navigationStyle == NavigationStyle.FLOATING
     val supportsCompactNav = floating || settings.navigationStyle == NavigationStyle.DOCK
@@ -92,12 +87,12 @@ fun AppearancePage(
                 R.string.on_true_black_background_with_darker_cards_applies_i
             } else {
                 R.string.off_standard_dark_surfaces_turn_on_for_a_true_black
-            },
+            }
         )
     val accentDescription = stringResource(R.string.accent_switches_to_custom)
 
     SettingsScaffold(title = stringResource(R.string.appearance), onBack = onBack) {
-        SettingsSection(stringResource(R.string.global_theme)) {
+        SettingsSection(stringResource(R.string.settings_group_theme)) {
             dropdown(
                 Setting.APP_THEME,
                 settings.themeMode,
@@ -140,64 +135,6 @@ fun AppearancePage(
                 { it.label },
                 onSelect = viewModel::setAppStyle,
             )
-        }
-        SettingsSection(stringResource(R.string.layout_and_density)) {
-            dropdown(
-                Setting.UI_DENSITY,
-                appearance.density,
-                UiDensity.entries.toList(),
-                { it.label },
-                description =
-                    AppStrings.get(
-                        R.string.current_summary,
-                        appearance.density.label,
-                        appearance.density.description,
-                    ),
-            ) { value ->
-                viewModel.updateAppearance { copy(density = value) }
-            }
-            switch(Setting.COMPACT_MODE, appearance.density != UiDensity.COMFORTABLE) { enabled ->
-                viewModel.updateAppearance {
-                    copy(density = if (enabled) UiDensity.COMPACT else UiDensity.COMFORTABLE)
-                }
-            }
-        }
-        SettingsSection(stringResource(R.string.shapes_and_sliders)) {
-            dropdown(
-                Setting.ARTWORK_SHAPE,
-                appearance.artworkShape,
-                ArtworkShape.entries.toList(),
-                {
-                    if (it == ArtworkShape.DEFAULT) stringResource(R.string.default_per_screen)
-                    else it.label
-                },
-                leading = { value -> ShapeSwatch(value) },
-            ) { value ->
-                viewModel.updateAppearance { copy(artworkShape = value) }
-            }
-            dropdown(
-                Setting.SLIDER_STYLE,
-                appearance.sliderStyle,
-                SliderStyle.entries.toList(),
-                { it.label },
-            ) { value ->
-                viewModel.updateAppearance { copy(sliderStyle = value) }
-            }
-            custom { shape -> SliderPreviewCard(shape = shape, style = appearance.sliderStyle) }
-        }
-        SettingsSection(stringResource(R.string.customize)) {
-            navigation(
-                Setting.TYPOGRAPHY_ENTRY,
-                value = settings.appFont.label,
-                onClick = onOpenTypography,
-            )
-            navigation(
-                Setting.PLAYER_PAGE_ENTRY,
-                value = appearance.miniStyle.label,
-                onClick = onOpenPlayerStyle,
-            )
-        }
-        SettingsSection(stringResource(R.string.colors)) {
             navigation(
                 Setting.THEME_PRESET,
                 value = settings.themePreset.label,
@@ -238,8 +175,46 @@ fun AppearancePage(
             ) { style ->
                 viewModel.save { setPaletteStyle(style) }
             }
-        }
-        SettingsSection(stringResource(R.string.display_and_performance)) {
+            dropdown(
+                Setting.UI_DENSITY,
+                appearance.density,
+                UiDensity.entries.toList(),
+                { it.label },
+                description =
+                    AppStrings.get(
+                        R.string.current_summary,
+                        appearance.density.label,
+                        appearance.density.description,
+                    ),
+            ) { value ->
+                viewModel.updateAppearance { copy(density = value) }
+            }
+            switch(Setting.COMPACT_MODE, appearance.density != UiDensity.COMFORTABLE) { enabled ->
+                viewModel.updateAppearance {
+                    copy(density = if (enabled) UiDensity.COMPACT else UiDensity.COMFORTABLE)
+                }
+            }
+            dropdown(
+                Setting.ARTWORK_SHAPE,
+                appearance.artworkShape,
+                ArtworkShape.entries.toList(),
+                {
+                    if (it == ArtworkShape.DEFAULT) stringResource(R.string.default_per_screen)
+                    else it.label
+                },
+                leading = { value -> ShapeSwatch(value) },
+            ) { value ->
+                viewModel.updateAppearance { copy(artworkShape = value) }
+            }
+            dropdown(
+                Setting.SLIDER_STYLE,
+                appearance.sliderStyle,
+                SliderStyle.entries.toList(),
+                { it.label },
+            ) { value ->
+                viewModel.updateAppearance { copy(sliderStyle = value) }
+            }
+            custom { shape -> SliderPreviewCard(shape = shape, style = appearance.sliderStyle) }
             dropdown(
                 Setting.MOTION_BLUR,
                 settings.motionBlur,
@@ -250,30 +225,94 @@ fun AppearancePage(
             ) { level ->
                 viewModel.save { setMotionBlur(level) }
             }
-            dropdown(
-                Setting.REFRESH_RATE,
-                settings.refreshRate,
-                refreshRates,
-                {
-                    if (it == 0) stringResource(R.string.refresh_rate_auto)
-                    else stringResource(R.string.refresh_rate_hz, it)
-                },
-            ) { hertz ->
-                viewModel.save { setRefreshRate(hertz) }
-            }
             switch(Setting.PERFORMANCE_MODE, settings.performanceMode) { enabled ->
                 viewModel.save { setPerformanceMode(enabled) }
             }
+        }
+        SettingsSection(stringResource(R.string.liquid_glass)) {
             switch(
                 Setting.LIQUID_GLASS,
                 settings.liquidGlass,
                 enabled =
-                    !settings.performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                    !settings.performanceMode &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
             ) { enabled ->
                 viewModel.save { setLiquidGlass(enabled) }
             }
+            slider(
+                Setting.GLASS_BLUR,
+                settings.glassBlur.toFloat(),
+                0f..24f,
+                valueLabel = { "${it.toInt()} dp" },
+                enabled = settings.liquidGlass,
+                unit = 1f,
+            ) { value ->
+                viewModel.save { setGlassBlur(value.toInt()) }
+            }
+            slider(
+                Setting.GLASS_LENS,
+                settings.glassLens.toFloat(),
+                0f..100f,
+                valueLabel = { "${it.toInt()}%" },
+                enabled = settings.liquidGlass,
+                unit = 5f,
+            ) { value ->
+                viewModel.save { setGlassLens(value.toInt()) }
+            }
+            slider(
+                Setting.GLASS_TINT,
+                settings.glassTint.toFloat(),
+                0f..60f,
+                valueLabel = { "${it.toInt()}%" },
+                enabled = settings.liquidGlass,
+                unit = 5f,
+            ) { value ->
+                viewModel.save { setGlassTint(value.toInt()) }
+            }
+            slider(
+                Setting.GLASS_VIBRANCY,
+                settings.glassVibrancy.toFloat(),
+                0f..100f,
+                valueLabel = { "${it.toInt()}%" },
+                enabled = settings.liquidGlass,
+                unit = 5f,
+            ) { value ->
+                viewModel.save { setGlassVibrancy(value.toInt()) }
+            }
+            switch(
+                Setting.GLASS_DISPERSION,
+                settings.glassDispersion,
+                enabled =
+                    settings.liquidGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+            ) { enabled ->
+                viewModel.save { setGlassDispersion(enabled) }
+            }
+            switch(Setting.GLASS_NAV, settings.glassNav, enabled = settings.liquidGlass) { enabled
+                ->
+                viewModel.save { setGlassNav(enabled) }
+            }
+            switch(Setting.GLASS_MINI, settings.glassMini, enabled = settings.liquidGlass) { enabled
+                ->
+                viewModel.save { setGlassMini(enabled) }
+            }
+            switch(Setting.GLASS_POPUPS, settings.glassPopups, enabled = settings.liquidGlass) {
+                enabled ->
+                viewModel.save { setGlassPopups(enabled) }
+            }
         }
-        SettingsSection(stringResource(R.string.navigation_bar)) {
+        SettingsSection(stringResource(R.string.player)) {
+            navigation(
+                Setting.TYPOGRAPHY_ENTRY,
+                value = settings.appFont.label,
+                onClick = onOpenTypography,
+            )
+            navigation(
+                Setting.PLAYER_PAGE_ENTRY,
+                value = appearance.miniStyle.label,
+                onClick = onOpenPlayerStyle,
+            )
+        }
+        SettingsSection(stringResource(R.string.settings_group_misc)) {
             dropdown(
                 Setting.NAV_STYLE,
                 settings.navigationStyle,
@@ -285,7 +324,7 @@ fun AppearancePage(
                             NavigationStyle.DOCK -> R.string.navigation_style_dock
                             NavigationStyle.MINIMAL -> R.string.navigation_style_minimal
                             NavigationStyle.CLASSIC -> R.string.classic
-                        },
+                        }
                     )
                 },
                 onSelect = viewModel::setNavigationStyle,
@@ -305,8 +344,6 @@ fun AppearancePage(
                     viewModel.save { setNavCornerRadius(value.toInt()) }
                 }
             }
-        }
-        SettingsSection(stringResource(R.string.app_navigation)) {
             dropdown(
                 Setting.DEFAULT_TAB,
                 settings.startTab,
@@ -314,8 +351,6 @@ fun AppearancePage(
                 { it.label },
                 onSelect = viewModel::setStartTab,
             )
-        }
-        SettingsSection(stringResource(R.string.library)) {
             dropdown(
                 Setting.LIBRARY_LAYOUT,
                 settings.libraryNavigationMode,
@@ -348,11 +383,7 @@ fun AppearancePage(
 }
 
 @Composable
-fun PlaybackPage(
-    viewModel: SettingsViewModel,
-    onOpenEqualizer: () -> Unit,
-    onBack: () -> Unit,
-) {
+fun PlaybackPage(viewModel: SettingsViewModel, onOpenEqualizer: () -> Unit, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -361,23 +392,7 @@ fun PlaybackPage(
         stringResource(if (settings.equalizerEnabled) R.string.on else R.string.off)
 
     SettingsScaffold(title = stringResource(R.string.playback), onBack = onBack) {
-        SettingsSection(stringResource(R.string.background_playback)) {
-            switch(Setting.KEEP_PLAYING, settings.keepPlayingAfterClose) { enabled ->
-                viewModel.save { setKeepPlayingAfterClose(enabled) }
-            }
-            action(Setting.BATTERY_OPT, batteryLabel) {
-                openBatterySettings(context)
-            }
-        }
-        SettingsSection(stringResource(R.string.headphones)) {
-            switch(Setting.PAUSE_HEADSET, settings.pauseOnHeadsetDisconnect) { enabled ->
-                viewModel.save { setPauseOnHeadsetDisconnect(enabled) }
-            }
-            switch(Setting.RESUME_HEADSET, settings.resumeOnHeadset) { enabled ->
-                viewModel.save { setResumeOnHeadset(enabled) }
-            }
-        }
-        SettingsSection(stringResource(R.string.streaming_and_data_saving)) {
+        SettingsSection(stringResource(R.string.player)) {
             dropdown(
                 Setting.STREAM_QUALITY,
                 settings.streamMode,
@@ -391,8 +406,6 @@ fun PlaybackPage(
                 onChange = viewModel::setWifiOnlyStreaming,
             )
             switch(Setting.SKIP_SILENCE, settings.skipSilence, onChange = viewModel::setSkipSilence)
-        }
-        SettingsSection(stringResource(R.string.queue_and_transitions)) {
             dropdown(
                 Setting.CROSSFADE,
                 settings.crossfade,
@@ -410,6 +423,9 @@ fun PlaybackPage(
             switch(Setting.PRELOAD_NEXT, settings.preloadNext) { enabled ->
                 viewModel.save { setPreloadNext(enabled) }
             }
+            navigation(Setting.EQUALIZER_BANDS, value = equalizerValue, onClick = onOpenEqualizer)
+        }
+        SettingsSection(stringResource(R.string.queue)) {
             switch(Setting.REMEMBER_SHUFFLE, settings.rememberShuffle) { enabled ->
                 viewModel.save { setRememberShuffle(enabled) }
             }
@@ -427,21 +443,23 @@ fun PlaybackPage(
                 viewModel.save { setDedupeQueue(enabled) }
             }
         }
-        SettingsSection(stringResource(R.string.sound)) {
-            navigation(
-                Setting.EQUALIZER_BANDS,
-                value = equalizerValue,
-                onClick = onOpenEqualizer,
-            )
+        SettingsSection(stringResource(R.string.settings_group_misc)) {
+            switch(Setting.KEEP_PLAYING, settings.keepPlayingAfterClose) { enabled ->
+                viewModel.save { setKeepPlayingAfterClose(enabled) }
+            }
+            action(Setting.BATTERY_OPT, batteryLabel) { openBatterySettings(context) }
+            switch(Setting.PAUSE_HEADSET, settings.pauseOnHeadsetDisconnect) { enabled ->
+                viewModel.save { setPauseOnHeadsetDisconnect(enabled) }
+            }
+            switch(Setting.RESUME_HEADSET, settings.resumeOnHeadset) { enabled ->
+                viewModel.save { setResumeOnHeadset(enabled) }
+            }
         }
     }
 }
 
 @Composable
-fun BehaviorPage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun BehaviorPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -476,10 +494,7 @@ fun BehaviorPage(
 }
 
 @Composable
-fun MusicPage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun MusicPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val catalog by viewModel.catalog.collectAsStateWithLifecycle()
     val syncing by viewModel.syncing.collectAsStateWithLifecycle()
@@ -551,11 +566,7 @@ fun MusicPage(
                 value = source,
                 description = catalogHint,
             )
-            action(
-                Setting.REFRESH_CATALOG,
-                label = refreshLabel,
-                enabled = !catalog.isRefreshing,
-            ) {
+            action(Setting.REFRESH_CATALOG, label = refreshLabel, enabled = !catalog.isRefreshing) {
                 viewModel.refreshCatalog()
             }
         }
@@ -590,11 +601,7 @@ fun MusicPage(
 }
 
 @Composable
-fun ContentPage(
-    viewModel: SettingsViewModel,
-    onOpenProxy: () -> Unit,
-    onBack: () -> Unit,
-) {
+fun ContentPage(viewModel: SettingsViewModel, onOpenProxy: () -> Unit, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     val clearHistoryLabel = stringResource(R.string.clear_history)
@@ -605,24 +612,18 @@ fun ContentPage(
         onBack = onBack,
         onRefresh = { viewModel.refreshCatalog() },
     ) {
-        SettingsSection(stringResource(R.string.catalog)) {
+        SettingsSection(stringResource(R.string.settings_group_general)) {
             switch(Setting.SHOW_EXPLICIT, settings.showExplicit) { enabled ->
                 viewModel.save { setShowExplicit(enabled) }
             }
-        }
-        SettingsSection(stringResource(R.string.titles_and_cards)) {
             switch(Setting.PREFER_UNICODE, settings.preferUnicode) { enabled ->
                 viewModel.save { setPreferUnicode(enabled) }
             }
             switch(Setting.SHOW_MAPPER, settings.showMapper) { enabled ->
                 viewModel.save { setShowMapper(enabled) }
             }
-            dropdown(
-                Setting.TOP_SIZE,
-                settings.topSize,
-                TopSize.entries.toList(),
-                { it.label },
-            ) { size ->
+            dropdown(Setting.TOP_SIZE, settings.topSize, TopSize.entries.toList(), { it.label }) {
+                size ->
                 viewModel.save { setTopSize(size) }
             }
         }
@@ -660,12 +661,8 @@ fun ContentPage(
             switch(Setting.SHOW_MIX_CARD, settings.showMixCard) { enabled ->
                 viewModel.save { setShowMixCard(enabled) }
             }
-            dropdown(
-                Setting.MIX_SIZE,
-                settings.mixSize,
-                MixSize.entries.toList(),
-                { it.label },
-            ) { size ->
+            dropdown(Setting.MIX_SIZE, settings.mixSize, MixSize.entries.toList(), { it.label }) {
+                size ->
                 viewModel.save { setMixSize(size) }
             }
             custom { shape ->
@@ -677,18 +674,27 @@ fun ContentPage(
             }
         }
         SettingsSection(stringResource(R.string.network)) {
-            navigation(
-                Setting.PROXY,
-                value = proxySummary(settings.proxy),
-                onClick = onOpenProxy,
-            )
+            navigation(Setting.PROXY, value = proxySummary(settings.proxy), onClick = onOpenProxy)
         }
-        SettingsSection(stringResource(R.string.privacy)) {
+        SettingsSection(stringResource(R.string.settings_group_listen_history)) {
+            switch(Setting.PAUSE_LISTEN_HISTORY, settings.pauseListenHistory) { enabled ->
+                viewModel.save { setPauseListenHistory(enabled) }
+            }
             action(Setting.CLEAR_HISTORY, clearHistoryLabel, destructive = true) {
                 viewModel.clearHistory()
             }
+        }
+        SettingsSection(stringResource(R.string.settings_group_search_history)) {
+            switch(Setting.PAUSE_SEARCH_HISTORY, settings.pauseSearchHistory) { enabled ->
+                viewModel.save { setPauseSearchHistory(enabled) }
+            }
             action(Setting.CLEAR_SEARCHES, clearSearchesLabel, destructive = true) {
                 viewModel.clearSearches()
+            }
+        }
+        SettingsSection(stringResource(R.string.privacy)) {
+            switch(Setting.DISABLE_SCREENSHOT, settings.disableScreenshot) { enabled ->
+                viewModel.save { setDisableScreenshot(enabled) }
             }
         }
     }
@@ -703,7 +709,7 @@ private fun DisplayNameItem(
     var draft by remember(name) { mutableStateOf(name) }
     val draftState = rememberSyncedTextFieldState(draft) { draft = it }
     SettingCard(setting = Setting.DISPLAY_NAME, shape = shape, onClick = null) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
             ItemText(Setting.DISPLAY_NAME.titleText(), Setting.DISPLAY_NAME.descriptionText())
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
@@ -748,23 +754,20 @@ private fun openDefaultLinkSettings(context: android.content.Context) {
                 Intent(
                     Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
                     Uri.parse("package:${context.packageName}"),
-                ),
+                )
             )
         }
         add(
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:${context.packageName}"),
-            ),
+            )
         )
     }
     startFirst(context, intents)
 }
 
-private fun startFirst(
-    context: android.content.Context,
-    intents: List<Intent>,
-) {
+private fun startFirst(context: android.content.Context, intents: List<Intent>) {
     for (intent in intents) {
         try {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -82,9 +82,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.ViewAgenda
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -92,7 +90,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -147,6 +144,9 @@ import vn.kozu.ui.components.CoverCard
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.FitText
+import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.GlassDropdownMenu
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalTrackActions
@@ -205,7 +205,7 @@ fun LibraryScreen(
     val initialIndex = ui.tabOrder.indexOf(ui.tab).coerceAtLeast(0)
     val pagerState =
         rememberPagerState(
-            initialPage = PAGER_PAGES / 2 - (PAGER_PAGES / 2) % tabCount + initialIndex,
+            initialPage = PAGER_PAGES / 2 - (PAGER_PAGES / 2) % tabCount + initialIndex
         ) {
             PAGER_PAGES
         }
@@ -422,7 +422,7 @@ fun LibraryScreen(
                                             emptyMessage =
                                                 stringResource(
                                                     R.string
-                                                        .tap_the_heart_on_any_song_and_it_will_live_here,
+                                                        .tap_the_heart_on_any_song_and_it_will_live_here
                                                 ),
                                             onReorder = { ids ->
                                                 viewModel.reorderTracks(LibraryTab.LIKED, ids)
@@ -443,7 +443,7 @@ fun LibraryScreen(
                                             emptyMessage =
                                                 stringResource(
                                                     R.string
-                                                        .everything_you_listen_to_will_be_collected_here,
+                                                        .everything_you_listen_to_will_be_collected_here
                                                 ),
                                             onReorder = { ids ->
                                                 viewModel.reorderTracks(LibraryTab.SONGS, ids)
@@ -575,10 +575,7 @@ private fun libraryTabIcon(tab: LibraryTab): ImageVector =
         LibraryTab.LOCAL -> Icons.Rounded.PhoneAndroid
     }
 
-private fun libraryTabCount(
-    ui: LibraryUiState,
-    tab: LibraryTab,
-): Int =
+private fun libraryTabCount(ui: LibraryUiState, tab: LibraryTab): Int =
     when (tab) {
         LibraryTab.SONGS -> ui.songs.size
         LibraryTab.LIKED -> ui.liked.size
@@ -620,11 +617,7 @@ private fun LibraryHeader(
 }
 
 @Composable
-private fun SplitTitle(
-    tab: LibraryTab,
-    sheetOpen: Boolean,
-    onClick: () -> Unit,
-) {
+private fun SplitTitle(tab: LibraryTab, sheetOpen: Boolean, onClick: () -> Unit) {
     val container = MaterialTheme.colorScheme.primaryContainer
     val content = MaterialTheme.colorScheme.onPrimaryContainer
     val chevron by
@@ -723,11 +716,7 @@ private fun SplitTitle(
 }
 
 @Composable
-private fun PageIndicator(
-    selectedIndex: Int,
-    pageCount: Int,
-    modifier: Modifier = Modifier,
-) {
+private fun PageIndicator(selectedIndex: Int, pageCount: Int, modifier: Modifier = Modifier) {
     if (pageCount <= 1) return
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -756,7 +745,7 @@ private fun PageIndicator(
                 Modifier.padding(horizontal = 2.5.dp)
                     .size(width = width, height = 4.dp)
                     .clip(CircleShape)
-                    .background(color),
+                    .background(color)
             )
         }
     }
@@ -854,7 +843,7 @@ private fun LibraryActionRow(
                                 priority = 3,
                             ) {
                                 addOpen = true
-                            },
+                            }
                         )
                     }
                     if (canLocate)
@@ -863,7 +852,7 @@ private fun LibraryActionRow(
                                 Icons.Rounded.MyLocation,
                                 stringResource(R.string.show_current_song),
                                 onClick = onLocate,
-                            ),
+                            )
                         )
                     add(
                         GroupButton(
@@ -871,7 +860,7 @@ private fun LibraryActionRow(
                             stringResource(R.string.play_in_order),
                             priority = 5,
                             onClick = onPlay,
-                        ),
+                        )
                     )
                     add(
                         GroupButton(
@@ -879,11 +868,11 @@ private fun LibraryActionRow(
                                 if (ui.grid) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
                             description =
                                 stringResource(
-                                    if (ui.grid) R.string.show_as_list else R.string.show_as_grid,
+                                    if (ui.grid) R.string.show_as_list else R.string.show_as_grid
                                 ),
                             priority = 2,
                             onClick = onToggleGrid,
-                        ),
+                        )
                     )
                     add(
                         GroupButton(
@@ -892,7 +881,7 @@ private fun LibraryActionRow(
                             priority = 4,
                         ) {
                             sortOpen = true
-                        },
+                        }
                     )
                 }
             }
@@ -904,7 +893,7 @@ private fun LibraryActionRow(
                         stringResource(R.string.sort_downloads),
                     ) {
                         sortOpen = true
-                    },
+                    }
                 )
             }
 
@@ -963,7 +952,7 @@ private fun LibraryActionRow(
             Spacer(Modifier.weight(1f))
             Box {
                 ConnectedButtonGroup(groupButtons)
-                DropdownMenu(
+                GlassDropdownMenu(
                     containerColor = popupContainerColor(),
                     expanded = addOpen,
                     onDismissRequest = { addOpen = false },
@@ -991,7 +980,7 @@ private fun LibraryActionRow(
                                     stringResource(
                                         R.string.local_folders_count,
                                         ui.localFolders.size,
-                                    ),
+                                    )
                                 )
                             },
                             leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
@@ -1002,7 +991,7 @@ private fun LibraryActionRow(
                         )
                     }
                 }
-                DropdownMenu(
+                GlassDropdownMenu(
                     containerColor = popupContainerColor(),
                     expanded = overflowOpen,
                     onDismissRequest = { overflowOpen = false },
@@ -1137,7 +1126,7 @@ private fun SortSheet(
     onToggleDirection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         sheetState = rememberKozuSheetState(),
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
@@ -1269,7 +1258,7 @@ private fun LibraryTabsSheet(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -1415,14 +1404,12 @@ private fun ReorderLibraryTabsSheet(
         rememberReorderableLazyListState(
             onMove = { from, to ->
                 orderedTabs =
-                    orderedTabs.toMutableList().apply {
-                        add(to.index, removeAt(from.index))
-                    }
+                    orderedTabs.toMutableList().apply { add(to.index, removeAt(from.index)) }
             },
             lazyListState = listState,
         )
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -1513,10 +1500,7 @@ private fun ReorderLibraryTabsSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(
-                    onClick = { confirmReset = true },
-                    modifier = Modifier.size(46.dp),
-                ) {
+                IconButton(onClick = { confirmReset = true }, modifier = Modifier.size(46.dp)) {
                     Icon(
                         Icons.Rounded.RestartAlt,
                         contentDescription = stringResource(R.string.reset_tab_order),
@@ -1536,7 +1520,7 @@ private fun ReorderLibraryTabsSheet(
     }
 
     if (confirmReset) {
-        AlertDialog(
+        GlassAlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { confirmReset = false },
             title = { Text(stringResource(R.string.reset_order)) },
@@ -1546,7 +1530,7 @@ private fun ReorderLibraryTabsSheet(
                     onClick = {
                         orderedTabs = LibraryTab.entries.toList()
                         confirmReset = false
-                    },
+                    }
                 ) {
                     Text(stringResource(R.string.reset))
                 }
@@ -2084,7 +2068,7 @@ private fun PlaylistDetail(
         )
     }
     if (showDelete) {
-        AlertDialog(
+        GlassAlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { showDelete = false },
             title = { Text(stringResource(R.string.delete_playlist)) },
@@ -2094,7 +2078,7 @@ private fun PlaylistDetail(
                     onClick = {
                         showDelete = false
                         onDelete()
-                    },
+                    }
                 ) {
                     Text(stringResource(R.string.delete))
                 }
@@ -2269,14 +2253,14 @@ private fun DownloadsPane(
                         onClick = {
                             if (status is DownloadStatus.Failed) onDismiss(entry.key)
                             else onCancel(entry.key)
-                        },
+                        }
                     ) {
                         Icon(
                             Icons.Rounded.Close,
                             contentDescription =
                                 stringResource(
                                     if (status is DownloadStatus.Failed) R.string.dismiss
-                                    else R.string.cancel_download,
+                                    else R.string.cancel_download
                                 ),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -2347,7 +2331,7 @@ private fun LocalPane(
                         message =
                             stringResource(
                                 if (hasPermission) R.string.local_empty_message
-                                else R.string.local_permission_message,
+                                else R.string.local_permission_message
                             ),
                         shape = KozuCookies.Soft9,
                         modifier = Modifier.padding(top = 32.dp),
@@ -2432,7 +2416,7 @@ private fun LocalFoldersSheet(
     onRemove: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState = rememberKozuSheetState(),
@@ -2443,7 +2427,7 @@ private fun LocalFoldersSheet(
                 .sheetContentMaxHeight()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 20.dp),
+                .padding(bottom = 20.dp)
         ) {
             Text(
                 stringResource(R.string.local_folders_title),

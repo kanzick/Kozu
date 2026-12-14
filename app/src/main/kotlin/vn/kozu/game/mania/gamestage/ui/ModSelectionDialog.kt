@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.mods.GameMod
 import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.popupContainerColor
 
 @Composable
@@ -25,7 +25,7 @@ internal fun ModSelectionDialog(
     onChange: (GameMods) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.game_mod_title)) },

@@ -10,8 +10,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import vn.kozu.ui.components.glassCard
+import vn.kozu.ui.components.glassContentColor
+import vn.kozu.ui.components.isGlassActive
 
 @Composable
 fun SettingsScaffold(
@@ -38,11 +42,20 @@ fun StatTile(
     highlight: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = isGlassActive()
+    val container =
+        when {
+            glass && highlight -> scheme.primary.copy(alpha = 0.28f)
+            glass -> Color.Transparent
+            highlight -> scheme.primaryContainer
+            else -> scheme.surfaceContainerLow
+        }
     Surface(
-        modifier = modifier,
+        modifier = modifier.glassCard(RoundedCornerShape(28.dp)),
         shape = RoundedCornerShape(28.dp),
-        color = if (highlight) scheme.primaryContainer else scheme.surfaceContainerLow,
-        contentColor = if (highlight) scheme.onPrimaryContainer else scheme.onSurface,
+        color = container,
+        contentColor =
+            glassContentColor(if (highlight) scheme.onPrimaryContainer else scheme.onSurface),
     ) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Text(

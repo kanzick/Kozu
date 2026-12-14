@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,15 +39,13 @@ import vn.kozu.R
 import vn.kozu.data.mirror.MirrorTestResult
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.Mirrors
+import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 
 @Composable
-fun SourcesPage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun SourcesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val results by viewModel.mirrorResults.collectAsStateWithLifecycle()
     val testing by viewModel.testing.collectAsStateWithLifecycle()
@@ -81,7 +78,8 @@ fun SourcesPage(
                 title = findsAudioTitle,
                 description = findsAudioDesc,
                 onClick = { if (!testing) viewModel.testMirrors() },
-                trailing = { PrefPill(testLabel, enabled = !testing) },
+                pill = testLabel,
+                pillEnabled = !testing,
                 content =
                     if (official != null) {
                         {
@@ -141,14 +139,15 @@ private fun MirrorEntry(
     onRemove: (() -> Unit)?,
 ) {
     val removeLabel = stringResource(R.string.remove)
-    val resultText = result?.let {
-        "${it.note} · ${it.millis} ms" +
-            when (it.previewOk) {
-                true -> " · preview ok"
-                false -> " · preview failed"
-                null -> ""
-            }
-    }
+    val resultText =
+        result?.let {
+            "${it.note} · ${it.millis} ms" +
+                when (it.previewOk) {
+                    true -> " · preview ok"
+                    false -> " · preview failed"
+                    null -> ""
+                }
+        }
     PrefItem(
         title = mirror.name,
         description = mirror.downloadUrl.substringAfter("://").substringBefore('/'),
@@ -184,10 +183,7 @@ private fun MirrorEntry(
 }
 
 @Composable
-private fun AddMirrorDialog(
-    onDismiss: () -> Unit,
-    onAdd: (String, String, String) -> Unit,
-) {
+private fun AddMirrorDialog(onDismiss: () -> Unit, onAdd: (String, String, String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var download by remember { mutableStateOf("https://") }
     var preview by remember { mutableStateOf("") }
@@ -196,7 +192,7 @@ private fun AddMirrorDialog(
     val previewState = rememberSyncedTextFieldState(preview) { preview = it }
     val valid = name.isNotBlank() && download.startsWith("http") && download.contains("{id}")
 
-    AlertDialog(
+    GlassAlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),

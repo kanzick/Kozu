@@ -35,9 +35,7 @@ import vn.kozu.data.storage.CacheCleaner
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.player.PlaybackController
 
-class AppContainer(
-    context: Context,
-) {
+class AppContainer(context: Context) {
     val appContext = context.applicationContext
 
     val settings = SettingsStore(appContext)
@@ -73,15 +71,7 @@ class AppContainer(
     val localMusic = LocalMusicLibrary(appContext, settings)
 
     val sync =
-        LibrarySync(
-            catalog,
-            favorites,
-            playlists,
-            history,
-            downloadsStore,
-            downloads,
-            settings,
-        )
+        LibrarySync(catalog, favorites, playlists, history, downloadsStore, downloads, settings)
 
     val playback: PlaybackController by lazy {
         PlaybackController(
@@ -119,6 +109,9 @@ class AppContainer(
         }
         streams.localAudio = localMusic::uriFor
         streams.localArtwork = localMusic::artworkFor
+        scope.launch {
+            runCatching { cacheCleaner.purgeTemporary() }.fold(onSuccess = {}, onFailure = {})
+        }
         scope.launch {
             runCatching { lazerExporter.cleanup(maxAgeMs = 24L * 60L * 60L * 1000L) }
                 .fold(onSuccess = {}, onFailure = {})

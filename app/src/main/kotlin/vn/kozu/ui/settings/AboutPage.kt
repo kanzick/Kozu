@@ -39,7 +39,6 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -66,7 +65,11 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.graphics.shapes.Morph
 import vn.kozu.R
 import vn.kozu.data.update.UpdateChecker
+import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.LocalPerformanceMode
+import vn.kozu.ui.components.glassCard
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassContentColor
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.onboarding.LocalReplayOnboarding
 import vn.kozu.ui.theme.MorphShape
@@ -93,10 +96,7 @@ private data class AboutRow(
 )
 
 @Composable
-fun AboutPage(
-    onOpenLicenses: () -> Unit,
-    onBack: () -> Unit,
-) {
+fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { UpdateChecker.installedVersion(context) }
     var privacyOpen by remember { mutableStateOf(false) }
@@ -144,12 +144,12 @@ fun AboutPage(
         add(
             AboutRow("rate", Icons.Rounded.Star, rateTitle, rateSubtitle, Setting.RATE_APP) {
                 context.openLink(GITHUB_URL)
-            },
+            }
         )
         add(
             AboutRow("share", Icons.Rounded.Share, shareTitle, shareSubtitle, Setting.SHARE_APP) {
                 shareApp(context)
-            },
+            }
         )
         add(
             AboutRow(
@@ -160,13 +160,13 @@ fun AboutPage(
                 Setting.PRIVACY_ENTRY,
             ) {
                 privacyOpen = true
-            },
+            }
         )
         if (replayOnboarding != null) {
             add(
                 AboutRow("guide", Icons.Rounded.AutoAwesome, guideTitle, guideSubtitle, null) {
                     replayOnboarding()
-                },
+                }
             )
         }
         add(
@@ -178,7 +178,7 @@ fun AboutPage(
                 Setting.LICENSES_ENTRY,
             ) {
                 onOpenLicenses()
-            },
+            }
         )
     }
     val accents =
@@ -231,7 +231,7 @@ fun AboutPage(
     }
 
     if (privacyOpen) {
-        AlertDialog(
+        GlassAlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { privacyOpen = false },
             title = { Text(stringResource(R.string.privacy_policy)) },
@@ -258,32 +258,29 @@ private fun shareApp(context: Context) {
     try {
         context.startActivity(
             Intent.createChooser(send, AppStrings.get(R.string.s_share_kozu))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     } catch (_: Exception) {}
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AboutHero(
-    version: String,
-    modifier: Modifier = Modifier,
-) {
+private fun AboutHero(version: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val performance = LocalPerformanceMode.current
     val colors = MaterialTheme.colorScheme
     val icon = remember {
         runCatching {
-            context.packageManager
-                .getApplicationIcon(context.packageName)
-                .toBitmap(256, 256)
-                .asImageBitmap()
-        }
+                context.packageManager
+                    .getApplicationIcon(context.packageName)
+                    .toBitmap(256, 256)
+                    .asImageBitmap()
+            }
             .getOrNull()
     }
     val morph = remember { Morph(HubGlyphs.Appearance, HubGlyphs.Library) }
     val transition = rememberInfiniteTransition(label = "aboutHero")
-    val progress by
+    val progress =
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -294,7 +291,7 @@ private fun AboutHero(
                 ),
             label = "aboutMorph",
         )
-    val spin by
+    val spin =
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 360f,
@@ -302,14 +299,11 @@ private fun AboutHero(
                 infiniteRepeatable(tween(durationMillis = 24_000, easing = LinearEasing)),
             label = "aboutSpin",
         )
-    val iconShape = MorphShape(morph, if (performance) 0f else progress)
-    val haloShape = MorphShape(morph, if (performance) 1f else 1f - progress)
-
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassCard(RoundedCornerShape(32.dp)),
         shape = RoundedCornerShape(32.dp),
-        color = colors.primaryContainer,
-        contentColor = colors.onPrimaryContainer,
+        color = glassContainerColor(colors.primaryContainer),
+        contentColor = glassContentColor(colors.onPrimaryContainer),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -320,11 +314,22 @@ private fun AboutHero(
                 Box(
                     modifier =
                         Modifier.matchParentSize()
-                            .graphicsLayer { rotationZ = if (performance) 0f else spin }
-                            .background(colors.primary.copy(alpha = 0.2f), haloShape),
+                            .graphicsLayer {
+                                rotationZ = if (performance) 0f else spin.value
+                                shape =
+                                    MorphShape(morph, if (performance) 1f else 1f - progress.value)
+                                clip = true
+                            }
+                            .background(colors.primary.copy(alpha = 0.2f))
                 )
                 Box(
-                    modifier = Modifier.size(112.dp).clip(iconShape).background(colors.primary),
+                    modifier =
+                        Modifier.size(112.dp)
+                            .graphicsLayer {
+                                shape = MorphShape(morph, if (performance) 0f else progress.value)
+                                clip = true
+                            }
+                            .background(colors.primary),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (icon != null) {
@@ -359,11 +364,7 @@ private fun AboutHero(
                     textAlign = TextAlign.Center,
                 )
             }
-            Surface(
-                shape = CircleShape,
-                color = colors.primary,
-                contentColor = colors.onPrimary,
-            ) {
+            Surface(shape = CircleShape, color = colors.primary, contentColor = colors.onPrimary) {
                 Text(
                     version,
                     style = MaterialTheme.typography.labelLarge,
@@ -387,10 +388,7 @@ private fun AboutHero(
 }
 
 @Composable
-private fun FeatureChip(
-    icon: ImageVector,
-    label: String,
-) {
+private fun FeatureChip(icon: ImageVector, label: String) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -418,7 +416,7 @@ internal fun LinkItem(
 ) {
     SettingCard(setting = setting, shape = shape, onClick = onClick) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconBadge(icon)

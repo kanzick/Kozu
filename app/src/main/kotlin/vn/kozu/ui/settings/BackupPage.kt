@@ -29,7 +29,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -61,7 +60,11 @@ import vn.kozu.data.backup.BackupException
 import vn.kozu.data.backup.BackupInfo
 import vn.kozu.data.backup.BackupSection
 import vn.kozu.data.backup.MAX_BACKUP_ARCHIVE_BYTES
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.glassCard
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassContentColor
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.util.AppStrings
@@ -69,22 +72,13 @@ import vn.kozu.util.AppStrings
 private sealed interface BackupPicker {
     data object Create : BackupPicker
 
-    data class Restore(
-        val file: File,
-        val info: BackupInfo,
-    ) : BackupPicker
+    data class Restore(val file: File, val info: BackupInfo) : BackupPicker
 }
 
-private data class BackupOutcome(
-    val success: Boolean,
-    val text: String,
-)
+private data class BackupOutcome(val success: Boolean, val text: String)
 
 @Composable
-fun BackupPage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val backup = viewModel.appContainer.backup
@@ -95,7 +89,7 @@ fun BackupPage(
 
     val createLauncher =
         rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/zip"),
+            ActivityResultContracts.CreateDocument("application/zip")
         ) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
@@ -106,7 +100,7 @@ fun BackupPage(
                             val stream =
                                 context.contentResolver.openOutputStream(uri, "wt")
                                     ?: throw IOException(
-                                        AppStrings.get(R.string.s_could_not_open_the_selected_file),
+                                        AppStrings.get(R.string.s_could_not_open_the_selected_file)
                                     )
                             stream.use { backup.create(pending, it) }
                         }
@@ -133,9 +127,7 @@ fun BackupPage(
         }
 
     val restoreLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.OpenDocument(),
-        ) { uri ->
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
                 busy = true
@@ -147,7 +139,7 @@ fun BackupPage(
                             val stream =
                                 context.contentResolver.openInputStream(uri)
                                     ?: throw IOException(
-                                        AppStrings.get(R.string.s_could_not_open_the_selected_file),
+                                        AppStrings.get(R.string.s_could_not_open_the_selected_file)
                                     )
                             stream.use { input ->
                                 temp.outputStream().buffered().use { output ->
@@ -160,8 +152,8 @@ fun BackupPage(
                                         if (total > MAX_BACKUP_ARCHIVE_BYTES)
                                             throw IOException(
                                                 AppStrings.get(
-                                                    R.string.s_the_backup_archive_is_too_large,
-                                                ),
+                                                    R.string.s_the_backup_archive_is_too_large
+                                                )
                                             )
                                         output.write(buffer, 0, count)
                                     }
@@ -253,10 +245,7 @@ fun BackupPage(
                 )
             }
             item(key = "result") {
-                OutcomeCard(
-                    outcome = result,
-                    modifier = Modifier.hubReveal(reveal, "result", 5),
-                )
+                OutcomeCard(outcome = result, modifier = Modifier.hubReveal(reveal, "result", 5))
             }
         }
         item(key = "included_header") {
@@ -351,18 +340,14 @@ fun BackupPage(
 }
 
 @Composable
-private fun BackupHero(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-) {
+private fun BackupHero(title: String, subtitle: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val shape = remember { MorphShape(Morph(HubGlyphs.Playback, HubGlyphs.Playback), 0f) }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassCard(RoundedCornerShape(32.dp)),
         shape = RoundedCornerShape(32.dp),
-        color = colors.secondaryContainer,
-        contentColor = colors.onSecondaryContainer,
+        color = glassContainerColor(colors.secondaryContainer),
+        contentColor = glassContentColor(colors.onSecondaryContainer),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -398,10 +383,7 @@ private fun BackupHero(
 }
 
 @Composable
-private fun OutcomeCard(
-    outcome: BackupOutcome,
-    modifier: Modifier = Modifier,
-) {
+private fun OutcomeCard(outcome: BackupOutcome, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val container = if (outcome.success) colors.primaryContainer else colors.errorContainer
     val content = if (outcome.success) colors.onPrimaryContainer else colors.onErrorContainer
@@ -446,7 +428,7 @@ private fun SectionSheet(
     onDismiss: () -> Unit,
 ) {
     var selected by remember(available) { mutableStateOf(available.toSet()) }
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState =
@@ -463,7 +445,7 @@ private fun SectionSheet(
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(bottom = 24.dp)
         ) {
             Text(
                 title,

@@ -40,7 +40,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -89,6 +88,7 @@ import vn.kozu.data.news.NewsPost
 import vn.kozu.data.news.NewsReadState
 import vn.kozu.di.AppContainer
 import vn.kozu.ui.components.CenteredHeader
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.RefreshIndicator
@@ -104,22 +104,14 @@ import vn.kozu.ui.explore.FilterAction
 private sealed interface NewsState {
     data object Loading : NewsState
 
-    data class Ready(
-        val page: NewsFeedPage,
-    ) : NewsState
+    data class Ready(val page: NewsFeedPage) : NewsState
 
-    data class Failed(
-        val message: String,
-    ) : NewsState
+    data class Failed(val message: String) : NewsState
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewsScreen(
-    onBack: () -> Unit,
-    container: AppContainer,
-    modifier: Modifier = Modifier,
-) {
+fun NewsScreen(onBack: () -> Unit, container: AppContainer, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val feed = container.news
 
@@ -169,10 +161,7 @@ fun NewsScreen(
 
     val page = (state as? NewsState.Ready)?.page
 
-    val years =
-        remember(page?.years) {
-            page?.years.orEmpty().distinct().sortedDescending()
-        }
+    val years = remember(page?.years) { page?.years.orEmpty().distinct().sortedDescending() }
     val effectiveYear = selectedYear.takeIf { it > 0 }
 
     LaunchedEffect(years, selectedYear) {
@@ -246,18 +235,14 @@ fun NewsScreen(
         }
     }
 
-    BackHandler {
-        if (openId != null) openId = null else onBack()
-    }
+    BackHandler { if (openId != null) openId = null else onBack() }
 
     val openExternal: (String) -> Unit = { url ->
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             .fold(onSuccess = {}, onFailure = {})
     }
 
-    Column(
-        modifier = modifier.fillMaxSize().tonalBackdrop(),
-    ) {
+    Column(modifier = modifier.fillMaxSize().tonalBackdrop()) {
         CenteredHeader(
             title = stringResource(R.string.news_title),
             leading = {
@@ -347,10 +332,12 @@ fun NewsScreen(
                             retryMore,
                         ) {
                             snapshotFlow {
-                                val info = listState.layoutInfo
-                                val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-                                info.totalItemsCount > 0 && lastVisible >= info.totalItemsCount - 6
-                            }
+                                    val info = listState.layoutInfo
+                                    val lastVisible =
+                                        info.visibleItemsInfo.lastOrNull()?.index ?: -1
+                                    info.totalItemsCount > 0 &&
+                                        lastVisible >= info.totalItemsCount - 6
+                                }
                                 .collect { nearEnd ->
                                     if (
                                         nearEnd &&
@@ -460,7 +447,7 @@ fun NewsScreen(
                                             onRetry = { retryArchive++ },
                                             onOpenSite = {
                                                 openExternal(
-                                                    "${NewsFeed.SITE_URL}?year=$effectiveYear",
+                                                    "${NewsFeed.SITE_URL}?year=$effectiveYear"
                                                 )
                                             },
                                         )
@@ -472,7 +459,7 @@ fun NewsScreen(
                                             text =
                                                 stringResource(
                                                     if (query.isBlank()) R.string.no_news_yet
-                                                    else R.string.nothing_matches_search,
+                                                    else R.string.nothing_matches_search
                                                 ),
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -507,7 +494,7 @@ fun NewsScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                             androidx.compose.material3.TextButton(
-                                                onClick = { retryMore++ },
+                                                onClick = { retryMore++ }
                                             ) {
                                                 Text(stringResource(R.string.retry))
                                             }
@@ -555,9 +542,9 @@ fun NewsScreen(
 private fun NewsPost.yearMonth(): YearMonth? {
     if (dateMillis <= 0L) return null
     return runCatching {
-        val date = Instant.ofEpochMilli(dateMillis).atZone(ZoneId.systemDefault())
-        YearMonth.of(date.year, date.monthValue)
-    }
+            val date = Instant.ofEpochMilli(dateMillis).atZone(ZoneId.systemDefault())
+            YearMonth.of(date.year, date.monthValue)
+        }
         .getOrNull()
 }
 
@@ -577,7 +564,7 @@ private fun NewsYearFilterSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState = sheetState,
@@ -669,11 +656,7 @@ private fun NewsYearFilterSheet(
 }
 
 @Composable
-private fun NewsFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
+private fun NewsFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
@@ -694,10 +677,7 @@ private fun NewsFilterChip(
 }
 
 @Composable
-private fun NewsCard(
-    post: NewsPost,
-    onClick: () -> Unit,
-) {
+private fun NewsCard(post: NewsPost, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().bounceClick(pressedScale = 0.99f, onClick = onClick),
@@ -760,10 +740,7 @@ private fun NewsCard(
 }
 
 @Composable
-private fun NewsDateBadge(
-    label: String,
-    modifier: Modifier = Modifier,
-) {
+private fun NewsDateBadge(label: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
@@ -854,16 +831,14 @@ private fun NewsDetail(
     }
 }
 
-private fun newsErrorMessage(
-    context: android.content.Context,
-    error: Throwable,
-): String {
+private fun newsErrorMessage(context: android.content.Context, error: Throwable): String {
     val causes = generateSequence(error) { it.cause }.toList()
     val isDnsFailure = causes.any { it is UnknownHostException }
-    val isForbidden = causes.any { cause ->
-        (cause as? HttpException)?.code() == 403 ||
-            cause.message?.contains("HTTP 403", ignoreCase = true) == true
-    }
+    val isForbidden =
+        causes.any { cause ->
+            (cause as? HttpException)?.code() == 403 ||
+                cause.message?.contains("HTTP 403", ignoreCase = true) == true
+        }
     return when {
         isDnsFailure -> context.getString(R.string.news_connection_error)
         isForbidden -> context.getString(R.string.news_forbidden_error)

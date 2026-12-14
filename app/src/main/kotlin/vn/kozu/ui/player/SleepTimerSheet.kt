@@ -24,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import vn.kozu.R
 import vn.kozu.player.SleepTimer
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.rememberKozuHaptics
@@ -85,7 +85,7 @@ fun SleepTimerSheet(
                 AppStrings.get(R.string.s_stops_in, formatRemaining(timer.endsAtElapsedMs - now))
         }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState =
@@ -100,7 +100,7 @@ fun SleepTimerSheet(
                 Modifier.navigationBarsPadding()
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
@@ -217,11 +217,7 @@ fun SleepTimerSheet(
 }
 
 @Composable
-private fun TimerChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
+private fun TimerChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         modifier = Modifier.bounceClick(onClick = onClick),
         shape = CircleShape,

@@ -19,9 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -54,6 +52,8 @@ import vn.kozu.data.remote.ProxyController
 import vn.kozu.data.remote.ProxyTestResult
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.ProxyType
+import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.GlassDropdownMenu
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
@@ -122,7 +122,7 @@ fun ProxySettingsDialog(
             password = password,
         )
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.proxy_server)) },
         text = {
@@ -143,7 +143,7 @@ fun ProxySettingsDialog(
                             Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                 .fillMaxWidth(),
                     )
-                    DropdownMenu(
+                    GlassDropdownMenu(
                         containerColor = popupContainerColor(),
                         expanded = menuOpen,
                         onDismissRequest = { menuOpen = false },
@@ -212,7 +212,7 @@ fun ProxySettingsDialog(
                         KeyboardOptions(
                             keyboardType =
                                 if (showPassword) KeyboardType.PasswordVisible
-                                else KeyboardType.Password,
+                                else KeyboardType.Password
                         ),
                     trailingIcon = {
                         IconButton(onClick = { showPassword = !showPassword }, enabled = enabled) {

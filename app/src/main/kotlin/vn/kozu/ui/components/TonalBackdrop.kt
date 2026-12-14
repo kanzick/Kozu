@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
+import vn.kozu.ui.backdrop.backdrops.layerBackdrop
 
 private const val GLOW_DURATION_MS = 700
 
@@ -44,7 +44,7 @@ internal constructor(
                     1f to primaryColor.copy(alpha = 0f),
                     center = Offset(size.width * 0.12f, height * 0.16f),
                     radius = height * 0.78f,
-                ),
+                )
             )
             drawRect(
                 Brush.radialGradient(
@@ -52,7 +52,7 @@ internal constructor(
                     1f to tertiaryColor.copy(alpha = 0f),
                     center = Offset(size.width * 0.94f, height * 0.36f),
                     radius = height * 0.56f,
-                ),
+                )
             )
         }
     }
@@ -90,7 +90,7 @@ fun Modifier.tonalBackdrop(): Modifier {
     return background(surface)
         .then(
             if (LocalPerformanceMode.current) Modifier
-            else Modifier.drawBehind { glow.drawGlow(this) },
+            else Modifier.drawBehind { glow.drawGlow(this) }
         )
         .then(if (layer != null) Modifier.layerBackdrop(layer) else Modifier)
 }

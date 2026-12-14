@@ -19,14 +19,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +59,8 @@ import vn.kozu.domain.model.displayTitle
 import vn.kozu.player.RepeatState
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.EqualizerBars
+import vn.kozu.ui.components.GlassDropdownMenu
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.bounceClick
@@ -122,10 +122,11 @@ fun QueueSheet(
                 entries.indices.all { entries[it].beatmap.id == queue[it].id }
         if (!same) {
             val pool = entries.toMutableList()
-            entries = queue.map { beatmap ->
-                val found = pool.indexOfFirst { it.beatmap.id == beatmap.id }
-                if (found >= 0) pool.removeAt(found) else QueueEntry(uidCounter[0]++, beatmap)
-            }
+            entries =
+                queue.map { beatmap ->
+                    val found = pool.indexOfFirst { it.beatmap.id == beatmap.id }
+                    if (found >= 0) pool.removeAt(found) else QueueEntry(uidCounter[0]++, beatmap)
+                }
         }
         currentUid = entries.getOrNull(currentIndex)?.uid ?: -1L
     }
@@ -140,7 +141,7 @@ fun QueueSheet(
         onRemove(index)
     }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetGesturesEnabled = locked,
@@ -155,7 +156,7 @@ fun QueueSheet(
             val listState =
                 rememberLazyListState(
                     initialFirstVisibleItemIndex =
-                        (currentIndex - hiddenUids.size).let { if (it <= 3) 0 else 3 + it - 1 },
+                        (currentIndex - hiddenUids.size).let { if (it <= 3) 0 else 3 + it - 1 }
                 )
             val reorderableState =
                 rememberReorderableLazyListState(
@@ -214,7 +215,7 @@ fun QueueSheet(
                                     Icon(
                                         at(
                                             if (isFavorite) R.drawable.at_favorite
-                                            else R.drawable.at_favorite_border,
+                                            else R.drawable.at_favorite_border
                                         ),
                                         contentDescription = AppStrings.get(R.string.s_favorite),
                                         tint = if (isFavorite) colors.error else colors.onSurface,
@@ -241,12 +242,12 @@ fun QueueSheet(
                                     onClick = {
                                         haptics.tick()
                                         locked = !locked
-                                    },
+                                    }
                                 ) {
                                     Icon(
                                         at(
                                             if (locked) R.drawable.at_lock
-                                            else R.drawable.at_lock_open,
+                                            else R.drawable.at_lock_open
                                         ),
                                         contentDescription =
                                             if (locked) AppStrings.get(R.string.s_unlock_queue)
@@ -262,7 +263,7 @@ fun QueueSheet(
                                                 stringResource(R.string.more_options),
                                         )
                                     }
-                                    DropdownMenu(
+                                    GlassDropdownMenu(
                                         containerColor = popupContainerColor(),
                                         expanded = menuOpen,
                                         onDismissRequest = { menuOpen = false },
@@ -340,7 +341,7 @@ fun QueueSheet(
                                 icon =
                                     at(
                                         if (repeat == RepeatState.ONE) R.drawable.at_repeat_one
-                                        else R.drawable.at_repeat,
+                                        else R.drawable.at_repeat
                                     ),
                                 description = AppStrings.get(R.string.repeat),
                                 active = repeat != RepeatState.OFF,
@@ -382,10 +383,7 @@ fun QueueSheet(
                         }
                     }
                 }
-                items(
-                    items = visibleEntries,
-                    key = { it.value.uid },
-                ) { indexed ->
+                items(items = visibleEntries, key = { it.value.uid }) { indexed ->
                     val index = indexed.index
                     val entry = indexed.value
                     val beatmap = entry.beatmap
@@ -524,10 +522,7 @@ private fun QueueKey(
 }
 
 @Composable
-private fun QueueRowMenu(
-    canRemove: Boolean,
-    onRemove: () -> Unit,
-) {
+private fun QueueRowMenu(canRemove: Boolean, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -537,7 +532,7 @@ private fun QueueRowMenu(
                 tint = MaterialTheme.colorScheme.onSurface,
             )
         }
-        DropdownMenu(
+        GlassDropdownMenu(
             containerColor = popupContainerColor(),
             expanded = open,
             onDismissRequest = { open = false },
@@ -557,7 +552,4 @@ private fun QueueRowMenu(
 
 @Composable private fun at(id: Int): ImageVector = ImageVector.vectorResource(id)
 
-private class QueueEntry(
-    val uid: Long,
-    val beatmap: Beatmap,
-)
+private class QueueEntry(val uid: Long, val beatmap: Beatmap)

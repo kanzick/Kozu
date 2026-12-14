@@ -1,6 +1,7 @@
 package vn.kozu.data.local
 
 import android.content.Context
+import android.os.Build
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -45,9 +46,7 @@ import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UpdateChannel
 import vn.kozu.domain.model.YourMixStyle
 
-class SettingsStore(
-    context: Context,
-) {
+class SettingsStore(context: Context) {
     private val appContext = context.applicationContext
     private val store = appContext.appDataStore
     private val prefsCache =
@@ -105,9 +104,6 @@ class SettingsStore(
         get() =
             PaletteStyle.fromKey(prefsCache.getString("palette_style", PaletteStyle.TONAL_SPOT.key))
 
-    val cachedRefreshRate: Int
-        get() = prefsCache.getInt("refresh_rate", 0)
-
     val cachedPerformanceMode: Boolean
         get() = prefsCache.getBoolean("performance_mode", false)
 
@@ -145,9 +141,19 @@ class SettingsStore(
         val libraryGrid = booleanPreferencesKey("library_grid")
         val playbackIcon = stringPreferencesKey("playback_icon")
         val paletteStyle = stringPreferencesKey("palette_style")
-        val refreshRate = intPreferencesKey("refresh_rate")
         val performanceMode = booleanPreferencesKey("performance_mode")
         val liquidGlass = booleanPreferencesKey("liquid_glass")
+        val glassBlur = intPreferencesKey("glass_blur")
+        val glassLens = intPreferencesKey("glass_lens")
+        val glassTint = intPreferencesKey("glass_tint")
+        val glassVibrancy = intPreferencesKey("glass_vibrancy")
+        val glassDispersion = booleanPreferencesKey("glass_dispersion")
+        val glassNav = booleanPreferencesKey("glass_nav")
+        val glassMini = booleanPreferencesKey("glass_mini")
+        val glassPopups = booleanPreferencesKey("glass_popups")
+        val pauseListenHistory = booleanPreferencesKey("pause_listen_history")
+        val pauseSearchHistory = booleanPreferencesKey("pause_search_history")
+        val disableScreenshot = booleanPreferencesKey("disable_screenshot")
         val blurPlayer = booleanPreferencesKey("blur_player")
         val blurIntensity = intPreferencesKey("blur_intensity")
         val showFileInfo = booleanPreferencesKey("show_file_info")
@@ -231,10 +237,7 @@ class SettingsStore(
             }
             .distinctUntilChanged()
 
-    suspend fun setLibrarySortPreferences(
-        mode: String,
-        ascending: Boolean,
-    ) {
+    suspend fun setLibrarySortPreferences(mode: String, ascending: Boolean) {
         val allowed = setOf("recent", "title", "artist", "mapper", "custom")
         store.edit { prefs ->
             prefs[Keys.librarySortMode] = mode.takeIf { it in allowed } ?: "recent"
@@ -260,10 +263,7 @@ class SettingsStore(
             .map { prefs -> decodeLibraryCustomOrders(prefs[Keys.libraryCustomOrder]) }
             .distinctUntilChanged()
 
-    suspend fun setLibraryCustomOrder(
-        collection: String,
-        beatmapIds: List<Long>,
-    ) {
+    suspend fun setLibraryCustomOrder(collection: String, beatmapIds: List<Long>) {
         val allowed = setOf("songs", "liked", "downloads", "game")
         if (collection !in allowed) return
         store.edit { prefs ->
@@ -271,9 +271,7 @@ class SettingsStore(
             current[collection] =
                 beatmapIds.asSequence().filter { it > 0L }.distinct().take(20_000).toList()
             val json = JSONObject()
-            current.forEach { (key, ids) ->
-                if (key in allowed) json.put(key, JSONArray(ids))
-            }
+            current.forEach { (key, ids) -> if (key in allowed) json.put(key, JSONArray(ids)) }
             prefs[Keys.libraryCustomOrder] = json.toString()
         }
     }
@@ -314,7 +312,7 @@ class SettingsStore(
                         osuClientSecret = prefs[Keys.clientSecret].orEmpty(),
                         streamMode = StreamMode.fromKey(prefs[Keys.streamMode]),
                         wifiOnlyStreaming = prefs[Keys.wifiOnlyStreaming] ?: false,
-                        streamCacheMb = prefs[Keys.streamCacheMb] ?: 256,
+                        streamCacheMb = prefs[Keys.streamCacheMb] ?: 128,
                         skipSilence = prefs[Keys.skipSilence] ?: false,
                         equalizerEnabled = prefs[Keys.equalizerEnabled] ?: false,
                         equalizerGains = decodeEqualizerGains(prefs[Keys.equalizerGains]),
@@ -340,9 +338,21 @@ class SettingsStore(
                         libraryGrid = prefs[Keys.libraryGrid] ?: false,
                         playbackIcon = PlaybackIcon.fromKey(prefs[Keys.playbackIcon]),
                         paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
-                        refreshRate = prefs[Keys.refreshRate] ?: 0,
                         performanceMode = prefs[Keys.performanceMode] ?: false,
-                        liquidGlass = prefs[Keys.liquidGlass] ?: false,
+                        liquidGlass =
+                            prefs[Keys.liquidGlass]
+                                ?: (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
+                        glassBlur = (prefs[Keys.glassBlur] ?: 6).coerceIn(0, 24),
+                        glassLens = (prefs[Keys.glassLens] ?: 70).coerceIn(0, 100),
+                        glassTint = (prefs[Keys.glassTint] ?: 20).coerceIn(0, 60),
+                        glassVibrancy = (prefs[Keys.glassVibrancy] ?: 80).coerceIn(0, 100),
+                        glassDispersion = prefs[Keys.glassDispersion] ?: true,
+                        glassNav = prefs[Keys.glassNav] ?: true,
+                        glassMini = prefs[Keys.glassMini] ?: true,
+                        glassPopups = prefs[Keys.glassPopups] ?: true,
+                        pauseListenHistory = prefs[Keys.pauseListenHistory] ?: false,
+                        pauseSearchHistory = prefs[Keys.pauseSearchHistory] ?: false,
+                        disableScreenshot = prefs[Keys.disableScreenshot] ?: false,
                         blurPlayer = prefs[Keys.blurPlayer] ?: true,
                         blurIntensity = (prefs[Keys.blurIntensity] ?: 72).coerceIn(0, 120),
                         showFileInfo = prefs[Keys.showFileInfo] ?: false,
@@ -352,11 +362,11 @@ class SettingsStore(
                         mixSize = MixSize.fromCount(prefs[Keys.mixSize]),
                         artworkQualityWifi =
                             ArtworkQuality.fromKey(
-                                prefs[Keys.artworkQualityWifi] ?: ArtworkQuality.HIGH.key,
+                                prefs[Keys.artworkQualityWifi] ?: ArtworkQuality.HIGH.key
                             ),
                         artworkQualityMobile =
                             ArtworkQuality.fromKey(prefs[Keys.artworkQualityMobile]),
-                        imageCacheMb = (prefs[Keys.imageCacheMb] ?: 64).coerceIn(16, 256),
+                        imageCacheMb = (prefs[Keys.imageCacheMb] ?: 32).coerceIn(16, 256),
                         keepPlayingAfterClose = prefs[Keys.keepPlayingAfterClose] ?: true,
                         resumeOnHeadset = prefs[Keys.resumeOnHeadset] ?: false,
                         pauseOnHeadsetDisconnect = prefs[Keys.pauseOnHeadsetDisconnect] ?: true,
@@ -462,9 +472,8 @@ class SettingsStore(
 
     suspend fun setAppStyle(style: AppStyle) = store.edit { it[Keys.appStyle] = style.key }
 
-    suspend fun setNavigationStyle(style: NavigationStyle) = store.edit {
-        it[Keys.navigationStyle] = style.key
-    }
+    suspend fun setNavigationStyle(style: NavigationStyle) =
+        store.edit { it[Keys.navigationStyle] = style.key }
 
     suspend fun setStartTab(tab: StartTab) {
         withContext(Dispatchers.IO) {
@@ -495,15 +504,13 @@ class SettingsStore(
         store.edit { it[Keys.themePreset] = preset.key }
     }
 
-    suspend fun setDisplayName(name: String) = store.edit {
-        it[Keys.displayName] = name.trim().take(24)
-    }
+    suspend fun setDisplayName(name: String) =
+        store.edit { it[Keys.displayName] = name.trim().take(24) }
 
     suspend fun setStreamMode(mode: StreamMode) = store.edit { it[Keys.streamMode] = mode.key }
 
-    suspend fun setWifiOnlyStreaming(enabled: Boolean) = store.edit {
-        it[Keys.wifiOnlyStreaming] = enabled
-    }
+    suspend fun setWifiOnlyStreaming(enabled: Boolean) =
+        store.edit { it[Keys.wifiOnlyStreaming] = enabled }
 
     suspend fun setStreamCacheMb(mb: Int) {
         val normalized = mb.coerceIn(64, 2048)
@@ -517,38 +524,32 @@ class SettingsStore(
 
     suspend fun setSkipSilence(enabled: Boolean) = store.edit { it[Keys.skipSilence] = enabled }
 
-    suspend fun setEqualizerEnabled(enabled: Boolean) = store.edit {
-        it[Keys.equalizerEnabled] = enabled
-    }
+    suspend fun setEqualizerEnabled(enabled: Boolean) =
+        store.edit { it[Keys.equalizerEnabled] = enabled }
 
     suspend fun setEqualizerGains(gains: List<Float>) {
         require(gains.size == EQUALIZER_BAND_COUNT)
         require(gains.all(Float::isFinite))
         store.edit {
             it[Keys.equalizerGains] =
-                gains.joinToString(",") { gain ->
-                    gain.coerceIn(-1f, 1f).toString()
-                }
+                gains.joinToString(",") { gain -> gain.coerceIn(-1f, 1f).toString() }
         }
     }
 
     suspend fun setKeepFullBeatmap(enabled: Boolean) = store.edit { it[Keys.keepFull] = enabled }
 
-    suspend fun setWifiOnlyDownloads(enabled: Boolean) = store.edit {
-        it[Keys.wifiOnlyDownloads] = enabled
-    }
+    suspend fun setWifiOnlyDownloads(enabled: Boolean) =
+        store.edit { it[Keys.wifiOnlyDownloads] = enabled }
 
-    suspend fun setAutoUpdateDownloads(enabled: Boolean) = store.edit {
-        it[Keys.autoUpdate] = enabled
-    }
+    suspend fun setAutoUpdateDownloads(enabled: Boolean) =
+        store.edit { it[Keys.autoUpdate] = enabled }
 
     suspend fun setShowExplicit(enabled: Boolean) = store.edit { it[Keys.explicit] = enabled }
 
     suspend fun setModeFilter(filter: ModeFilter) = store.edit { it[Keys.modeFilter] = filter.key }
 
-    suspend fun setStatusFilters(filters: Set<StatusFilter>) = store.edit {
-        it[Keys.statusFilter] = StatusFilter.encode(filters)
-    }
+    suspend fun setStatusFilters(filters: Set<StatusFilter>) =
+        store.edit { it[Keys.statusFilter] = StatusFilter.encode(filters) }
 
     suspend fun setStatusFilter(filter: StatusFilter) = setStatusFilters(setOf(filter))
 
@@ -571,30 +572,22 @@ class SettingsStore(
         }
     }
 
-    suspend fun setLibraryNavigationMode(mode: LibraryNavigationMode) = store.edit {
-        it[Keys.libraryNavigationMode] = mode.key
-    }
+    suspend fun setLibraryNavigationMode(mode: LibraryNavigationMode) =
+        store.edit { it[Keys.libraryNavigationMode] = mode.key }
 
-    suspend fun setLibraryDensity(density: LibraryDensity) = store.edit {
-        it[Keys.libraryDensity] = density.key
-    }
+    suspend fun setLibraryDensity(density: LibraryDensity) =
+        store.edit { it[Keys.libraryDensity] = density.key }
 
     suspend fun setLibraryGrid(enabled: Boolean) = store.edit { it[Keys.libraryGrid] = enabled }
 
-    suspend fun setPlaybackIcon(icon: PlaybackIcon) = store.edit {
-        it[Keys.playbackIcon] = icon.key
-    }
+    suspend fun setPlaybackIcon(icon: PlaybackIcon) =
+        store.edit { it[Keys.playbackIcon] = icon.key }
 
     suspend fun setPaletteStyle(style: PaletteStyle) {
         withContext(Dispatchers.IO) {
             prefsCache.edit().putString("palette_style", style.key).commit()
         }
         store.edit { it[Keys.paletteStyle] = style.key }
-    }
-
-    suspend fun setRefreshRate(hertz: Int) {
-        withContext(Dispatchers.IO) { prefsCache.edit().putInt("refresh_rate", hertz).commit() }
-        store.edit { it[Keys.refreshRate] = hertz }
     }
 
     suspend fun setPerformanceMode(enabled: Boolean) {
@@ -606,33 +599,56 @@ class SettingsStore(
 
     suspend fun setLiquidGlass(enabled: Boolean) = store.edit { it[Keys.liquidGlass] = enabled }
 
+    suspend fun setGlassBlur(value: Int) = store.edit { it[Keys.glassBlur] = value.coerceIn(0, 24) }
+
+    suspend fun setGlassLens(value: Int) =
+        store.edit { it[Keys.glassLens] = value.coerceIn(0, 100) }
+
+    suspend fun setGlassTint(value: Int) = store.edit { it[Keys.glassTint] = value.coerceIn(0, 60) }
+
+    suspend fun setGlassVibrancy(value: Int) =
+        store.edit { it[Keys.glassVibrancy] = value.coerceIn(0, 100) }
+
+    suspend fun setGlassDispersion(enabled: Boolean) =
+        store.edit { it[Keys.glassDispersion] = enabled }
+
+    suspend fun setGlassNav(enabled: Boolean) = store.edit { it[Keys.glassNav] = enabled }
+
+    suspend fun setGlassMini(enabled: Boolean) = store.edit { it[Keys.glassMini] = enabled }
+
+    suspend fun setGlassPopups(enabled: Boolean) = store.edit { it[Keys.glassPopups] = enabled }
+
+    suspend fun setPauseListenHistory(enabled: Boolean) =
+        store.edit { it[Keys.pauseListenHistory] = enabled }
+
+    suspend fun setPauseSearchHistory(enabled: Boolean) =
+        store.edit { it[Keys.pauseSearchHistory] = enabled }
+
+    suspend fun setDisableScreenshot(enabled: Boolean) =
+        store.edit { it[Keys.disableScreenshot] = enabled }
+
     suspend fun setBlurPlayer(enabled: Boolean) = store.edit { it[Keys.blurPlayer] = enabled }
 
-    suspend fun setBlurIntensity(value: Int) = store.edit {
-        it[Keys.blurIntensity] = value.coerceIn(0, 120)
-    }
+    suspend fun setBlurIntensity(value: Int) =
+        store.edit { it[Keys.blurIntensity] = value.coerceIn(0, 120) }
 
     suspend fun setShowFileInfo(enabled: Boolean) = store.edit { it[Keys.showFileInfo] = enabled }
 
-    suspend fun setCompactNavigation(enabled: Boolean) = store.edit {
-        it[Keys.compactNavigation] = enabled
-    }
+    suspend fun setCompactNavigation(enabled: Boolean) =
+        store.edit { it[Keys.compactNavigation] = enabled }
 
-    suspend fun setNavCornerRadius(value: Int) = store.edit {
-        it[Keys.navCornerRadius] = value.coerceIn(0, 32)
-    }
+    suspend fun setNavCornerRadius(value: Int) =
+        store.edit { it[Keys.navCornerRadius] = value.coerceIn(0, 32) }
 
     suspend fun setShowMixCard(enabled: Boolean) = store.edit { it[Keys.showMixCard] = enabled }
 
     suspend fun setMixSize(size: MixSize) = store.edit { it[Keys.mixSize] = size.count }
 
-    suspend fun setArtworkQualityWifi(quality: ArtworkQuality) = store.edit {
-        it[Keys.artworkQualityWifi] = quality.key
-    }
+    suspend fun setArtworkQualityWifi(quality: ArtworkQuality) =
+        store.edit { it[Keys.artworkQualityWifi] = quality.key }
 
-    suspend fun setArtworkQualityMobile(quality: ArtworkQuality) = store.edit {
-        it[Keys.artworkQualityMobile] = quality.key
-    }
+    suspend fun setArtworkQualityMobile(quality: ArtworkQuality) =
+        store.edit { it[Keys.artworkQualityMobile] = quality.key }
 
     suspend fun setImageCacheMb(value: Int) {
         val normalized = value.coerceIn(16, 256)
@@ -644,21 +660,17 @@ class SettingsStore(
         store.edit { it[Keys.imageCacheMb] = normalized }
     }
 
-    suspend fun setKeepPlayingAfterClose(enabled: Boolean) = store.edit {
-        it[Keys.keepPlayingAfterClose] = enabled
-    }
+    suspend fun setKeepPlayingAfterClose(enabled: Boolean) =
+        store.edit { it[Keys.keepPlayingAfterClose] = enabled }
 
-    suspend fun setResumeOnHeadset(enabled: Boolean) = store.edit {
-        it[Keys.resumeOnHeadset] = enabled
-    }
+    suspend fun setResumeOnHeadset(enabled: Boolean) =
+        store.edit { it[Keys.resumeOnHeadset] = enabled }
 
-    suspend fun setPauseOnHeadsetDisconnect(enabled: Boolean) = store.edit {
-        it[Keys.pauseOnHeadsetDisconnect] = enabled
-    }
+    suspend fun setPauseOnHeadsetDisconnect(enabled: Boolean) =
+        store.edit { it[Keys.pauseOnHeadsetDisconnect] = enabled }
 
-    suspend fun setCrossfade(duration: CrossfadeDuration) = store.edit {
-        it[Keys.crossfade] = duration.key
-    }
+    suspend fun setCrossfade(duration: CrossfadeDuration) =
+        store.edit { it[Keys.crossfade] = duration.key }
 
     suspend fun setHiFiMode(enabled: Boolean) {
         withContext(Dispatchers.IO) {
@@ -669,9 +681,8 @@ class SettingsStore(
         store.edit { it[Keys.hiFiMode] = enabled }
     }
 
-    suspend fun setHardwareOffload(enabled: Boolean) = store.edit {
-        it[Keys.hardwareOffload] = enabled
-    }
+    suspend fun setHardwareOffload(enabled: Boolean) =
+        store.edit { it[Keys.hardwareOffload] = enabled }
 
     suspend fun setRememberShuffle(enabled: Boolean) {
         withContext(Dispatchers.IO) {
@@ -682,9 +693,8 @@ class SettingsStore(
         store.edit { it[Keys.rememberShuffle] = enabled }
     }
 
-    suspend fun setShowQueueHistory(enabled: Boolean) = store.edit {
-        it[Keys.showQueueHistory] = enabled
-    }
+    suspend fun setShowQueueHistory(enabled: Boolean) =
+        store.edit { it[Keys.showQueueHistory] = enabled }
 
     suspend fun setAutoplay(enabled: Boolean) = store.edit { it[Keys.autoplay] = enabled }
 
@@ -694,106 +704,90 @@ class SettingsStore(
 
     suspend fun setPreloadNext(enabled: Boolean) = store.edit { it[Keys.preloadNext] = enabled }
 
-    suspend fun setBassBoost(value: Int) = store.edit {
-        it[Keys.bassBoost] = value.coerceIn(0, 1000)
-    }
+    suspend fun setBassBoost(value: Int) =
+        store.edit { it[Keys.bassBoost] = value.coerceIn(0, 1000) }
 
-    suspend fun setVirtualizer(value: Int) = store.edit {
-        it[Keys.virtualizer] = value.coerceIn(0, 1000)
-    }
+    suspend fun setVirtualizer(value: Int) =
+        store.edit { it[Keys.virtualizer] = value.coerceIn(0, 1000) }
 
     suspend fun setLoudness(value: Int) = store.edit { it[Keys.loudness] = value.coerceIn(0, 1000) }
 
-    suspend fun setHapticFeedback(enabled: Boolean) = store.edit {
-        it[Keys.hapticFeedback] = enabled
-    }
+    suspend fun setHapticFeedback(enabled: Boolean) =
+        store.edit { it[Keys.hapticFeedback] = enabled }
 
-    suspend fun setAutoOpenPlayer(enabled: Boolean) = store.edit {
-        it[Keys.autoOpenPlayer] = enabled
-    }
+    suspend fun setAutoOpenPlayer(enabled: Boolean) =
+        store.edit { it[Keys.autoOpenPlayer] = enabled }
 
     suspend fun setArtworkSwipe(enabled: Boolean) = store.edit { it[Keys.artworkSwipe] = enabled }
 
     suspend fun setKeepScreenOn(enabled: Boolean) = store.edit { it[Keys.keepScreenOn] = enabled }
 
-    suspend fun setDoubleTapSearch(enabled: Boolean) = store.edit {
-        it[Keys.doubleTapSearch] = enabled
-    }
+    suspend fun setDoubleTapSearch(enabled: Boolean) =
+        store.edit { it[Keys.doubleTapSearch] = enabled }
 
     suspend fun setPreferUnicode(enabled: Boolean) = store.edit { it[Keys.preferUnicode] = enabled }
 
     suspend fun setShowMapper(enabled: Boolean) = store.edit { it[Keys.showMapper] = enabled }
 
-    suspend fun setQuickPicksSource(source: QuickPicksSource) = store.edit {
-        it[Keys.quickPicksSource] = source.key
-    }
+    suspend fun setQuickPicksSource(source: QuickPicksSource) =
+        store.edit { it[Keys.quickPicksSource] = source.key }
 
-    suspend fun setQuickPicksLayout(layout: QuickPicksLayout) = store.edit {
-        it[Keys.quickPicksLayout] = layout.key
-    }
+    suspend fun setQuickPicksLayout(layout: QuickPicksLayout) =
+        store.edit { it[Keys.quickPicksLayout] = layout.key }
 
-    suspend fun setYourMixStyle(style: YourMixStyle) = store.edit {
-        it[Keys.yourMixStyle] = style.key
-    }
+    suspend fun setYourMixStyle(style: YourMixStyle) =
+        store.edit { it[Keys.yourMixStyle] = style.key }
 
-    suspend fun setMotionBlur(level: MotionBlurLevel) = store.edit {
-        it[Keys.motionBlur] = level.key
-    }
+    suspend fun setMotionBlur(level: MotionBlurLevel) =
+        store.edit { it[Keys.motionBlur] = level.key }
 
     suspend fun setTopSize(size: TopSize) = store.edit { it[Keys.topSize] = size.count }
 
-    suspend fun setAutoSyncLibrary(enabled: Boolean) = store.edit {
-        it[Keys.autoSyncLibrary] = enabled
-    }
+    suspend fun setAutoSyncLibrary(enabled: Boolean) =
+        store.edit { it[Keys.autoSyncLibrary] = enabled }
 
-    suspend fun setDownloadLimitMb(value: Int) = store.edit {
-        it[Keys.downloadLimitMb] = value.coerceAtLeast(0)
-    }
+    suspend fun setDownloadLimitMb(value: Int) =
+        store.edit { it[Keys.downloadLimitMb] = value.coerceAtLeast(0) }
 
-    suspend fun setAutoCleanCache(enabled: Boolean) = store.edit {
-        it[Keys.autoCleanCache] = enabled
-    }
+    suspend fun setAutoCleanCache(enabled: Boolean) =
+        store.edit { it[Keys.autoCleanCache] = enabled }
 
     suspend fun setLocalAutoScan(enabled: Boolean) = store.edit { it[Keys.localAutoScan] = enabled }
 
-    suspend fun setLocalMinDurationSec(seconds: Int) = store.edit {
-        it[Keys.localMinDurationSec] = seconds.coerceIn(0, 600)
-    }
+    suspend fun setLocalMinDurationSec(seconds: Int) =
+        store.edit { it[Keys.localMinDurationSec] = seconds.coerceIn(0, 600) }
 
-    suspend fun setShowQuickPicks(enabled: Boolean) = store.edit {
-        it[Keys.showQuickPicks] = enabled
-    }
+    suspend fun setShowQuickPicks(enabled: Boolean) =
+        store.edit { it[Keys.showQuickPicks] = enabled }
 
-    suspend fun setLazerReplaceExisting(enabled: Boolean) = store.edit {
-        it[Keys.lazerReplaceExisting] = enabled
-    }
+    suspend fun setLazerReplaceExisting(enabled: Boolean) =
+        store.edit { it[Keys.lazerReplaceExisting] = enabled }
 
-    suspend fun setLazerAddToGame(enabled: Boolean) = store.edit {
-        it[Keys.lazerAddToGame] = enabled
-    }
+    suspend fun setLazerAddToGame(enabled: Boolean) =
+        store.edit { it[Keys.lazerAddToGame] = enabled }
 
-    suspend fun setAutoUpdateCheck(enabled: Boolean) = store.edit {
-        it[Keys.autoUpdateCheck] = enabled
-    }
+    suspend fun setAutoUpdateCheck(enabled: Boolean) =
+        store.edit { it[Keys.autoUpdateCheck] = enabled }
 
-    suspend fun setLastUpdateCheck(timeMillis: Long) = store.edit {
-        it[Keys.lastUpdateCheck] = timeMillis
-    }
+    suspend fun setLastUpdateCheck(timeMillis: Long) =
+        store.edit { it[Keys.lastUpdateCheck] = timeMillis }
 
-    suspend fun setUpdateChannel(channel: UpdateChannel) = store.edit {
-        if (it[Keys.updateChannel] != channel.key) {
-            it[Keys.updateChannel] = channel.key
-            it[Keys.lastUpdateCheck] = 0L
+    suspend fun setUpdateChannel(channel: UpdateChannel) =
+        store.edit {
+            if (it[Keys.updateChannel] != channel.key) {
+                it[Keys.updateChannel] = channel.key
+                it[Keys.lastUpdateCheck] = 0L
+            }
         }
-    }
 
-    suspend fun setProxy(proxy: ProxySettings) = store.edit {
-        it[Keys.proxyType] = proxy.type.key
-        it[Keys.proxyHost] = proxy.host.trim()
-        it[Keys.proxyPort] = proxy.port
-        it[Keys.proxyUser] = proxy.username
-        it[Keys.proxyPass] = proxy.password
-    }
+    suspend fun setProxy(proxy: ProxySettings) =
+        store.edit {
+            it[Keys.proxyType] = proxy.type.key
+            it[Keys.proxyHost] = proxy.host.trim()
+            it[Keys.proxyPort] = proxy.port
+            it[Keys.proxyUser] = proxy.username
+            it[Keys.proxyPass] = proxy.password
+        }
 
     suspend fun resetAll() {
         withContext(Dispatchers.IO) { prefsCache.edit().clear().commit() }
@@ -811,17 +805,18 @@ class SettingsStore(
             .filterKeys { it !in SENSITIVE_KEYS }
             .mapValues { it.value }
 
-    suspend fun importPreferences(values: Map<String, Any?>) = store.edit { prefs ->
-        values.forEach { (name, value) ->
-            if (name in SENSITIVE_KEYS) return@forEach
-            when (value) {
-                is Boolean -> prefs[booleanPreferencesKey(name)] = value
-                is Int -> prefs[intPreferencesKey(name)] = value
-                is Long -> prefs[longPreferencesKey(name)] = value
-                is String -> prefs[stringPreferencesKey(name)] = value
+    suspend fun importPreferences(values: Map<String, Any?>) =
+        store.edit { prefs ->
+            values.forEach { (name, value) ->
+                if (name in SENSITIVE_KEYS) return@forEach
+                when (value) {
+                    is Boolean -> prefs[booleanPreferencesKey(name)] = value
+                    is Int -> prefs[intPreferencesKey(name)] = value
+                    is Long -> prefs[longPreferencesKey(name)] = value
+                    is String -> prefs[stringPreferencesKey(name)] = value
+                }
             }
         }
-    }
 
     fun syncStartupCache(settings: AppSettings) {
         prefsCache
@@ -834,42 +829,39 @@ class SettingsStore(
             .putString("app_font", settings.appFont.key)
             .putString("palette_style", settings.paletteStyle.key)
             .putString("appearance_json", settings.appearance.toJson())
-            .putInt("refresh_rate", settings.refreshRate)
             .putBoolean("performance_mode", settings.performanceMode)
             .apply()
     }
 
-    suspend fun setOsuCredentials(
-        clientId: String,
-        clientSecret: String,
-    ) = store.edit {
-        it[Keys.clientId] = clientId.trim()
-        it[Keys.clientSecret] = clientSecret.trim()
-    }
+    suspend fun setOsuCredentials(clientId: String, clientSecret: String) =
+        store.edit {
+            it[Keys.clientId] = clientId.trim()
+            it[Keys.clientSecret] = clientSecret.trim()
+        }
 
-    suspend fun setMirrorEnabled(
-        id: String,
-        enabled: Boolean,
-    ) = store.edit { prefs ->
-        val current =
-            prefs[Keys.disabledMirrors]
-                .orEmpty()
-                .split(',')
-                .filter { it.isNotBlank() }
-                .toMutableSet()
-        if (enabled) current.remove(id) else current.add(id)
-        prefs[Keys.disabledMirrors] = current.joinToString(",")
-    }
+    suspend fun setMirrorEnabled(id: String, enabled: Boolean) =
+        store.edit { prefs ->
+            val current =
+                prefs[Keys.disabledMirrors]
+                    .orEmpty()
+                    .split(',')
+                    .filter { it.isNotBlank() }
+                    .toMutableSet()
+            if (enabled) current.remove(id) else current.add(id)
+            prefs[Keys.disabledMirrors] = current.joinToString(",")
+        }
 
-    suspend fun addCustomMirror(mirror: Mirror) = store.edit { prefs ->
-        val current = decodeMirrors(prefs[Keys.customMirrors]).filterNot { it.id == mirror.id }
-        prefs[Keys.customMirrors] = encodeMirrors(current + mirror)
-    }
+    suspend fun addCustomMirror(mirror: Mirror) =
+        store.edit { prefs ->
+            val current = decodeMirrors(prefs[Keys.customMirrors]).filterNot { it.id == mirror.id }
+            prefs[Keys.customMirrors] = encodeMirrors(current + mirror)
+        }
 
-    suspend fun removeCustomMirror(id: String) = store.edit { prefs ->
-        prefs[Keys.customMirrors] =
-            encodeMirrors(decodeMirrors(prefs[Keys.customMirrors]).filterNot { it.id == id })
-    }
+    suspend fun removeCustomMirror(id: String) =
+        store.edit { prefs ->
+            prefs[Keys.customMirrors] =
+                encodeMirrors(decodeMirrors(prefs[Keys.customMirrors]).filterNot { it.id == id })
+        }
 
     suspend fun addRecentSearch(query: String) {
         val value = query.trim().replace('\n', ' ')
@@ -883,13 +875,14 @@ class SettingsStore(
         }
     }
 
-    suspend fun removeRecentSearch(query: String) = store.edit { prefs ->
-        val updated =
-            prefs[Keys.recentSearches].orEmpty().split('\n').filter {
-                it.isNotBlank() && it != query
-            }
-        prefs[Keys.recentSearches] = updated.joinToString("\n")
-    }
+    suspend fun removeRecentSearch(query: String) =
+        store.edit { prefs ->
+            val updated =
+                prefs[Keys.recentSearches].orEmpty().split('\n').filter {
+                    it.isNotBlank() && it != query
+                }
+            prefs[Keys.recentSearches] = updated.joinToString("\n")
+        }
 
     suspend fun clearRecentSearches() = store.edit { it.remove(Keys.recentSearches) }
 
@@ -911,7 +904,7 @@ class SettingsStore(
                     .put("name", it.name)
                     .put("download", it.downloadUrl)
                     .put("preview", it.previewUrl)
-                    .put("referer", it.referer),
+                    .put("referer", it.referer)
             )
         }
         return array.toString()
@@ -946,7 +939,7 @@ class SettingsStore(
             ThemeMode.fromKey(
                 context.applicationContext
                     .getSharedPreferences("kozu_theme_sync", Context.MODE_PRIVATE)
-                    .getString("theme_mode", "system"),
+                    .getString("theme_mode", "system")
             )
     }
 }

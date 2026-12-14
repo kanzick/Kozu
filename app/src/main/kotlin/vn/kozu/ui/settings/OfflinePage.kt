@@ -14,7 +14,6 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,15 +29,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.DateFormat
 import java.util.Date
 import vn.kozu.R
+import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
 
 @Composable
-fun OfflinePage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val syncing by viewModel.syncing.collectAsStateWithLifecycle()
@@ -108,7 +105,8 @@ fun OfflinePage(
                 title = deleteAllTitle,
                 description = deleteAllDesc,
                 onClick = { confirmDelete = true },
-                trailing = { PrefPill(deleteLabel, destructive = true) },
+                pill = deleteLabel,
+                pillDestructive = true,
             )
         }
         SettingsSection(title = stringResource(R.string.downloading)) {
@@ -134,7 +132,8 @@ fun OfflinePage(
                 title = syncTitle,
                 description = syncDesc,
                 onClick = { if (!syncing) viewModel.syncNow() },
-                trailing = { PrefPill(syncLabel, enabled = !syncing) },
+                pill = syncLabel,
+                pillEnabled = !syncing,
                 content =
                     if (syncing) {
                         {
@@ -183,7 +182,8 @@ fun OfflinePage(
                 title = clearTitle,
                 description = clearDesc,
                 onClick = { confirmClearLocal = true },
-                trailing = { PrefPill(deleteLabel, destructive = true) },
+                pill = deleteLabel,
+                pillDestructive = true,
             )
         }
     }
@@ -202,7 +202,7 @@ fun OfflinePage(
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        GlassAlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.delete_all_downloads)) },
@@ -214,7 +214,7 @@ fun OfflinePage(
                     onClick = {
                         confirmDelete = false
                         viewModel.deleteAllDownloads()
-                    },
+                    }
                 ) {
                     Text(stringResource(R.string.delete))
                 }

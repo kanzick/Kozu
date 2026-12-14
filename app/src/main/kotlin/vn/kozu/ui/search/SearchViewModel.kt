@@ -56,9 +56,7 @@ data class SearchUiState(
         get() = filters.trimmedQuery.isEmpty() && !filters.hasActiveFilters
 }
 
-class SearchViewModel(
-    private val container: AppContainer,
-) : ViewModel() {
+class SearchViewModel(private val container: AppContainer) : ViewModel() {
     private val _ui = MutableStateFlow(SearchUiState())
     val ui: StateFlow<SearchUiState> = _ui.asStateFlow()
 
@@ -121,9 +119,7 @@ class SearchViewModel(
 
     fun resetFilters() {
         val explicit = _ui.value.filters.explicit
-        applyFilters(
-            _ui.value.filters.resetFilters().copy(explicit = explicit),
-        )
+        applyFilters(_ui.value.filters.resetFilters().copy(explicit = explicit))
     }
 
     fun onCategoryChange(value: SearchCategory?) {
@@ -140,12 +136,15 @@ class SearchViewModel(
     fun remember() {
         val query = _ui.value.query.trim()
         if (query.isEmpty()) return
-        viewModelScope.launch { container.settings.addRecentSearch(query) }
+        viewModelScope.launch {
+            if (!container.settings.settings.first().pauseSearchHistory) {
+                container.settings.addRecentSearch(query)
+            }
+        }
     }
 
-    fun removeRecent(query: String) = viewModelScope.launch {
-        container.settings.removeRecentSearch(query)
-    }
+    fun removeRecent(query: String) =
+        viewModelScope.launch { container.settings.removeRecentSearch(query) }
 
     fun clearRecents() = viewModelScope.launch { container.settings.clearRecentSearches() }
 
@@ -195,38 +194,36 @@ class SearchViewModel(
             }
             return
         }
-        job = viewModelScope.launch {
-            if (delayMs > 0) delay(delayMs)
-            _ui.update {
-                it.copy(
-                    phase = SearchPhase.LOADING,
-                    error = null,
-                    hasMore = false,
-                    isLoadingMore = false,
-                )
+        job =
+            viewModelScope.launch {
+                if (delayMs > 0) delay(delayMs)
+                _ui.update {
+                    it.copy(
+                        phase = SearchPhase.LOADING,
+                        error = null,
+                        hasMore = false,
+                        isLoadingMore = false,
+                    )
+                }
+                val requested = _ui.value.filters
+                val result = browseSafely(requested, null)
+                if (token != generation) return@launch
+                cursor = result.nextCursor
+                _ui.update {
+                    it.copy(
+                        phase = SearchPhase.DONE,
+                        results =
+                            rankPage(requested, result.items).distinctBy { beatmap -> beatmap.id },
+                        total = result.total,
+                        source = result.source,
+                        error = result.error,
+                        hasMore = result.nextCursor != null,
+                    )
+                }
             }
-            val requested = _ui.value.filters
-            val result = browseSafely(requested, null)
-            if (token != generation) return@launch
-            cursor = result.nextCursor
-            _ui.update {
-                it.copy(
-                    phase = SearchPhase.DONE,
-                    results =
-                        rankPage(requested, result.items).distinctBy { beatmap -> beatmap.id },
-                    total = result.total,
-                    source = result.source,
-                    error = result.error,
-                    hasMore = result.nextCursor != null,
-                )
-            }
-        }
     }
 
-    private suspend fun browseSafely(
-        filters: BrowseFilters,
-        cursor: String?,
-    ): CatalogResult =
+    private suspend fun browseSafely(filters: BrowseFilters, cursor: String?): CatalogResult =
         try {
             container.catalog.browse(filters, cursor)
         } catch (cancelled: CancellationException) {
@@ -241,10 +238,7 @@ class SearchViewModel(
             )
         }
 
-    private fun rankPage(
-        filters: BrowseFilters,
-        items: List<Beatmap>,
-    ): List<Beatmap> =
+    private fun rankPage(filters: BrowseFilters, items: List<Beatmap>): List<Beatmap> =
         if (filters.sort.option == BrowseSortField.RELEVANCE && filters.trimmedQuery.isNotEmpty()) {
             runCatching {
                     SearchRanker.rank(OsuSearchSyntax.parse(filters.trimmedQuery).text, items)

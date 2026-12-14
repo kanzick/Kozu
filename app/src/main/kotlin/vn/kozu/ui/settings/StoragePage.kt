@@ -16,13 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +53,8 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.local.History
+import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.sheetContentMaxHeight
@@ -70,10 +70,7 @@ private enum class StorageConfirm {
 }
 
 @Composable
-fun StoragePage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val container = viewModel.appContainer
@@ -82,7 +79,7 @@ fun StoragePage(
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val history by
         container.history.history.collectAsStateWithLifecycle(
-            initialValue = vn.kozu.data.local.History(),
+            initialValue = vn.kozu.data.local.History()
         )
     val searches by
         container.settings.recentSearches.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -366,7 +363,7 @@ internal fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -379,16 +376,10 @@ internal fun ConfirmDialog(
 }
 
 @Composable
-private fun ReclaimCard(
-    shape: Shape,
-    total: Long,
-    stream: Long,
-    artwork: Long,
-    forgotten: Long,
-) {
+private fun ReclaimCard(shape: Shape, total: Long, stream: Long, artwork: Long, forgotten: Long) {
     val colors = MaterialTheme.colorScheme
     SettingCard(setting = null, shape = shape, onClick = null) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
             Text(
                 stringResource(R.string.reclaimable_space),
                 style = MaterialTheme.typography.titleSmall,
@@ -424,18 +415,12 @@ private fun ReclaimCard(
 }
 
 @Composable
-private fun Legend(
-    color: Color,
-    label: String,
-    bytes: Long,
-) {
+private fun Legend(color: Color, label: String, bytes: Long) {
     Row(
         modifier = Modifier.padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(color),
-        )
+        Box(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(color))
         Spacer(Modifier.width(10.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(
@@ -454,7 +439,7 @@ private fun ForgottenSheet(
     onDeleteAll: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState =
@@ -471,7 +456,7 @@ private fun ForgottenSheet(
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(bottom = 24.dp)
         ) {
             Text(
                 stringResource(R.string.forgotten_tracks),
@@ -510,12 +495,7 @@ private fun ForgottenSheet(
 }
 
 @Composable
-private fun ForgottenRow(
-    shape: Shape,
-    set: DownloadedSet,
-    daysAgo: Int,
-    onDelete: () -> Unit,
-) {
+private fun ForgottenRow(shape: Shape, set: DownloadedSet, daysAgo: Int, onDelete: () -> Unit) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),

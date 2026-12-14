@@ -43,14 +43,9 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         return buildImageLoader(context, limitMb)
     }
 
-    private fun buildImageLoader(
-        context: PlatformContext,
-        limitMb: Int,
-    ): ImageLoader =
+    private fun buildImageLoader(context: PlatformContext, limitMb: Int): ImageLoader =
         ImageLoader.Builder(context)
-            .components {
-                add(OkHttpNetworkFetcherFactory(callFactory = { container.httpClient }))
-            }
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.httpClient })) }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache").toOkioPath())
@@ -79,7 +74,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
     }
 
     private companion object {
-        const val DEFAULT_IMAGE_CACHE_MB = 64
+        const val DEFAULT_IMAGE_CACHE_MB = 32
         const val MIN_IMAGE_CACHE_MB = 16
         const val MAX_IMAGE_CACHE_MB = 256
         const val IMAGE_CACHE_PREFS = "kozu_theme_sync"

@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,6 +81,7 @@ import vn.kozu.game.mania.skin.SkinStore
 import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.EmptyState
+import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.SearchField
@@ -91,31 +91,20 @@ import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 
-private data class DifficultyEntry(
-    val song: SongEntry,
-    val difficulty: DifficultyRecord,
-)
+private data class DifficultyEntry(val song: SongEntry, val difficulty: DifficultyRecord)
 
 private sealed interface ChartListItem {
     val key: String
 
-    data class GroupHeader(
-        override val key: String,
-        val title: String,
-        val count: Int,
-    ) : ChartListItem
+    data class GroupHeader(override val key: String, val title: String, val count: Int) :
+        ChartListItem
 
-    data class Song(
-        val song: SongEntry,
-        val groupKey: String? = null,
-    ) : ChartListItem {
+    data class Song(val song: SongEntry, val groupKey: String? = null) : ChartListItem {
         override val key = "song:${song.songId}:${groupKey.orEmpty()}"
     }
 
-    data class Difficulty(
-        val entry: DifficultyEntry,
-        val groupKey: String? = null,
-    ) : ChartListItem {
+    data class Difficulty(val entry: DifficultyEntry, val groupKey: String? = null) :
+        ChartListItem {
         override val key =
             "difficulty:${entry.song.songId}:${entry.difficulty.osuFile}:${groupKey.orEmpty()}"
     }
@@ -187,9 +176,7 @@ fun PreviewStageScreen(
     val scope = rememberCoroutineScope()
     val playPreview: (SongEntry, DifficultyRecord) -> Unit = { song, difficulty ->
         previewError = null
-        module.playPreview(song, difficulty) { message ->
-            previewError = song.songId to message
-        }
+        module.playPreview(song, difficulty) { message -> previewError = song.songId to message }
     }
 
     fun openCollectionEditor(song: SongEntry) {
@@ -416,9 +403,10 @@ fun PreviewStageScreen(
             return@LaunchedEffect
         }
 
-        val rowIndex = listItems.indexOfFirst { item ->
-            item is ChartListItem.Song && item.song.songId == songId
-        }
+        val rowIndex =
+            listItems.indexOfFirst { item ->
+                item is ChartListItem.Song && item.song.songId == songId
+            }
         if (rowIndex < 0) return@LaunchedEffect
 
         val chartListStartIndex =
@@ -573,10 +561,7 @@ fun PreviewStageScreen(
     }
     DisposableEffect(module) { onDispose { module.stopPreview() } }
 
-    AutoRefreshBox(
-        onRefresh = { module.refresh() },
-        modifier = modifier.fillMaxSize(),
-    ) {
+    AutoRefreshBox(onRefresh = { module.refresh() }, modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -630,9 +615,10 @@ fun PreviewStageScreen(
                             icon = Icons.Rounded.Shuffle,
                             contentDescription = stringResource(R.string.random),
                             onClick = {
-                                val candidates = visibleSongs.flatMap { song ->
-                                    song.difficulties.map { difficulty -> song to difficulty }
-                                }
+                                val candidates =
+                                    visibleSongs.flatMap { song ->
+                                        song.difficulties.map { difficulty -> song to difficulty }
+                                    }
                                 candidates.randomOrNull()?.let { (song, difficulty) ->
                                     playPreview(song, difficulty)
                                     onDifficultyClick?.invoke(song, difficulty)
@@ -857,7 +843,7 @@ fun PreviewStageScreen(
                             title = stringResource(R.string.game_no_matching_maps),
                             message =
                                 stringResource(
-                                    R.string.try_another_title_artist_mapper_or_difficulty_name,
+                                    R.string.try_another_title_artist_mapper_or_difficulty_name
                                 ),
                             modifier = Modifier.padding(horizontal = 20.dp),
                         )
@@ -873,9 +859,7 @@ fun PreviewStageScreen(
                                         modifier =
                                             Modifier.padding(horizontal = 20.dp)
                                                 .fillMaxWidth()
-                                                .bounceClick(
-                                                    pressedScale = 0.99f,
-                                                ) {
+                                                .bounceClick(pressedScale = 0.99f) {
                                                     expandedGroups =
                                                         if (item.key in expandedGroups) {
                                                             expandedGroups - item.key
@@ -975,7 +959,7 @@ fun PreviewStageScreen(
     }
 
     deleteTarget?.let { song ->
-        AlertDialog(
+        GlassAlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { if (deletingSongId == null) deleteTarget = null },
             title = { Text(stringResource(R.string.delete_map)) },
@@ -987,11 +971,9 @@ fun PreviewStageScreen(
                             song.displayTitle.ifBlank {
                                 stringResource(R.string.beatmap_number, song.songId)
                             },
-                        ),
+                        )
                     )
-                    deleteError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error)
-                    }
+                    deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },
             confirmButton = {
@@ -1019,15 +1001,12 @@ fun PreviewStageScreen(
                 ) {
                     Text(
                         if (deletingSongId == song.songId) stringResource(R.string.game_deleting)
-                        else stringResource(R.string.delete),
+                        else stringResource(R.string.delete)
                     )
                 }
             },
             dismissButton = {
-                TextButton(
-                    enabled = deletingSongId == null,
-                    onClick = { deleteTarget = null },
-                ) {
+                TextButton(enabled = deletingSongId == null, onClick = { deleteTarget = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -1035,7 +1014,7 @@ fun PreviewStageScreen(
     }
 
     collectionTarget?.let { song ->
-        AlertDialog(
+        GlassAlertDialog(
             containerColor = popupContainerColor(),
             onDismissRequest = { collectionTarget = null },
             title = { Text(stringResource(R.string.collections)) },
@@ -1078,7 +1057,7 @@ fun PreviewStageScreen(
                                     collectionDraft = collectionDraft + name
                                     newCollection = ""
                                 }
-                            },
+                            }
                         ) {
                             Text(stringResource(R.string.add))
                         }
@@ -1105,7 +1084,7 @@ fun PreviewStageScreen(
                                         ?: context.getString(R.string.game_save_collections_failed)
                             }
                         }
-                    },
+                    }
                 ) {
                     Text(stringResource(R.string.save))
                 }
@@ -1140,10 +1119,7 @@ private fun ChartSetCard(
 ) {
     val title = song.displayTitle.ifBlank { stringResource(R.string.beatmap_number, song.songId) }
     val artist = song.displayArtist.ifBlank { stringResource(R.string.game_unknown_artist) }
-    val beatmap =
-        remember(song.songId, title, artist) {
-            Beatmap(song.songId, title, artist)
-        }
+    val beatmap = remember(song.songId, title, artist) { Beatmap(song.songId, title, artist) }
 
     Surface(
         modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().animateContentSize(),
@@ -1290,11 +1266,7 @@ private fun ChartSetCard(
 }
 
 @Composable
-private fun DifficultyRow(
-    difficulty: DifficultyRecord,
-    score: ScoreRecord?,
-    onClick: () -> Unit,
-) {
+private fun DifficultyRow(difficulty: DifficultyRecord, score: ScoreRecord?, onClick: () -> Unit) {
     Surface(
         modifier = Modifier.bounceClick(pressedScale = 0.98f, onClick = onClick),
         shape = RoundedCornerShape(14.dp),
@@ -1369,10 +1341,7 @@ private fun fmt(value: Double): String =
         "%.1f".format(java.util.Locale.ROOT, value)
     }
 
-private enum class MapSort(
-    @param:StringRes val labelRes: Int,
-    val perDifficulty: Boolean = false,
-) {
+private enum class MapSort(@param:StringRes val labelRes: Int, val perDifficulty: Boolean = false) {
     DEFAULT(R.string.game_sort_default),
     CUSTOM(R.string.custom),
     TITLE(R.string.title),
@@ -1407,10 +1376,7 @@ private enum class MapGroup(
 
 private fun bpmKey(difficulty: DifficultyRecord) = "${difficulty.songId}|${difficulty.osuFile}"
 
-private fun readBpm(
-    folder: java.io.File,
-    difficulty: DifficultyRecord,
-): Double? = run {
+private fun readBpm(folder: java.io.File, difficulty: DifficultyRecord): Double? = run {
     var inTiming = false
     java.io.File(folder, difficulty.osuFile).useLines(Charsets.UTF_8) { lines ->
         for (raw in lines) {
@@ -1429,10 +1395,7 @@ private fun readBpm(
     }
 }
 
-private fun readLengthMs(
-    folder: java.io.File,
-    difficulty: DifficultyRecord,
-): Long {
+private fun readLengthMs(folder: java.io.File, difficulty: DifficultyRecord): Long {
     var inHitObjects = false
     var lastObjectTime = 0L
     java.io.File(folder, difficulty.osuFile).useLines(Charsets.UTF_8) { lines ->
@@ -1459,10 +1422,7 @@ private fun readLengthMs(
     return lastObjectTime
 }
 
-private fun applyGameCustomOrder(
-    songs: List<SongEntry>,
-    orderedIds: List<Long>,
-): List<SongEntry> {
+private fun applyGameCustomOrder(songs: List<SongEntry>, orderedIds: List<Long>): List<SongEntry> {
     if (songs.size < 2 || orderedIds.isEmpty()) return songs
     val byId = songs.associateBy { it.songId }
     val seen = orderedIds.toHashSet()
@@ -1563,12 +1523,12 @@ private fun buildChartListItems(
                 diffEntries.sortedWith(
                     compareBy<DifficultyEntry> {
                             rankSortValue(
-                                bestScores[it.song.songId]?.get(it.difficulty.version)?.rank,
+                                bestScores[it.song.songId]?.get(it.difficulty.version)?.rank
                             )
                         }
                         .thenByDescending {
                             bestScores[it.song.songId]?.get(it.difficulty.version)?.score ?: 0L
-                        },
+                        }
                 )
             }
 
@@ -1621,14 +1581,14 @@ private fun buildChartListItems(
                     "artist:${song.displayArtist}" to
                         song.displayArtist.ifBlank {
                             resources.getString(R.string.game_unknown_artist)
-                        },
+                        }
                 )
             }
 
             MapGroup.TITLE -> {
                 listOf(
                     "title:${song.displayTitle}" to
-                        song.displayTitle.ifBlank { resources.getString(R.string.game_untitled) },
+                        song.displayTitle.ifBlank { resources.getString(R.string.game_untitled) }
                 )
             }
 
@@ -1636,7 +1596,7 @@ private fun buildChartListItems(
                 val creator = diff?.creator ?: song.difficulties.firstOrNull()?.creator.orEmpty()
                 listOf(
                     "creator:$creator" to
-                        creator.ifBlank { resources.getString(R.string.game_unknown_mapper) },
+                        creator.ifBlank { resources.getString(R.string.game_unknown_mapper) }
                 )
             }
 
@@ -1646,7 +1606,7 @@ private fun buildChartListItems(
                 listOf(
                     "bpm:${low ?: -1}" to
                         (low?.let { resources.getString(R.string.game_bpm_range, it, it + 19) }
-                            ?: resources.getString(R.string.game_unknown_bpm)),
+                            ?: resources.getString(R.string.game_unknown_bpm))
                 )
             }
 
@@ -1657,14 +1617,14 @@ private fun buildChartListItems(
                     "length:${bucket ?: -1}" to
                         (bucket?.let {
                             resources.getString(R.string.game_length_range, it * 2, it * 2 + 2)
-                        } ?: resources.getString(R.string.game_unknown_length)),
+                        } ?: resources.getString(R.string.game_unknown_length))
                 )
             }
 
             MapGroup.DATE_ADDED -> {
                 listOf(
                     "added:${dateBucket(song.importedAt)}" to
-                        dateBucketLabel(song.importedAt, resources),
+                        dateBucketLabel(song.importedAt, resources)
                 )
             }
 
@@ -1677,7 +1637,7 @@ private fun buildChartListItems(
                 listOf(
                     "played:${dateBucket(latest ?: 0L)}" to
                         if (latest == null) resources.getString(R.string.game_never_played)
-                        else dateBucketLabel(latest, resources),
+                        else dateBucketLabel(latest, resources)
                 )
             }
 
@@ -1696,7 +1656,7 @@ private fun buildChartListItems(
                         "mine" to resources.getString(R.string.game_my_maps)
                     } else {
                         "others" to resources.getString(R.string.game_other_maps)
-                    },
+                    }
                 )
             }
         }
@@ -1718,7 +1678,7 @@ private fun buildChartListItems(
                         else -> 0
                     }
                 }
-                .thenBy { groupOrderValue(group, it.key, it.value.first) },
+                .thenBy { groupOrderValue(group, it.key, it.value.first) }
         )
     return buildList {
         orderedGroups.forEach { (key, value) ->
@@ -1727,7 +1687,7 @@ private fun buildChartListItems(
                     key,
                     "${value.first} (${value.second.size})",
                     value.second.size,
-                ),
+                )
             )
             if (key in expandedGroups) {
                 addAll(
@@ -1737,18 +1697,14 @@ private fun buildChartListItems(
                             is ChartListItem.Difficulty -> row.copy(groupKey = key)
                             is ChartListItem.GroupHeader -> row
                         }
-                    },
+                    }
                 )
             }
         }
     }
 }
 
-private fun groupOrderValue(
-    group: MapGroup,
-    key: String,
-    label: String,
-): String =
+private fun groupOrderValue(group: MapGroup, key: String, label: String): String =
     when (group) {
         MapGroup.DIFFICULTY,
         MapGroup.BPM,
@@ -1829,10 +1785,7 @@ private fun dateBucket(timestamp: Long): String {
     }
 }
 
-private fun dateBucketLabel(
-    timestamp: Long,
-    resources: Resources,
-): String =
+private fun dateBucketLabel(timestamp: Long, resources: Resources): String =
     when (dateBucket(timestamp)) {
         "today" -> resources.getString(R.string.game_today)
         "yesterday" -> resources.getString(R.string.game_yesterday)
@@ -1892,7 +1845,7 @@ private fun DifficultyCard(
                             add("${difficulty.circleSize.toInt()}K")
                             add(
                                 bpm?.let { stringResource(R.string.game_bpm_value, it.toInt()) }
-                                    ?: stringResource(R.string.game_unknown_bpm),
+                                    ?: stringResource(R.string.game_unknown_bpm)
                             )
                             lengthMs?.let { add(formatDuration(it)) }
                         }

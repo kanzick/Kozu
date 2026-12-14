@@ -8,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,6 +29,7 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.game.mania.skin.SkinRecord
 import vn.kozu.game.mania.skin.SkinStore
+import vn.kozu.ui.components.GlassDropdownMenu
 import vn.kozu.ui.components.popupContainerColor
 
 @Composable
@@ -126,7 +126,7 @@ internal fun SkinSelector(store: SkinStore) {
             enabled = !busy,
             onClick = { expanded = true },
         )
-        DropdownMenu(
+        GlassDropdownMenu(
             containerColor = popupContainerColor(),
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -168,11 +168,7 @@ internal fun SkinSelector(store: SkinStore) {
 }
 
 @Composable
-private fun SkinChoice(
-    name: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
+private fun SkinChoice(name: String, selected: Boolean, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(name) },
         trailingIcon = { if (selected) Icon(Icons.Rounded.Check, contentDescription = null) },

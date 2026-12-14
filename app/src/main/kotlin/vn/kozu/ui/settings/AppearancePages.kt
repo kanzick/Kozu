@@ -49,22 +49,15 @@ import vn.kozu.ui.player.PlayerDesignSheet
 import vn.kozu.util.AppStrings
 
 @Composable
-fun TypographyPage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun TypographyPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val appearance = settings.appearance
     val flex = settings.appFont.hasWidthAxis
 
     SettingsScaffold(title = stringResource(R.string.typography), onBack = onBack) {
         SettingsSection(stringResource(R.string.settings_font)) {
-            dropdown(
-                Setting.APP_FONT,
-                settings.appFont,
-                AppFont.entries.toList(),
-                { it.label },
-            ) { font ->
+            dropdown(Setting.APP_FONT, settings.appFont, AppFont.entries.toList(), { it.label }) {
+                font ->
                 viewModel.save { setAppFont(font) }
             }
         }
@@ -113,10 +106,7 @@ fun TypographyPage(
             custom { shape -> TypographyPreview(shape) }
         }
         SettingsSection(null) {
-            action(
-                Setting.RESET_TYPOGRAPHY,
-                label = AppStrings.get(R.string.reset),
-            ) {
+            action(Setting.RESET_TYPOGRAPHY, label = AppStrings.get(R.string.reset)) {
                 viewModel.save { setAppFont(AppFont.GOOGLE_SANS_FLEX) }
                 viewModel.updateAppearance {
                     copy(textScale = 100, fontWeightShift = 0, fontWidth = 100, fontRoundness = 100)
@@ -137,7 +127,7 @@ private fun weightLabel(shift: Int): String =
 private fun TypographyPreview(shape: Shape) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Column(
-            Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
@@ -162,10 +152,7 @@ private fun TypographyPreview(shape: Shape) {
 }
 
 @Composable
-fun PlayerStylePage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val appearance = settings.appearance
     var showDesigns by remember { mutableStateOf(false) }
@@ -364,10 +351,7 @@ fun PlayerStylePage(
 }
 
 @Composable
-private fun PlayerPreviewCard(
-    shape: Shape,
-    sliderStyle: SliderStyle,
-) {
+private fun PlayerPreviewCard(shape: Shape, sliderStyle: SliderStyle) {
     val sample = remember {
         Beatmap(id = 0L, title = "Dracula (feat. JENNIE)", artist = "Tame Impala")
     }
@@ -420,14 +404,11 @@ internal fun ShapeSwatch(shape: ArtworkShape) {
 }
 
 @Composable
-internal fun SliderPreviewCard(
-    shape: Shape,
-    style: SliderStyle,
-) {
+internal fun SliderPreviewCard(shape: Shape, style: SliderStyle) {
     var smooth by remember { mutableFloatStateOf(0.55f) }
     var stepped by remember { mutableFloatStateOf(4f) }
     SettingCard(setting = null, shape = shape, onClick = null) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
             Text(
                 stringResource(R.string.try_it),
                 style = MaterialTheme.typography.labelLarge,

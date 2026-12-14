@@ -50,14 +50,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -100,22 +98,27 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import vn.kozu.R
 import vn.kozu.domain.model.OsuProfile
+import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
+import vn.kozu.ui.components.glassCard
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassContentColor
 import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.MorphShape
 
 internal object HubDimens {
     val ScreenPadding = 16.dp
     val ContentMaxWidth = 840.dp
-    val TileMinHeight = 148.dp
+    val TileMinHeight = 164.dp
     val TileGap = 10.dp
     val TileWideBreakpoint = 600.dp
     val GlyphSize = 52.dp
     val GlyphIconSize = 26.dp
-    val ItemIconSize = 44.dp
+    val ItemIconSize = 48.dp
     val ItemIconInnerSize = 22.dp
-    val ItemMinHeight = 76.dp
+    val ItemMinHeight = 84.dp
     val ChevronSize = 20.dp
     val RevealOffset = 28.dp
     const val RevealStaggerMillis = 45L
@@ -142,9 +145,7 @@ internal data class HubTileData(
 )
 
 @Stable
-internal class HubRevealState(
-    private val animate: Boolean,
-) {
+internal class HubRevealState(private val animate: Boolean) {
     private val claimed = HashSet<Any>()
 
     var initialPass: Boolean = true
@@ -171,11 +172,7 @@ internal fun rememberHubRevealState(): HubRevealState {
 }
 
 @Composable
-internal fun Modifier.hubReveal(
-    state: HubRevealState,
-    key: Any,
-    order: Int,
-): Modifier {
+internal fun Modifier.hubReveal(state: HubRevealState, key: Any, order: Int): Modifier {
     val shouldAnimate = remember(state, key) { state.claim(key) }
     val progress = remember(state, key) { Animatable(if (shouldAnimate) 0f else 1f) }
     val offsetPx = with(LocalDensity.current) { HubDimens.RevealOffset.toPx() }
@@ -200,10 +197,7 @@ internal fun Modifier.hubReveal(
 }
 
 @Composable
-internal fun rememberHubFlash(
-    setting: Setting?,
-    bring: BringIntoViewRequester,
-): Float {
+internal fun rememberHubFlash(setting: Setting?, bring: BringIntoViewRequester): Float {
     val highlight = LocalSettingsHighlight.current
     val isTarget = setting != null && highlight == setting.name
     val performance = LocalPerformanceMode.current
@@ -268,9 +262,14 @@ internal fun HubScaffold(
                 )
             }
             val backContent: @Composable () -> Unit = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backLabel)
-                }
+                HeaderAction(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = backLabel,
+                    onClick = onBack,
+                    container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    content = MaterialTheme.colorScheme.onSurface,
+                    startPadding = 4.dp,
+                )
             }
             if (large) {
                 LargeFlexibleTopAppBar(
@@ -317,7 +316,7 @@ internal fun HubSectionHeader(
 ) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
@@ -340,10 +339,7 @@ private fun glyphShape(glyph: RoundedPolygon) =
     remember(glyph) { MorphShape(Morph(glyph, glyph), 0f) }
 
 @Composable
-internal fun HubTile(
-    data: HubTileData,
-    modifier: Modifier = Modifier,
-) {
+internal fun HubTile(data: HubTileData, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val containerColor: Color
     val contentColor: Color
@@ -425,7 +421,7 @@ internal fun HubTile(
                                 scaleX = glyphScale
                                 scaleY = glyphScale
                             }
-                            .background(glyphColor, shape),
+                            .background(glyphColor, shape)
                 )
                 Icon(
                     imageVector = data.icon,
@@ -440,7 +436,7 @@ internal fun HubTile(
             ) {
                 Text(
                     text = data.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -448,7 +444,7 @@ internal fun HubTile(
                 if (!data.subtitle.isNullOrBlank()) {
                     Text(
                         text = data.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = contentColor.copy(alpha = 0.78f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -576,14 +572,14 @@ internal fun HubListItem(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = if (highlightSubtitle) accent else colors.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -664,10 +660,10 @@ internal fun HubBanner(
 
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassCard(RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
-        color = containerColor,
-        contentColor = contentColor,
+        color = glassContainerColor(containerColor),
+        contentColor = glassContentColor(contentColor),
     ) {
         Row(
             modifier = Modifier.padding(HubDimens.ScreenPadding),
@@ -689,14 +685,14 @@ internal fun HubBanner(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = contentColor.copy(alpha = 0.82f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -722,9 +718,10 @@ internal fun HubProfileCard(
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassCard(RoundedCornerShape(28.dp)),
         shape = RoundedCornerShape(28.dp),
-        color = colors.surfaceContainer,
+        color = glassContainerColor(colors.surfaceContainer),
+        contentColor = colors.onSurface,
     ) {
         Column {
             Box(modifier = Modifier.fillMaxWidth().height(116.dp)) {
@@ -741,9 +738,9 @@ internal fun HubProfileCard(
                             Modifier.fillMaxSize()
                                 .background(
                                     Brush.linearGradient(
-                                        listOf(colors.primaryContainer, colors.tertiaryContainer),
-                                    ),
-                                ),
+                                        listOf(colors.primaryContainer, colors.tertiaryContainer)
+                                    )
+                                )
                     )
                 }
                 Box(
@@ -753,8 +750,8 @@ internal fun HubProfileCard(
                                 Brush.verticalGradient(
                                     0f to Color.Transparent,
                                     1f to colors.surfaceContainer.copy(alpha = 0.9f),
-                                ),
-                            ),
+                                )
+                            )
                 )
             }
             Row(
@@ -817,11 +814,8 @@ internal fun HubProfileCard(
 }
 
 @Composable
-internal fun HubProgressDialog(
-    title: String,
-    message: String,
-) {
-    AlertDialog(
+internal fun HubProgressDialog(title: String, message: String) {
+    GlassAlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         confirmButton = {},

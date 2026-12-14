@@ -63,7 +63,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -110,9 +109,13 @@ import vn.kozu.data.update.UpdateChecker
 import vn.kozu.data.update.UpdateInstaller
 import vn.kozu.data.update.UpdateResult
 import vn.kozu.domain.model.UpdateChannel
+import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.KozuInlineLoading
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.glassCard
+import vn.kozu.ui.components.glassContainerColor
+import vn.kozu.ui.components.glassContentColor
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.MorphShape
@@ -125,10 +128,7 @@ private enum class UpdateStatus {
 }
 
 @Composable
-fun UpdatesPage(
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-) {
+fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val container = viewModel.appContainer
@@ -230,10 +230,7 @@ fun UpdatesPage(
         }
     }
 
-    suspend fun runUpdateCheck(
-        target: UpdateChannel,
-        silent: Boolean,
-    ) {
+    suspend fun runUpdateCheck(target: UpdateChannel, silent: Boolean) {
         if (checking) return
         checking = true
         if (!silent) message = null
@@ -262,9 +259,7 @@ fun UpdatesPage(
         }
     }
 
-    LaunchedEffect(channel) {
-        if (settings.autoUpdateCheck) runUpdateCheck(channel, silent = true)
-    }
+    LaunchedEffect(channel) { if (settings.autoUpdateCheck) runUpdateCheck(channel, silent = true) }
 
     val releasesLabel = stringResource(R.string.hub_update_releases)
     val releasesHint = stringResource(R.string.hub_update_releases_hint)
@@ -324,9 +319,7 @@ fun UpdatesPage(
                 count = 2,
                 setting = Setting.AUTO_UPDATE_CHECK,
                 onClick = { viewModel.save { setAutoUpdateCheck(!settings.autoUpdateCheck) } },
-                trailing = {
-                    Switch(checked = settings.autoUpdateCheck, onCheckedChange = null)
-                },
+                trailing = { Switch(checked = settings.autoUpdateCheck, onCheckedChange = null) },
                 modifier = Modifier.hubReveal(reveal, "pref_auto", 2),
             )
         }
@@ -367,9 +360,7 @@ fun UpdatesPage(
         }
         if (commitsExpanded) {
             if (loadingCommits) {
-                item(key = "history_loading") {
-                    SettingsNote(groupShape(0, 1), loadingLabel)
-                }
+                item(key = "history_loading") { SettingsNote(groupShape(0, 1), loadingLabel) }
             } else {
                 commits.note?.let { note ->
                     item(key = "history_note") { SettingsNote(groupShape(0, 1), note) }
@@ -466,10 +457,14 @@ private fun UpdateHero(
         )
 
     Surface(
-        modifier = modifier.fillMaxWidth().bringIntoViewRequester(bring),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .bringIntoViewRequester(bring)
+                .glassCard(RoundedCornerShape(32.dp)),
         shape = RoundedCornerShape(32.dp),
-        color = lerp(containerColor, colors.tertiaryContainer, flash),
-        contentColor = contentColor,
+        color = glassContainerColor(lerp(containerColor, colors.tertiaryContainer, flash)),
+        contentColor = glassContentColor(contentColor),
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
@@ -493,7 +488,7 @@ private fun UpdateHero(
                                     UpdateStatus.UNCHECKED -> R.string.hub_update_unchecked_title
                                     UpdateStatus.CURRENT -> R.string.hub_update_current_title
                                     UpdateStatus.AVAILABLE -> R.string.update_available_title
-                                },
+                                }
                             ),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -505,7 +500,7 @@ private fun UpdateHero(
                                     UpdateStatus.UNCHECKED -> R.string.hub_update_unchecked_desc
                                     UpdateStatus.CURRENT -> R.string.hub_update_current_desc
                                     UpdateStatus.AVAILABLE -> R.string.hub_update_available_desc
-                                },
+                                }
                             ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = supportingColor,
@@ -560,7 +555,7 @@ private fun UpdateHero(
                         text =
                             stringResource(
                                 if (available) R.string.hub_update_get
-                                else R.string.hub_update_check,
+                                else R.string.hub_update_check
                             ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -673,7 +668,7 @@ private fun UpdateStatusBadge(status: UpdateStatus) {
             modifier =
                 Modifier.matchParentSize()
                     .graphicsLayer { rotationZ = if (available && !performance) spin else 0f }
-                    .background(badgeColor, MorphShape(morph, morphProgress)),
+                    .background(badgeColor, MorphShape(morph, morphProgress))
         )
         AnimatedContent(
             targetState = status,
@@ -768,7 +763,7 @@ private fun UpdateAvailableSheet(
 ) {
     val context = LocalContext.current
     val canDownload = update.downloadUrl != null
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState =
             rememberBottomSheetState(
@@ -837,7 +832,7 @@ private fun UpdateAvailableSheet(
                                     .heightIn(max = 260.dp)
                                     .sheetContentMaxHeight()
                                     .verticalScroll(rememberScrollState())
-                                    .padding(14.dp),
+                                    .padding(14.dp)
                         ) {
                             ReleaseNotesMarkdown(update.notes.take(4_000))
                         }
@@ -893,10 +888,7 @@ private fun UpdateAvailableSheet(
                     Text(stringResource(R.string.later))
                 }
                 Spacer(Modifier.width(8.dp))
-                FilledTonalButton(
-                    onClick = onConfirm,
-                    enabled = canDownload && !downloading,
-                ) {
+                FilledTonalButton(onClick = onConfirm, enabled = canDownload && !downloading) {
                     if (downloading) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     } else {
@@ -911,8 +903,8 @@ private fun UpdateAvailableSheet(
                         Text(
                             stringResource(
                                 if (alreadyDownloaded) R.string.install_update
-                                else R.string.download_and_install,
-                            ),
+                                else R.string.download_and_install
+                            )
                         )
                     }
                 }
@@ -939,18 +931,13 @@ private fun CommitDayCard(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             )
-            commits.forEach { commit ->
-                CommitRow(commit) { onOpen(commit.url) }
-            }
+            commits.forEach { commit -> CommitRow(commit) { onOpen(commit.url) } }
         }
     }
 }
 
 @Composable
-private fun CommitRow(
-    commit: RecentCommit,
-    onClick: () -> Unit,
-) {
+private fun CommitRow(commit: RecentCommit, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -1023,29 +1010,30 @@ private fun CommitRow(
     }
 }
 
-private fun dayLabel(day: String): String = runCatching {
-    val date = java.time.LocalDate.parse(day)
-    val today = java.time.LocalDate.now()
-    when (date) {
-        today -> {
-            AppStrings.get(R.string.today)
-        }
+private fun dayLabel(day: String): String =
+    runCatching {
+            val date = java.time.LocalDate.parse(day)
+            val today = java.time.LocalDate.now()
+            when (date) {
+                today -> {
+                    AppStrings.get(R.string.today)
+                }
 
-        today.minusDays(1) -> {
-            AppStrings.get(R.string.game_yesterday)
-        }
+                today.minusDays(1) -> {
+                    AppStrings.get(R.string.game_yesterday)
+                }
 
-        else -> {
-            date.format(
-                java.time.format.DateTimeFormatter.ofPattern(
-                    "d MMM yyyy",
-                    java.util.Locale.getDefault(),
-                ),
-            )
+                else -> {
+                    date.format(
+                        java.time.format.DateTimeFormatter.ofPattern(
+                            "d MMM yyyy",
+                            java.util.Locale.getDefault(),
+                        )
+                    )
+                }
+            }
         }
-    }
-}
-    .getOrDefault(day)
+        .getOrDefault(day)
 
 @Composable
 private fun CommitPagination(
@@ -1092,10 +1080,7 @@ private fun CommitPagination(
 }
 
 @Composable
-private fun SettingsNote(
-    shape: androidx.compose.ui.graphics.Shape,
-    message: String,
-) {
+private fun SettingsNote(shape: androidx.compose.ui.graphics.Shape, message: String) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Text(
             message,

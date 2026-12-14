@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -73,8 +74,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -84,7 +83,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import vn.kozu.MainActivity
 import vn.kozu.MainApplication
 import vn.kozu.R
 import vn.kozu.data.local.DownloadedSet
@@ -102,13 +100,18 @@ import vn.kozu.domain.model.isLocal
 import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.audio.PreviewPlayer
 import vn.kozu.game.ui.game.GameViewModel
+import vn.kozu.ui.backdrop.backdrops.layerBackdrop
+import vn.kozu.ui.backdrop.backdrops.rememberLayerBackdrop
 import vn.kozu.ui.components.BeatmapInfoSheet
 import vn.kozu.ui.components.DownloadInfo
+import vn.kozu.ui.components.GlassScope
+import vn.kozu.ui.components.GlassStyle
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalBackgroundResolver
 import vn.kozu.ui.components.LocalDownloads
 import vn.kozu.ui.components.LocalFavoriteIds
 import vn.kozu.ui.components.LocalGlassBackdrop
+import vn.kozu.ui.components.LocalGlassStyle
 import vn.kozu.ui.components.LocalGlassSurfaceBackdrop
 import vn.kozu.ui.components.LocalIsSupporter
 import vn.kozu.ui.components.LocalMetered
@@ -143,8 +146,10 @@ import vn.kozu.ui.theme.AppTheme
 import vn.kozu.ui.theme.ArtworkPalette
 import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.KozuTransitions
+import vn.kozu.ui.theme.rememberWallpaperSeed
 import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
+import vn.kozu.util.hostActivity
 
 @Composable
 fun App() {
@@ -188,15 +193,12 @@ private fun AppContent() {
                     appFont = container.settings.cachedAppFont,
                     appearance = container.settings.cachedAppearance,
                     paletteStyle = container.settings.cachedPaletteStyle,
-                    refreshRate = container.settings.cachedRefreshRate,
                     performanceMode = container.settings.cachedPerformanceMode,
-                ),
+                )
         )
 
     val state by playback.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        container.localMusic.launchAutoScan()
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { container.localMusic.launchAutoScan() }
     val systemDark = isSystemInDarkTheme()
     val dark =
         when (settings.themeMode) {
@@ -220,9 +222,16 @@ private fun AppContent() {
             }
     }
 
-    val artwork = if (state.current != null) artworkSeed else null
     val preset = settings.themePreset
-    val seed = artwork ?: if (preset == ThemePreset.CUSTOM) settings.accent.color else preset.seed
+    val wallpaperSeed = rememberWallpaperSeed(enabled = preset == ThemePreset.DYNAMIC)
+    val artwork = if (state.current != null && preset != ThemePreset.DYNAMIC) artworkSeed else null
+    val seed =
+        artwork
+            ?: when (preset) {
+                ThemePreset.CUSTOM -> settings.accent.color
+                ThemePreset.DYNAMIC -> wallpaperSeed ?: preset.seed
+                else -> preset.seed
+            }
     val paletteStyle =
         if (artwork != null || preset == ThemePreset.CUSTOM) settings.paletteStyle else preset.style
     val fixedPreset = artwork == null && preset != ThemePreset.CUSTOM
@@ -241,12 +250,9 @@ private fun AppContent() {
         paletteStyle = paletteStyle,
         secondarySeed = if (fixedPreset) preset.secondary else null,
         tertiarySeed = if (fixedPreset) preset.tertiary else null,
-        useSystemDynamic = artwork == null && preset == ThemePreset.DYNAMIC,
+        useSystemDynamic = preset == ThemePreset.DYNAMIC && wallpaperSeed == null,
     ) {
         val view = LocalView.current
-        LaunchedEffect(settings.refreshRate) {
-            (view.context as? vn.kozu.MainActivity)?.applyRefreshRate(settings.refreshRate)
-        }
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
@@ -260,15 +266,12 @@ private fun AppContent() {
 }
 
 private val AppSettings.glassActive: Boolean
-    get() = liquidGlass && !performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    get() = liquidGlass && !performanceMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 private fun MutableTransitionState<Boolean>.isFullyShown(): Boolean = currentState && targetState
 
 @Composable
-private fun KozuShell(
-    container: AppContainer,
-    settings: AppSettings,
-) {
+private fun KozuShell(container: AppContainer, settings: AppSettings) {
     val context = LocalContext.current
     val playback = container.playback
     val scope = rememberCoroutineScope()
@@ -281,11 +284,11 @@ private fun KozuShell(
         container.accounts.isSupporter.collectAsStateWithLifecycle(initialValue = false)
     val playlists by
         container.playlists.playlists.collectAsStateWithLifecycle(
-            initialValue = emptyList<Playlist>(),
+            initialValue = emptyList<Playlist>()
         )
     val downloadedSets by
         container.downloadsStore.sets.collectAsStateWithLifecycle(
-            initialValue = emptyList<DownloadedSet>(),
+            initialValue = emptyList<DownloadedSet>()
         )
     val activeDownloads by container.downloads.status.collectAsStateWithLifecycle()
 
@@ -325,38 +328,22 @@ private fun KozuShell(
     var gameMapPickerViewModel by remember { mutableStateOf<GameViewModel?>(null) }
     var gamePlayActive by remember { mutableStateOf(false) }
 
-    val settingsVisibility = remember {
-        MutableTransitionState(settingsOpen)
-    }
-        .apply { targetState = settingsOpen }
-    val allBeatmapsVisibility = remember {
-        MutableTransitionState(allBeatmapsOpen)
-    }
-        .apply { targetState = allBeatmapsOpen }
-    val statsVisibility = remember {
-        MutableTransitionState(statsOpen)
-    }
-        .apply { targetState = statsOpen }
-    val newsVisibility = remember {
-        MutableTransitionState(newsOpen)
-    }
-        .apply { targetState = newsOpen }
-    val playerVisibility = remember {
-        MutableTransitionState(false)
-    }
-        .apply {
-            targetState = playerOpen && state.current != null && !personOnTopOfPlayer
-        }
-    val personVisibility = remember {
-        MutableTransitionState(false)
-    }
-        .apply {
-            targetState = personName != null && (!playerOpen || personOnTopOfPlayer)
-        }
-    val onboardingVisibility = remember {
-        MutableTransitionState(onboardingOpen)
-    }
-        .apply { targetState = onboardingOpen }
+    val settingsVisibility =
+        remember { MutableTransitionState(settingsOpen) }.apply { targetState = settingsOpen }
+    val allBeatmapsVisibility =
+        remember { MutableTransitionState(allBeatmapsOpen) }.apply { targetState = allBeatmapsOpen }
+    val statsVisibility =
+        remember { MutableTransitionState(statsOpen) }.apply { targetState = statsOpen }
+    val newsVisibility =
+        remember { MutableTransitionState(newsOpen) }.apply { targetState = newsOpen }
+    val playerVisibility =
+        remember { MutableTransitionState(false) }
+            .apply { targetState = playerOpen && state.current != null && !personOnTopOfPlayer }
+    val personVisibility =
+        remember { MutableTransitionState(false) }
+            .apply { targetState = personName != null && (!playerOpen || personOnTopOfPlayer) }
+    val onboardingVisibility =
+        remember { MutableTransitionState(onboardingOpen) }.apply { targetState = onboardingOpen }
 
     DisposableEffect(playback) {
         vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = { playback.pause() }
@@ -453,9 +440,7 @@ private fun KozuShell(
                     val catalogUpdate = async {
                         container.discover.state.first { !it.isRefreshing }
                     }
-                    val profileUpdate = async {
-                        container.accounts.refreshIfSignedIn(force = true)
-                    }
+                    val profileUpdate = async { container.accounts.refreshIfSignedIn(force = true) }
                     val libraryUpdate = async { container.sync.run() }
                     profileUpdate.await()
                     libraryUpdate.await()
@@ -475,10 +460,7 @@ private fun KozuShell(
     val actions =
         remember(playback, container) {
             object : TrackActions {
-                override fun play(
-                    queue: List<Beatmap>,
-                    index: Int,
-                ) {
+                override fun play(queue: List<Beatmap>, index: Int) {
                     playback.playQueue(queue, index)
                     if (latestSettings.autoOpenPlayer) {
                         personOnTopOfPlayer = false
@@ -519,10 +501,7 @@ private fun KozuShell(
                     infoTarget = beatmap
                 }
 
-                override fun download(
-                    beatmap: Beatmap,
-                    force: Boolean,
-                ) {
+                override fun download(beatmap: Beatmap, force: Boolean) {
                     container.downloads.enqueue(beatmap, force)
                 }
 
@@ -568,10 +547,8 @@ private fun KozuShell(
             .map { it.autoUpdateCheck }
             .distinctUntilChanged()
             .collect {
-                val result = runCatching {
-                    container.updates.checkIfDue(container.settings)
-                }
-                    .getOrNull()
+                val result =
+                    runCatching { container.updates.checkIfDue(container.settings) }.getOrNull()
                 if (result is UpdateResult.Available)
                     notify(AppStrings.get(R.string.s_kozu_is_available, result.version))
             }
@@ -601,6 +578,37 @@ private fun KozuShell(
             { id, allowRemote -> container.streams.resolveBackground(id, allowRemote) }
         }
     val glassEnabled = settings.glassActive
+    val secureView = LocalView.current
+    LaunchedEffect(settings.disableScreenshot) {
+        val window = secureView.context.hostActivity()?.window
+        if (settings.disableScreenshot) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+    val glassStyle =
+        remember(
+            settings.glassBlur,
+            settings.glassLens,
+            settings.glassTint,
+            settings.glassVibrancy,
+            settings.glassDispersion,
+            settings.glassNav,
+            settings.glassMini,
+            settings.glassPopups,
+        ) {
+            GlassStyle(
+                blur = settings.glassBlur,
+                lens = settings.glassLens,
+                tint = settings.glassTint,
+                vibrancy = settings.glassVibrancy,
+                dispersion = settings.glassDispersion,
+                nav = settings.glassNav,
+                mini = settings.glassMini,
+                popups = settings.glassPopups,
+            )
+        }
     val glassBackdrop = rememberLayerBackdrop()
     val tonalGlow = rememberTonalGlow()
     val surfaceBackdrop =
@@ -616,15 +624,14 @@ private fun KozuShell(
             if (settings.performanceMode) 0f else settings.motionBlur.intensity,
         LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled },
         LocalGlassSurfaceBackdrop provides surfaceBackdrop.takeIf { glassEnabled },
+        LocalGlassStyle provides glassStyle,
         LocalTrackActions provides actions,
         LocalNowPlaying provides NowPlayingInfo(state.current?.id, state.isPlaying),
         LocalFavoriteIds provides favoriteIds,
         LocalIsSupporter provides isSupporter,
         LocalDownloads provides downloadInfo,
     ) {
-        Box(
-            Modifier.fillMaxSize().tonalBackdrop(),
-        ) {
+        Box(Modifier.fillMaxSize().tonalBackdrop()) {
             if (mainPageVisible) {
                 Box(
                     Modifier.fillMaxSize()
@@ -636,8 +643,8 @@ private fun KozuShell(
                         }
                         .then(
                             if (glassEnabled) Modifier.tonalBackdrop().layerBackdrop(glassBackdrop)
-                            else Modifier,
-                        ),
+                            else Modifier
+                        )
                 ) {
                     TabHost(selected = tab) { current ->
                         when (current) {
@@ -728,14 +735,14 @@ private fun KozuShell(
                                                 0f to Color.Transparent,
                                                 0.3f to
                                                     MaterialTheme.colorScheme.surface.copy(
-                                                        alpha = 0.92f,
+                                                        alpha = 0.92f
                                                     ),
                                                 0.5f to MaterialTheme.colorScheme.surface,
-                                            ),
+                                            )
                                         )
-                                    },
+                                    }
                                 )
-                                .onSizeChanged { chromeHeightPx = it.height },
+                                .onSizeChanged { chromeHeightPx = it.height }
                     ) {
                         AnimatedVisibility(
                             visible = state.current != null,
@@ -743,38 +750,43 @@ private fun KozuShell(
                             exit = slideOutVertically { it } + fadeOut(),
                         ) {
                             state.current?.let { beatmap ->
-                                MiniPlayer(
-                                    beatmap = beatmap,
-                                    isPlaying = state.isPlaying,
-                                    position = playback.position,
-                                    duration = playback.duration,
-                                    onOpen = {
-                                        personOnTopOfPlayer = false
-                                        playerOpen = true
-                                    },
-                                    onPlayPause = playback::togglePlayPause,
-                                    onPrevious = playback::previous,
-                                    onNext = playback::next,
-                                    onDismiss = playback::clearQueue,
-                                )
+                                GlassScope(settings.glassMini) {
+                                    MiniPlayer(
+                                        beatmap = beatmap,
+                                        isPlaying = state.isPlaying,
+                                        position = playback.position,
+                                        duration = playback.duration,
+                                        onOpen = {
+                                            personOnTopOfPlayer = false
+                                            playerOpen = true
+                                        },
+                                        onPlayPause = playback::togglePlayPause,
+                                        onPrevious = playback::previous,
+                                        onNext = playback::next,
+                                        onDismiss = playback::clearQueue,
+                                    )
+                                }
                             }
                         }
-                        FloatingNavBar(
-                            selected = tab,
-                            style = settings.navigationStyle,
-                            compact = settings.compactNavigation,
-                            cornerRadius = settings.navCornerRadius,
-                            onSelect = { target ->
-                                if (
-                                    target == NavigationTab.SEARCH && latestSettings.doubleTapSearch
-                                ) {
-                                    val now = SystemClock.elapsedRealtime()
-                                    if (now - lastSearchTap <= 380L) searchFocusSignal++
-                                    lastSearchTap = now
-                                }
-                                tab = target
-                            },
-                        )
+                        GlassScope(settings.glassNav) {
+                            FloatingNavBar(
+                                selected = tab,
+                                style = settings.navigationStyle,
+                                compact = settings.compactNavigation,
+                                cornerRadius = settings.navCornerRadius,
+                                onSelect = { target ->
+                                    if (
+                                        target == NavigationTab.SEARCH &&
+                                            latestSettings.doubleTapSearch
+                                    ) {
+                                        val now = SystemClock.elapsedRealtime()
+                                        if (now - lastSearchTap <= 380L) searchFocusSignal++
+                                        lastSearchTap = now
+                                    }
+                                    tab = target
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -800,9 +812,7 @@ private fun KozuShell(
                         slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 6 } +
                             fadeOut(tween(150)),
                 ) {
-                    SettingsScreen(
-                        onBack = { settingsOpen = false },
-                    )
+                    SettingsScreen(onBack = { settingsOpen = false })
                 }
 
                 AnimatedVisibility(
@@ -830,12 +840,12 @@ private fun KozuShell(
                 ) {
                     val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
                         androidx.lifecycle.viewmodel.compose.viewModel(
-                            factory = vn.kozu.ui.settings.SettingsViewModel.Factory,
+                            factory = vn.kozu.ui.settings.SettingsViewModel.Factory
                         )
                     Box(
                         Modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) {
                             detectTapGestures {}
-                        },
+                        }
                     ) {
                         vn.kozu.ui.settings.StatsPage(settingsViewModel) { statsOpen = false }
                     }
@@ -846,10 +856,7 @@ private fun KozuShell(
                     enter = KozuTransitions.pageEnter,
                     exit = KozuTransitions.pageExit,
                 ) {
-                    vn.kozu.ui.news.NewsScreen(
-                        onBack = { newsOpen = false },
-                        container = container,
-                    )
+                    vn.kozu.ui.news.NewsScreen(onBack = { newsOpen = false }, container = container)
                 }
             }
             if (allBeatmapsOpen && !settingsOpen && !statsOpen) BackHandler { closeAllBeatmaps() }
@@ -908,11 +915,11 @@ private fun KozuShell(
                                 scope.launch {
                                     val id =
                                         container.playlists.create(
-                                            AppStrings.get(R.string.s_queue_tracks, unique.size),
+                                            AppStrings.get(R.string.s_queue_tracks, unique.size)
                                         )
                                     unique.forEach { container.playlists.addTrack(id, it) }
                                     snackbar.showSnackbar(
-                                        context.getString(R.string.saved_playlist, unique.size),
+                                        context.getString(R.string.saved_playlist, unique.size)
                                     )
                                 }
                             }
@@ -956,27 +963,29 @@ private fun KozuShell(
                                     0f to Color.Transparent,
                                     0.3f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                                     0.5f to MaterialTheme.colorScheme.surface,
-                                ),
+                                )
                             )
-                            .navigationBarsPadding(),
+                            .navigationBarsPadding()
                 ) {
                     Spacer(Modifier.height(20.dp))
                     Box(Modifier.onSizeChanged { overlayMiniPx = it.height }) {
                         state.current?.let { beatmap ->
-                            MiniPlayer(
-                                beatmap = beatmap,
-                                isPlaying = state.isPlaying,
-                                position = playback.position,
-                                duration = playback.duration,
-                                onOpen = {
-                                    personOnTopOfPlayer = false
-                                    playerOpen = true
-                                },
-                                onPlayPause = playback::togglePlayPause,
-                                onPrevious = playback::previous,
-                                onNext = playback::next,
-                                onDismiss = playback::clearQueue,
-                            )
+                            GlassScope(settings.glassMini) {
+                                MiniPlayer(
+                                    beatmap = beatmap,
+                                    isPlaying = state.isPlaying,
+                                    position = playback.position,
+                                    duration = playback.duration,
+                                    onOpen = {
+                                        personOnTopOfPlayer = false
+                                        playerOpen = true
+                                    },
+                                    onPlayPause = playback::togglePlayPause,
+                                    onPrevious = playback::previous,
+                                    onNext = playback::next,
+                                    onDismiss = playback::clearQueue,
+                                )
+                            }
                         }
                     }
                 }
@@ -991,11 +1000,11 @@ private fun KozuShell(
                             if (overlayOpen) {
                                 Modifier.navigationBarsPadding()
                                     .padding(
-                                        bottom = 16.dp + if (playerOpen) 0.dp else overlayMiniInset,
+                                        bottom = 16.dp + if (playerOpen) 0.dp else overlayMiniInset
                                     )
                             } else {
                                 Modifier.padding(bottom = bottomPadding)
-                            },
+                            }
                         ),
             )
 
@@ -1118,10 +1127,7 @@ private fun StartTab.toNavigationTab(): NavigationTab =
     }
 
 @Composable
-private fun TabHost(
-    selected: NavigationTab,
-    content: @Composable (NavigationTab) -> Unit,
-) {
+private fun TabHost(selected: NavigationTab, content: @Composable (NavigationTab) -> Unit) {
     AnimatedContent(
         targetState = selected,
         modifier = Modifier.fillMaxSize(),

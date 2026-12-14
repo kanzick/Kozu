@@ -26,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,7 +94,7 @@ fun BeatmapInfoSheet(
     val difficulties = info?.difficulties.orEmpty()
     val setBpm = shown.bpm.takeIf { it > 0.0 } ?: difficulties.firstOrNull { it.bpm > 0.0 }?.bpm
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetState =
@@ -304,7 +303,7 @@ fun BeatmapInfoSheet(
                 info != null -> {
                     Text(
                         stringResource(
-                            R.string.no_difficulty_details_are_available_for_this_beatmap,
+                            R.string.no_difficulty_details_are_available_for_this_beatmap
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -357,11 +356,7 @@ fun BeatmapInfoSheet(
 }
 
 @Composable
-private fun InfoPill(
-    text: String,
-    container: Color,
-    content: Color,
-) {
+private fun InfoPill(text: String, container: Color, content: Color) {
     Surface(shape = RoundedCornerShape(50), color = container, contentColor = content) {
         Text(
             text = text,
@@ -372,11 +367,7 @@ private fun InfoPill(
 }
 
 @Composable
-private fun StatTile(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
+private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
@@ -394,14 +385,8 @@ private fun StatTile(
 }
 
 @Composable
-private fun ModeHeader(
-    mode: Int,
-    count: Int,
-) {
-    Row(
-        modifier = Modifier.padding(top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+private fun ModeHeader(mode: Int, count: Int) {
+    Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = modeIcon(mode),
             contentDescription = null,
@@ -420,10 +405,7 @@ private fun ModeHeader(
 }
 
 @Composable
-private fun DifficultyRow(
-    difficulty: BeatmapDifficultyInfo,
-    shape: Shape,
-) {
+private fun DifficultyRow(difficulty: BeatmapDifficultyInfo, shape: Shape) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -469,14 +451,15 @@ private fun modeIcon(mode: Int): ImageVector =
         else -> Icons.Rounded.Piano
     }
 
-private fun timingLine(d: BeatmapDifficultyInfo): String = buildList {
-    if (d.lengthSeconds > 0) add(formatTime(d.lengthSeconds * 1000L))
-    if (d.bpm > 0.0) add("${compact(d.bpm)} BPM")
-    if (d.maxCombo > 0) add("${d.maxCombo}x combo")
-    if (d.isConvert) add(AppStrings.get(R.string.s_convert))
-}
-    .joinToString(" · ")
-    .ifBlank { "—" }
+private fun timingLine(d: BeatmapDifficultyInfo): String =
+    buildList {
+            if (d.lengthSeconds > 0) add(formatTime(d.lengthSeconds * 1000L))
+            if (d.bpm > 0.0) add("${compact(d.bpm)} BPM")
+            if (d.maxCombo > 0) add("${d.maxCombo}x combo")
+            if (d.isConvert) add(AppStrings.get(R.string.s_convert))
+        }
+        .joinToString(" · ")
+        .ifBlank { "—" }
 
 private fun statLine(d: BeatmapDifficultyInfo): String =
     when (d.modeInt) {
