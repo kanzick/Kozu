@@ -332,12 +332,10 @@ fun NewsScreen(onBack: () -> Unit, container: AppContainer, modifier: Modifier =
                             retryMore,
                         ) {
                             snapshotFlow {
-                                    val info = listState.layoutInfo
-                                    val lastVisible =
-                                        info.visibleItemsInfo.lastOrNull()?.index ?: -1
-                                    info.totalItemsCount > 0 &&
-                                        lastVisible >= info.totalItemsCount - 6
-                                }
+                                val info = listState.layoutInfo
+                                val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+                                info.totalItemsCount > 0 && lastVisible >= info.totalItemsCount - 6
+                            }
                                 .collect { nearEnd ->
                                     if (
                                         nearEnd &&
@@ -447,7 +445,7 @@ fun NewsScreen(onBack: () -> Unit, container: AppContainer, modifier: Modifier =
                                             onRetry = { retryArchive++ },
                                             onOpenSite = {
                                                 openExternal(
-                                                    "${NewsFeed.SITE_URL}?year=$effectiveYear"
+                                                    "${NewsFeed.SITE_URL}?year=$effectiveYear",
                                                 )
                                             },
                                         )
@@ -459,7 +457,7 @@ fun NewsScreen(onBack: () -> Unit, container: AppContainer, modifier: Modifier =
                                             text =
                                                 stringResource(
                                                     if (query.isBlank()) R.string.no_news_yet
-                                                    else R.string.nothing_matches_search
+                                                    else R.string.nothing_matches_search,
                                                 ),
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -494,7 +492,7 @@ fun NewsScreen(onBack: () -> Unit, container: AppContainer, modifier: Modifier =
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                             androidx.compose.material3.TextButton(
-                                                onClick = { retryMore++ }
+                                                onClick = { retryMore++ },
                                             ) {
                                                 Text(stringResource(R.string.retry))
                                             }
@@ -542,9 +540,9 @@ fun NewsScreen(onBack: () -> Unit, container: AppContainer, modifier: Modifier =
 private fun NewsPost.yearMonth(): YearMonth? {
     if (dateMillis <= 0L) return null
     return runCatching {
-            val date = Instant.ofEpochMilli(dateMillis).atZone(ZoneId.systemDefault())
-            YearMonth.of(date.year, date.monthValue)
-        }
+        val date = Instant.ofEpochMilli(dateMillis).atZone(ZoneId.systemDefault())
+        YearMonth.of(date.year, date.monthValue)
+    }
         .getOrNull()
 }
 
@@ -834,11 +832,10 @@ private fun NewsDetail(
 private fun newsErrorMessage(context: android.content.Context, error: Throwable): String {
     val causes = generateSequence(error) { it.cause }.toList()
     val isDnsFailure = causes.any { it is UnknownHostException }
-    val isForbidden =
-        causes.any { cause ->
-            (cause as? HttpException)?.code() == 403 ||
-                cause.message?.contains("HTTP 403", ignoreCase = true) == true
-        }
+    val isForbidden = causes.any { cause ->
+        (cause as? HttpException)?.code() == 403 ||
+            cause.message?.contains("HTTP 403", ignoreCase = true) == true
+    }
     return when {
         isDnsFailure -> context.getString(R.string.news_connection_error)
         isForbidden -> context.getString(R.string.news_forbidden_error)

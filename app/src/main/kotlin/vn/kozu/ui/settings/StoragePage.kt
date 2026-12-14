@@ -79,7 +79,7 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val history by
         container.history.history.collectAsStateWithLifecycle(
-            initialValue = vn.kozu.data.local.History()
+            initialValue = vn.kozu.data.local.History(),
         )
     val searches by
         container.settings.recentSearches.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -456,7 +456,7 @@ private fun ForgottenSheet(
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp)
+                    .padding(bottom = 24.dp),
         ) {
             Text(
                 stringResource(R.string.forgotten_tracks),

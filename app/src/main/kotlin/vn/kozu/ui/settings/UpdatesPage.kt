@@ -488,7 +488,7 @@ private fun UpdateHero(
                                     UpdateStatus.UNCHECKED -> R.string.hub_update_unchecked_title
                                     UpdateStatus.CURRENT -> R.string.hub_update_current_title
                                     UpdateStatus.AVAILABLE -> R.string.update_available_title
-                                }
+                                },
                             ),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -500,7 +500,7 @@ private fun UpdateHero(
                                     UpdateStatus.UNCHECKED -> R.string.hub_update_unchecked_desc
                                     UpdateStatus.CURRENT -> R.string.hub_update_current_desc
                                     UpdateStatus.AVAILABLE -> R.string.hub_update_available_desc
-                                }
+                                },
                             ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = supportingColor,
@@ -555,7 +555,7 @@ private fun UpdateHero(
                         text =
                             stringResource(
                                 if (available) R.string.hub_update_get
-                                else R.string.hub_update_check
+                                else R.string.hub_update_check,
                             ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -668,7 +668,7 @@ private fun UpdateStatusBadge(status: UpdateStatus) {
             modifier =
                 Modifier.matchParentSize()
                     .graphicsLayer { rotationZ = if (available && !performance) spin else 0f }
-                    .background(badgeColor, MorphShape(morph, morphProgress))
+                    .background(badgeColor, MorphShape(morph, morphProgress)),
         )
         AnimatedContent(
             targetState = status,
@@ -832,7 +832,7 @@ private fun UpdateAvailableSheet(
                                     .heightIn(max = 260.dp)
                                     .sheetContentMaxHeight()
                                     .verticalScroll(rememberScrollState())
-                                    .padding(14.dp)
+                                    .padding(14.dp),
                         ) {
                             ReleaseNotesMarkdown(update.notes.take(4_000))
                         }
@@ -903,8 +903,8 @@ private fun UpdateAvailableSheet(
                         Text(
                             stringResource(
                                 if (alreadyDownloaded) R.string.install_update
-                                else R.string.download_and_install
-                            )
+                                else R.string.download_and_install,
+                            ),
                         )
                     }
                 }
@@ -1010,30 +1010,29 @@ private fun CommitRow(commit: RecentCommit, onClick: () -> Unit) {
     }
 }
 
-private fun dayLabel(day: String): String =
-    runCatching {
-            val date = java.time.LocalDate.parse(day)
-            val today = java.time.LocalDate.now()
-            when (date) {
-                today -> {
-                    AppStrings.get(R.string.today)
-                }
-
-                today.minusDays(1) -> {
-                    AppStrings.get(R.string.game_yesterday)
-                }
-
-                else -> {
-                    date.format(
-                        java.time.format.DateTimeFormatter.ofPattern(
-                            "d MMM yyyy",
-                            java.util.Locale.getDefault(),
-                        )
-                    )
-                }
-            }
+private fun dayLabel(day: String): String = runCatching {
+    val date = java.time.LocalDate.parse(day)
+    val today = java.time.LocalDate.now()
+    when (date) {
+        today -> {
+            AppStrings.get(R.string.today)
         }
-        .getOrDefault(day)
+
+        today.minusDays(1) -> {
+            AppStrings.get(R.string.game_yesterday)
+        }
+
+        else -> {
+            date.format(
+                java.time.format.DateTimeFormatter.ofPattern(
+                    "d MMM yyyy",
+                    java.util.Locale.getDefault(),
+                ),
+            )
+        }
+    }
+}
+    .getOrDefault(day)
 
 @Composable
 private fun CommitPagination(

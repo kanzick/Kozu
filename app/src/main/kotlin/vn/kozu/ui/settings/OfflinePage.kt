@@ -214,7 +214,7 @@ fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     onClick = {
                         confirmDelete = false
                         viewModel.deleteAllDownloads()
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.delete))
                 }

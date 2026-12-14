@@ -122,11 +122,10 @@ fun QueueSheet(
                 entries.indices.all { entries[it].beatmap.id == queue[it].id }
         if (!same) {
             val pool = entries.toMutableList()
-            entries =
-                queue.map { beatmap ->
-                    val found = pool.indexOfFirst { it.beatmap.id == beatmap.id }
-                    if (found >= 0) pool.removeAt(found) else QueueEntry(uidCounter[0]++, beatmap)
-                }
+            entries = queue.map { beatmap ->
+                val found = pool.indexOfFirst { it.beatmap.id == beatmap.id }
+                if (found >= 0) pool.removeAt(found) else QueueEntry(uidCounter[0]++, beatmap)
+            }
         }
         currentUid = entries.getOrNull(currentIndex)?.uid ?: -1L
     }
@@ -156,7 +155,7 @@ fun QueueSheet(
             val listState =
                 rememberLazyListState(
                     initialFirstVisibleItemIndex =
-                        (currentIndex - hiddenUids.size).let { if (it <= 3) 0 else 3 + it - 1 }
+                        (currentIndex - hiddenUids.size).let { if (it <= 3) 0 else 3 + it - 1 },
                 )
             val reorderableState =
                 rememberReorderableLazyListState(
@@ -215,7 +214,7 @@ fun QueueSheet(
                                     Icon(
                                         at(
                                             if (isFavorite) R.drawable.at_favorite
-                                            else R.drawable.at_favorite_border
+                                            else R.drawable.at_favorite_border,
                                         ),
                                         contentDescription = AppStrings.get(R.string.s_favorite),
                                         tint = if (isFavorite) colors.error else colors.onSurface,
@@ -242,12 +241,12 @@ fun QueueSheet(
                                     onClick = {
                                         haptics.tick()
                                         locked = !locked
-                                    }
+                                    },
                                 ) {
                                     Icon(
                                         at(
                                             if (locked) R.drawable.at_lock
-                                            else R.drawable.at_lock_open
+                                            else R.drawable.at_lock_open,
                                         ),
                                         contentDescription =
                                             if (locked) AppStrings.get(R.string.s_unlock_queue)
@@ -341,7 +340,7 @@ fun QueueSheet(
                                 icon =
                                     at(
                                         if (repeat == RepeatState.ONE) R.drawable.at_repeat_one
-                                        else R.drawable.at_repeat
+                                        else R.drawable.at_repeat,
                                     ),
                                 description = AppStrings.get(R.string.repeat),
                                 active = repeat != RepeatState.OFF,

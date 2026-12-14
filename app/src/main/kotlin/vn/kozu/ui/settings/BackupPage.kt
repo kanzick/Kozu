@@ -89,7 +89,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     val createLauncher =
         rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/zip")
+            ActivityResultContracts.CreateDocument("application/zip"),
         ) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
@@ -100,7 +100,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                             val stream =
                                 context.contentResolver.openOutputStream(uri, "wt")
                                     ?: throw IOException(
-                                        AppStrings.get(R.string.s_could_not_open_the_selected_file)
+                                        AppStrings.get(R.string.s_could_not_open_the_selected_file),
                                     )
                             stream.use { backup.create(pending, it) }
                         }
@@ -139,7 +139,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                             val stream =
                                 context.contentResolver.openInputStream(uri)
                                     ?: throw IOException(
-                                        AppStrings.get(R.string.s_could_not_open_the_selected_file)
+                                        AppStrings.get(R.string.s_could_not_open_the_selected_file),
                                     )
                             stream.use { input ->
                                 temp.outputStream().buffered().use { output ->
@@ -152,8 +152,8 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                         if (total > MAX_BACKUP_ARCHIVE_BYTES)
                                             throw IOException(
                                                 AppStrings.get(
-                                                    R.string.s_the_backup_archive_is_too_large
-                                                )
+                                                    R.string.s_the_backup_archive_is_too_large,
+                                                ),
                                             )
                                         output.write(buffer, 0, count)
                                     }
@@ -445,7 +445,7 @@ private fun SectionSheet(
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp)
+                    .padding(bottom = 24.dp),
         ) {
             Text(
                 title,

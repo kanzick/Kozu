@@ -228,7 +228,9 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 viewModel.saveAndVerify(clientId, clientSecret)
             },
             onClear = viewModel::clearCredentials,
-            onOpenOsuSettings = { uriHandler.openUri("https://osu.ppy.sh/home/account/edit#oauth") },
+            onOpenOsuSettings = {
+                uriHandler.openUri("https://osu.ppy.sh/home/account/edit#oauth")
+            },
         )
     }
 }
@@ -265,7 +267,7 @@ private fun OAuthCredentialsDialog(
                 Text(
                     text =
                         stringResource(
-                            R.string.enter_the_client_id_and_client_secret_from_your_osu
+                            R.string.enter_the_client_id_and_client_secret_from_your_osu,
                         ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -291,9 +293,9 @@ private fun OAuthCredentialsDialog(
                                 context.getSystemService(Context.CLIPBOARD_SERVICE)
                                     as ClipboardManager
                             manager.setPrimaryClip(
-                                ClipData.newPlainText("callback", OsuAuth.REDIRECT_URI)
+                                ClipData.newPlainText("callback", OsuAuth.REDIRECT_URI),
                             )
-                        }
+                        },
                     ) {
                         Icon(
                             Icons.Rounded.ContentCopy,
@@ -365,7 +367,7 @@ private fun OAuthCredentialsDialog(
                 Text(
                     text =
                         if (verify == VerifyState.Checking) AppStrings.get(R.string.s_checking)
-                        else AppStrings.get(R.string.s_save_continue)
+                        else AppStrings.get(R.string.s_save_continue),
                 )
             }
         },
@@ -376,7 +378,7 @@ private fun OAuthCredentialsDialog(
                         onClick = {
                             onClear()
                             onDismiss()
-                        }
+                        },
                     ) {
                         Text(text = stringResource(R.string.remove))
                     }
@@ -405,9 +407,9 @@ private fun ProfileHeader(profile: OsuProfile) {
                                 listOf(
                                     MaterialTheme.colorScheme.primaryContainer,
                                     MaterialTheme.colorScheme.tertiaryContainer,
-                                )
-                            )
-                        )
+                                ),
+                            ),
+                        ),
                 )
                 if (profile.coverUrl.isNotBlank()) {
                     AsyncImage(
@@ -422,9 +424,9 @@ private fun ProfileHeader(profile: OsuProfile) {
                         .height(150.dp)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f))
-                            )
-                        )
+                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)),
+                            ),
+                        ),
                 )
                 AsyncImage(
                     model = profile.avatarUrl,

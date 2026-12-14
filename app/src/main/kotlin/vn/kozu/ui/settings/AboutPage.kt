@@ -144,12 +144,12 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
         add(
             AboutRow("rate", Icons.Rounded.Star, rateTitle, rateSubtitle, Setting.RATE_APP) {
                 context.openLink(GITHUB_URL)
-            }
+            },
         )
         add(
             AboutRow("share", Icons.Rounded.Share, shareTitle, shareSubtitle, Setting.SHARE_APP) {
                 shareApp(context)
-            }
+            },
         )
         add(
             AboutRow(
@@ -160,13 +160,13 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
                 Setting.PRIVACY_ENTRY,
             ) {
                 privacyOpen = true
-            }
+            },
         )
         if (replayOnboarding != null) {
             add(
                 AboutRow("guide", Icons.Rounded.AutoAwesome, guideTitle, guideSubtitle, null) {
                     replayOnboarding()
-                }
+                },
             )
         }
         add(
@@ -178,7 +178,7 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
                 Setting.LICENSES_ENTRY,
             ) {
                 onOpenLicenses()
-            }
+            },
         )
     }
     val accents =
@@ -258,7 +258,7 @@ private fun shareApp(context: Context) {
     try {
         context.startActivity(
             Intent.createChooser(send, AppStrings.get(R.string.s_share_kozu))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     } catch (_: Exception) {}
 }
@@ -271,11 +271,11 @@ private fun AboutHero(version: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val icon = remember {
         runCatching {
-                context.packageManager
-                    .getApplicationIcon(context.packageName)
-                    .toBitmap(256, 256)
-                    .asImageBitmap()
-            }
+            context.packageManager
+                .getApplicationIcon(context.packageName)
+                .toBitmap(256, 256)
+                .asImageBitmap()
+        }
             .getOrNull()
     }
     val morph = remember { Morph(HubGlyphs.Appearance, HubGlyphs.Library) }
@@ -320,7 +320,7 @@ private fun AboutHero(version: String, modifier: Modifier = Modifier) {
                                     MorphShape(morph, if (performance) 1f else 1f - progress.value)
                                 clip = true
                             }
-                            .background(colors.primary.copy(alpha = 0.2f))
+                            .background(colors.primary.copy(alpha = 0.2f)),
                 )
                 Box(
                     modifier =

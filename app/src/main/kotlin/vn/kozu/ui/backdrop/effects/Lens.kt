@@ -22,91 +22,96 @@ import vn.kozu.ui.backdrop.internal.RuntimeShaderEffect
 import vn.kozu.ui.backdrop.isRuntimeShaderSupported
 
 fun BackdropEffectScope.lens(
-  @FloatRange(from = 0.0) refractionHeight: Float,
-  @FloatRange(from = 0.0) refractionAmount: Float,
-  depthEffect: Boolean = false,
-  chromaticAberration: Boolean = false
+    @FloatRange(from = 0.0) refractionHeight: Float,
+    @FloatRange(from = 0.0) refractionAmount: Float,
+    depthEffect: Boolean = false,
+    chromaticAberration: Boolean = false,
 ) {
-  if (!isRuntimeShaderSupported()) return
-  if (refractionHeight <= 0f || refractionAmount <= 0f) return
+    if (!isRuntimeShaderSupported()) return
+    if (refractionHeight <= 0f || refractionAmount <= 0f) return
 
-  if (padding > 0f) {
-    padding = (padding - refractionHeight).fastCoerceAtLeast(0f)
-  }
-
-  val cornerRadii = cornerRadii
-  val effect =
-    if (cornerRadii != null) {
-      val shader =
-        if (!chromaticAberration) {
-          obtainRuntimeShader("Refraction", RoundedRectRefractionShaderString)
-        } else {
-          obtainRuntimeShader(
-            "RefractionWithDispersion",
-            RoundedRectRefractionWithDispersionShaderString
-          )
-        }
-      shader.apply {
-        setFloatUniform("size", size.width, size.height)
-        setFloatUniform("offset", -padding, -padding)
-        setFloatUniform("cornerRadii", cornerRadii)
-        setFloatUniform("refractionHeight", refractionHeight)
-        setFloatUniform("refractionAmount", -refractionAmount)
-        setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
-        if (chromaticAberration) {
-          setFloatUniform("chromaticAberration", 1f)
-        }
-      }
-      RuntimeShaderEffect(shader, "content")
-    } else {
-      throwUnsupportedSDFException()
+    if (padding > 0f) {
+        padding = (padding - refractionHeight).fastCoerceAtLeast(0f)
     }
-  effect(effect)
+
+    val cornerRadii = cornerRadii
+    val effect =
+        if (cornerRadii != null) {
+            val shader =
+                if (!chromaticAberration) {
+                    obtainRuntimeShader("Refraction", RoundedRectRefractionShaderString)
+                } else {
+                    obtainRuntimeShader(
+                        "RefractionWithDispersion",
+                        RoundedRectRefractionWithDispersionShaderString,
+                    )
+                }
+            shader.apply {
+                setFloatUniform("size", size.width, size.height)
+                setFloatUniform("offset", -padding, -padding)
+                setFloatUniform("cornerRadii", cornerRadii)
+                setFloatUniform("refractionHeight", refractionHeight)
+                setFloatUniform("refractionAmount", -refractionAmount)
+                setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
+                if (chromaticAberration) {
+                    setFloatUniform("chromaticAberration", 1f)
+                }
+            }
+            RuntimeShaderEffect(shader, "content")
+        } else {
+            throwUnsupportedSDFException()
+        }
+    effect(effect)
 }
 
 // Vendored change: support for io.github.kyant0:shapes' RoundedRectangularShape was
 // dropped so the vendored sources have no external dependency; this app only passes
 // CornerBasedShape here.
 private val BackdropEffectScope.cornerRadii: FloatArray?
-  get() {
-    val buffer = (this as? vn.kozu.ui.backdrop.BackdropEffectScopeImpl)?.cornerRadiiBuffer
-      ?: FloatArray(4)
-    return when (val shape = shape) {
-      is AbsoluteRoundedCornerShape -> {
-        val size = size
-        val maxRadius = size.minDimension / 2f
-        val topLeft = shape.topStart.toPx(size, this)
-        val topRight = shape.topEnd.toPx(size, this)
-        val bottomRight = shape.bottomEnd.toPx(size, this)
-        val bottomLeft = shape.bottomStart.toPx(size, this)
-        buffer[0] = topLeft.fastCoerceAtMost(maxRadius)
-        buffer[1] = topRight.fastCoerceAtMost(maxRadius)
-        buffer[2] = bottomRight.fastCoerceAtMost(maxRadius)
-        buffer[3] = bottomLeft.fastCoerceAtMost(maxRadius)
-        buffer
-      }
-      is CornerBasedShape -> {
-        val size = size
-        val maxRadius = size.minDimension / 2f
-        val isLtr = layoutDirection == LayoutDirection.Ltr
-        val topLeft = if (isLtr) shape.topStart.toPx(size, this) else shape.topEnd.toPx(size, this)
-        val topRight = if (isLtr) shape.topEnd.toPx(size, this) else shape.topStart.toPx(size, this)
-        val bottomRight =
-          if (isLtr) shape.bottomEnd.toPx(size, this) else shape.bottomStart.toPx(size, this)
-        val bottomLeft =
-          if (isLtr) shape.bottomStart.toPx(size, this) else shape.bottomEnd.toPx(size, this)
-        buffer[0] = topLeft.fastCoerceAtMost(maxRadius)
-        buffer[1] = topRight.fastCoerceAtMost(maxRadius)
-        buffer[2] = bottomRight.fastCoerceAtMost(maxRadius)
-        buffer[3] = bottomLeft.fastCoerceAtMost(maxRadius)
-        buffer
-      }
-      else -> null
+    get() {
+        val buffer =
+            (this as? vn.kozu.ui.backdrop.BackdropEffectScopeImpl)?.cornerRadiiBuffer
+                ?: FloatArray(4)
+        return when (val shape = shape) {
+            is AbsoluteRoundedCornerShape -> {
+                val size = size
+                val maxRadius = size.minDimension / 2f
+                val topLeft = shape.topStart.toPx(size, this)
+                val topRight = shape.topEnd.toPx(size, this)
+                val bottomRight = shape.bottomEnd.toPx(size, this)
+                val bottomLeft = shape.bottomStart.toPx(size, this)
+                buffer[0] = topLeft.fastCoerceAtMost(maxRadius)
+                buffer[1] = topRight.fastCoerceAtMost(maxRadius)
+                buffer[2] = bottomRight.fastCoerceAtMost(maxRadius)
+                buffer[3] = bottomLeft.fastCoerceAtMost(maxRadius)
+                buffer
+            }
+            is CornerBasedShape -> {
+                val size = size
+                val maxRadius = size.minDimension / 2f
+                val isLtr = layoutDirection == LayoutDirection.Ltr
+                val topLeft =
+                    if (isLtr) shape.topStart.toPx(size, this) else shape.topEnd.toPx(size, this)
+                val topRight =
+                    if (isLtr) shape.topEnd.toPx(size, this) else shape.topStart.toPx(size, this)
+                val bottomRight =
+                    if (isLtr) shape.bottomEnd.toPx(size, this)
+                    else shape.bottomStart.toPx(size, this)
+                val bottomLeft =
+                    if (isLtr) shape.bottomStart.toPx(size, this)
+                    else shape.bottomEnd.toPx(size, this)
+                buffer[0] = topLeft.fastCoerceAtMost(maxRadius)
+                buffer[1] = topRight.fastCoerceAtMost(maxRadius)
+                buffer[2] = bottomRight.fastCoerceAtMost(maxRadius)
+                buffer[3] = bottomLeft.fastCoerceAtMost(maxRadius)
+                buffer
+            }
+            else -> null
+        }
     }
-  }
 
 private fun throwUnsupportedSDFException(): Nothing {
-  throw UnsupportedOperationException(
-    "Only RoundedRectangularShape or CornerBasedShape is supported in lens effects."
-  )
+    throw UnsupportedOperationException(
+        "Only RoundedRectangularShape or CornerBasedShape is supported in lens effects.",
+    )
 }

@@ -100,7 +100,7 @@ fun SleepTimerSheet(
                 Modifier.navigationBarsPadding()
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(

@@ -29,7 +29,7 @@ import org.intellij.lang.annotations.Language
 
 @Language("AGSL")
 private const val RoundedRectSDF =
-  """
+    """
 float radiusAt(float2 coord, float4 radii) {
     if (coord.x >= 0.0) {
         if (coord.y <= 0.0) return radii.y;
@@ -59,7 +59,7 @@ float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {
 
 @Language("AGSL")
 internal const val RoundedRectRefractionShaderString =
-  """
+    """
 uniform shader content;
 
 uniform float2 size;
@@ -96,7 +96,7 @@ half4 main(float2 coord) {
 
 @Language("AGSL")
 internal val RoundedRectRefractionWithDispersionShaderString =
-  """
+    """
 uniform shader content;
 
 uniform float2 size;
@@ -171,7 +171,7 @@ half4 main(float2 coord) {
 
 @Language("AGSL")
 internal const val DefaultHighlightShaderString =
-  """
+    """
 uniform float2 size;
 uniform float4 cornerRadii;
 layout(color) uniform half4 color;
@@ -195,7 +195,7 @@ half4 main(float2 coord) {
 
 @Language("AGSL")
 internal const val AmbientHighlightShaderString =
-  """
+    """
 uniform float2 size;
 uniform float4 cornerRadii;
 uniform float angle;

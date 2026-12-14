@@ -290,7 +290,7 @@ fun Modifier.glassEdge(shape: Shape): Modifier {
                 Color.White.copy(alpha = 0.5f),
                 Color.White.copy(alpha = 0.06f),
                 Color.White.copy(alpha = 0.28f),
-            )
+            ),
         )
     return border(0.8.dp, sheen, shape)
 }

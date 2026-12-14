@@ -343,7 +343,7 @@ private fun LazerExportSheet(exporter: LazerExporter, installed: Boolean, onDism
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 20.dp)
+                    .padding(bottom = 20.dp),
         ) {
             Text(
                 stringResource(R.string.lazer_export_title),
@@ -522,7 +522,7 @@ private fun LazerExportSheet(exporter: LazerExporter, installed: Boolean, onDism
                                 stringResource(R.string.lazer_send_next, nextBatch + 1, plan.size)
                             installed -> stringResource(R.string.lazer_send_to_lazer)
                             else -> stringResource(R.string.lazer_send_with)
-                        }
+                        },
                     )
                 }
             }

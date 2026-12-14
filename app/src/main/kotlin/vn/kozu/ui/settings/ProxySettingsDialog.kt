@@ -212,7 +212,7 @@ fun ProxySettingsDialog(
                         KeyboardOptions(
                             keyboardType =
                                 if (showPassword) KeyboardType.PasswordVisible
-                                else KeyboardType.Password
+                                else KeyboardType.Password,
                         ),
                     trailingIcon = {
                         IconButton(onClick = { showPassword = !showPassword }, enabled = enabled) {

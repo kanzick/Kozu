@@ -139,15 +139,14 @@ private fun MirrorEntry(
     onRemove: (() -> Unit)?,
 ) {
     val removeLabel = stringResource(R.string.remove)
-    val resultText =
-        result?.let {
-            "${it.note} · ${it.millis} ms" +
-                when (it.previewOk) {
-                    true -> " · preview ok"
-                    false -> " · preview failed"
-                    null -> ""
-                }
-        }
+    val resultText = result?.let {
+        "${it.note} · ${it.millis} ms" +
+            when (it.previewOk) {
+                true -> " · preview ok"
+                false -> " · preview failed"
+                null -> ""
+            }
+    }
     PrefItem(
         title = mirror.name,
         description = mirror.downloadUrl.substringAfter("://").substringBefore('/'),

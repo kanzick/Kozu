@@ -830,7 +830,7 @@ private fun lazerStatusFilterText(filter: LazerStatusFilter): String =
             LazerStatusFilter.WIP -> R.string.lazer_status_wip
             LazerStatusFilter.GRAVEYARD -> R.string.lazer_status_graveyard
             LazerStatusFilter.LOCAL -> R.string.lazer_status_local
-        }
+        },
     )
 
 private fun lazerStatusText(status: Int): String =
@@ -844,7 +844,7 @@ private fun lazerStatusText(status: Int): String =
             -1 -> R.string.lazer_status_wip
             -2 -> R.string.lazer_status_graveyard
             else -> R.string.lazer_status_local
-        }
+        },
     )
 
 @Composable
@@ -863,7 +863,7 @@ private fun shizukuSubtitle(state: ShizukuState): String =
 private fun openLink(context: Context, uri: Uri) {
     runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
         .fold(onSuccess = {}, onFailure = {})

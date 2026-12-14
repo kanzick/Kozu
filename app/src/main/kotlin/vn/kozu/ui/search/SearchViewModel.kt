@@ -143,8 +143,9 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun removeRecent(query: String) =
-        viewModelScope.launch { container.settings.removeRecentSearch(query) }
+    fun removeRecent(query: String) = viewModelScope.launch {
+        container.settings.removeRecentSearch(query)
+    }
 
     fun clearRecents() = viewModelScope.launch { container.settings.clearRecentSearches() }
 
@@ -194,33 +195,32 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
             }
             return
         }
-        job =
-            viewModelScope.launch {
-                if (delayMs > 0) delay(delayMs)
-                _ui.update {
-                    it.copy(
-                        phase = SearchPhase.LOADING,
-                        error = null,
-                        hasMore = false,
-                        isLoadingMore = false,
-                    )
-                }
-                val requested = _ui.value.filters
-                val result = browseSafely(requested, null)
-                if (token != generation) return@launch
-                cursor = result.nextCursor
-                _ui.update {
-                    it.copy(
-                        phase = SearchPhase.DONE,
-                        results =
-                            rankPage(requested, result.items).distinctBy { beatmap -> beatmap.id },
-                        total = result.total,
-                        source = result.source,
-                        error = result.error,
-                        hasMore = result.nextCursor != null,
-                    )
-                }
+        job = viewModelScope.launch {
+            if (delayMs > 0) delay(delayMs)
+            _ui.update {
+                it.copy(
+                    phase = SearchPhase.LOADING,
+                    error = null,
+                    hasMore = false,
+                    isLoadingMore = false,
+                )
             }
+            val requested = _ui.value.filters
+            val result = browseSafely(requested, null)
+            if (token != generation) return@launch
+            cursor = result.nextCursor
+            _ui.update {
+                it.copy(
+                    phase = SearchPhase.DONE,
+                    results =
+                        rankPage(requested, result.items).distinctBy { beatmap -> beatmap.id },
+                    total = result.total,
+                    source = result.source,
+                    error = result.error,
+                    hasMore = result.nextCursor != null,
+                )
+            }
+        }
     }
 
     private suspend fun browseSafely(filters: BrowseFilters, cursor: String?): CatalogResult =

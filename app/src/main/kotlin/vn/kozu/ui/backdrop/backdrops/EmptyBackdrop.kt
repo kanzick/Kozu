@@ -22,11 +22,11 @@ import vn.kozu.ui.backdrop.Backdrop
 @Immutable
 private object EmptyBackdrop : Backdrop {
 
-  override val isCoordinatesDependent: Boolean = false
+    override val isCoordinatesDependent: Boolean = false
 
-  override fun DrawScope.drawBackdrop(
-    density: Density,
-    coordinates: LayoutCoordinates?,
-    layerBlock: (GraphicsLayerScope.() -> Unit)?
-  ) {}
+    override fun DrawScope.drawBackdrop(
+        density: Density,
+        coordinates: LayoutCoordinates?,
+        layerBlock: (GraphicsLayerScope.() -> Unit)?,
+    ) {}
 }

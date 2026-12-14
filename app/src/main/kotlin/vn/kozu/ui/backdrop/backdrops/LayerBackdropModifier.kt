@@ -20,64 +20,66 @@ import androidx.compose.ui.platform.InspectorInfo
 import vn.kozu.ui.backdrop.internal.recordLayer
 
 fun Modifier.layerBackdrop(backdrop: LayerBackdrop): Modifier =
-  this then LayerBackdropElement(backdrop)
+    this then LayerBackdropElement(backdrop)
 
 private class LayerBackdropElement(val backdrop: LayerBackdrop) :
-  ModifierNodeElement<LayerBackdropNode>() {
+    ModifierNodeElement<LayerBackdropNode>() {
 
-  override fun create(): LayerBackdropNode {
-    return LayerBackdropNode(backdrop)
-  }
-
-  override fun update(node: LayerBackdropNode) {
-    if (node.backdrop != backdrop) {
-      node.backdrop.layerCoordinates = null
-      node.backdrop = backdrop
+    override fun create(): LayerBackdropNode {
+        return LayerBackdropNode(backdrop)
     }
-    node.invalidateDraw()
-  }
 
-  override fun InspectorInfo.inspectableProperties() {
-    name = "layerBackdrop"
-    properties["backdrop"] = backdrop
-  }
+    override fun update(node: LayerBackdropNode) {
+        if (node.backdrop != backdrop) {
+            node.backdrop.layerCoordinates = null
+            node.backdrop = backdrop
+        }
+        node.invalidateDraw()
+    }
 
-  override fun equals(other: Any?): Boolean {
-    if (this === other) return true
-    if (other !is LayerBackdropElement) return false
+    override fun InspectorInfo.inspectableProperties() {
+        name = "layerBackdrop"
+        properties["backdrop"] = backdrop
+    }
 
-    if (backdrop != other.backdrop) return false
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is LayerBackdropElement) return false
 
-    return true
-  }
+        if (backdrop != other.backdrop) return false
 
-  override fun hashCode(): Int {
-    return backdrop.hashCode()
-  }
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return backdrop.hashCode()
+    }
 }
 
 private class LayerBackdropNode(var backdrop: LayerBackdrop) :
-  DrawModifierNode, GlobalPositionAwareModifierNode, Modifier.Node() {
+    DrawModifierNode, GlobalPositionAwareModifierNode, Modifier.Node() {
 
-  override fun ContentDrawScope.draw() {
-    drawContent()
-    if (size.width > 0f && size.height > 0f) {
-      backdrop.isRecording = true
-      try {
-        recordLayer(this@LayerBackdropNode, backdrop.graphicsLayer) { backdrop.onDraw(this@draw) }
-      } finally {
-        backdrop.isRecording = false
-      }
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        if (size.width > 0f && size.height > 0f) {
+            backdrop.isRecording = true
+            try {
+                recordLayer(this@LayerBackdropNode, backdrop.graphicsLayer) {
+                    backdrop.onDraw(this@draw)
+                }
+            } finally {
+                backdrop.isRecording = false
+            }
+        }
     }
-  }
 
-  override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-    if (coordinates.isAttached) {
-      backdrop.layerCoordinates = coordinates
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        if (coordinates.isAttached) {
+            backdrop.layerCoordinates = coordinates
+        }
     }
-  }
 
-  override fun onDetach() {
-    backdrop.layerCoordinates = null
-  }
+    override fun onDetach() {
+        backdrop.layerCoordinates = null
+    }
 }
