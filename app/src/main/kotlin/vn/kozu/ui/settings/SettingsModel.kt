@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
@@ -102,7 +101,6 @@ enum class SettingsPage(
     CONTENT(R.string.content, R.string.titles_and_catalog_preferences, Icons.Rounded.Language),
     APPEARANCE(R.string.appearance, R.string.theme_and_layout, Icons.Rounded.Palette),
     LANGUAGE(R.string.language, R.string.app_language, Icons.Rounded.Translate),
-    TYPOGRAPHY(R.string.typography, R.string.font_and_text, Icons.Rounded.TextFields),
     PLAYER_STYLE(R.string.player, R.string.mini_player_and_full_player, Icons.Rounded.PlayCircle),
     PLAYBACK(R.string.playback, R.string.audio_settings, Icons.Rounded.MusicNote),
     BEHAVIOR(R.string.behavior, R.string.controls_and_gestures, Icons.Rounded.TouchApp),
@@ -318,46 +316,11 @@ enum class Setting(
         "amoled oled dark",
     ),
     APP_FONT(
-        SettingsPage.TYPOGRAPHY,
+        SettingsPage.APPEARANCE,
         Icons.Rounded.FormatSize,
         R.string.app_font,
         R.string.choose_the_app_font,
         "typeface quicksand google sans flex",
-    ),
-    TEXT_SIZE(
-        SettingsPage.TYPOGRAPHY,
-        Icons.Rounded.FormatSize,
-        R.string.text_size,
-        R.string.adjust_text_size_across_the_app,
-        "font scale bigger smaller large",
-    ),
-    FONT_WEIGHT(
-        SettingsPage.TYPOGRAPHY,
-        Icons.Rounded.FormatBold,
-        R.string.text_weight,
-        R.string.make_text_lighter_or_bolder_across_the_app,
-        "bold thin heavy light font",
-    ),
-    FONT_WIDTH(
-        SettingsPage.TYPOGRAPHY,
-        Icons.Rounded.SwapHoriz,
-        R.string.letter_width,
-        R.string.adjust_letter_width_in_google_sans_flex,
-        "condensed expanded stretch font width",
-    ),
-    FONT_ROUNDNESS(
-        SettingsPage.TYPOGRAPHY,
-        Icons.Rounded.RoundedCorner,
-        R.string.letter_roundness,
-        R.string.adjust_font_roundness_in_google_sans_flex,
-        "rounded soft font",
-    ),
-    RESET_TYPOGRAPHY(
-        SettingsPage.TYPOGRAPHY,
-        Icons.Rounded.RestartAlt,
-        R.string.reset_typography,
-        R.string.restore_default_typography,
-        "default font reset",
     ),
     UI_DENSITY(
         SettingsPage.APPEARANCE,
@@ -400,13 +363,6 @@ enum class Setting(
         R.string.player_and_mini_player,
         R.string.customize_the_mini_player,
         "mini player bar now playing",
-    ),
-    TYPOGRAPHY_ENTRY(
-        SettingsPage.APPEARANCE,
-        Icons.Rounded.TextFields,
-        R.string.typography,
-        R.string.adjust_player_typography,
-        "font text size",
     ),
     MINI_STYLE(
         SettingsPage.PLAYER_STYLE,

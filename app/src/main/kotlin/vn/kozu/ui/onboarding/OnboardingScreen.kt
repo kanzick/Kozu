@@ -92,6 +92,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -179,7 +180,7 @@ private fun OnboardingContent(container: AppContainer, onFinish: () -> Unit) {
                             onFinish = {
                                 container.settings.onboardingCompleted = true
                                 onFinish()
-                            }
+                            },
                         )
                 }
             }
@@ -201,14 +202,14 @@ private fun SetupProgress(step: Int) {
                 .padding(horizontal = 24.dp)
                 .height(6.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Box(
             modifier =
                 Modifier.fillMaxHeight()
                     .fillMaxWidth(progress)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(MaterialTheme.colorScheme.primary),
         )
     }
     Spacer(Modifier.height(8.dp))
@@ -300,7 +301,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             modifier =
                 Modifier.fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 24.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = minimumHeight),
@@ -327,13 +328,6 @@ private fun WelcomeStep(onNext: () -> Unit) {
                     fontSize = 48.sp,
                     lineHeight = 54.sp,
                     fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.setup_welcome_tagline),
-                    color = colors.onSurfaceVariant,
-                    fontSize = 17.sp,
-                    lineHeight = 25.sp,
                 )
                 Spacer(Modifier.height(28.dp))
 
@@ -422,7 +416,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
                         Modifier.navigationBarsPadding()
                             .sheetContentMaxHeight(0.65f)
                             .verticalScroll(rememberScrollState())
-                            .padding(bottom = 16.dp)
+                            .padding(bottom = 16.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.settings_language_title),
@@ -522,121 +516,95 @@ private fun PermissionsStep(container: AppContainer, onNext: () -> Unit) {
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val sizeScale = minOf(maxHeight.value / 700f, maxWidth.value / 360f).coerceIn(0.58f, 1f)
-        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
-        val showRowDescriptions = maxHeight >= 700.dp && maxWidth >= 340.dp
-        val showIntroDescription = maxHeight >= 640.dp && maxWidth >= 340.dp
-        val cardHeight = (maxHeight * 0.6f).coerceAtMost(440.dp)
+        val sizeScale = minOf(maxHeight.value / 620f, maxWidth.value / 360f).coerceIn(0.62f, 1f)
+        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.72f, 1f)
 
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-            Spacer(Modifier.height(24.dp * sizeScale))
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        ) {
+            Spacer(Modifier.height(12.dp * sizeScale))
             Text(
                 text = stringResource(R.string.setup_permissions_title),
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 36.sp * textScale,
-                lineHeight = 40.sp * textScale,
+                fontSize = 32.sp * textScale,
+                lineHeight = 36.sp * textScale,
                 fontWeight = FontWeight.Light,
             )
-            Spacer(Modifier.height(2.dp * sizeScale))
             Text(
                 text = stringResource(R.string.setup_permissions_highlight),
                 color = MaterialTheme.colorScheme.primary,
-                fontSize = 48.sp * textScale,
-                lineHeight = 50.sp * textScale,
+                fontSize = 42.sp * textScale,
+                lineHeight = 46.sp * textScale,
                 fontWeight = FontWeight.Medium,
             )
-            if (showIntroDescription) {
-                Spacer(Modifier.height(10.dp * sizeScale))
-                Text(
-                    text = stringResource(R.string.setup_permissions_desc),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 17.sp * textScale,
-                    lineHeight = 25.sp * textScale,
-                )
-                Spacer(Modifier.height(20.dp * sizeScale))
-            } else {
-                Spacer(Modifier.height(18.dp * sizeScale))
-            }
+            Spacer(Modifier.height(14.dp * sizeScale))
 
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                Column(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(cardHeight)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                ) {
-                    PermissionRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.s_notifications),
-                        description = stringResource(R.string.setup_notifications_desc),
-                        icon = Icons.Rounded.Notifications,
-                        checked = notificationsEnabled,
-                        compactScale = sizeScale,
-                        showDescription = showRowDescriptions,
-                        onClick = {
-                            if (
-                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                    !notificationsEnabled
-                            ) {
-                                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                context.openAppNotificationSettings()
-                            }
-                        },
-                    )
-                    RowDivider()
-                    PermissionRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.setup_permission_audio_title),
-                        description = stringResource(R.string.setup_permission_audio_desc),
-                        icon = Icons.Rounded.LibraryMusic,
-                        checked = audioGranted,
-                        compactScale = sizeScale,
-                        showDescription = showRowDescriptions,
-                        onClick = {
-                            if (!audioGranted) {
-                                audioLauncher.launch(LocalMusicLibrary.audioPermission())
-                            } else {
-                                context.openAppDetailsSettings()
-                            }
-                        },
-                    )
-                    RowDivider()
-                    PermissionRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.setup_permission_install_title),
-                        description = stringResource(R.string.setup_permission_install_desc),
-                        icon = Icons.Rounded.PhoneAndroid,
-                        checked = installAllowed,
-                        compactScale = sizeScale,
-                        showDescription = showRowDescriptions,
-                        onClick = { context.openInstallPermissionSettings() },
-                    )
-                    RowDivider()
-                    PermissionRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.check_for_updates),
-                        description = stringResource(R.string.setup_auto_update_desc),
-                        icon = Icons.Rounded.SystemUpdate,
-                        checked = settings.autoUpdateCheck,
-                        compactScale = sizeScale,
-                        showDescription = showRowDescriptions,
-                        onClick = {
-                            scope.launch {
-                                container.settings.setAutoUpdateCheck(!settings.autoUpdateCheck)
-                            }
-                        },
-                    )
-                }
+                PermissionRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.s_notifications),
+                    icon = Icons.Rounded.Notifications,
+                    checked = notificationsEnabled,
+                    compactScale = sizeScale,
+                    onClick = {
+                        if (
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                !notificationsEnabled
+                        ) {
+                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            context.openAppNotificationSettings()
+                        }
+                    },
+                )
+                RowDivider()
+                PermissionRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.setup_permission_audio_title),
+                    icon = Icons.Rounded.LibraryMusic,
+                    checked = audioGranted,
+                    compactScale = sizeScale,
+                    onClick = {
+                        if (!audioGranted) {
+                            audioLauncher.launch(LocalMusicLibrary.audioPermission())
+                        } else {
+                            context.openAppDetailsSettings()
+                        }
+                    },
+                )
+                RowDivider()
+                PermissionRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.setup_permission_install_title),
+                    icon = Icons.Rounded.PhoneAndroid,
+                    checked = installAllowed,
+                    compactScale = sizeScale,
+                    onClick = { context.openInstallPermissionSettings() },
+                )
+                RowDivider()
+                PermissionRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.check_for_updates),
+                    icon = Icons.Rounded.SystemUpdate,
+                    checked = settings.autoUpdateCheck,
+                    compactScale = sizeScale,
+                    onClick = {
+                        scope.launch {
+                            container.settings.setAutoUpdateCheck(!settings.autoUpdateCheck)
+                        }
+                    },
+                )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(14.dp * sizeScale))
             SetupActionButton(text = stringResource(R.string.setup_btn_continue), onClick = onNext)
-            Spacer(Modifier.height(24.dp * sizeScale))
+            Spacer(Modifier.height(12.dp * sizeScale))
         }
     }
 }
@@ -645,11 +613,9 @@ private fun PermissionsStep(container: AppContainer, onNext: () -> Unit) {
 private fun PermissionRow(
     modifier: Modifier = Modifier,
     title: String,
-    description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     checked: Boolean,
     compactScale: Float,
-    showDescription: Boolean,
     onClick: () -> Unit,
 ) {
     val textScale = (compactScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
@@ -658,35 +624,27 @@ private fun PermissionRow(
             modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(horizontal = 18.dp, vertical = (18.dp * compactScale).coerceAtLeast(8.dp)),
+                .padding(horizontal = 16.dp, vertical = (9.dp * compactScale).coerceAtLeast(5.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size((28.dp * textScale).coerceAtLeast(22.dp)),
+            modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
         )
-        Spacer(Modifier.width((18.dp * textScale).coerceAtLeast(12.dp)))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 18.sp * textScale,
-                lineHeight = 23.sp * textScale,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (showDescription) {
-                Spacer(Modifier.height(4.dp * compactScale))
-                Text(
-                    text = description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 15.sp * textScale,
-                    lineHeight = 21.sp * textScale,
-                )
-            }
-        }
-        Spacer(Modifier.width((12.dp * compactScale).coerceAtLeast(8.dp)))
+        Spacer(Modifier.width((12.dp * textScale).coerceAtLeast(9.dp)))
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 16.sp * textScale,
+            lineHeight = 20.sp * textScale,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width((8.dp * compactScale).coerceAtLeast(6.dp)))
         Switch(checked = checked, onCheckedChange = { _ -> onClick() })
     }
 }
@@ -697,7 +655,7 @@ private fun RowDivider() {
         Modifier.fillMaxWidth()
             .height(1.dp)
             .padding(horizontal = 1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f))
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)),
     )
 }
 
@@ -740,78 +698,62 @@ private fun Context.openInstallPermissionSettings() {
 private fun CommunityStep(onNext: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val sizeScale = minOf(maxHeight.value / 640f, maxWidth.value / 360f).coerceIn(0.58f, 1f)
-        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
-        val cardHeight = (maxHeight * 0.445f).coerceAtMost(340.dp)
+        val sizeScale = minOf(maxHeight.value / 620f, maxWidth.value / 360f).coerceIn(0.62f, 1f)
+        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.72f, 1f)
 
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-            Spacer(Modifier.height(24.dp * sizeScale))
+            Spacer(Modifier.height(14.dp * sizeScale))
             Text(
                 text = stringResource(R.string.setup_community_title),
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 40.sp * textScale,
-                lineHeight = 44.sp * textScale,
+                fontSize = 36.sp * textScale,
+                lineHeight = 40.sp * textScale,
                 fontWeight = FontWeight.Bold,
             )
-            Spacer(Modifier.height(12.dp * sizeScale))
-            Text(
-                text = stringResource(R.string.setup_community_desc),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 16.sp * textScale,
-                lineHeight = 22.sp * textScale,
-            )
-            Spacer(Modifier.height(20.dp * sizeScale))
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
+            Spacer(Modifier.height(14.dp * sizeScale))
+            Column(
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                Column(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(cardHeight)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                ) {
-                    CommunityLinkRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.setup_community_github_title),
-                        description = stringResource(R.string.setup_community_github_desc),
-                        icon = Icons.Rounded.Code,
-                        compactScale = sizeScale,
-                        onClick = {
-                            runCatching { uriHandler.openUri(GITHUB_URL) }
-                                .fold(onSuccess = {}, onFailure = {})
-                        },
-                    )
-                    RowDivider()
-                    CommunityLinkRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.setup_community_issues_title),
-                        description = stringResource(R.string.setup_community_issues_desc),
-                        icon = Icons.Rounded.BugReport,
-                        compactScale = sizeScale,
-                        onClick = {
-                            runCatching { uriHandler.openUri(ISSUES_URL) }
-                                .fold(onSuccess = {}, onFailure = {})
-                        },
-                    )
-                    RowDivider()
-                    CommunityLinkRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.setup_community_releases_title),
-                        description = stringResource(R.string.setup_community_releases_desc),
-                        icon = Icons.Rounded.CloudDownload,
-                        compactScale = sizeScale,
-                        onClick = {
-                            runCatching { uriHandler.openUri(RELEASES_URL) }
-                                .fold(onSuccess = {}, onFailure = {})
-                        },
-                    )
-                }
+                CommunityLinkRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.setup_community_github_title),
+                    icon = Icons.Rounded.Code,
+                    compactScale = sizeScale,
+                    onClick = {
+                        runCatching { uriHandler.openUri(GITHUB_URL) }
+                            .fold(onSuccess = {}, onFailure = {})
+                    },
+                )
+                RowDivider()
+                CommunityLinkRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.setup_community_issues_title),
+                    icon = Icons.Rounded.BugReport,
+                    compactScale = sizeScale,
+                    onClick = {
+                        runCatching { uriHandler.openUri(ISSUES_URL) }
+                            .fold(onSuccess = {}, onFailure = {})
+                    },
+                )
+                RowDivider()
+                CommunityLinkRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.setup_community_releases_title),
+                    icon = Icons.Rounded.CloudDownload,
+                    compactScale = sizeScale,
+                    onClick = {
+                        runCatching { uriHandler.openUri(RELEASES_URL) }
+                            .fold(onSuccess = {}, onFailure = {})
+                    },
+                )
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(14.dp * sizeScale))
             SetupActionButton(text = stringResource(R.string.setup_btn_continue), onClick = onNext)
-            Spacer(Modifier.height(24.dp * sizeScale))
+            Spacer(Modifier.height(12.dp * sizeScale))
         }
     }
 }
@@ -820,7 +762,6 @@ private fun CommunityStep(onNext: () -> Unit) {
 private fun CommunityLinkRow(
     modifier: Modifier = Modifier,
     title: String,
-    description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     compactScale: Float,
     onClick: () -> Unit,
@@ -831,32 +772,26 @@ private fun CommunityLinkRow(
             modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(horizontal = 18.dp, vertical = (14.dp * compactScale).coerceAtLeast(8.dp)),
+                .padding(horizontal = 16.dp, vertical = (10.dp * compactScale).coerceAtLeast(6.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size((28.dp * textScale).coerceAtLeast(22.dp)),
+            modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
         )
-        Spacer(Modifier.width((18.dp * compactScale).coerceAtLeast(12.dp)))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 18.sp * textScale,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(Modifier.height(3.dp * compactScale))
-            Text(
-                text = description,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp * textScale,
-                lineHeight = 18.sp * textScale,
-            )
-        }
-        Spacer(Modifier.width((10.dp * compactScale).coerceAtLeast(8.dp)))
+        Spacer(Modifier.width((12.dp * compactScale).coerceAtLeast(9.dp)))
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 16.sp * textScale,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width((8.dp * compactScale).coerceAtLeast(6.dp)))
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
             contentDescription = stringResource(R.string.setup_open_link),
@@ -869,73 +804,53 @@ private fun CommunityLinkRow(
 @Composable
 private fun DoneStep(onFinish: () -> Unit) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val sizeScale = minOf(maxHeight.value / 700f, maxWidth.value / 360f).coerceIn(0.58f, 1f)
-        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
-        val showFeatureDescriptions = maxHeight >= 520.dp && maxWidth >= 340.dp
-        val cardHeight = (maxHeight * 0.445f).coerceAtMost(340.dp)
+        val sizeScale = minOf(maxHeight.value / 620f, maxWidth.value / 360f).coerceIn(0.62f, 1f)
+        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.72f, 1f)
 
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-            Spacer(Modifier.height(16.dp * sizeScale))
+            Spacer(Modifier.height(14.dp * sizeScale))
             Text(
                 text = stringResource(R.string.setup_all_set_title),
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 40.sp * textScale,
-                lineHeight = 46.sp * textScale,
+                fontSize = 36.sp * textScale,
+                lineHeight = 40.sp * textScale,
                 fontWeight = FontWeight.Bold,
             )
-            Spacer(Modifier.height(12.dp * sizeScale))
-            Text(
-                text = stringResource(R.string.setup_all_set_desc),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 16.sp * textScale,
-                lineHeight = 22.sp * textScale,
-            )
-            Spacer(Modifier.height(20.dp * sizeScale))
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
+            Spacer(Modifier.height(14.dp * sizeScale))
+            Column(
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                Column(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(cardHeight)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                ) {
-                    FeatureRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.setup_feature_streaming_title),
-                        description = stringResource(R.string.setup_feature_streaming_desc),
-                        icon = Icons.Rounded.MusicNote,
-                        compactScale = sizeScale,
-                        showDescription = showFeatureDescriptions,
-                    )
-                    RowDivider()
-                    FeatureRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.setup_feature_library_title),
-                        description = stringResource(R.string.setup_feature_library_desc),
-                        icon = Icons.Rounded.LibraryMusic,
-                        compactScale = sizeScale,
-                        showDescription = showFeatureDescriptions,
-                    )
-                    RowDivider()
-                    FeatureRow(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(R.string.setup_feature_offline_title),
-                        description = stringResource(R.string.setup_feature_offline_desc),
-                        icon = Icons.Rounded.CloudDownload,
-                        compactScale = sizeScale,
-                        showDescription = showFeatureDescriptions,
-                    )
-                }
+                FeatureRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.setup_feature_streaming_title),
+                    icon = Icons.Rounded.MusicNote,
+                    compactScale = sizeScale,
+                )
+                RowDivider()
+                FeatureRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.setup_feature_library_title),
+                    icon = Icons.Rounded.LibraryMusic,
+                    compactScale = sizeScale,
+                )
+                RowDivider()
+                FeatureRow(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.setup_feature_offline_title),
+                    icon = Icons.Rounded.CloudDownload,
+                    compactScale = sizeScale,
+                )
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(14.dp * sizeScale))
             SetupActionButton(
                 text = stringResource(R.string.setup_btn_start_listening),
                 onClick = onFinish,
             )
-            Spacer(Modifier.height(24.dp * sizeScale))
+            Spacer(Modifier.height(12.dp * sizeScale))
         }
     }
 }
@@ -944,43 +859,33 @@ private fun DoneStep(onFinish: () -> Unit) {
 private fun FeatureRow(
     modifier: Modifier = Modifier,
     title: String,
-    description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     compactScale: Float,
-    showDescription: Boolean,
 ) {
     val textScale = (compactScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = (14.dp * compactScale).coerceAtLeast(8.dp)),
+                .padding(horizontal = 16.dp, vertical = (10.dp * compactScale).coerceAtLeast(6.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size((26.dp * textScale).coerceAtLeast(22.dp)),
+            modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
         )
-        Spacer(Modifier.width((14.dp * compactScale).coerceAtLeast(10.dp)))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 18.sp * textScale,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (showDescription) {
-                Spacer(Modifier.height(3.dp * compactScale))
-                Text(
-                    text = description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp * textScale,
-                    lineHeight = 18.sp * textScale,
-                )
-            }
-        }
+        Spacer(Modifier.width((12.dp * compactScale).coerceAtLeast(9.dp)))
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 16.sp * textScale,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -989,7 +894,7 @@ private fun SetupActionButton(text: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(96.dp),
+        modifier = Modifier.fillMaxWidth().height(72.dp),
         shape = CircleShape,
         colors =
             ButtonDefaults.buttonColors(
@@ -997,24 +902,24 @@ private fun SetupActionButton(text: String, onClick: () -> Unit) {
                 contentColor = colors.onPrimaryContainer,
             ),
         contentPadding =
-            androidx.compose.foundation.layout.PaddingValues(start = 32.dp, end = 16.dp),
+            androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 12.dp),
     ) {
         Text(
             text = text,
             modifier = Modifier.weight(1f),
-            fontSize = 22.sp,
-            lineHeight = 26.sp,
+            fontSize = 18.sp,
+            lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
         )
         Box(
-            modifier = Modifier.size(64.dp).clip(CookieShape).background(colors.onPrimaryContainer),
+            modifier = Modifier.size(48.dp).clip(CookieShape).background(colors.onPrimaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = null,
                 tint = colors.primaryContainer,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
     }

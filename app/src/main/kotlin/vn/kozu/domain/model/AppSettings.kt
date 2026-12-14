@@ -1,6 +1,5 @@
 package vn.kozu.domain.model
 
-import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import vn.kozu.R
@@ -209,9 +208,6 @@ enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) 
 
     val label: String
         get() = AppStrings.get(labelRes)
-
-    val hasWidthAxis: Boolean
-        get() = this == GOOGLE_SANS_FLEX
 
     companion object {
         fun fromKey(key: String?): AppFont =
@@ -503,7 +499,7 @@ data class AppSettings(
     val playbackIcon: PlaybackIcon = PlaybackIcon.ARROW,
     val paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
     val performanceMode: Boolean = false,
-    val liquidGlass: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+    val liquidGlass: Boolean = false,
     val glassBlur: Int = 6,
     val glassLens: Int = 70,
     val glassTint: Int = 20,

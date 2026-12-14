@@ -1,6 +1,5 @@
 package vn.kozu.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,13 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import vn.kozu.R
-import vn.kozu.domain.model.AppFont
 import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkShape
 import vn.kozu.domain.model.Beatmap
@@ -40,116 +36,12 @@ import vn.kozu.domain.model.PlaybackIcon
 import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.domain.model.SliderStyle
 import vn.kozu.domain.model.TransportShape
-import vn.kozu.ui.components.Slider
 import vn.kozu.ui.components.WavySlider
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.toShape
 import vn.kozu.ui.player.MiniPlayer
 import vn.kozu.ui.player.PlayerDesignSheet
 import vn.kozu.util.AppStrings
-
-@Composable
-fun TypographyPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val appearance = settings.appearance
-    val flex = settings.appFont.hasWidthAxis
-
-    SettingsScaffold(title = stringResource(R.string.typography), onBack = onBack) {
-        SettingsSection(stringResource(R.string.settings_font)) {
-            dropdown(Setting.APP_FONT, settings.appFont, AppFont.entries.toList(), { it.label }) {
-                font ->
-                viewModel.save { setAppFont(font) }
-            }
-        }
-        SettingsSection(stringResource(R.string.settings_size_style)) {
-            slider(
-                Setting.TEXT_SIZE,
-                appearance.textScale.toFloat(),
-                AppearancePrefs.TEXT_SCALE_MIN.toFloat()..AppearancePrefs.TEXT_SCALE_MAX.toFloat(),
-                valueLabel = { "${it.toInt()}%" },
-                unit = 5f,
-            ) { value ->
-                viewModel.updateAppearance { copy(textScale = value.toInt()) }
-            }
-            slider(
-                Setting.FONT_WEIGHT,
-                appearance.fontWeightShift.toFloat(),
-                AppearancePrefs.WEIGHT_SHIFT_MIN.toFloat()..AppearancePrefs.WEIGHT_SHIFT_MAX
-                        .toFloat(),
-                valueLabel = { weightLabel(it.toInt()) },
-                unit = 50f,
-            ) { value ->
-                viewModel.updateAppearance { copy(fontWeightShift = value.toInt()) }
-            }
-            slider(
-                Setting.FONT_WIDTH,
-                appearance.fontWidth.toFloat(),
-                AppearancePrefs.WIDTH_MIN.toFloat()..AppearancePrefs.WIDTH_MAX.toFloat(),
-                valueLabel = { "${it.toInt()}%" },
-                enabled = flex,
-                unit = 5f,
-            ) { value ->
-                viewModel.updateAppearance { copy(fontWidth = value.toInt()) }
-            }
-            slider(
-                Setting.FONT_ROUNDNESS,
-                appearance.fontRoundness.toFloat(),
-                0f..100f,
-                valueLabel = { "${it.toInt()}%" },
-                enabled = flex,
-                unit = 10f,
-            ) { value ->
-                viewModel.updateAppearance { copy(fontRoundness = value.toInt()) }
-            }
-        }
-        SettingsSection(stringResource(R.string.settings_preview)) {
-            custom { shape -> TypographyPreview(shape) }
-        }
-        SettingsSection(null) {
-            action(Setting.RESET_TYPOGRAPHY, label = AppStrings.get(R.string.reset)) {
-                viewModel.save { setAppFont(AppFont.GOOGLE_SANS_FLEX) }
-                viewModel.updateAppearance {
-                    copy(textScale = 100, fontWeightShift = 0, fontWidth = 100, fontRoundness = 100)
-                }
-            }
-        }
-    }
-}
-
-private fun weightLabel(shift: Int): String =
-    when {
-        shift == 0 -> AppStrings.get(R.string.game_sort_default)
-        shift < 0 -> AppStrings.get(R.string.s_lighter, -shift / 50)
-        else -> AppStrings.get(R.string.s_bolder, shift / 50)
-    }
-
-@Composable
-private fun TypographyPreview(shape: Shape) {
-    SettingCard(setting = null, shape = shape, onClick = null) {
-        Column(
-            Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                stringResource(R.string.headline_sample),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-                stringResource(R.string.title_dracula_feat_jennie),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                stringResource(R.string.typography_preview_description),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                "LABEL \u00b7 0123456789 \u00b7 Aa Bb Cc",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
-}
 
 @Composable
 fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -401,35 +293,4 @@ internal fun ShapeSwatch(shape: ArtworkShape) {
         shape = shape.toShape(RoundedCornerShape(8.dp)),
         color = MaterialTheme.colorScheme.primary,
     ) {}
-}
-
-@Composable
-internal fun SliderPreviewCard(shape: Shape, style: SliderStyle) {
-    var smooth by remember { mutableFloatStateOf(0.55f) }
-    var stepped by remember { mutableFloatStateOf(4f) }
-    SettingCard(setting = null, shape = shape, onClick = null) {
-        Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
-            Text(
-                stringResource(R.string.try_it),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(14.dp))
-            Slider(
-                value = smooth,
-                onValueChange = { smooth = it },
-                style = style,
-                bubbleLabel = { "${(it * 100).toInt()}%" },
-            )
-            Slider(
-                value = stepped,
-                onValueChange = { stepped = it },
-                valueRange = 0f..8f,
-                steps = 7,
-                style = style,
-                bubbleLabel = { "${it.toInt()}" },
-            )
-        }
-    }
 }

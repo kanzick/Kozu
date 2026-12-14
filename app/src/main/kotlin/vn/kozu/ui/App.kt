@@ -194,7 +194,8 @@ private fun AppContent() {
                     appearance = container.settings.cachedAppearance,
                     paletteStyle = container.settings.cachedPaletteStyle,
                     performanceMode = container.settings.cachedPerformanceMode,
-                )
+                    liquidGlass = container.settings.cachedLiquidGlass,
+                ),
         )
 
     val state by playback.state.collectAsStateWithLifecycle()
@@ -224,7 +225,7 @@ private fun AppContent() {
 
     val preset = settings.themePreset
     val wallpaperSeed = rememberWallpaperSeed(enabled = preset == ThemePreset.DYNAMIC)
-    val artwork = if (state.current != null && preset != ThemePreset.DYNAMIC) artworkSeed else null
+    val artwork = if (state.current != null && settings.artworkColors) artworkSeed else null
     val seed =
         artwork
             ?: when (preset) {
@@ -243,14 +244,15 @@ private fun AppContent() {
         darkTheme = dark,
         amoled = settings.amoled,
         glass = glassEnabled,
-        animateColors = !settings.performanceMode,
+        animateColors = true,
         appStyle = settings.appStyle,
         appFont = settings.appFont,
         appearance = settings.appearance,
         paletteStyle = paletteStyle,
         secondarySeed = if (fixedPreset) preset.secondary else null,
         tertiarySeed = if (fixedPreset) preset.tertiary else null,
-        useSystemDynamic = preset == ThemePreset.DYNAMIC && wallpaperSeed == null,
+        useSystemDynamic =
+            preset == ThemePreset.DYNAMIC && wallpaperSeed == null && artwork == null,
     ) {
         val view = LocalView.current
         SideEffect {
@@ -284,11 +286,11 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
         container.accounts.isSupporter.collectAsStateWithLifecycle(initialValue = false)
     val playlists by
         container.playlists.playlists.collectAsStateWithLifecycle(
-            initialValue = emptyList<Playlist>()
+            initialValue = emptyList<Playlist>(),
         )
     val downloadedSets by
         container.downloadsStore.sets.collectAsStateWithLifecycle(
-            initialValue = emptyList<DownloadedSet>()
+            initialValue = emptyList<DownloadedSet>(),
         )
     val activeDownloads by container.downloads.status.collectAsStateWithLifecycle()
 
@@ -328,22 +330,34 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
     var gameMapPickerViewModel by remember { mutableStateOf<GameViewModel?>(null) }
     var gamePlayActive by remember { mutableStateOf(false) }
 
-    val settingsVisibility =
-        remember { MutableTransitionState(settingsOpen) }.apply { targetState = settingsOpen }
-    val allBeatmapsVisibility =
-        remember { MutableTransitionState(allBeatmapsOpen) }.apply { targetState = allBeatmapsOpen }
-    val statsVisibility =
-        remember { MutableTransitionState(statsOpen) }.apply { targetState = statsOpen }
-    val newsVisibility =
-        remember { MutableTransitionState(newsOpen) }.apply { targetState = newsOpen }
-    val playerVisibility =
-        remember { MutableTransitionState(false) }
-            .apply { targetState = playerOpen && state.current != null && !personOnTopOfPlayer }
-    val personVisibility =
-        remember { MutableTransitionState(false) }
-            .apply { targetState = personName != null && (!playerOpen || personOnTopOfPlayer) }
-    val onboardingVisibility =
-        remember { MutableTransitionState(onboardingOpen) }.apply { targetState = onboardingOpen }
+    val settingsVisibility = remember {
+        MutableTransitionState(settingsOpen)
+    }
+        .apply { targetState = settingsOpen }
+    val allBeatmapsVisibility = remember {
+        MutableTransitionState(allBeatmapsOpen)
+    }
+        .apply { targetState = allBeatmapsOpen }
+    val statsVisibility = remember {
+        MutableTransitionState(statsOpen)
+    }
+        .apply { targetState = statsOpen }
+    val newsVisibility = remember {
+        MutableTransitionState(newsOpen)
+    }
+        .apply { targetState = newsOpen }
+    val playerVisibility = remember {
+        MutableTransitionState(false)
+    }
+        .apply { targetState = playerOpen && state.current != null && !personOnTopOfPlayer }
+    val personVisibility = remember {
+        MutableTransitionState(false)
+    }
+        .apply { targetState = personName != null && (!playerOpen || personOnTopOfPlayer) }
+    val onboardingVisibility = remember {
+        MutableTransitionState(onboardingOpen)
+    }
+        .apply { targetState = onboardingOpen }
 
     DisposableEffect(playback) {
         vn.kozu.game.mania.previewstage.audio.PreviewPlayer.onAudible = { playback.pause() }
@@ -547,8 +561,10 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
             .map { it.autoUpdateCheck }
             .distinctUntilChanged()
             .collect {
-                val result =
-                    runCatching { container.updates.checkIfDue(container.settings) }.getOrNull()
+                val result = runCatching {
+                    container.updates.checkIfDue(container.settings)
+                }
+                    .getOrNull()
                 if (result is UpdateResult.Available)
                     notify(AppStrings.get(R.string.s_kozu_is_available, result.version))
             }
@@ -643,8 +659,8 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
                         }
                         .then(
                             if (glassEnabled) Modifier.tonalBackdrop().layerBackdrop(glassBackdrop)
-                            else Modifier
-                        )
+                            else Modifier,
+                        ),
                 ) {
                     TabHost(selected = tab) { current ->
                         when (current) {
@@ -735,14 +751,14 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
                                                 0f to Color.Transparent,
                                                 0.3f to
                                                     MaterialTheme.colorScheme.surface.copy(
-                                                        alpha = 0.92f
+                                                        alpha = 0.92f,
                                                     ),
                                                 0.5f to MaterialTheme.colorScheme.surface,
-                                            )
+                                            ),
                                         )
-                                    }
+                                    },
                                 )
-                                .onSizeChanged { chromeHeightPx = it.height }
+                                .onSizeChanged { chromeHeightPx = it.height },
                     ) {
                         AnimatedVisibility(
                             visible = state.current != null,
@@ -840,12 +856,12 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
                 ) {
                     val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
                         androidx.lifecycle.viewmodel.compose.viewModel(
-                            factory = vn.kozu.ui.settings.SettingsViewModel.Factory
+                            factory = vn.kozu.ui.settings.SettingsViewModel.Factory,
                         )
                     Box(
                         Modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) {
                             detectTapGestures {}
-                        }
+                        },
                     ) {
                         vn.kozu.ui.settings.StatsPage(settingsViewModel) { statsOpen = false }
                     }
@@ -915,11 +931,11 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
                                 scope.launch {
                                     val id =
                                         container.playlists.create(
-                                            AppStrings.get(R.string.s_queue_tracks, unique.size)
+                                            AppStrings.get(R.string.s_queue_tracks, unique.size),
                                         )
                                     unique.forEach { container.playlists.addTrack(id, it) }
                                     snackbar.showSnackbar(
-                                        context.getString(R.string.saved_playlist, unique.size)
+                                        context.getString(R.string.saved_playlist, unique.size),
                                     )
                                 }
                             }
@@ -963,9 +979,9 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
                                     0f to Color.Transparent,
                                     0.3f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                                     0.5f to MaterialTheme.colorScheme.surface,
-                                )
+                                ),
                             )
-                            .navigationBarsPadding()
+                            .navigationBarsPadding(),
                 ) {
                     Spacer(Modifier.height(20.dp))
                     Box(Modifier.onSizeChanged { overlayMiniPx = it.height }) {
@@ -1000,11 +1016,11 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
                             if (overlayOpen) {
                                 Modifier.navigationBarsPadding()
                                     .padding(
-                                        bottom = 16.dp + if (playerOpen) 0.dp else overlayMiniInset
+                                        bottom = 16.dp + if (playerOpen) 0.dp else overlayMiniInset,
                                     )
                             } else {
                                 Modifier.padding(bottom = bottomPadding)
-                            }
+                            },
                         ),
             )
 

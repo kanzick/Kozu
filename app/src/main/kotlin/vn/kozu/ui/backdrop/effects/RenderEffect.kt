@@ -10,34 +10,34 @@
 package vn.kozu.ui.backdrop.effects
 
 import androidx.compose.ui.graphics.RenderEffect
+import kotlin.contracts.ExperimentalContracts
+import org.intellij.lang.annotations.Language
 import vn.kozu.ui.backdrop.BackdropEffectScope
 import vn.kozu.ui.backdrop.RuntimeShader
 import vn.kozu.ui.backdrop.internal.RuntimeShaderEffect
 import vn.kozu.ui.backdrop.internal.chain
 import vn.kozu.ui.backdrop.isRenderEffectSupported
 import vn.kozu.ui.backdrop.isRuntimeShaderSupported
-import kotlin.contracts.ExperimentalContracts
-import org.intellij.lang.annotations.Language
 
 fun BackdropEffectScope.effect(effect: RenderEffect) {
-  if (!isRenderEffectSupported()) return
+    if (!isRenderEffectSupported()) return
 
-  renderEffect = renderEffect.chain(effect)
+    renderEffect = renderEffect.chain(effect)
 }
 
 @OptIn(ExperimentalContracts::class)
 fun BackdropEffectScope.runtimeShaderEffect(
-  key: String,
-  @Language("AGSL") shaderString: String,
-  uniformShaderName: String,
-  block: RuntimeShader.() -> Unit
+    key: String,
+    @Language("AGSL") shaderString: String,
+    uniformShaderName: String,
+    block: RuntimeShader.() -> Unit,
 ) {
-  if (!isRuntimeShaderSupported()) return
+    if (!isRuntimeShaderSupported()) return
 
-  val effect =
-    RuntimeShaderEffect(
-      runtimeShader = obtainRuntimeShader(key, shaderString).apply(block),
-      uniformShaderName = uniformShaderName
-    )
-  renderEffect = renderEffect.chain(effect)
+    val effect =
+        RuntimeShaderEffect(
+            runtimeShader = obtainRuntimeShader(key, shaderString).apply(block),
+            uniformShaderName = uniformShaderName,
+        )
+    renderEffect = renderEffect.chain(effect)
 }

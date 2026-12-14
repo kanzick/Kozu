@@ -2,8 +2,9 @@ package vn.kozu.ui.theme
 
 import android.content.Context
 import android.os.Build
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -12,8 +13,13 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import vn.kozu.domain.model.AppFont
 import vn.kozu.domain.model.AppStyle
@@ -65,15 +71,7 @@ fun AppTheme(
                 }
             if (glass) scheme.translucent(darkTheme) else scheme
         }
-    val typography =
-        remember(
-            appFont,
-            appearance.fontWeightShift,
-            appearance.fontWidth,
-            appearance.fontRoundness,
-        ) {
-            typographyFor(appFont, appearance)
-        }
+    val typography = remember(appFont) { typographyFor(appFont) }
 
     val expressive = appStyle == AppStyle.EXPRESSIVE
     val motionScheme =
@@ -81,12 +79,7 @@ fun AppTheme(
             if (expressive) MotionScheme.expressive() else MotionScheme.standard()
         }
     val shapes = remember(expressive) { if (expressive) KozuShapes else Shapes() }
-    val scheme =
-        if (animateColors) {
-            animatedScheme(target, motionScheme.defaultEffectsSpec())
-        } else {
-            target
-        }
+    val scheme = animatedScheme(target)
 
     MaterialExpressiveTheme(
         colorScheme = scheme,
@@ -99,53 +92,68 @@ fun AppTheme(
 }
 
 @Composable
-private fun animatedColor(
-    target: Color,
-    spec: FiniteAnimationSpec<Color>,
-): Color = animateColorAsState(target, spec, label = "schemeColor").value
+private fun animatedScheme(target: ColorScheme): ColorScheme {
+    var from by remember { mutableStateOf(target) }
+    var to by remember { mutableStateOf(target) }
+    val progress = remember { Animatable(1f) }
 
-@Composable
-private fun animatedScheme(
-    target: ColorScheme,
-    spec: FiniteAnimationSpec<Color>,
+    LaunchedEffect(target) {
+        from = lerpScheme(from, to, progress.value)
+        to = target
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        )
+    }
+
+    return lerpScheme(from, to, progress.value)
+}
+
+private fun lerpScheme(
+    start: ColorScheme,
+    end: ColorScheme,
+    fraction: Float,
 ): ColorScheme =
-    target.copy(
-        primary = animatedColor(target.primary, spec),
-        onPrimary = animatedColor(target.onPrimary, spec),
-        primaryContainer = animatedColor(target.primaryContainer, spec),
-        onPrimaryContainer = animatedColor(target.onPrimaryContainer, spec),
-        inversePrimary = animatedColor(target.inversePrimary, spec),
-        secondary = animatedColor(target.secondary, spec),
-        onSecondary = animatedColor(target.onSecondary, spec),
-        secondaryContainer = animatedColor(target.secondaryContainer, spec),
-        onSecondaryContainer = animatedColor(target.onSecondaryContainer, spec),
-        tertiary = animatedColor(target.tertiary, spec),
-        onTertiary = animatedColor(target.onTertiary, spec),
-        tertiaryContainer = animatedColor(target.tertiaryContainer, spec),
-        onTertiaryContainer = animatedColor(target.onTertiaryContainer, spec),
-        background = animatedColor(target.background, spec),
-        onBackground = animatedColor(target.onBackground, spec),
-        surface = animatedColor(target.surface, spec),
-        onSurface = animatedColor(target.onSurface, spec),
-        surfaceVariant = animatedColor(target.surfaceVariant, spec),
-        onSurfaceVariant = animatedColor(target.onSurfaceVariant, spec),
-        surfaceTint = animatedColor(target.surfaceTint, spec),
-        inverseSurface = animatedColor(target.inverseSurface, spec),
-        inverseOnSurface = animatedColor(target.inverseOnSurface, spec),
-        error = animatedColor(target.error, spec),
-        onError = animatedColor(target.onError, spec),
-        errorContainer = animatedColor(target.errorContainer, spec),
-        onErrorContainer = animatedColor(target.onErrorContainer, spec),
-        outline = animatedColor(target.outline, spec),
-        outlineVariant = animatedColor(target.outlineVariant, spec),
-        scrim = animatedColor(target.scrim, spec),
-        surfaceBright = animatedColor(target.surfaceBright, spec),
-        surfaceDim = animatedColor(target.surfaceDim, spec),
-        surfaceContainer = animatedColor(target.surfaceContainer, spec),
-        surfaceContainerLow = animatedColor(target.surfaceContainerLow, spec),
-        surfaceContainerLowest = animatedColor(target.surfaceContainerLowest, spec),
-        surfaceContainerHigh = animatedColor(target.surfaceContainerHigh, spec),
-        surfaceContainerHighest = animatedColor(target.surfaceContainerHighest, spec),
+    start.copy(
+        primary = lerp(start.primary, end.primary, fraction),
+        onPrimary = lerp(start.onPrimary, end.onPrimary, fraction),
+        primaryContainer = lerp(start.primaryContainer, end.primaryContainer, fraction),
+        onPrimaryContainer = lerp(start.onPrimaryContainer, end.onPrimaryContainer, fraction),
+        inversePrimary = lerp(start.inversePrimary, end.inversePrimary, fraction),
+        secondary = lerp(start.secondary, end.secondary, fraction),
+        onSecondary = lerp(start.onSecondary, end.onSecondary, fraction),
+        secondaryContainer = lerp(start.secondaryContainer, end.secondaryContainer, fraction),
+        onSecondaryContainer = lerp(start.onSecondaryContainer, end.onSecondaryContainer, fraction),
+        tertiary = lerp(start.tertiary, end.tertiary, fraction),
+        onTertiary = lerp(start.onTertiary, end.onTertiary, fraction),
+        tertiaryContainer = lerp(start.tertiaryContainer, end.tertiaryContainer, fraction),
+        onTertiaryContainer = lerp(start.onTertiaryContainer, end.onTertiaryContainer, fraction),
+        background = lerp(start.background, end.background, fraction),
+        onBackground = lerp(start.onBackground, end.onBackground, fraction),
+        surface = lerp(start.surface, end.surface, fraction),
+        onSurface = lerp(start.onSurface, end.onSurface, fraction),
+        surfaceVariant = lerp(start.surfaceVariant, end.surfaceVariant, fraction),
+        onSurfaceVariant = lerp(start.onSurfaceVariant, end.onSurfaceVariant, fraction),
+        surfaceTint = lerp(start.surfaceTint, end.surfaceTint, fraction),
+        inverseSurface = lerp(start.inverseSurface, end.inverseSurface, fraction),
+        inverseOnSurface = lerp(start.inverseOnSurface, end.inverseOnSurface, fraction),
+        error = lerp(start.error, end.error, fraction),
+        onError = lerp(start.onError, end.onError, fraction),
+        errorContainer = lerp(start.errorContainer, end.errorContainer, fraction),
+        onErrorContainer = lerp(start.onErrorContainer, end.onErrorContainer, fraction),
+        outline = lerp(start.outline, end.outline, fraction),
+        outlineVariant = lerp(start.outlineVariant, end.outlineVariant, fraction),
+        scrim = lerp(start.scrim, end.scrim, fraction),
+        surfaceBright = lerp(start.surfaceBright, end.surfaceBright, fraction),
+        surfaceDim = lerp(start.surfaceDim, end.surfaceDim, fraction),
+        surfaceContainer = lerp(start.surfaceContainer, end.surfaceContainer, fraction),
+        surfaceContainerLow = lerp(start.surfaceContainerLow, end.surfaceContainerLow, fraction),
+        surfaceContainerLowest =
+            lerp(start.surfaceContainerLowest, end.surfaceContainerLowest, fraction),
+        surfaceContainerHigh = lerp(start.surfaceContainerHigh, end.surfaceContainerHigh, fraction),
+        surfaceContainerHighest =
+            lerp(start.surfaceContainerHighest, end.surfaceContainerHighest, fraction),
     )
 
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)

@@ -14,6 +14,12 @@ enum class ThemePreset(
     val tertiary: Color? = null,
     val style: PaletteStyle = PaletteStyle.TONAL_SPOT,
 ) {
+    DYNAMIC(
+        "dynamic",
+        R.string.theme_preset_dynamic,
+        R.string.theme_preset_dynamic_desc,
+        Color(0xFF6750A4),
+    ),
     OSU(
         "osu",
         R.string.theme_preset_osu,
@@ -21,12 +27,6 @@ enum class ThemePreset(
         Color(0xFFFF66AA),
         Color(0xFF8C66FF),
         Color(0xFF3FA9F5),
-    ),
-    DYNAMIC(
-        "dynamic",
-        R.string.theme_preset_dynamic,
-        R.string.theme_preset_dynamic_desc,
-        Color(0xFF6750A4),
     ),
     SAGE_GREEN(
         "sage_green",

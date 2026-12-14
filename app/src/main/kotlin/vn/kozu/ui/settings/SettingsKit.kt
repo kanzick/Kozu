@@ -296,7 +296,7 @@ private fun prefItemColors(container: Color): ListItemColors {
 @Composable
 private fun prefSheetColors(): ListItemColors =
     ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
 
 @Composable
@@ -341,19 +341,19 @@ internal fun PrefItem(
                 vertical = if (inGroup) 0.dp else 3.dp,
             )
 
-    val cappedTrailing: (@Composable () -> Unit)? =
-        trailing?.let { inner -> { Box(modifier = Modifier.widthIn(max = 168.dp)) { inner() } } }
-    val leading: (@Composable () -> Unit)? =
-        icon?.let { vector ->
-            {
-                PrefIconBadge(
-                    icon = vector,
-                    active = pressed || isChecked,
-                    highlighted = isChecked,
-                    enabled = enabled,
-                )
-            }
+    val cappedTrailing: (@Composable () -> Unit)? = trailing?.let { inner ->
+        { Box(modifier = Modifier.widthIn(max = 168.dp)) { inner() } }
+    }
+    val leading: (@Composable () -> Unit)? = icon?.let { vector ->
+        {
+            PrefIconBadge(
+                icon = vector,
+                active = pressed || isChecked,
+                highlighted = isChecked,
+                enabled = enabled,
+            )
         }
+    }
     val supporting: (@Composable () -> Unit)? =
         if (!description.isNullOrBlank() || content != null) {
             {
@@ -369,9 +369,9 @@ internal fun PrefItem(
         }
     val headline: @Composable () -> Unit = {
         ProvideTextStyle(
-            MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp)
+            MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp),
         ) {
-            Text(text = title)
+            Text(text = title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
 
@@ -464,7 +464,7 @@ internal fun PrefIconBadge(
                         shape = MorphShape(morph, value)
                         clip = true
                     }
-                    .background(container)
+                    .background(container),
         )
         CompositionLocalProvider(LocalContentColor provides content) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(28.dp))
@@ -484,7 +484,7 @@ fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: 
         modifier =
             Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
                 .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -539,7 +539,7 @@ internal fun PrefPill(label: String, destructive: Boolean = false, enabled: Bool
                     if (destructive) scheme.errorContainer else scheme.secondaryContainer,
                     CircleShape,
                 )
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = label,
@@ -631,13 +631,13 @@ private fun SheetScaffold(
                     .navigationBarsPadding()
                     .sheetContentMaxHeight()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 16.dp),
         ) {
             Box(
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 20.dp)
-                        .semantics { heading() }
+                        .semantics { heading() },
             ) {
                 Text(
                     text = title,
@@ -669,7 +669,7 @@ private fun <T> SelectionSheet(
     val colors = prefSheetColors()
     val listState =
         rememberLazyListState(
-            initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0)
+            initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0),
         )
     val dismiss: () -> Unit = {
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
@@ -1282,7 +1282,7 @@ fun SettingsSection(
                 Modifier.fillMaxWidth()
                     .then(
                         if (performance) Modifier
-                        else Modifier.animateContentSize(KozuMotion.spatial<IntSize>())
+                        else Modifier.animateContentSize(KozuMotion.spatial<IntSize>()),
                     )
                     .padding(horizontal = GroupInset),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -1384,7 +1384,7 @@ private class PressedCornerShape(private val base: CornerBasedShape, private val
                 topRightCornerRadius = mix(if (ltr) base.topEnd else base.topStart),
                 bottomRightCornerRadius = mix(if (ltr) base.bottomEnd else base.bottomStart),
                 bottomLeftCornerRadius = mix(if (ltr) base.bottomStart else base.bottomEnd),
-            )
+            ),
         )
     }
 }
@@ -1395,7 +1395,7 @@ internal fun ItemText(
     description: String?,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    titleMaxLines: Int = Int.MAX_VALUE,
+    titleMaxLines: Int = 1,
     descriptionMaxLines: Int = Int.MAX_VALUE,
     extra: (@Composable () -> Unit)? = null,
 ) {

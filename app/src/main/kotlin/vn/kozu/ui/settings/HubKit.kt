@@ -77,7 +77,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -421,7 +420,7 @@ internal fun HubTile(data: HubTileData, modifier: Modifier = Modifier) {
                                 scaleX = glyphScale
                                 scaleY = glyphScale
                             }
-                            .background(glyphColor, shape)
+                            .background(glyphColor, shape),
                 )
                 Icon(
                     imageVector = data.icon,
@@ -708,9 +707,8 @@ internal fun HubBanner(
 }
 
 @Composable
-internal fun HubProfileCard(
+internal fun HubMiniProfileItem(
     profile: OsuProfile,
-    manageLabel: String,
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -718,97 +716,59 @@ internal fun HubProfileCard(
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().glassCard(RoundedCornerShape(28.dp)),
-        shape = RoundedCornerShape(28.dp),
-        color = glassContainerColor(colors.surfaceContainer),
-        contentColor = colors.onSurface,
+        modifier = modifier.fillMaxWidth().heightIn(min = HubDimens.ItemMinHeight),
+        shape = groupShape(0, 1),
+        color = colors.surfaceContainer,
     ) {
-        Column {
-            Box(modifier = Modifier.fillMaxWidth().height(116.dp)) {
-                if (profile.coverUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = profile.coverUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(colors.primaryContainer, colors.tertiaryContainer)
-                                    )
-                                )
-                    )
-                }
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to Color.Transparent,
-                                    1f to colors.surfaceContainer.copy(alpha = 0.9f),
-                                )
-                            )
+        Row(
+            modifier = Modifier.padding(horizontal = HubDimens.ScreenPadding, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (profile.avatarUrl.isNotBlank()) {
+                AsyncImage(
+                    model = profile.avatarUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(HubDimens.ItemIconSize).clip(CircleShape),
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(HubDimens.ScreenPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                if (profile.avatarUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = profile.avatarUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(56.dp).clip(CircleShape),
-                    )
-                } else {
-                    Surface(
-                        modifier = Modifier.size(56.dp),
-                        shape = CircleShape,
-                        color = colors.secondaryContainer,
-                        contentColor = colors.onSecondaryContainer,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.AccountCircle, contentDescription = null)
-                        }
+            } else {
+                Surface(
+                    modifier = Modifier.size(HubDimens.ItemIconSize),
+                    shape = CircleShape,
+                    color = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.AccountCircle, contentDescription = null)
                     }
                 }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = profile.username,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Text(
-                        text = manageLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
-                }
             }
+            Spacer(Modifier.width(14.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = profile.username,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(HubDimens.ChevronSize),
+            )
         }
     }
 }

@@ -84,7 +84,6 @@ import vn.kozu.ui.components.tonalBackdrop
 private fun parentOf(page: SettingsPage): SettingsPage =
     when (page) {
         SettingsPage.LICENSES -> SettingsPage.ABOUT
-        SettingsPage.TYPOGRAPHY,
         SettingsPage.PLAYER_STYLE -> SettingsPage.APPEARANCE
         else -> SettingsPage.ROOT
     }
@@ -141,7 +140,6 @@ fun SettingsScreen(
                     val forward =
                         (initialState == SettingsPage.ROOT && targetState != SettingsPage.ROOT) ||
                             targetState == SettingsPage.LICENSES ||
-                            targetState == SettingsPage.TYPOGRAPHY ||
                             targetState == SettingsPage.PLAYER_STYLE
                     if (forward) {
                         (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 10 } +
@@ -190,14 +188,9 @@ fun SettingsScreen(
                         SettingsPage.APPEARANCE -> {
                             AppearancePage(
                                 viewModel,
-                                onOpenTypography = { page = SettingsPage.TYPOGRAPHY },
                                 onOpenPlayerStyle = { page = SettingsPage.PLAYER_STYLE },
                                 onBack = close,
                             )
-                        }
-
-                        SettingsPage.TYPOGRAPHY -> {
-                            TypographyPage(viewModel, close)
                         }
 
                         SettingsPage.PLAYER_STYLE -> {
@@ -315,7 +308,6 @@ private fun rootEntry(
 
 private fun LazyListScope.rootSection(
     key: String,
-    title: String,
     entries: List<RootEntry>,
     reveal: HubRevealState,
     orderStart: Int,
@@ -323,13 +315,6 @@ private fun LazyListScope.rootSection(
     onOpen: (SettingsPage) -> Unit,
 ): Int {
     var order = orderStart
-    val headerOrder = order++
-    item(key = "${key}_header") {
-        HubSectionHeader(
-            title = title,
-            modifier = Modifier.hubReveal(reveal, "${key}_header", headerOrder),
-        )
-    }
     entries.forEachIndexed { index, entry ->
         val rowOrder = order++
         item(key = "${key}_${entry.page.name}") {
@@ -350,6 +335,36 @@ private fun LazyListScope.rootSection(
     return order
 }
 
+private fun LazyListScope.rootGroupSpacing(key: String) {
+    item(key = "${key}_group_spacing") { Spacer(Modifier.height(14.dp)) }
+}
+
+@Composable
+private fun SettingsSearchBar(label: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(64.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(36.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @Composable
 private fun SettingsRoot(
     viewModel: SettingsViewModel,
@@ -367,13 +382,6 @@ private fun SettingsRoot(
     val reveal = rememberHubRevealState()
 
     val searchLabel = stringResource(R.string.search_settings)
-    val essentialsTitle = stringResource(R.string.hub_section_essentials)
-    val accountTitle = stringResource(R.string.account)
-    val playerTitle = stringResource(R.string.hub_section_player_content)
-    val libraryTitle = stringResource(R.string.hub_section_library_storage)
-    val systemTitle = stringResource(R.string.hub_section_system)
-    val appTitle = stringResource(R.string.hub_section_app)
-    val manageLabel = stringResource(R.string.hub_manage)
     val accountSummary = stringResource(R.string.account_sync_summary)
 
     val currentUpdate = update
@@ -384,55 +392,25 @@ private fun SettingsRoot(
             "$version · ${settings.updateChannel.label}"
         }
 
-    val appearance = rootEntry(SettingsPage.APPEARANCE)
-    val playback = rootEntry(SettingsPage.PLAYBACK)
-    val music = rootEntry(SettingsPage.MUSIC)
-    val stats = rootEntry(SettingsPage.STATS)
-    val tiles =
+    val profileSubtitle =
+        profile?.let { value ->
+            listOfNotNull(
+                    value.countryName.takeIf { it.isNotBlank() },
+                    value.globalRank.takeIf { it > 0 }?.let { "#$it" },
+                )
+                .joinToString(" · ")
+                .ifBlank { accountSummary }
+        } ?: accountSummary
+    val currentProfile = profile
+    val essentialsEntries =
         listOf(
-            HubTileData(
-                "appearance",
-                appearance.title,
-                appearance.subtitle,
-                SettingsPage.APPEARANCE.icon,
-                HubGlyphs.Appearance,
-                HubTone.PRIMARY,
-            ) {
-                onOpen(SettingsPage.APPEARANCE)
-            },
-            HubTileData(
-                "playback",
-                playback.title,
-                playback.subtitle,
-                SettingsPage.PLAYBACK.icon,
-                HubGlyphs.Playback,
-                HubTone.TERTIARY,
-            ) {
-                onOpen(SettingsPage.PLAYBACK)
-            },
-            HubTileData(
-                "music",
-                music.title,
-                music.subtitle,
-                SettingsPage.MUSIC.icon,
-                HubGlyphs.Library,
-                HubTone.SECONDARY,
-            ) {
-                onOpen(SettingsPage.MUSIC)
-            },
-            HubTileData(
-                "stats",
-                stats.title,
-                stats.subtitle,
-                SettingsPage.STATS.icon,
-                HubGlyphs.Stats,
-                HubTone.NEUTRAL,
-            ) {
-                onOpen(SettingsPage.STATS)
-            },
-        )
-
-    val account = rootEntry(SettingsPage.ACCOUNT)
+                SettingsPage.APPEARANCE,
+                SettingsPage.PLAYBACK,
+                SettingsPage.MUSIC,
+                SettingsPage.STATS,
+            )
+            .map { rootEntry(it) }
+    val accountEntries = listOf(rootEntry(SettingsPage.ACCOUNT, subtitle = profileSubtitle))
     val playerEntries =
         listOf(
                 SettingsPage.CONTENT,
@@ -457,28 +435,19 @@ private fun SettingsRoot(
             rootEntry(SettingsPage.ABOUT),
         )
     val accents = listOf(colors.primary, colors.secondary, colors.tertiary)
-    val profileSubtitle =
-        profile?.let { value ->
-            listOfNotNull(
-                    value.countryName.takeIf { it.isNotBlank() },
-                    value.globalRank.takeIf { it > 0 }?.let { "#$it" },
-                )
-                .joinToString(" · ")
-                .ifBlank { accountSummary }
-        } ?: accountSummary
-    val currentProfile = profile
-
     HubScaffold(
-        title = stringResource(R.string.settings),
+        title = "",
         onBack = onBack,
-        large = true,
-        actions = {
-            IconButton(onClick = onSearch) {
-                Icon(Icons.Rounded.Search, contentDescription = searchLabel)
-            }
-        },
+        large = false,
     ) {
         var order = 0
+
+        item(key = "settings_search_bar") {
+            SettingsSearchBar(label = searchLabel, onClick = onSearch)
+        }
+        item(key = "settings_search_spacing") {
+            Spacer(Modifier.height(14.dp))
+        }
 
         if (currentUpdate != null) {
             val bannerOrder = order++
@@ -494,56 +463,34 @@ private fun SettingsRoot(
                     modifier = Modifier.hubReveal(reveal, "update_banner", bannerOrder),
                 )
             }
-        }
-
-        val essentialsOrder = order++
-        item(key = "essentials_header") {
-            HubSectionHeader(
-                title = essentialsTitle,
-                first = currentUpdate == null,
-                modifier = Modifier.hubReveal(reveal, "essentials_header", essentialsOrder),
-            )
-        }
-        val gridOrder = order
-        order += tiles.size
-        item(key = "essentials_grid") {
-            HubTileGrid(tiles = tiles, reveal = reveal, orderStart = gridOrder)
-        }
-
-        val accountHeaderOrder = order++
-        item(key = "account_header") {
-            HubSectionHeader(
-                title = accountTitle,
-                modifier = Modifier.hubReveal(reveal, "account_header", accountHeaderOrder),
-            )
-        }
-        val accountOrder = order++
-        item(key = "account_card") {
-            if (loggedIn && currentProfile != null) {
-                HubProfileCard(
-                    profile = currentProfile,
-                    manageLabel = manageLabel,
-                    subtitle = profileSubtitle,
-                    onClick = { onOpen(SettingsPage.ACCOUNT) },
-                    modifier = Modifier.hubReveal(reveal, "account_card", accountOrder),
-                )
-            } else {
-                HubListItem(
-                    title = account.title,
-                    subtitle = account.subtitle,
-                    icon = SettingsPage.ACCOUNT.icon,
-                    index = 0,
-                    count = 1,
-                    onClick = { onOpen(SettingsPage.ACCOUNT) },
-                    modifier = Modifier.hubReveal(reveal, "account_card", accountOrder),
-                )
+            item(key = "update_group_spacing") {
+                Spacer(Modifier.height(18.dp))
             }
         }
 
-        order = rootSection("player", playerTitle, playerEntries, reveal, order, accents, onOpen)
-        order = rootSection("library", libraryTitle, libraryEntries, reveal, order, accents, onOpen)
-        order = rootSection("system", systemTitle, systemEntries, reveal, order, accents, onOpen)
-        rootSection("app", appTitle, appEntries, reveal, order, accents, onOpen)
+        if (loggedIn && currentProfile != null) {
+            val profileOrder = order++
+            item(key = "account_profile") {
+                HubMiniProfileItem(
+                    profile = currentProfile,
+                    subtitle = profileSubtitle,
+                    onClick = { onOpen(SettingsPage.ACCOUNT) },
+                    modifier = Modifier.hubReveal(reveal, "account_profile", profileOrder),
+                )
+            }
+        } else {
+            order = rootSection("account", accountEntries, reveal, order, accents, onOpen)
+        }
+        rootGroupSpacing("account")
+        order = rootSection("essentials", essentialsEntries, reveal, order, accents, onOpen)
+        rootGroupSpacing("essentials")
+        order = rootSection("player", playerEntries, reveal, order, accents, onOpen)
+        rootGroupSpacing("player")
+        order = rootSection("library", libraryEntries, reveal, order, accents, onOpen)
+        rootGroupSpacing("library")
+        order = rootSection("system", systemEntries, reveal, order, accents, onOpen)
+        rootGroupSpacing("system")
+        rootSection("app", appEntries, reveal, order, accents, onOpen)
     }
 }
 

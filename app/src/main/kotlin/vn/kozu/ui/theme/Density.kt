@@ -17,8 +17,6 @@ val LocalUiDensity = compositionLocalOf { UiDensity.COMFORTABLE }
 val isCompactLayout: Boolean
     @Composable @ReadOnlyComposable get() = LocalUiDensity.current.compactRows
 
-private const val MAX_TOTAL_FONT_SCALE = 1.85f
-
 @Composable
 fun ProvideKozuDensity(
     prefs: AppearancePrefs,
@@ -26,14 +24,11 @@ fun ProvideKozuDensity(
 ) {
     val system = LocalDensity.current
     val layout = prefs.density.layoutScale
-    val text = prefs.textScale / 100f
-
     val scaled =
-        remember(system.density, system.fontScale, layout, text) {
-            val totalFont = (system.fontScale * text).coerceAtMost(MAX_TOTAL_FONT_SCALE)
+        remember(system.density, system.fontScale, layout) {
             Density(
                 density = system.density * layout,
-                fontScale = totalFont / layout,
+                fontScale = system.fontScale / layout,
             )
         }
 
