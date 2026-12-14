@@ -77,177 +77,178 @@ fun PlayerScreen(
     onSaveAsPlaylist: (List<Beatmap>) -> Unit = {},
     onToggleAutoplay: () -> Unit = {},
 ) {
-  var showQueue by remember { mutableStateOf(false) }
-  var showSleep by remember { mutableStateOf(false) }
-  val context = LocalContext.current
-  val settings = LocalAppSettings.current
-  val performanceMode = LocalPerformanceMode.current
-  val timer by (sleepTimer ?: NoSleepTimer).collectAsStateWithLifecycle()
-  val fileInfo by (audioInfo ?: NoAudioInfo).collectAsStateWithLifecycle()
-  val design = settings.appearance.playerLayoutStyle
-  val blurRadius = if (settings.blurPlayer && !performanceMode) settings.blurIntensity else 0
-  val artistName = beatmap.displayArtist(settings.preferUnicode)
+    var showQueue by remember { mutableStateOf(false) }
+    var showSleep by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val settings = LocalAppSettings.current
+    val performanceMode = LocalPerformanceMode.current
+    val timer by (sleepTimer ?: NoSleepTimer).collectAsStateWithLifecycle()
+    val fileInfo by (audioInfo ?: NoAudioInfo).collectAsStateWithLifecycle()
+    val design = settings.appearance.playerLayoutStyle
+    val blurRadius = if (settings.blurPlayer && !performanceMode) settings.blurIntensity else 0
+    val artistName = beatmap.displayArtist(settings.preferUnicode)
 
-  val view = LocalView.current
-  DisposableEffect(view, settings.keepScreenOn) {
-    val previous = view.keepScreenOn
-    if (settings.keepScreenOn) view.keepScreenOn = true
-    onDispose { view.keepScreenOn = previous }
-  }
+    val view = LocalView.current
+    DisposableEffect(view, settings.keepScreenOn) {
+        val previous = view.keepScreenOn
+        if (settings.keepScreenOn) view.keepScreenOn = true
+        onDispose { view.keepScreenOn = previous }
+    }
 
-  val coverScale by
-      animateFloatAsState(
-          targetValue = if (state.isPlaying) 1f else 0.98f,
-          animationSpec = KozuMotion.spatial(),
-          label = "coverScale",
-      )
-
-  Box(
-      modifier = modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) { detectTapGestures {} },
-  ) {
-    if (!design.drawsOwnBackground()) {
-      if (blurRadius > 0) {
-        val backdropRequest =
-            remember(beatmap.id) {
-              ImageRequest.Builder(context).data(beatmap.thumbUrl).crossfade(400).build()
-            }
-        AsyncImage(
-            model = backdropRequest,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = 0.55f }
-                    .blur(blurRadius.dp, BlurredEdgeTreatment.Unbounded),
+    val coverScale by
+        animateFloatAsState(
+            targetValue = if (state.isPlaying) 1f else 0.98f,
+            animationSpec = KozuMotion.spatial(),
+            label = "coverScale",
         )
-      } else {
-        Box(
-            Modifier.fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                            MaterialTheme.colorScheme.surface,
+
+    Box(
+        modifier =
+            modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) { detectTapGestures {} },
+    ) {
+        if (!design.drawsOwnBackground()) {
+            if (blurRadius > 0) {
+                val backdropRequest =
+                    remember(beatmap.id) {
+                        ImageRequest.Builder(context).data(beatmap.thumbUrl).crossfade(400).build()
+                    }
+                AsyncImage(
+                    model = backdropRequest,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .graphicsLayer { alpha = 0.55f }
+                            .blur(blurRadius.dp, BlurredEdgeTreatment.Unbounded),
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    MaterialTheme.colorScheme.surface,
+                                ),
+                            ),
+                        ),
+                )
+            }
+            Box(
+                Modifier.fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                            ),
                         ),
                     ),
-                ),
+            )
+        }
+
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val effectiveShape =
+                if (settings.appearance.playerArtShape == ArtworkShape.DEFAULT) {
+                    settings.appearance.artworkShape
+                } else {
+                    settings.appearance.playerArtShape
+                }
+            val playerArtShape = effectiveShape.toShape(RoundedCornerShape(24.dp))
+            val queueLabel =
+                if (state.queue.size > 1)
+                    AppStrings.get(R.string.s_of, state.queueIndex + 1, state.queue.size)
+                else null
+
+            val ui =
+                PlayerUi(
+                    beatmap = beatmap,
+                    title = beatmap.displayTitle(settings.preferUnicode),
+                    artist = artistName,
+                    mapper = beatmap.mapper,
+                    queueLabel = queueLabel,
+                    isPlaying = state.isPlaying,
+                    isFavorite = isFavorite,
+                    shuffle = state.shuffle,
+                    repeat = state.repeat,
+                    position = position,
+                    duration = duration,
+                    fileInfo = if (settings.showFileInfo) fileInfo else null,
+                    sleepActive = timer != null,
+                    animated = !performanceMode,
+                    compact = maxHeight < 720.dp,
+                    artShape = playerArtShape,
+                    useOriginalArtwork = effectiveShape == ArtworkShape.SQUARE,
+                    coverScale = coverScale,
+                    artworkSwipe = settings.artworkSwipe,
+                    showToggleRow = settings.appearance.showToggleRow,
+                    showVolume = settings.appearance.showVolumeBar && design.supportsVolumeBar,
+                    onClose = onClose,
+                    onQueue = { showQueue = true },
+                    onSleep = { showSleep = true },
+                    onMore = onMore,
+                    onPlayPause = onPlayPause,
+                    onPrevious = onPrevious,
+                    onNext = onNext,
+                    onSeek = onSeek,
+                    onShuffle = onShuffle,
+                    onRepeat = onRepeat,
+                    onFavorite = onFavorite,
+                    onShare = {
+                        val send =
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(
+                                    Intent.EXTRA_TEXT,
+                                    listOfNotNull(
+                                            "${beatmap.displayTitle(settings.preferUnicode)} - $artistName",
+                                            beatmap.webUrl.takeUnless { beatmap.isLocal },
+                                        )
+                                        .joinToString("\n"),
+                                )
+                            }
+                        runCatching { context.startActivity(Intent.createChooser(send, null)) }
+                            .fold(onSuccess = {}, onFailure = {})
+                    },
+                    onArtist = { onArtistClick(artistName) },
+                    onMapper = { onMapperClick(beatmap.mapper) },
+                )
+            PlayerDesignContent(design, ui)
+        }
+    }
+
+    if (showQueue) {
+        QueueSheet(
+            queue = state.queue,
+            currentIndex = state.queueIndex,
+            isPlaying = state.isPlaying,
+            onDismiss = { showQueue = false },
+            onSkipTo = onSkipToQueueItem,
+            onRemove = onRemoveFromQueue,
+            shuffle = state.shuffle,
+            repeat = state.repeat,
+            autoplay = settings.autoplay,
+            isFavorite = isFavorite,
+            onShuffle = onShuffle,
+            onRepeat = onRepeat,
+            onToggleAutoplay = onToggleAutoplay,
+            onFavorite = onFavorite,
+            onClear = onClearQueue,
+            onMove = onMoveQueueItem,
+            onSaveAsPlaylist = onSaveAsPlaylist,
         )
-      }
-      Box(
-          Modifier.fillMaxSize()
-              .background(
-                  Brush.verticalGradient(
-                      listOf(
-                          MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
-                          MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                          MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                      ),
-                  ),
-              ),
-      )
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-      val effectiveShape =
-          if (settings.appearance.playerArtShape == ArtworkShape.DEFAULT) {
-            settings.appearance.artworkShape
-          } else {
-            settings.appearance.playerArtShape
-          }
-      val playerArtShape = effectiveShape.toShape(RoundedCornerShape(24.dp))
-      val queueLabel =
-          if (state.queue.size > 1)
-              AppStrings.get(R.string.s_of, state.queueIndex + 1, state.queue.size)
-          else null
-
-      val ui =
-          PlayerUi(
-              beatmap = beatmap,
-              title = beatmap.displayTitle(settings.preferUnicode),
-              artist = artistName,
-              mapper = beatmap.mapper,
-              queueLabel = queueLabel,
-              isPlaying = state.isPlaying,
-              isFavorite = isFavorite,
-              shuffle = state.shuffle,
-              repeat = state.repeat,
-              position = position,
-              duration = duration,
-              fileInfo = if (settings.showFileInfo) fileInfo else null,
-              sleepActive = timer != null,
-              animated = !performanceMode,
-              compact = maxHeight < 720.dp,
-              artShape = playerArtShape,
-              useOriginalArtwork = effectiveShape == ArtworkShape.SQUARE,
-              coverScale = coverScale,
-              artworkSwipe = settings.artworkSwipe,
-              showToggleRow = settings.appearance.showToggleRow,
-              showVolume = settings.appearance.showVolumeBar && design.supportsVolumeBar,
-              onClose = onClose,
-              onQueue = { showQueue = true },
-              onSleep = { showSleep = true },
-              onMore = onMore,
-              onPlayPause = onPlayPause,
-              onPrevious = onPrevious,
-              onNext = onNext,
-              onSeek = onSeek,
-              onShuffle = onShuffle,
-              onRepeat = onRepeat,
-              onFavorite = onFavorite,
-              onShare = {
-                val send =
-                    Intent(Intent.ACTION_SEND).apply {
-                      type = "text/plain"
-                      putExtra(
-                          Intent.EXTRA_TEXT,
-                          listOfNotNull(
-                                  "${beatmap.displayTitle(settings.preferUnicode)} - $artistName",
-                                  beatmap.webUrl.takeUnless { beatmap.isLocal },
-                              )
-                              .joinToString("\n"),
-                      )
-                    }
-                runCatching { context.startActivity(Intent.createChooser(send, null)) }
-                    .fold(onSuccess = {}, onFailure = {})
-              },
-              onArtist = { onArtistClick(artistName) },
-              onMapper = { onMapperClick(beatmap.mapper) },
-          )
-      PlayerDesignContent(design, ui)
+    if (showSleep) {
+        SleepTimerSheet(
+            timer = timer,
+            onDismiss = { showSleep = false },
+            onSetMinutes = onSetSleepTimer,
+            onEndOfTrack = onSleepAtEndOfTrack,
+            onCancel = onCancelSleepTimer,
+        )
     }
-  }
-
-  if (showQueue) {
-    QueueSheet(
-        queue = state.queue,
-        currentIndex = state.queueIndex,
-        isPlaying = state.isPlaying,
-        onDismiss = { showQueue = false },
-        onSkipTo = onSkipToQueueItem,
-        onRemove = onRemoveFromQueue,
-        shuffle = state.shuffle,
-        repeat = state.repeat,
-        autoplay = settings.autoplay,
-        isFavorite = isFavorite,
-        onShuffle = onShuffle,
-        onRepeat = onRepeat,
-        onToggleAutoplay = onToggleAutoplay,
-        onFavorite = onFavorite,
-        onClear = onClearQueue,
-        onMove = onMoveQueueItem,
-        onSaveAsPlaylist = onSaveAsPlaylist,
-    )
-  }
-
-  if (showSleep) {
-    SleepTimerSheet(
-        timer = timer,
-        onDismiss = { showSleep = false },
-        onSetMinutes = onSetSleepTimer,
-        onEndOfTrack = onSleepAtEndOfTrack,
-        onCancel = onCancelSleepTimer,
-    )
-  }
 }
 
 private val NoSleepTimer = MutableStateFlow<SleepTimer?>(null)

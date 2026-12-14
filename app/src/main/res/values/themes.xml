@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Kozu" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/kozu_window_background</item>
+        <item name="android:windowBackground">@color/kozu_window_light</item>
     </style>
     <style name="Theme.Kozu.Light" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFFFF7F9</item>
+        <item name="android:windowBackground">@color/kozu_window_light</item>
     </style>
     <style name="Theme.Kozu.Dark" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF1D1215</item>
+        <item name="android:windowBackground">@color/kozu_window_dark</item>
     </style>
     <style name="Theme.Kozu.PureBlack" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#FF000000</item>

@@ -15,8 +15,8 @@ data class PlaylistRow(
 
 @Dao
 interface PlaylistDao {
-  @Query(
-      """
+    @Query(
+        """
         SELECT p.id AS id, p.name AS name, p.createdAt AS createdAt,
                s.id AS song_id, s.title AS song_title, s.artist AS song_artist,
                s.mapper AS song_mapper, s.status AS song_status, s.updatedAt AS song_updatedAt
@@ -25,51 +25,51 @@ interface PlaylistDao {
         LEFT JOIN songs s ON s.id = l.songId
         ORDER BY p.createdAt ASC, p.id ASC, l.position ASC, l.addedAt ASC
         """,
-  )
-  fun observeRows(): Flow<List<PlaylistRow>>
+    )
+    fun observeRows(): Flow<List<PlaylistRow>>
 
-  @Insert(onConflict = OnConflictStrategy.IGNORE)
-  suspend fun insertPlaylist(playlist: PlaylistEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertPlaylist(playlist: PlaylistEntity)
 
-  @Query("UPDATE playlists SET name = :name WHERE id = :id")
-  suspend fun rename(
-      id: String,
-      name: String,
-  )
+    @Query("UPDATE playlists SET name = :name WHERE id = :id")
+    suspend fun rename(
+        id: String,
+        name: String,
+    )
 
-  @Query("DELETE FROM playlists WHERE id = :id") suspend fun deletePlaylist(id: String)
+    @Query("DELETE FROM playlists WHERE id = :id") suspend fun deletePlaylist(id: String)
 
-  @Query("DELETE FROM playlists") suspend fun deleteAllPlaylists()
+    @Query("DELETE FROM playlists") suspend fun deleteAllPlaylists()
 
-  @Upsert suspend fun upsertSong(song: SongEntity)
+    @Upsert suspend fun upsertSong(song: SongEntity)
 
-  @Upsert suspend fun upsertSongs(songs: List<SongEntity>)
+    @Upsert suspend fun upsertSongs(songs: List<SongEntity>)
 
-  @Query("SELECT * FROM songs") suspend fun getAllSongs(): List<SongEntity>
+    @Query("SELECT * FROM songs") suspend fun getAllSongs(): List<SongEntity>
 
-  @Insert(onConflict = OnConflictStrategy.IGNORE)
-  suspend fun insertLink(link: SongInPlaylistEntity): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLink(link: SongInPlaylistEntity): Long
 
-  @Query("DELETE FROM song_in_playlist WHERE playlistId = :playlistId AND songId = :songId")
-  suspend fun removeLink(
-      playlistId: String,
-      songId: Long,
-  )
+    @Query("DELETE FROM song_in_playlist WHERE playlistId = :playlistId AND songId = :songId")
+    suspend fun removeLink(
+        playlistId: String,
+        songId: Long,
+    )
 
-  @Query(
-      "SELECT COALESCE(MAX(position), -1) + 1 FROM song_in_playlist WHERE playlistId = :playlistId"
-  )
-  suspend fun nextPosition(playlistId: String): Int
+    @Query(
+        "SELECT COALESCE(MAX(position), -1) + 1 FROM song_in_playlist WHERE playlistId = :playlistId",
+    )
+    suspend fun nextPosition(playlistId: String): Int
 
-  @Query(
-      "UPDATE song_in_playlist SET position = :position WHERE playlistId = :playlistId AND songId = :songId"
-  )
-  suspend fun updateSongPosition(
-      playlistId: String,
-      songId: Long,
-      position: Int,
-  )
+    @Query(
+        "UPDATE song_in_playlist SET position = :position WHERE playlistId = :playlistId AND songId = :songId",
+    )
+    suspend fun updateSongPosition(
+        playlistId: String,
+        songId: Long,
+        position: Int,
+    )
 
-  @Query("DELETE FROM songs WHERE id NOT IN (SELECT songId FROM song_in_playlist)")
-  suspend fun deleteOrphanSongs()
+    @Query("DELETE FROM songs WHERE id NOT IN (SELECT songId FROM song_in_playlist)")
+    suspend fun deleteOrphanSongs()
 }

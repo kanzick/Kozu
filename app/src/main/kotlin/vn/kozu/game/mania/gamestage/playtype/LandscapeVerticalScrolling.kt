@@ -68,29 +68,29 @@ internal fun LandscapePlayTypeOptions(
     onChange: (GameSettings) -> Unit,
     onCommit: (GameSettings) -> Unit,
 ) {
-  Column {
-    Text(
-        stringResource(R.string.scrolling_style),
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 8.dp),
-    )
-    LandscapePlayTypeOption(
-        selected = settings.playType == LandscapeVerticalScrolling,
-        label = AppStrings.get(R.string.vertical_scrolling),
-    ) {
-      val updated = settings.copy(playType = LandscapeVerticalScrolling)
-      onChange(updated)
-      onCommit(updated)
+    Column {
+        Text(
+            stringResource(R.string.scrolling_style),
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        LandscapePlayTypeOption(
+            selected = settings.playType == LandscapeVerticalScrolling,
+            label = AppStrings.get(R.string.vertical_scrolling),
+        ) {
+            val updated = settings.copy(playType = LandscapeVerticalScrolling)
+            onChange(updated)
+            onCommit(updated)
+        }
+        LandscapePlayTypeOption(
+            selected = settings.playType == Landscape3DPerspective,
+            label = AppStrings.get(R.string.text_3d_perspective),
+        ) {
+            val updated = settings.copy(playType = Landscape3DPerspective)
+            onChange(updated)
+            onCommit(updated)
+        }
     }
-    LandscapePlayTypeOption(
-        selected = settings.playType == Landscape3DPerspective,
-        label = AppStrings.get(R.string.text_3d_perspective),
-    ) {
-      val updated = settings.copy(playType = Landscape3DPerspective)
-      onChange(updated)
-      onCommit(updated)
-    }
-  }
 }
 
 @Composable
@@ -99,10 +99,10 @@ private fun LandscapePlayTypeOption(
     label: String,
     onClick: () -> Unit,
 ) {
-  val modifier = Modifier.fillMaxWidth()
-  if (selected) {
-    Button(onClick = {}, modifier = modifier) { Text(label) }
-  } else {
-    OutlinedButton(onClick = onClick, modifier = modifier) { Text(label) }
-  }
+    val modifier = Modifier.fillMaxWidth()
+    if (selected) {
+        Button(onClick = {}, modifier = modifier) { Text(label) }
+    } else {
+        OutlinedButton(onClick = onClick, modifier = modifier) { Text(label) }
+    }
 }

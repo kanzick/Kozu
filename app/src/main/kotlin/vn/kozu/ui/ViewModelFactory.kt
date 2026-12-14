@@ -12,7 +12,7 @@ internal fun CreationExtras.container(): AppContainer =
     (this[APPLICATION_KEY] as MainApplication).container
 
 internal inline fun <reified VM : ViewModel> containerFactory(
-    crossinline create: (AppContainer) -> VM
+    crossinline create: (AppContainer) -> VM,
 ) = viewModelFactory {
-  initializer { create(container()) }
+    initializer { create(container()) }
 }

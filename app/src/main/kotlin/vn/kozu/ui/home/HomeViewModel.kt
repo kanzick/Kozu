@@ -48,149 +48,158 @@ data class HomeUiState(
 class HomeViewModel(
     private val container: AppContainer,
 ) : ViewModel() {
-  private val quickPickSeed = MutableStateFlow(kotlin.random.Random.nextLong())
-  private val splashing = MutableStateFlow(true)
+    private val quickPickSeed = MutableStateFlow(kotlin.random.Random.nextLong())
+    private val splashing = MutableStateFlow(true)
 
-  private val discoverAndHistory =
-      combine(
-          container.discover.state,
-          container.history.history,
-      ) { discover, history ->
-        discover to history
-      }
+    private val discoverAndHistory =
+        combine(
+            container.discover.state,
+            container.history.history,
+        ) { discover, history ->
+            discover to history
+        }
 
-  private val settingsAndProfile =
-      combine(
-          container.settings.settings,
-          container.accounts.profile,
-      ) { settings, profile ->
-        settings to profile
-      }
+    private val settingsAndProfile =
+        combine(
+            container.settings.settings,
+            container.accounts.profile,
+        ) { settings, profile ->
+            settings to profile
+        }
 
-  init {
-    viewModelScope.launch { reshuffleWhenRefreshed() }
-    viewModelScope.launch { warmUp() }
-  }
+    init {
+        viewModelScope.launch { reshuffleWhenRefreshed() }
+        viewModelScope.launch { warmUp() }
+    }
 
-  val ui: StateFlow<HomeUiState> =
-      combine(
-              discoverAndHistory,
-              settingsAndProfile,
-              container.accounts.loggedIn,
-              splashing,
-              quickPickSeed,
-          ) { discoverHistory, settingsProfile, loggedIn, isSplashing, seed ->
-            val discover = discoverHistory.first
-            val history = discoverHistory.second
-            val settings = settingsProfile.first
-            val profile = settingsProfile.second
+    val ui: StateFlow<HomeUiState> =
+        combine(
+                discoverAndHistory,
+                settingsAndProfile,
+                container.accounts.loggedIn,
+                splashing,
+                quickPickSeed,
+            ) { discoverHistory, settingsProfile, loggedIn, isSplashing, seed ->
+                val discover = discoverHistory.first
+                val history = discoverHistory.second
+                val settings = settingsProfile.first
+                val profile = settingsProfile.second
 
-            val daySeed = Calendar.getInstance().get(Calendar.DAY_OF_YEAR).toLong()
+                val daySeed = Calendar.getInstance().get(Calendar.DAY_OF_YEAR).toLong()
 
-            val mix =
-                discover.mix
-                    .distinctBy { it.id }
-                    .shuffled(Random(daySeed))
-                    .take(settings.mixSize.count)
+                val mix =
+                    discover.mix
+                        .distinctBy { it.id }
+                        .shuffled(Random(daySeed))
+                        .take(settings.mixSize.count)
 
-            HomeUiState(
-                quickPicks =
-                    pickQuickPicks(settings.quickPicksSource, discover, history.mostPlayed, seed),
-                mix = mix,
-                recent = history.recent.take(12),
-                madeForYou = discover.newReleases.take(10),
-                stats = ListeningStats.from(history),
-                profile = profile.takeIf { loggedIn },
-                isLoading = discover.isLoading,
-                isSplashing = isSplashing,
-                isRefreshing = discover.isRefreshing,
-                error = discover.error,
+                HomeUiState(
+                    quickPicks =
+                        pickQuickPicks(
+                            settings.quickPicksSource,
+                            discover,
+                            history.mostPlayed,
+                            seed,
+                        ),
+                    mix = mix,
+                    recent = history.recent.take(12),
+                    madeForYou = discover.newReleases.take(10),
+                    stats = ListeningStats.from(history),
+                    profile = profile.takeIf { loggedIn },
+                    isLoading = discover.isLoading,
+                    isSplashing = isSplashing,
+                    isRefreshing = discover.isRefreshing,
+                    error = discover.error,
+                )
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                HomeUiState(),
             )
-          }
-          .flowOn(Dispatchers.Default)
-          .stateIn(
-              viewModelScope,
-              SharingStarted.WhileSubscribed(5_000),
-              HomeUiState(),
-          )
 
-  fun refresh() = container.discover.refresh()
+    fun refresh() = container.discover.refresh()
 
-  private suspend fun reshuffleWhenRefreshed() {
-    var wasRefreshing = false
-    container.discover.state
-        .map { it.isRefreshing }
-        .distinctUntilChanged()
-        .collect { refreshing ->
-          if (wasRefreshing && !refreshing) quickPickSeed.value = kotlin.random.Random.nextLong()
-          wasRefreshing = refreshing
+    private suspend fun reshuffleWhenRefreshed() {
+        var wasRefreshing = false
+        container.discover.state
+            .map { it.isRefreshing }
+            .distinctUntilChanged()
+            .collect { refreshing ->
+                if (wasRefreshing && !refreshing)
+                    quickPickSeed.value = kotlin.random.Random.nextLong()
+                wasRefreshing = refreshing
+            }
+    }
+
+    private suspend fun warmUp() {
+        val startedAt = SystemClock.elapsedRealtime()
+        val discover = container.discover
+        val seedBefore = quickPickSeed.value
+        val stale =
+            discover.state.value.let {
+                !it.isLoading && System.currentTimeMillis() - it.loadedAt > STALE_AFTER_MS
+            }
+        if (stale) discover.refresh()
+        withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+            discover.state.first { !it.isLoading && !it.isRefreshing }
         }
-  }
+        if (stale) withTimeoutOrNull(RESHUFFLE_WAIT_MS) { quickPickSeed.first { it != seedBefore } }
 
-  private suspend fun warmUp() {
-    val startedAt = SystemClock.elapsedRealtime()
-    val discover = container.discover
-    val seedBefore = quickPickSeed.value
-    val stale =
-        discover.state.value.let {
-          !it.isLoading && System.currentTimeMillis() - it.loadedAt > STALE_AFTER_MS
+        val source = container.settings.settings.first().quickPicksSource
+        val mostPlayed = container.history.history.first().mostPlayed
+        val picks = pickQuickPicks(source, discover.state.value, mostPlayed, quickPickSeed.value)
+        withTimeoutOrNull(PRELOAD_TIMEOUT_MS) { preloadArtwork(picks.take(PRELOAD_COUNT)) }
+
+        delay((MIN_SPLASH_MS - (SystemClock.elapsedRealtime() - startedAt)).coerceAtLeast(0L))
+        splashing.value = false
+    }
+
+    private suspend fun preloadArtwork(beatmaps: List<Beatmap>) {
+        val context = container.appContext
+        val loader = SingletonImageLoader.get(context)
+        coroutineScope {
+            beatmaps
+                .filterNot { it.isLocal }
+                .map { beatmap ->
+                    async {
+                        loader.execute(ImageRequest.Builder(context).data(beatmap.artUrl).build())
+                    }
+                }
+                .awaitAll()
         }
-    if (stale) discover.refresh()
-    withTimeoutOrNull(LOAD_TIMEOUT_MS) {
-      discover.state.first { !it.isLoading && !it.isRefreshing }
     }
-    if (stale) withTimeoutOrNull(RESHUFFLE_WAIT_MS) { quickPickSeed.first { it != seedBefore } }
 
-    val source = container.settings.settings.first().quickPicksSource
-    val mostPlayed = container.history.history.first().mostPlayed
-    val picks = pickQuickPicks(source, discover.state.value, mostPlayed, quickPickSeed.value)
-    withTimeoutOrNull(PRELOAD_TIMEOUT_MS) { preloadArtwork(picks.take(PRELOAD_COUNT)) }
+    companion object {
+        private const val MIN_SPLASH_MS = 900L
+        private const val STALE_AFTER_MS = 5 * 60 * 1000L
+        private const val LOAD_TIMEOUT_MS = 6_000L
+        private const val RESHUFFLE_WAIT_MS = 500L
+        private const val PRELOAD_TIMEOUT_MS = 2_500L
+        private const val PRELOAD_COUNT = 3
+        private const val QUICK_PICKS_SIZE = 10
+        private const val MIX_POOL = 40
+        private const val MOST_PLAYED_POOL = 10
 
-    delay((MIN_SPLASH_MS - (SystemClock.elapsedRealtime() - startedAt)).coerceAtLeast(0L))
-    splashing.value = false
-  }
+        val Factory = containerFactory { HomeViewModel(it) }
 
-  private suspend fun preloadArtwork(beatmaps: List<Beatmap>) {
-    val context = container.appContext
-    val loader = SingletonImageLoader.get(context)
-    coroutineScope {
-      beatmaps
-          .filterNot { it.isLocal }
-          .map { beatmap ->
-            async { loader.execute(ImageRequest.Builder(context).data(beatmap.artUrl).build()) }
-          }
-          .awaitAll()
+        private fun pickQuickPicks(
+            source: QuickPicksSource,
+            discover: DiscoverState,
+            mostPlayed: List<Beatmap>,
+            seed: Long,
+        ): List<Beatmap> {
+            val fallback = discover.mix.take(MIX_POOL) + mostPlayed.take(MOST_PLAYED_POOL)
+            val pool =
+                when (source) {
+                    QuickPicksSource.MIX -> fallback
+                    QuickPicksSource.TRENDING ->
+                        discover.trending + mostPlayed.take(MOST_PLAYED_POOL)
+                    QuickPicksSource.NEW_RELEASES -> discover.newReleases
+                    QuickPicksSource.LOVED -> discover.loved
+                }.ifEmpty { fallback }
+            return pool.distinctBy { it.id }.shuffled(Random(seed)).take(QUICK_PICKS_SIZE)
+        }
     }
-  }
-
-  companion object {
-    private const val MIN_SPLASH_MS = 900L
-    private const val STALE_AFTER_MS = 5 * 60 * 1000L
-    private const val LOAD_TIMEOUT_MS = 6_000L
-    private const val RESHUFFLE_WAIT_MS = 500L
-    private const val PRELOAD_TIMEOUT_MS = 2_500L
-    private const val PRELOAD_COUNT = 3
-    private const val QUICK_PICKS_SIZE = 10
-    private const val MIX_POOL = 40
-    private const val MOST_PLAYED_POOL = 10
-
-    val Factory = containerFactory { HomeViewModel(it) }
-
-    private fun pickQuickPicks(
-        source: QuickPicksSource,
-        discover: DiscoverState,
-        mostPlayed: List<Beatmap>,
-        seed: Long,
-    ): List<Beatmap> {
-      val fallback = discover.mix.take(MIX_POOL) + mostPlayed.take(MOST_PLAYED_POOL)
-      val pool =
-          when (source) {
-            QuickPicksSource.MIX -> fallback
-            QuickPicksSource.TRENDING -> discover.trending + mostPlayed.take(MOST_PLAYED_POOL)
-            QuickPicksSource.NEW_RELEASES -> discover.newReleases
-            QuickPicksSource.LOVED -> discover.loved
-          }.ifEmpty { fallback }
-      return pool.distinctBy { it.id }.shuffled(Random(seed)).take(QUICK_PICKS_SIZE)
-    }
-  }
 }

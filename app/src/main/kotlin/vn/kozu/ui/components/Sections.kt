@@ -35,36 +35,37 @@ fun SectionHeader(
     onAction: (() -> Unit)? = null,
     subtitle: String? = null,
 ) {
-  Row(
-      modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Column(Modifier.weight(1f)) {
-      Text(text = title, style = MaterialTheme.typography.headlineSmall)
-      if (subtitle != null) {
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-    }
-    if (onAction != null) {
-      Surface(
-          modifier = Modifier.size(width = 56.dp, height = 40.dp).bounceClick(onClick = onAction),
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceContainerHighest,
-      ) {
-        Box(contentAlignment = Alignment.Center) {
-          Icon(
-              imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-              contentDescription = stringResource(R.string.see_all, title),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.headlineSmall)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-      }
+        if (onAction != null) {
+            Surface(
+                modifier =
+                    Modifier.size(width = 56.dp, height = 40.dp).bounceClick(onClick = onAction),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = stringResource(R.string.see_all, title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
-  }
 }
 
 @Composable
@@ -76,39 +77,43 @@ fun EmptyState(
     shape: Shape = RoundedCornerShape(36.dp),
     action: @Composable (() -> Unit)? = null,
 ) {
-  Column(
-      modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 28.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center,
-  ) {
-    Surface(
-        modifier = Modifier.size(84.dp),
-        shape = shape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-      Box(contentAlignment = Alignment.Center) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(38.dp),
+        Surface(
+            modifier = Modifier.size(84.dp),
+            shape = shape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(38.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
         )
-      }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (action != null) {
+            Spacer(Modifier.height(16.dp))
+            action()
+        }
     }
-    Spacer(Modifier.height(16.dp))
-    Text(text = title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-    Spacer(Modifier.height(6.dp))
-    Text(
-        text = message,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-    if (action != null) {
-      Spacer(Modifier.height(16.dp))
-      action()
-    }
-  }
 }
 
 fun segmentedShape(
@@ -117,7 +122,12 @@ fun segmentedShape(
     large: Dp = 26.dp,
     small: Dp = 6.dp,
 ): Shape {
-  val top = if (index == 0) large else small
-  val bottom = if (index == count - 1) large else small
-  return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+    val top = if (index == 0) large else small
+    val bottom = if (index == count - 1) large else small
+    return RoundedCornerShape(
+        topStart = top,
+        topEnd = top,
+        bottomStart = bottom,
+        bottomEnd = bottom,
+    )
 }

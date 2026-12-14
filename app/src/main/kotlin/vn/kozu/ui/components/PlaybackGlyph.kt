@@ -14,12 +14,12 @@ fun playbackIconVector(
     isPlaying: Boolean,
 ): ImageVector =
     if (isPlaying) {
-      Icons.Rounded.Pause
+        Icons.Rounded.Pause
     } else {
-      when (style) {
-        PlaybackIcon.ARROW -> Icons.Rounded.PlayArrow
-        PlaybackIcon.CIRCLE -> Icons.Rounded.PlayCircle
-        PlaybackIcon.CIRCLE_FILLED -> Icons.Rounded.PlayCircleFilled
-        PlaybackIcon.CIRCLE_OUTLINE -> Icons.Rounded.PlayCircleOutline
-      }
+        when (style) {
+            PlaybackIcon.ARROW -> Icons.Rounded.PlayArrow
+            PlaybackIcon.CIRCLE -> Icons.Rounded.PlayCircle
+            PlaybackIcon.CIRCLE_FILLED -> Icons.Rounded.PlayCircleFilled
+            PlaybackIcon.CIRCLE_OUTLINE -> Icons.Rounded.PlayCircleOutline
+        }
     }

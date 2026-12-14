@@ -38,10 +38,11 @@ data class DifficultyRecord(
     val backgroundPath: String?,
     val backgroundExists: Boolean,
 ) {
-  fun audioFile(songDir: File): File? = audioPath?.takeIf { audioExists }?.let { File(songDir, it) }
+    fun audioFile(songDir: File): File? =
+        audioPath?.takeIf { audioExists }?.let { File(songDir, it) }
 
-  fun backgroundFile(songDir: File): File? =
-      backgroundPath?.takeIf { backgroundExists }?.let { File(songDir, it) }
+    fun backgroundFile(songDir: File): File? =
+        backgroundPath?.takeIf { backgroundExists }?.let { File(songDir, it) }
 }
 
 data class SongEntry(
@@ -51,20 +52,20 @@ data class SongEntry(
     val importedAt: Long = 0L,
     val collections: List<String> = emptyList(),
 ) {
-  val defaultPreview: DifficultyRecord?
-    get() = difficulties.firstOrNull { it.audioFile(folder) != null }
+    val defaultPreview: DifficultyRecord?
+        get() = difficulties.firstOrNull { it.audioFile(folder) != null }
 
-  val displayTitle: String
-    get() = difficulties.firstOrNull()?.title.orEmpty()
+    val displayTitle: String
+        get() = difficulties.firstOrNull()?.title.orEmpty()
 
-  val displayArtist: String
-    get() = difficulties.firstOrNull()?.artist.orEmpty()
+    val displayArtist: String
+        get() = difficulties.firstOrNull()?.artist.orEmpty()
 }
 
 enum class ScoringRule(val storageKey: String) {
-  LEGACY("legacy"),
-  LAZER("lazer"),
-  REBUILD("rebuild_v1"),
+    LEGACY("legacy"),
+    LAZER("lazer"),
+    REBUILD("rebuild_v1"),
 }
 
 data class ScoreRecord(

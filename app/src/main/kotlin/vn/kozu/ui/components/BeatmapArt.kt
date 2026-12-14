@@ -49,54 +49,54 @@ fun BeatmapArt(
     large: Boolean = false,
     followGlobalShape: Boolean = true,
 ) {
-  val appSettings = LocalAppSettings.current
-  val artShape = if (followGlobalShape) resolveArtworkShape(shape) else shape
-  val metered = LocalMetered.current
-  val quality = if (metered) appSettings.artworkQualityMobile else appSettings.artworkQualityWifi
-  val url =
-      when (quality) {
-        ArtworkQuality.LOW -> "https://assets.ppy.sh/beatmaps/${beatmap.id}/covers/list.jpg"
-        ArtworkQuality.MEDIUM -> beatmap.thumbUrl
-        ArtworkQuality.HIGH -> if (large) beatmap.artUrl else beatmap.thumbUrl
-      }
-  val context = LocalContext.current
-  val colors = MaterialTheme.colorScheme
-  val localResolver = LocalBackgroundResolver.current
-  var localCover by remember(beatmap.id) { mutableStateOf<File?>(null) }
-  if (beatmap.isLocal) {
-    LaunchedEffect(beatmap.id) {
-      if (localCover == null) localCover = localResolver?.invoke(beatmap.id, false)
-    }
-  }
-
-  Box(
-      modifier =
-          modifier
-              .clip(artShape)
-              .background(
-                  Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer))
-              ),
-      contentAlignment = Alignment.Center,
-  ) {
-    Icon(
-        imageVector = Icons.Rounded.MusicNote,
-        contentDescription = null,
-        tint = colors.onPrimaryContainer.copy(alpha = 0.55f),
-        modifier = Modifier.size(if (large) 56.dp else 28.dp),
-    )
-    val request =
-        remember(url, localCover) {
-          ImageRequest.Builder(context).data(localCover ?: url).crossfade(200).build()
+    val appSettings = LocalAppSettings.current
+    val artShape = if (followGlobalShape) resolveArtworkShape(shape) else shape
+    val metered = LocalMetered.current
+    val quality = if (metered) appSettings.artworkQualityMobile else appSettings.artworkQualityWifi
+    val url =
+        when (quality) {
+            ArtworkQuality.LOW -> "https://assets.ppy.sh/beatmaps/${beatmap.id}/covers/list.jpg"
+            ArtworkQuality.MEDIUM -> beatmap.thumbUrl
+            ArtworkQuality.HIGH -> if (large) beatmap.artUrl else beatmap.thumbUrl
         }
-    if (!beatmap.isLocal || localCover != null) {
-      AsyncImage(
-          model = request,
-          contentDescription = stringResource(R.string.cover_for, beatmap.title),
-          contentScale = ContentScale.Fit,
-          modifier = Modifier.fillMaxSize(),
-      )
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val localResolver = LocalBackgroundResolver.current
+    var localCover by remember(beatmap.id) { mutableStateOf<File?>(null) }
+    if (beatmap.isLocal) {
+        LaunchedEffect(beatmap.id) {
+            if (localCover == null) localCover = localResolver?.invoke(beatmap.id, false)
+        }
     }
-  }
+
+    Box(
+        modifier =
+            modifier
+                .clip(artShape)
+                .background(
+                    Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer)),
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.MusicNote,
+            contentDescription = null,
+            tint = colors.onPrimaryContainer.copy(alpha = 0.55f),
+            modifier = Modifier.size(if (large) 56.dp else 28.dp),
+        )
+        val request =
+            remember(url, localCover) {
+                ImageRequest.Builder(context).data(localCover ?: url).crossfade(200).build()
+            }
+        if (!beatmap.isLocal || localCover != null) {
+            AsyncImage(
+                model = request,
+                contentDescription = stringResource(R.string.cover_for, beatmap.title),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
 }
 
 private const val FULL_ART_MIN_ASPECT = 0.6f
@@ -115,104 +115,113 @@ fun FullBeatmapArt(
     allowRemoteBackground: Boolean = false,
     backgroundOnly: Boolean = false,
 ) {
-  val appSettings = LocalAppSettings.current
-  val artShape = if (followGlobalShape) resolveArtworkShape(shape) else shape
-  val metered = LocalMetered.current
-  val quality =
-      if (forceHighQuality) ArtworkQuality.HIGH
-      else if (metered) appSettings.artworkQualityMobile else appSettings.artworkQualityWifi
-  val sources =
-      remember(beatmap.id, quality) {
-        when (quality) {
-          ArtworkQuality.LOW ->
-              listOf("https://assets.ppy.sh/beatmaps/${beatmap.id}/covers/list.jpg")
-          else -> listOf(beatmap.artUrl, beatmap.thumbUrl)
+    val appSettings = LocalAppSettings.current
+    val artShape = if (followGlobalShape) resolveArtworkShape(shape) else shape
+    val metered = LocalMetered.current
+    val quality =
+        if (forceHighQuality) ArtworkQuality.HIGH
+        else if (metered) appSettings.artworkQualityMobile else appSettings.artworkQualityWifi
+    val sources =
+        remember(beatmap.id, quality) {
+            when (quality) {
+                ArtworkQuality.LOW ->
+                    listOf("https://assets.ppy.sh/beatmaps/${beatmap.id}/covers/list.jpg")
+                else -> listOf(beatmap.artUrl, beatmap.thumbUrl)
+            }
         }
-      }
-  var stage by remember(sources) { mutableStateOf(0) }
+    var stage by remember(sources) { mutableStateOf(0) }
 
-  var original by remember(beatmap.id) { mutableStateOf<File?>(null) }
-  val resolver = LocalBackgroundResolver.current
-  val wantsFull = quality != ArtworkQuality.LOW || beatmap.isLocal
-  val canFetchRemoteBackground = allowRemoteBackground
-  LaunchedEffect(beatmap.id, wantsFull, resolver, canFetchRemoteBackground) {
-    if (resolver == null || !wantsFull || original != null) return@LaunchedEffect
-    original = resolver(beatmap.id, canFetchRemoteBackground)
-  }
-  var imageAspect by remember(beatmap.id) { mutableStateOf(1f) }
-  val aspect by
-      animateFloatAsState(
-          targetValue = if (wrapToImage) imageAspect else 1f,
-          label = "fullArtAspect",
-      )
-  val url = sources[stage.coerceIn(0, sources.lastIndex)]
-  val context = LocalContext.current
-  val colors = MaterialTheme.colorScheme
-  val effectiveBlurRadius =
-      if (LocalPerformanceMode.current) blurRadius.coerceAtMost(8.dp) else blurRadius
-  val request =
-      remember(url, original) {
-        ImageRequest.Builder(context).data(original ?: url).crossfade(200).build()
-      }
-
-  Box(modifier = modifier, contentAlignment = Alignment.Center) {
-    Box(
-        modifier =
-            (if (wrapToImage) Modifier.fillMaxWidth().aspectRatio(aspect)
-                else Modifier.fillMaxSize())
-                .clip(artShape)
-                .background(
-                    Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer))
-                ),
-        contentAlignment = Alignment.Center,
-    ) {
-      if (!backgroundOnly) {
-        Icon(
-            imageVector = Icons.Rounded.MusicNote,
-            contentDescription = null,
-            tint = colors.onPrimaryContainer.copy(alpha = 0.55f),
-            modifier = Modifier.size(56.dp),
-        )
-      }
-      if (!beatmap.isLocal || original != null) {
-        if (fillLetterbox && !wrapToImage) {
-          AsyncImage(
-              model = request,
-              contentDescription = null,
-              contentScale = ContentScale.Crop,
-              modifier =
-                  Modifier.fillMaxSize()
-                      .graphicsLayer {
-                        scaleX = 1.12f
-                        scaleY = 1.12f
-                      }
-                      .blur(effectiveBlurRadius, edgeTreatment = BlurredEdgeTreatment.Rectangle),
-          )
-        }
-        if (!backgroundOnly) {
-          AsyncImage(
-              model = request,
-              contentDescription = stringResource(R.string.cover_for, beatmap.title),
-              contentScale =
-                  if (fillLetterbox || wrapToImage) ContentScale.Fit else ContentScale.Crop,
-              modifier = Modifier.fillMaxSize(),
-              onSuccess = { success ->
-                val size = success.painter.intrinsicSize
-                if (size.isSpecified && size.width > 0f && size.height > 0f) {
-                  imageAspect =
-                      (size.width / size.height).coerceIn(FULL_ART_MIN_ASPECT, FULL_ART_MAX_ASPECT)
-                }
-              },
-              onError = {
-                if (original != null) {
-                  original = null
-                } else if (stage < sources.lastIndex) {
-                  stage++
-                }
-              },
-          )
-        }
-      }
+    var original by remember(beatmap.id) { mutableStateOf<File?>(null) }
+    val resolver = LocalBackgroundResolver.current
+    val wantsFull = quality != ArtworkQuality.LOW || beatmap.isLocal
+    val canFetchRemoteBackground = allowRemoteBackground
+    LaunchedEffect(beatmap.id, wantsFull, resolver, canFetchRemoteBackground) {
+        if (resolver == null || !wantsFull || original != null) return@LaunchedEffect
+        original = resolver(beatmap.id, canFetchRemoteBackground)
     }
-  }
+    var imageAspect by remember(beatmap.id) { mutableStateOf(1f) }
+    val aspect by
+        animateFloatAsState(
+            targetValue = if (wrapToImage) imageAspect else 1f,
+            label = "fullArtAspect",
+        )
+    val url = sources[stage.coerceIn(0, sources.lastIndex)]
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val effectiveBlurRadius =
+        if (LocalPerformanceMode.current) blurRadius.coerceAtMost(8.dp) else blurRadius
+    val request =
+        remember(url, original) {
+            ImageRequest.Builder(context).data(original ?: url).crossfade(200).build()
+        }
+
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Box(
+            modifier =
+                (if (wrapToImage) Modifier.fillMaxWidth().aspectRatio(aspect)
+                    else Modifier.fillMaxSize())
+                    .clip(artShape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(colors.primaryContainer, colors.tertiaryContainer),
+                        ),
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!backgroundOnly) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.size(56.dp),
+                )
+            }
+            if (!beatmap.isLocal || original != null) {
+                if (fillLetterbox && !wrapToImage) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = 1.12f
+                                    scaleY = 1.12f
+                                }
+                                .blur(
+                                    effectiveBlurRadius,
+                                    edgeTreatment = BlurredEdgeTreatment.Rectangle,
+                                ),
+                    )
+                }
+                if (!backgroundOnly) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = stringResource(R.string.cover_for, beatmap.title),
+                        contentScale =
+                            if (fillLetterbox || wrapToImage) ContentScale.Fit
+                            else ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        onSuccess = { success ->
+                            val size = success.painter.intrinsicSize
+                            if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                                imageAspect =
+                                    (size.width / size.height).coerceIn(
+                                        FULL_ART_MIN_ASPECT,
+                                        FULL_ART_MAX_ASPECT,
+                                    )
+                            }
+                        },
+                        onError = {
+                            if (original != null) {
+                                original = null
+                            } else if (stage < sources.lastIndex) {
+                                stage++
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
 }

@@ -23,9 +23,9 @@ data class LibraryCollection(
 )
 
 enum class ExploreSectionStyle {
-  WIDE,
-  SQUARE,
-  CIRCLE,
+    WIDE,
+    SQUARE,
+    CIRCLE,
 }
 
 data class ExploreSection(
@@ -57,78 +57,78 @@ data class ExploreUiState(
 class ExploreViewModel(
     private val container: AppContainer,
 ) : ViewModel() {
-  val ui: StateFlow<ExploreUiState> =
-      combine(
-              container.discover.state,
-              container.favorites.favorites,
-              container.history.history,
-              container.playlists.playlists,
-              container.settings.settings,
-          ) { discover, favorites, history, playlists, settings ->
-            val collections = buildList {
-              if (favorites.isNotEmpty()) {
-                add(
-                    LibraryCollection(
-                        id = "liked",
-                        title = "",
-                        titleRes = R.string.liked_songs,
-                        labelRes = R.string.liked,
-                        tracks = favorites,
-                    ),
+    val ui: StateFlow<ExploreUiState> =
+        combine(
+                container.discover.state,
+                container.favorites.favorites,
+                container.history.history,
+                container.playlists.playlists,
+                container.settings.settings,
+            ) { discover, favorites, history, playlists, settings ->
+                val collections = buildList {
+                    if (favorites.isNotEmpty()) {
+                        add(
+                            LibraryCollection(
+                                id = "liked",
+                                title = "",
+                                titleRes = R.string.liked_songs,
+                                labelRes = R.string.liked,
+                                tracks = favorites,
+                            ),
+                        )
+                    }
+                    val most = history.mostPlayed.take(settings.topSize.count)
+                    if (most.isNotEmpty()) {
+                        add(
+                            LibraryCollection(
+                                id = "most-played",
+                                title = "",
+                                titleRes = R.string.most_played,
+                                labelRes = R.string.auto,
+                                tracks = most,
+                            ),
+                        )
+                    }
+                    playlists.forEach {
+                        add(
+                            LibraryCollection(
+                                id = it.id,
+                                title = it.name,
+                                labelRes = R.string.playlist_label_short,
+                                tracks = it.tracks,
+                            ),
+                        )
+                    }
+                }
+
+                val pool =
+                    (discover.mix + discover.trending + discover.newReleases + discover.loved)
+                        .filter { it.isRankedOrLoved() }
+                        .distinctBy { it.id }
+
+                ExploreUiState(
+                    collections = collections,
+                    newReleases = discover.newReleases.filter { it.isRankedOrLoved() },
+                    listenAgain = history.recent.take(12),
+                    trending = discover.trending.filter { it.status.equals("ranked", true) },
+                    loved = discover.loved.filter { it.status.equals("loved", true) },
+                    mix = discover.mix.filter { it.isRankedOrLoved() },
+                    sections = buildSections(pool),
+                    artists = buildArtists(pool),
+                    isLoading = discover.isLoading,
+                    isRefreshing = discover.isRefreshing,
                 )
-              }
-              val most = history.mostPlayed.take(settings.topSize.count)
-              if (most.isNotEmpty()) {
-                add(
-                    LibraryCollection(
-                        id = "most-played",
-                        title = "",
-                        titleRes = R.string.most_played,
-                        labelRes = R.string.auto,
-                        tracks = most,
-                    ),
-                )
-              }
-              playlists.forEach {
-                add(
-                    LibraryCollection(
-                        id = it.id,
-                        title = it.name,
-                        labelRes = R.string.playlist_label_short,
-                        tracks = it.tracks,
-                    ),
-                )
-              }
             }
-
-            val pool =
-                (discover.mix + discover.trending + discover.newReleases + discover.loved)
-                    .filter { it.isRankedOrLoved() }
-                    .distinctBy { it.id }
-
-            ExploreUiState(
-                collections = collections,
-                newReleases = discover.newReleases.filter { it.isRankedOrLoved() },
-                listenAgain = history.recent.take(12),
-                trending = discover.trending.filter { it.status.equals("ranked", true) },
-                loved = discover.loved.filter { it.status.equals("loved", true) },
-                mix = discover.mix.filter { it.isRankedOrLoved() },
-                sections = buildSections(pool),
-                artists = buildArtists(pool),
-                isLoading = discover.isLoading,
-                isRefreshing = discover.isRefreshing,
+            .flowOn(Dispatchers.Default)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                ExploreUiState(),
             )
-          }
-          .flowOn(Dispatchers.Default)
-          .stateIn(
-              viewModelScope,
-              SharingStarted.WhileSubscribed(5_000),
-              ExploreUiState(),
-          )
 
-  companion object {
-    val Factory = containerFactory { ExploreViewModel(it) }
-  }
+    companion object {
+        val Factory = containerFactory { ExploreViewModel(it) }
+    }
 }
 
 private fun Beatmap.isRankedOrLoved(): Boolean =
@@ -139,54 +139,54 @@ private const val MIN_ARTIST_TRACKS = 2
 private const val MIN_ARTISTS = 3
 
 private fun buildSections(pool: List<Beatmap>): List<ExploreSection> {
-  fun section(
-      key: String,
-      @StringRes title: Int,
-      @StringRes subtitle: Int,
-      style: ExploreSectionStyle,
-      items: List<Beatmap>,
-  ) = ExploreSection(key, title, subtitle, items, style).takeIf { items.size >= MIN_SECTION_SIZE }
+    fun section(
+        key: String,
+        @StringRes title: Int,
+        @StringRes subtitle: Int,
+        style: ExploreSectionStyle,
+        items: List<Beatmap>,
+    ) = ExploreSection(key, title, subtitle, items, style).takeIf { items.size >= MIN_SECTION_SIZE }
 
-  return listOfNotNull(
-      section(
-          "fast",
-          R.string.explore_fast,
-          R.string.explore_fast_desc,
-          ExploreSectionStyle.WIDE,
-          pool.filter { it.bpm >= 170.0 }.sortedByDescending { it.bpm }.take(9),
-      ),
-      section(
-          "chill",
-          R.string.explore_chill,
-          R.string.explore_chill_desc,
-          ExploreSectionStyle.SQUARE,
-          pool.filter { it.bpm in 60.0..130.0 }.sortedByDescending { it.favouriteCount }.take(7),
-      ),
-      section(
-          "easy",
-          R.string.explore_easy,
-          R.string.explore_easy_desc,
-          ExploreSectionStyle.CIRCLE,
-          pool
-              .filter { it.maxStars > 0.0 && it.maxStars <= 3.5 }
-              .sortedByDescending { it.playCount }
-              .take(11),
-      ),
-      section(
-          "hard",
-          R.string.explore_hard,
-          R.string.explore_hard_desc,
-          ExploreSectionStyle.WIDE,
-          pool.filter { it.maxStars >= 6.5 }.sortedByDescending { it.favouriteCount }.take(8),
-      ),
-      section(
-          "favourites",
-          R.string.explore_favourites,
-          R.string.explore_favourites_desc,
-          ExploreSectionStyle.SQUARE,
-          pool.sortedByDescending { it.favouriteCount }.take(12),
-      ),
-  )
+    return listOfNotNull(
+        section(
+            "fast",
+            R.string.explore_fast,
+            R.string.explore_fast_desc,
+            ExploreSectionStyle.WIDE,
+            pool.filter { it.bpm >= 170.0 }.sortedByDescending { it.bpm }.take(9),
+        ),
+        section(
+            "chill",
+            R.string.explore_chill,
+            R.string.explore_chill_desc,
+            ExploreSectionStyle.SQUARE,
+            pool.filter { it.bpm in 60.0..130.0 }.sortedByDescending { it.favouriteCount }.take(7),
+        ),
+        section(
+            "easy",
+            R.string.explore_easy,
+            R.string.explore_easy_desc,
+            ExploreSectionStyle.CIRCLE,
+            pool
+                .filter { it.maxStars > 0.0 && it.maxStars <= 3.5 }
+                .sortedByDescending { it.playCount }
+                .take(11),
+        ),
+        section(
+            "hard",
+            R.string.explore_hard,
+            R.string.explore_hard_desc,
+            ExploreSectionStyle.WIDE,
+            pool.filter { it.maxStars >= 6.5 }.sortedByDescending { it.favouriteCount }.take(8),
+        ),
+        section(
+            "favourites",
+            R.string.explore_favourites,
+            R.string.explore_favourites_desc,
+            ExploreSectionStyle.SQUARE,
+            pool.sortedByDescending { it.favouriteCount }.take(12),
+        ),
+    )
 }
 
 private fun buildArtists(pool: List<Beatmap>): List<ExploreArtist> =

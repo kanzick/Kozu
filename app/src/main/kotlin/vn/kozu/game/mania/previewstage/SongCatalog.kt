@@ -6,39 +6,39 @@ import kotlinx.coroutines.flow.asStateFlow
 import vn.kozu.game.mania.previewstage.model.SongEntry
 
 class SongCatalog {
-  @Volatile private var songs: List<SongEntry> = emptyList()
+    @Volatile private var songs: List<SongEntry> = emptyList()
 
-  @Volatile private var index: Map<Long, SongEntry> = emptyMap()
+    @Volatile private var index: Map<Long, SongEntry> = emptyMap()
 
-  private val _entries = MutableStateFlow<List<SongEntry>>(emptyList())
-  val entries: StateFlow<List<SongEntry>> = _entries.asStateFlow()
+    private val _entries = MutableStateFlow<List<SongEntry>>(emptyList())
+    val entries: StateFlow<List<SongEntry>> = _entries.asStateFlow()
 
-  internal fun replace(newSongs: List<SongEntry>) {
-    songs = newSongs
-    index = newSongs.associateBy { it.songId }
-    _entries.value = newSongs
-  }
+    internal fun replace(newSongs: List<SongEntry>) {
+        songs = newSongs
+        index = newSongs.associateBy { it.songId }
+        _entries.value = newSongs
+    }
 
-  internal fun upsert(song: SongEntry) {
-    val updated =
-        if (index.containsKey(song.songId)) {
-          songs.map { if (it.songId == song.songId) song else it }
-        } else {
-          (songs + song).sortedBy { it.songId }
-        }
-    songs = updated
-    index = updated.associateBy { it.songId }
-    _entries.value = updated
-  }
+    internal fun upsert(song: SongEntry) {
+        val updated =
+            if (index.containsKey(song.songId)) {
+                songs.map { if (it.songId == song.songId) song else it }
+            } else {
+                (songs + song).sortedBy { it.songId }
+            }
+        songs = updated
+        index = updated.associateBy { it.songId }
+        _entries.value = updated
+    }
 
-  internal fun remove(songId: Long) {
-    val updated = songs.filterNot { it.songId == songId }
-    songs = updated
-    index = updated.associateBy { it.songId }
-    _entries.value = updated
-  }
+    internal fun remove(songId: Long) {
+        val updated = songs.filterNot { it.songId == songId }
+        songs = updated
+        index = updated.associateBy { it.songId }
+        _entries.value = updated
+    }
 
-  fun all(): List<SongEntry> = songs
+    fun all(): List<SongEntry> = songs
 
-  fun find(songId: Long): SongEntry? = index[songId]
+    fun find(songId: Long): SongEntry? = index[songId]
 }

@@ -41,93 +41,94 @@ class DiscoverFeed(
     settings: SettingsStore,
     auth: OsuAuth,
 ) {
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-  private val refreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-  private val manualRefreshPending = AtomicBoolean(false)
-  private val _state = MutableStateFlow(DiscoverState())
-  val state: StateFlow<DiscoverState> = _state.asStateFlow()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val refreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val manualRefreshPending = AtomicBoolean(false)
+    private val _state = MutableStateFlow(DiscoverState())
+    val state: StateFlow<DiscoverState> = _state.asStateFlow()
 
-  init {
+    init {
 
-    val inputsChanged =
-        combine(settings.settings, auth.loggedIn) { s, loggedIn ->
-              listOf(
-                  s.osuClientId,
-                  s.osuClientSecret,
-                  loggedIn,
-              )
+        val inputsChanged =
+            combine(settings.settings, auth.loggedIn) { s, loggedIn ->
+                    listOf(
+                        s.osuClientId,
+                        s.osuClientSecret,
+                        loggedIn,
+                    )
+                }
+                .distinctUntilChanged()
+                .map {}
+
+        scope.launch {
+            merge(inputsChanged, refreshTrigger).collectLatest {
+                load()
             }
-            .distinctUntilChanged()
-            .map {}
-
-    scope.launch {
-      merge(inputsChanged, refreshTrigger).collectLatest {
-        load()
-      }
-    }
-  }
-
-  fun refresh() {
-    manualRefreshPending.set(true)
-    _state.update { it.copy(isRefreshing = true) }
-    refreshTrigger.tryEmit(Unit)
-  }
-
-  private suspend fun load() = coroutineScope {
-    val manualRefresh = manualRefreshPending.getAndSet(false)
-    catalog.clearMixCache()
-    _state.update {
-      it.copy(
-          isLoading = true,
-          isRefreshing = manualRefresh || it.isRefreshing,
-          error = null,
-      )
+        }
     }
 
-    try {
-      val trending = async { catalog.trending() }
-      val loved = async { catalog.lovedPicks() }
-      val newestMix = async { catalog.mixPage(null, "updated_desc") }
-      val oldestMix = async { catalog.mixPage(null, "updated_asc") }
-
-      val t = trending.await()
-      val l = loved.await()
-      val latest = newestMix.await()
-      val archive = oldestMix.await()
-
-      val mixItems =
-          (latest.items + archive.items).filter { it.isRankedOrLoved() }.distinctBy { it.id }
-
-      _state.value =
-          DiscoverState(
-              trending = t.items.filter { it.status.equals("ranked", true) },
-              newReleases = latest.items.filter { it.isRankedOrLoved() }.take(12),
-              loved = l.items.filter { it.status.equals("loved", true) },
-              mix = mixItems,
-              mixSource =
-                  when {
-                    latest.source == archive.source -> latest.source
-                    latest.source == CatalogSource.NONE -> archive.source
-                    archive.source == CatalogSource.NONE -> latest.source
-                    else -> CatalogSource.MIXED
-                  },
-              isLoading = false,
-              isRefreshing = false,
-              error = t.error ?: l.error ?: latest.error ?: archive.error,
-              loadedAt = System.currentTimeMillis(),
-          )
-    } catch (e: kotlinx.coroutines.CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      _state.update {
-        it.copy(
-            isLoading = false,
-            isRefreshing = false,
-            error = e.message ?: AppStrings.get(R.string.s_could_not_refresh_the_osu_catalog),
-        )
-      }
+    fun refresh() {
+        manualRefreshPending.set(true)
+        _state.update { it.copy(isRefreshing = true) }
+        refreshTrigger.tryEmit(Unit)
     }
-  }
+
+    private suspend fun load() = coroutineScope {
+        val manualRefresh = manualRefreshPending.getAndSet(false)
+        catalog.clearMixCache()
+        _state.update {
+            it.copy(
+                isLoading = true,
+                isRefreshing = manualRefresh || it.isRefreshing,
+                error = null,
+            )
+        }
+
+        try {
+            val trending = async { catalog.trending() }
+            val loved = async { catalog.lovedPicks() }
+            val newestMix = async { catalog.mixPage(null, "updated_desc") }
+            val oldestMix = async { catalog.mixPage(null, "updated_asc") }
+
+            val t = trending.await()
+            val l = loved.await()
+            val latest = newestMix.await()
+            val archive = oldestMix.await()
+
+            val mixItems =
+                (latest.items + archive.items).filter { it.isRankedOrLoved() }.distinctBy { it.id }
+
+            _state.value =
+                DiscoverState(
+                    trending = t.items.filter { it.status.equals("ranked", true) },
+                    newReleases = latest.items.filter { it.isRankedOrLoved() }.take(12),
+                    loved = l.items.filter { it.status.equals("loved", true) },
+                    mix = mixItems,
+                    mixSource =
+                        when {
+                            latest.source == archive.source -> latest.source
+                            latest.source == CatalogSource.NONE -> archive.source
+                            archive.source == CatalogSource.NONE -> latest.source
+                            else -> CatalogSource.MIXED
+                        },
+                    isLoading = false,
+                    isRefreshing = false,
+                    error = t.error ?: l.error ?: latest.error ?: archive.error,
+                    loadedAt = System.currentTimeMillis(),
+                )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    error =
+                        e.message ?: AppStrings.get(R.string.s_could_not_refresh_the_osu_catalog),
+                )
+            }
+        }
+    }
 }
 
 private fun Beatmap.isRankedOrLoved(): Boolean =

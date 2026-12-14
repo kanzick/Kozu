@@ -45,304 +45,310 @@ class GameSession(
     private val skins: SkinStore,
     val mods: GameMods = GameMods(),
 ) : JudgementEngine.Listener {
-  enum class Phase {
-    LOADING,
-    READY,
-    PLAYING,
-    PAUSED,
-    FINISHED,
-    FAILED,
-  }
+    enum class Phase {
+        LOADING,
+        READY,
+        PLAYING,
+        PAUSED,
+        FINISHED,
+        FAILED,
+    }
 
-  data class HitErrorSample(
-      val errorMs: Double,
-      val judgement: Judgement,
-  )
+    data class HitErrorSample(
+        val errorMs: Double,
+        val judgement: Judgement,
+    )
 
-  val core = GameCore(chart, settings, listener = this, mods = mods)
-  private val audio = GameAudio()
-  private val hitSounds = HitSoundPlayer()
+    val core = GameCore(chart, settings, listener = this, mods = mods)
+    private val audio = GameAudio()
+    private val hitSounds = HitSoundPlayer()
 
-  var phase by mutableStateOf(Phase.LOADING)
-    private set
+    var phase by mutableStateOf(Phase.LOADING)
+        private set
 
-  var error by mutableStateOf<String?>(null)
-    private set
+    var error by mutableStateOf<String?>(null)
+        private set
 
-  internal var skin by mutableStateOf<ManiaSkin?>(null)
-    private set
+    internal var skin by mutableStateOf<ManiaSkin?>(null)
+        private set
 
-  var preparationLog by mutableStateOf<List<String>>(emptyList())
-    private set
+    var preparationLog by mutableStateOf<List<String>>(emptyList())
+        private set
 
-  var score by mutableLongStateOf(0L)
-    private set
+    var score by mutableLongStateOf(0L)
+        private set
 
-  var combo by mutableIntStateOf(0)
-    private set
+    var combo by mutableIntStateOf(0)
+        private set
 
-  var accuracy by mutableDoubleStateOf(1.0)
-    private set
+    var accuracy by mutableDoubleStateOf(1.0)
+        private set
 
-  var health by mutableDoubleStateOf(1.0)
-    private set
+    var health by mutableDoubleStateOf(1.0)
+        private set
 
-  var failedHealth by mutableStateOf(false)
-    private set
+    var failedHealth by mutableStateOf(false)
+        private set
 
-  var lastJudgement by mutableStateOf<Judgement?>(null)
-    private set
+    var lastJudgement by mutableStateOf<Judgement?>(null)
+        private set
 
-  var judgementSeq by mutableIntStateOf(0)
-    private set
+    var judgementSeq by mutableIntStateOf(0)
+        private set
 
-  val hitErrorSamples = mutableStateListOf<HitErrorSample>()
+    val hitErrorSamples = mutableStateListOf<HitErrorSample>()
 
-  var result: GameResult? = null
-    private set
+    var result: GameResult? = null
+        private set
 
-  private var noteSounds: Array<IntArray> = emptyArray()
-  private var noteVolumes: FloatArray = FloatArray(0)
-  private var lastAnchor: Any? = null
-  private var audioRequestNano = 0L
-  private var released = false
-  private lateinit var healthProcessor: ManiaHealth
+    private var noteSounds: Array<IntArray> = emptyArray()
+    private var noteVolumes: FloatArray = FloatArray(0)
+    private var lastAnchor: Any? = null
+    private var audioRequestNano = 0L
+    private var released = false
+    private lateinit var healthProcessor: ManiaHealth
 
-  suspend fun prepare() {
-    try {
-      logPreparation(AppStrings.get(R.string.s_chart, difficulty.title, difficulty.version))
-      logPreparation(AppStrings.get(R.string.s_mode_mania_keys_notes, chart.keys, chart.notes.size))
-      logPreparation(AppStrings.get(R.string.s_audio_file, difficulty.audioFilename))
+    suspend fun prepare() {
+        try {
+            logPreparation(AppStrings.get(R.string.s_chart, difficulty.title, difficulty.version))
+            logPreparation(
+                AppStrings.get(R.string.s_mode_mania_keys_notes, chart.keys, chart.notes.size),
+            )
+            logPreparation(AppStrings.get(R.string.s_audio_file, difficulty.audioFilename))
 
-      val recovery = withContext(Dispatchers.Default) { ManiaHealth.recoveryMultiplier(chart) }
-      healthProcessor = ManiaHealth(chart.hpDrain, recovery)
-      skin =
-          withContext(Dispatchers.IO) {
-            skins.selectedId()?.let { ManiaSkin.load(skins.directory(it), chart.keys) }
-          }
-      val audioFile =
-          difficulty.audioFile(song.folder)
-              ?: throw IOException(
-                  AppStrings.get(R.string.s_audio_file_could_not_be_found, difficulty.audioFilename)
-              )
-      logPreparation(AppStrings.get(R.string.s_preparing_hit_sounds))
-      val loadedSounds = buildSounds()
-      logPreparation(AppStrings.get(R.string.s_hit_sounds_ready_files, loadedSounds))
+            val recovery =
+                withContext(Dispatchers.Default) { ManiaHealth.recoveryMultiplier(chart) }
+            healthProcessor = ManiaHealth(chart.hpDrain, recovery)
+            skin =
+                withContext(Dispatchers.IO) {
+                    skins.selectedId()?.let { ManiaSkin.load(skins.directory(it), chart.keys) }
+                }
+            val audioFile =
+                difficulty.audioFile(song.folder)
+                    ?: throw IOException(
+                        AppStrings.get(
+                            R.string.s_audio_file_could_not_be_found,
+                            difficulty.audioFilename,
+                        ),
+                    )
+            logPreparation(AppStrings.get(R.string.s_preparing_hit_sounds))
+            val loadedSounds = buildSounds()
+            logPreparation(AppStrings.get(R.string.s_hit_sounds_ready_files, loadedSounds))
 
-      logPreparation(AppStrings.get(R.string.s_preparing_audio))
-      val err =
-          suspendCancellableCoroutine<String?> { cont ->
-            audio.prepare(audioFile, settings.musicVolume / 100f, mods.rate.toFloat()) {
-              if (cont.isActive) cont.resume(it)
+            logPreparation(AppStrings.get(R.string.s_preparing_audio))
+            val err =
+                suspendCancellableCoroutine<String?> { cont ->
+                    audio.prepare(audioFile, settings.musicVolume / 100f, mods.rate.toFloat()) {
+                        if (cont.isActive) cont.resume(it)
+                    }
+                }
+            if (err != null) throw IOException(err)
+            logPreparation(AppStrings.get(R.string.s_audio_ready))
+            logPreparation(AppStrings.get(R.string.s_preparation_complete))
+            phase = Phase.READY
+        } catch (e: CancellationException) {
+            release()
+            throw e
+        } catch (e: Exception) {
+            logPreparation(
+                AppStrings.get(R.string.s_preparation_failed, e.message ?: e.javaClass.simpleName),
+            )
+            error = e.message ?: e.javaClass.simpleName
+            phase = Phase.FAILED
+            release()
+        }
+    }
+
+    fun start() {
+        if (phase != Phase.READY) return
+        core.begin(withAudio = true)
+        phase = Phase.PLAYING
+    }
+
+    fun pause() {
+        if (phase != Phase.PLAYING) return
+        core.clock.pause()
+        audio.pause()
+        phase = Phase.PAUSED
+    }
+
+    fun resume() {
+        if (phase != Phase.PAUSED) return
+        lastAnchor = audio.anchor
+        core.clock.resume()
+        audio.resume()
+        phase = Phase.PLAYING
+    }
+
+    private fun logPreparation(message: String) {
+        preparationLog = preparationLog + message
+    }
+
+    private suspend fun buildSounds(): Int {
+        val baseDir = File(song.folder, difficulty.osuFile).parentFile ?: song.folder
+        val lookup = withContext(Dispatchers.IO) { SampleLookup(baseDir) }
+        val (perNote, filesToLoad) =
+            withContext(Dispatchers.Default) {
+                val resolved = HashMap<String, File?>()
+                val uniqueFiles = LinkedHashMap<String, File>()
+                val samples = ArrayList<List<File>>(chart.notes.size)
+
+                fun resolve(name: String): File? {
+                    if (resolved.containsKey(name)) return resolved[name]
+                    val file =
+                        lookup.find(name)
+                            ?: if (name.contains("hitnormal") || name.contains('.')) defaultHitFile
+                            else null
+                    resolved[name] = file
+                    return file
+                }
+                for (note in chart.notes) {
+                    val noteFiles = note.sample.sampleNames().mapNotNull(::resolve)
+                    samples += noteFiles
+                    noteFiles.forEach { file -> uniqueFiles.putIfAbsent(file.absolutePath, file) }
+                }
+                samples to uniqueFiles.values.toList()
             }
-          }
-      if (err != null) throw IOException(err)
-      logPreparation(AppStrings.get(R.string.s_audio_ready))
-      logPreparation(AppStrings.get(R.string.s_preparation_complete))
-      phase = Phase.READY
-    } catch (e: CancellationException) {
-      release()
-      throw e
-    } catch (e: Exception) {
-      logPreparation(
-          AppStrings.get(R.string.s_preparation_failed, e.message ?: e.javaClass.simpleName)
-      )
-      error = e.message ?: e.javaClass.simpleName
-      phase = Phase.FAILED
-      release()
+        val ids = hitSounds.load(filesToLoad)
+        hitSounds.warmUp()
+        val (sounds, volumes) =
+            withContext(Dispatchers.Default) {
+                val noteIds =
+                    Array(chart.notes.size) { index ->
+                        perNote[index].mapNotNull { ids[it.absolutePath] }.toIntArray()
+                    }
+                val master = settings.hitsoundVolume / 100f
+                val noteGains =
+                    FloatArray(chart.notes.size) { index ->
+                        chart.notes[index].sample.volume / 100f * master
+                    }
+                noteIds to noteGains
+            }
+        noteSounds = sounds
+        noteVolumes = volumes
+        return ids.size
     }
-  }
 
-  fun start() {
-    if (phase != Phase.READY) return
-    core.begin(withAudio = true)
-    phase = Phase.PLAYING
-  }
-
-  fun pause() {
-    if (phase != Phase.PLAYING) return
-    core.clock.pause()
-    audio.pause()
-    phase = Phase.PAUSED
-  }
-
-  fun resume() {
-    if (phase != Phase.PAUSED) return
-    lastAnchor = audio.anchor
-    core.clock.resume()
-    audio.resume()
-    phase = Phase.PLAYING
-  }
-
-  private fun logPreparation(message: String) {
-    preparationLog = preparationLog + message
-  }
-
-  private suspend fun buildSounds(): Int {
-    val baseDir = File(song.folder, difficulty.osuFile).parentFile ?: song.folder
-    val lookup = withContext(Dispatchers.IO) { SampleLookup(baseDir) }
-    val (perNote, filesToLoad) =
-        withContext(Dispatchers.Default) {
-          val resolved = HashMap<String, File?>()
-          val uniqueFiles = LinkedHashMap<String, File>()
-          val samples = ArrayList<List<File>>(chart.notes.size)
-
-          fun resolve(name: String): File? {
-            if (resolved.containsKey(name)) return resolved[name]
-            val file =
-                lookup.find(name)
-                    ?: if (name.contains("hitnormal") || name.contains('.')) defaultHitFile
-                    else null
-            resolved[name] = file
-            return file
-          }
-          for (note in chart.notes) {
-            val noteFiles = note.sample.sampleNames().mapNotNull(::resolve)
-            samples += noteFiles
-            noteFiles.forEach { file -> uniqueFiles.putIfAbsent(file.absolutePath, file) }
-          }
-          samples to uniqueFiles.values.toList()
-        }
-    val ids = hitSounds.load(filesToLoad)
-    hitSounds.warmUp()
-    val (sounds, volumes) =
-        withContext(Dispatchers.Default) {
-          val noteIds =
-              Array(chart.notes.size) { index ->
-                perNote[index].mapNotNull { ids[it.absolutePath] }.toIntArray()
-              }
-          val master = settings.hitsoundVolume / 100f
-          val noteGains =
-              FloatArray(chart.notes.size) { index ->
-                chart.notes[index].sample.volume / 100f * master
-              }
-          noteIds to noteGains
-        }
-    noteSounds = sounds
-    noteVolumes = volumes
-    return ids.size
-  }
-
-  override fun onHit(note: ChartNote) {
-    if (note.id !in noteSounds.indices || note.id !in noteVolumes.indices) return
-    val volume = noteVolumes[note.id]
-    for (id in noteSounds[note.id]) hitSounds.play(id, volume)
-  }
-
-  override fun onJudgement(
-      note: ChartNote,
-      judgement: Judgement,
-      errorMs: Double,
-  ) {
-    if (phase != Phase.PLAYING) return
-    health = healthProcessor.apply(judgement, note.isHold)
-    score = (core.tracker.score * mods.scoreMultiplier).roundToLong()
-    combo = core.tracker.combo
-    accuracy = core.tracker.accuracy
-    lastJudgement = judgement
-    hitErrorSamples.add(HitErrorSample(errorMs, judgement))
-    if (hitErrorSamples.size > MAX_HIT_ERROR_SAMPLES) hitErrorSamples.removeAt(0)
-    judgementSeq++
-    if (health <= 0.0 && GameMod.NF !in mods.enabled) {
-      failedHealth = true
-      phase = Phase.FAILED
-      release()
+    override fun onHit(note: ChartNote) {
+        if (note.id !in noteSounds.indices || note.id !in noteVolumes.indices) return
+        val volume = noteVolumes[note.id]
+        for (id in noteSounds[note.id]) hitSounds.play(id, volume)
     }
-  }
 
-  override fun onComboBreak(note: ChartNote) {
-    score = (core.tracker.score * mods.scoreMultiplier).roundToLong()
-    combo = core.tracker.combo
-    accuracy = core.tracker.accuracy
-  }
-
-  fun frame(): Double {
-    if (phase != Phase.PLAYING) return core.chartTimeNow()
-    val audioError = audio.failure
-    if (audioError != null) {
-      failAudio(audioError)
-      return core.chartTimeNow()
-    }
-    val a = audio.anchor
-    if (a != null && a !== lastAnchor) {
-      lastAnchor = a
-      val firstLock = !core.clock.isAudioLocked
-      core.clock.onAudioAnchor(a)
-      if (firstLock && a.precise && audioRequestNano != 0L) {
-        val audioZeroNano = a.systemNano - (a.mediaTimeMs / a.rate * 1e6).toLong()
-        learnedLatencyMs = ((audioZeroNano - audioRequestNano) / 1e6).coerceIn(0.0, 500.0)
-      }
-    }
-    if (audioRequestNano == 0L && core.clock.shouldStartAudio(learnedLatencyMs * mods.rate)) {
-      audioRequestNano = System.nanoTime()
-      audio.start()
-    }
-    if (
-        core.clock.isWaitingForAudio &&
-            audioRequestNano != 0L &&
-            System.nanoTime() - audioRequestNano > 3_000_000_000L
+    override fun onJudgement(
+        note: ChartNote,
+        judgement: Judgement,
+        errorMs: Double,
     ) {
-      failAudio(AppStrings.get(R.string.game_audio_sync_timeout))
-      return core.chartTimeNow()
+        if (phase != Phase.PLAYING) return
+        health = healthProcessor.apply(judgement, note.isHold)
+        score = (core.tracker.score * mods.scoreMultiplier).roundToLong()
+        combo = core.tracker.combo
+        accuracy = core.tracker.accuracy
+        lastJudgement = judgement
+        hitErrorSamples.add(HitErrorSample(errorMs, judgement))
+        if (hitErrorSamples.size > MAX_HIT_ERROR_SAMPLES) hitErrorSamples.removeAt(0)
+        judgementSeq++
+        if (health <= 0.0 && GameMod.NF !in mods.enabled) {
+            failedHealth = true
+            phase = Phase.FAILED
+            release()
+        }
     }
 
-    val t = core.frame()
-    if (phase == Phase.PLAYING && core.isFinished()) finish()
-    return t
-  }
+    override fun onComboBreak(note: ChartNote) {
+        score = (core.tracker.score * mods.scoreMultiplier).roundToLong()
+        combo = core.tracker.combo
+        accuracy = core.tracker.accuracy
+    }
 
-  private fun failAudio(message: String) {
-    error = message
-    phase = Phase.FAILED
-    release()
-  }
+    fun frame(): Double {
+        if (phase != Phase.PLAYING) return core.chartTimeNow()
+        val audioError = audio.failure
+        if (audioError != null) {
+            failAudio(audioError)
+            return core.chartTimeNow()
+        }
+        val a = audio.anchor
+        if (a != null && a !== lastAnchor) {
+            lastAnchor = a
+            val firstLock = !core.clock.isAudioLocked
+            core.clock.onAudioAnchor(a)
+            if (firstLock && a.precise && audioRequestNano != 0L) {
+                val audioZeroNano = a.systemNano - (a.mediaTimeMs / a.rate * 1e6).toLong()
+                learnedLatencyMs = ((audioZeroNano - audioRequestNano) / 1e6).coerceIn(0.0, 500.0)
+            }
+        }
+        if (audioRequestNano == 0L && core.clock.shouldStartAudio(learnedLatencyMs * mods.rate)) {
+            audioRequestNano = System.nanoTime()
+            audio.start()
+        }
+        if (
+            core.clock.isWaitingForAudio &&
+                audioRequestNano != 0L &&
+                System.nanoTime() - audioRequestNano > 3_000_000_000L
+        ) {
+            failAudio(AppStrings.get(R.string.game_audio_sync_timeout))
+            return core.chartTimeNow()
+        }
 
-  fun eventNano(uptimeMillis: Long): Long =
-      System.nanoTime() - (SystemClock.uptimeMillis() - uptimeMillis) * 1_000_000L
+        val t = core.frame()
+        if (phase == Phase.PLAYING && core.isFinished()) finish()
+        return t
+    }
 
-  fun press(
-      column: Int,
-      uptimeMillis: Long,
-  ) {
-    if (phase == Phase.PLAYING) core.press(column, eventNano(uptimeMillis))
-  }
+    private fun failAudio(message: String) {
+        error = message
+        phase = Phase.FAILED
+        release()
+    }
 
-  fun release(
-      column: Int,
-      uptimeMillis: Long,
-  ) {
-    if (phase == Phase.PLAYING) core.release(column, eventNano(uptimeMillis))
-  }
+    fun eventNano(uptimeMillis: Long): Long =
+        System.nanoTime() - (SystemClock.uptimeMillis() - uptimeMillis) * 1_000_000L
 
-  private fun finish() {
-    if (phase != Phase.PLAYING) return
-    result = core.result()
-    phase = Phase.FINISHED
-    release()
-  }
-
-  fun abort() {
-    if (
-        phase == Phase.PLAYING ||
-            phase == Phase.PAUSED ||
-            phase == Phase.LOADING ||
-            phase == Phase.READY
+    fun press(
+        column: Int,
+        uptimeMillis: Long,
     ) {
-      phase = Phase.FAILED
+        if (phase == Phase.PLAYING) core.press(column, eventNano(uptimeMillis))
     }
-    release()
-  }
 
-  fun release() {
-    if (released) return
-    released = true
-    audio.release()
-    hitSounds.release()
-  }
+    fun release(
+        column: Int,
+        uptimeMillis: Long,
+    ) {
+        if (phase == Phase.PLAYING) core.release(column, eventNano(uptimeMillis))
+    }
 
-  private companion object {
-    const val MAX_HIT_ERROR_SAMPLES = 40
+    private fun finish() {
+        if (phase != Phase.PLAYING) return
+        result = core.result()
+        phase = Phase.FINISHED
+        release()
+    }
 
-    @Volatile var learnedLatencyMs = 0.0
-  }
+    fun abort() {
+        if (
+            phase == Phase.PLAYING ||
+                phase == Phase.PAUSED ||
+                phase == Phase.LOADING ||
+                phase == Phase.READY
+        ) {
+            phase = Phase.FAILED
+        }
+        release()
+    }
+
+    fun release() {
+        if (released) return
+        released = true
+        audio.release()
+        hitSounds.release()
+    }
+
+    private companion object {
+        const val MAX_HIT_ERROR_SAMPLES = 40
+
+        @Volatile var learnedLatencyMs = 0.0
+    }
 }
