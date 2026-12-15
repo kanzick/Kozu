@@ -31,7 +31,6 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -107,13 +106,10 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    val refreshLabel = stringResource(R.string.settings_refresh)
-    val refreshingLabel = stringResource(R.string.refreshing)
     val signOutLabel = stringResource(R.string.sign_out)
     val signedInLabel = stringResource(R.string.signed_in)
     val profileLoadingDesc =
         stringResource(R.string.your_osu_profile_is_loading_refresh_it_if_it_takes_t)
-    val loadProfileLabel = stringResource(R.string.settings_load_profile)
     val signInLabel = stringResource(R.string.sign_in_with_osu)
     val signInAction =
         if (verify == VerifyState.Checking) {
@@ -152,11 +148,6 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             SettingsSection(title = null) {
                 entry(
-                    icon = Icons.Rounded.Refresh,
-                    title = if (loading) refreshingLabel else refreshLabel,
-                    onClick = { viewModel.refreshProfile() },
-                )
-                entry(
                     icon = Icons.AutoMirrored.Rounded.Logout,
                     title = signOutLabel,
                     onClick = { viewModel.logout() },
@@ -168,8 +159,6 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     icon = Icons.Rounded.AccountCircle,
                     title = signedInLabel,
                     description = profileLoadingDesc,
-                    onClick = { viewModel.refreshProfile() },
-                    pill = loadProfileLabel,
                     content =
                         if (loading) {
                             {
