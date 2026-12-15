@@ -555,6 +555,18 @@ data class AppSettings(
     val autoUpdateCheck: Boolean = true,
     val lastUpdateCheckAt: Long = 0L,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
+    val updateNotifications: Boolean = false,
+    val lastNotifiedVersion: String = "",
+    val scheduledBackup: Boolean = false,
+    val backupSchedule: BackupSchedule = BackupSchedule.WEEKLY,
+    val backupCustomDays: Int = 3,
+    val backupDirectory: String = "",
+    val backupOverwrite: Boolean = false,
+    val lastScheduledBackupAt: Long = 0L,
+    val driveAccount: String = "",
+    val driveWifiOnly: Boolean = true,
+    val lastDriveBackupAt: Long = 0L,
+    val importSource: ImportSource = ImportSource.CATALOG_ONLY,
     val showQuickPicks: Boolean = true,
     val localAutoScan: Boolean = true,
     val localMinDurationSec: Int = 30,
@@ -566,4 +578,34 @@ data class AppSettings(
 
     val activeMirrors: List<Mirror>
         get() = Mirrors.active(customMirrors, disabledMirrors)
+}
+
+enum class BackupSchedule(val key: String) {
+    DAILY("daily"),
+    WEEKLY("weekly"),
+    MONTHLY("monthly"),
+    CUSTOM("custom");
+
+    fun intervalDays(custom: Int): Long =
+        when (this) {
+            DAILY -> 1L
+            WEEKLY -> 7L
+            MONTHLY -> 30L
+            CUSTOM -> custom.coerceIn(1, 365).toLong()
+        }
+
+    companion object {
+        fun fromKey(key: String?): BackupSchedule = entries.firstOrNull { it.key == key } ?: WEEKLY
+    }
+}
+
+enum class ImportSource(val key: String) {
+    CATALOG_ONLY("catalog"),
+    LIBRARY_FIRST("library_first"),
+    LIBRARY_ONLY("library");
+
+    companion object {
+        fun fromKey(key: String?): ImportSource =
+            entries.firstOrNull { it.key == key } ?: CATALOG_ONLY
+    }
 }
