@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,15 +56,15 @@ import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
 import vn.kozu.player.RepeatState
+import vn.kozu.ui.components.ActionSheet
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.EqualizerBars
-import vn.kozu.ui.components.GlassDropdownMenu
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.SheetItem
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.loopingMarquee
-import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.util.AppStrings
 
@@ -96,6 +95,22 @@ fun QueueSheet(
     val colors = MaterialTheme.colorScheme
     var locked by rememberSaveable { mutableStateOf(true) }
     var menuOpen by remember { mutableStateOf(false) }
+
+    if (menuOpen) {
+        ActionSheet(
+            title = null,
+            actions =
+                listOf(
+                    SheetItem(
+                        label = stringResource(R.string.save_as_playlist),
+                        icon = at(R.drawable.at_playlist_play),
+                        enabled = queue.isNotEmpty(),
+                        onClick = { onSaveAsPlaylist(queue) },
+                    ),
+                ),
+            onDismiss = { menuOpen = false },
+        )
+    }
 
     val uidCounter = remember { LongArray(1) { queue.size.toLong() } }
     var entries by remember {
@@ -254,36 +269,11 @@ fun QueueSheet(
                                         tint = if (locked) colors.onSurface else colors.primary,
                                     )
                                 }
-                                Box {
-                                    IconButton(onClick = { menuOpen = true }) {
-                                        Icon(
-                                            at(R.drawable.at_more_vert),
-                                            contentDescription =
-                                                stringResource(R.string.more_options),
-                                        )
-                                    }
-                                    GlassDropdownMenu(
-                                        containerColor = popupContainerColor(),
-                                        expanded = menuOpen,
-                                        onDismissRequest = { menuOpen = false },
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(stringResource(R.string.save_as_playlist))
-                                            },
-                                            enabled = queue.isNotEmpty(),
-                                            leadingIcon = {
-                                                Icon(
-                                                    at(R.drawable.at_playlist_play),
-                                                    contentDescription = null,
-                                                )
-                                            },
-                                            onClick = {
-                                                menuOpen = false
-                                                onSaveAsPlaylist(queue)
-                                            },
-                                        )
-                                    }
+                                IconButton(onClick = { menuOpen = true }) {
+                                    Icon(
+                                        at(R.drawable.at_more_vert),
+                                        contentDescription = stringResource(R.string.more_options),
+                                    )
                                 }
                                 IconButton(
                                     onClick = {
@@ -523,29 +513,28 @@ private fun QueueKey(
 @Composable
 private fun QueueRowMenu(canRemove: Boolean, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(
-                at(R.drawable.at_more_vert),
-                contentDescription = stringResource(R.string.more_options),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        GlassDropdownMenu(
-            containerColor = popupContainerColor(),
-            expanded = open,
-            onDismissRequest = { open = false },
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.remove_from_queue)) },
-                enabled = canRemove,
-                leadingIcon = { Icon(at(R.drawable.at_delete), contentDescription = null) },
-                onClick = {
-                    open = false
-                    onRemove()
-                },
-            )
-        }
+    IconButton(onClick = { open = true }) {
+        Icon(
+            at(R.drawable.at_more_vert),
+            contentDescription = stringResource(R.string.more_options),
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+    if (open) {
+        ActionSheet(
+            title = null,
+            actions =
+                listOf(
+                    SheetItem(
+                        label = stringResource(R.string.remove_from_queue),
+                        icon = at(R.drawable.at_delete),
+                        enabled = canRemove,
+                        destructive = true,
+                        onClick = onRemove,
+                    ),
+                ),
+            onDismiss = { open = false },
+        )
     }
 }
 
