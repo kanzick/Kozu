@@ -19,7 +19,7 @@ object ArtworkPalette {
     private const val TAG = "ArtworkPalette"
     private const val MAX_IMAGE_BYTES = 12 * 1024 * 1024
     private const val MAX_BITMAP_DIMENSION = 256
-    private val cache = LruCache<String, Int>(64)
+    private val cache = LruCache<String, Int>(128)
 
     suspend fun seedColor(imageUrl: String?): Color? {
         if (imageUrl.isNullOrBlank()) return null

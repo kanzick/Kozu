@@ -403,10 +403,9 @@ fun PreviewStageScreen(
             return@LaunchedEffect
         }
 
-        val rowIndex =
-            listItems.indexOfFirst { item ->
-                item is ChartListItem.Song && item.song.songId == songId
-            }
+        val rowIndex = listItems.indexOfFirst { item ->
+            item is ChartListItem.Song && item.song.songId == songId
+        }
         if (rowIndex < 0) return@LaunchedEffect
 
         val chartListStartIndex =
@@ -615,10 +614,9 @@ fun PreviewStageScreen(
                             icon = Icons.Rounded.Shuffle,
                             contentDescription = stringResource(R.string.random),
                             onClick = {
-                                val candidates =
-                                    visibleSongs.flatMap { song ->
-                                        song.difficulties.map { difficulty -> song to difficulty }
-                                    }
+                                val candidates = visibleSongs.flatMap { song ->
+                                    song.difficulties.map { difficulty -> song to difficulty }
+                                }
                                 candidates.randomOrNull()?.let { (song, difficulty) ->
                                     playPreview(song, difficulty)
                                     onDifficultyClick?.invoke(song, difficulty)
@@ -843,7 +841,7 @@ fun PreviewStageScreen(
                             title = stringResource(R.string.game_no_matching_maps),
                             message =
                                 stringResource(
-                                    R.string.try_another_title_artist_mapper_or_difficulty_name
+                                    R.string.try_another_title_artist_mapper_or_difficulty_name,
                                 ),
                             modifier = Modifier.padding(horizontal = 20.dp),
                         )
@@ -971,7 +969,7 @@ fun PreviewStageScreen(
                             song.displayTitle.ifBlank {
                                 stringResource(R.string.beatmap_number, song.songId)
                             },
-                        )
+                        ),
                     )
                     deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
@@ -1001,7 +999,7 @@ fun PreviewStageScreen(
                 ) {
                     Text(
                         if (deletingSongId == song.songId) stringResource(R.string.game_deleting)
-                        else stringResource(R.string.delete)
+                        else stringResource(R.string.delete),
                     )
                 }
             },
@@ -1057,7 +1055,7 @@ fun PreviewStageScreen(
                                     collectionDraft = collectionDraft + name
                                     newCollection = ""
                                 }
-                            }
+                            },
                         ) {
                             Text(stringResource(R.string.add))
                         }
@@ -1084,7 +1082,7 @@ fun PreviewStageScreen(
                                         ?: context.getString(R.string.game_save_collections_failed)
                             }
                         }
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.save))
                 }
@@ -1523,12 +1521,12 @@ private fun buildChartListItems(
                 diffEntries.sortedWith(
                     compareBy<DifficultyEntry> {
                             rankSortValue(
-                                bestScores[it.song.songId]?.get(it.difficulty.version)?.rank
+                                bestScores[it.song.songId]?.get(it.difficulty.version)?.rank,
                             )
                         }
                         .thenByDescending {
                             bestScores[it.song.songId]?.get(it.difficulty.version)?.score ?: 0L
-                        }
+                        },
                 )
             }
 
@@ -1581,14 +1579,14 @@ private fun buildChartListItems(
                     "artist:${song.displayArtist}" to
                         song.displayArtist.ifBlank {
                             resources.getString(R.string.game_unknown_artist)
-                        }
+                        },
                 )
             }
 
             MapGroup.TITLE -> {
                 listOf(
                     "title:${song.displayTitle}" to
-                        song.displayTitle.ifBlank { resources.getString(R.string.game_untitled) }
+                        song.displayTitle.ifBlank { resources.getString(R.string.game_untitled) },
                 )
             }
 
@@ -1596,7 +1594,7 @@ private fun buildChartListItems(
                 val creator = diff?.creator ?: song.difficulties.firstOrNull()?.creator.orEmpty()
                 listOf(
                     "creator:$creator" to
-                        creator.ifBlank { resources.getString(R.string.game_unknown_mapper) }
+                        creator.ifBlank { resources.getString(R.string.game_unknown_mapper) },
                 )
             }
 
@@ -1606,7 +1604,7 @@ private fun buildChartListItems(
                 listOf(
                     "bpm:${low ?: -1}" to
                         (low?.let { resources.getString(R.string.game_bpm_range, it, it + 19) }
-                            ?: resources.getString(R.string.game_unknown_bpm))
+                            ?: resources.getString(R.string.game_unknown_bpm)),
                 )
             }
 
@@ -1617,14 +1615,14 @@ private fun buildChartListItems(
                     "length:${bucket ?: -1}" to
                         (bucket?.let {
                             resources.getString(R.string.game_length_range, it * 2, it * 2 + 2)
-                        } ?: resources.getString(R.string.game_unknown_length))
+                        } ?: resources.getString(R.string.game_unknown_length)),
                 )
             }
 
             MapGroup.DATE_ADDED -> {
                 listOf(
                     "added:${dateBucket(song.importedAt)}" to
-                        dateBucketLabel(song.importedAt, resources)
+                        dateBucketLabel(song.importedAt, resources),
                 )
             }
 
@@ -1637,7 +1635,7 @@ private fun buildChartListItems(
                 listOf(
                     "played:${dateBucket(latest ?: 0L)}" to
                         if (latest == null) resources.getString(R.string.game_never_played)
-                        else dateBucketLabel(latest, resources)
+                        else dateBucketLabel(latest, resources),
                 )
             }
 
@@ -1656,7 +1654,7 @@ private fun buildChartListItems(
                         "mine" to resources.getString(R.string.game_my_maps)
                     } else {
                         "others" to resources.getString(R.string.game_other_maps)
-                    }
+                    },
                 )
             }
         }
@@ -1678,7 +1676,7 @@ private fun buildChartListItems(
                         else -> 0
                     }
                 }
-                .thenBy { groupOrderValue(group, it.key, it.value.first) }
+                .thenBy { groupOrderValue(group, it.key, it.value.first) },
         )
     return buildList {
         orderedGroups.forEach { (key, value) ->
@@ -1687,7 +1685,7 @@ private fun buildChartListItems(
                     key,
                     "${value.first} (${value.second.size})",
                     value.second.size,
-                )
+                ),
             )
             if (key in expandedGroups) {
                 addAll(
@@ -1697,7 +1695,7 @@ private fun buildChartListItems(
                             is ChartListItem.Difficulty -> row.copy(groupKey = key)
                             is ChartListItem.GroupHeader -> row
                         }
-                    }
+                    },
                 )
             }
         }
@@ -1845,7 +1843,7 @@ private fun DifficultyCard(
                             add("${difficulty.circleSize.toInt()}K")
                             add(
                                 bpm?.let { stringResource(R.string.game_bpm_value, it.toInt()) }
-                                    ?: stringResource(R.string.game_unknown_bpm)
+                                    ?: stringResource(R.string.game_unknown_bpm),
                             )
                             lengthMs?.let { add(formatDuration(it)) }
                         }

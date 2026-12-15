@@ -114,7 +114,7 @@ private fun attributions() =
             name = AppStrings.get(R.string.s_osu_api_and_assets),
             license = AppStrings.get(R.string.s_third_party_terms_and_creator_rights),
             description =
-                AppStrings.get(R.string.kozu_accesses_beatmap_metadata_covers_and_previews_f),
+                AppStrings.get(R.string.app_accesses_beatmap_metadata_covers_and_previews_f),
             url = "https://osu.ppy.sh/docs/index.html",
         ),
         AttributionEntry(
@@ -184,19 +184,18 @@ fun LicensesPage(onBack: () -> Unit) {
         loading = false
     }
 
-    val unknownCount =
-        dependencies.count { dependency ->
-            dependency.licenses.isEmpty() ||
-                dependency.licenses.any {
-                    it.name.contains("NOASSERTION", ignoreCase = true) ||
-                        it.spdxId.equals("NOASSERTION", ignoreCase = true) ||
-                        it.spdxId.equals("LicenseRef-scancode-unknown", ignoreCase = true)
-                }
-        }
+    val unknownCount = dependencies.count { dependency ->
+        dependency.licenses.isEmpty() ||
+            dependency.licenses.any {
+                it.name.contains("NOASSERTION", ignoreCase = true) ||
+                    it.spdxId.equals("NOASSERTION", ignoreCase = true) ||
+                    it.spdxId.equals("LicenseRef-scancode-unknown", ignoreCase = true)
+            }
+    }
 
     SettingsScaffold(title = stringResource(R.string.licenses), onBack = onBack) {
         SettingsSection(
-            stringResource(R.string.settings_open_source_dependencies_count, dependencies.size)
+            stringResource(R.string.settings_open_source_dependencies_count, dependencies.size),
         ) {
             if (loading) {
                 custom { shape ->
@@ -253,7 +252,7 @@ fun LicensesPage(onBack: () -> Unit) {
                                     stringResource(
                                         R.string.show_more_licenses,
                                         dependencies.size - visibleCount,
-                                    )
+                                    ),
                                 )
                             }
                         }
@@ -297,7 +296,7 @@ fun LicensesPage(onBack: () -> Unit) {
                     if (dependency.licenses.isEmpty()) {
                         Text(
                             stringResource(
-                                R.string.no_license_information_was_provided_by_the_dependenc
+                                R.string.no_license_information_was_provided_by_the_dependenc,
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -317,7 +316,7 @@ fun LicensesPage(onBack: () -> Unit) {
                         } else {
                             Text(
                                 stringResource(
-                                    R.string.full_license_text_was_not_included_in_the_generated
+                                    R.string.full_license_text_was_not_included_in_the_generated,
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

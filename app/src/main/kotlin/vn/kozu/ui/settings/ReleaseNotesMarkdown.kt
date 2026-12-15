@@ -61,6 +61,65 @@ private sealed interface ReleaseNoteBlock {
     data object Divider : ReleaseNoteBlock
 }
 
+private val FullChangelogLine =
+    Regex("(?i)^\\s*(?:#{1,6}\\s*)?(?:📝\\s*)?(?:\\*\\*)?Full Changelog(?:\\*\\*)?(?:\\s*:.*)?$")
+
+private val DownloadsLine =
+    Regex(
+        "(?i)^[\\s#>*_\\p{So}\\p{Sk}\\uFE0F]*" +
+            "(?:Downloads?|Download links?|Assets|Installation|Install)" +
+            "[\\s*_:\\p{So}\\p{Sk}\\p{Sm}\\uFE0F]*$",
+    )
+
+private val DownloadHints =
+    listOf("/releases/download/", ".apk", "arm64", "armeabi", "x86_64", "universal")
+
+internal fun cleanReleaseNotes(body: String): String {
+    val lines = body.lines()
+    var end = lines.size
+    var index = 0
+    while (index < lines.size) {
+        val line = lines[index]
+        val trimmed = line.trimStart()
+        val cut =
+            FullChangelogLine.matches(line) ||
+                DownloadsLine.matches(line) ||
+                line.contains("/releases/download/") ||
+                (trimmed.startsWith("<table", ignoreCase = true) &&
+                    DownloadHints.any {
+                        lines
+                            .drop(index)
+                            .take(40)
+                            .joinToString("\n")
+                            .contains(it, ignoreCase = true)
+                    }) ||
+                (trimmed.startsWith("|") && tableMentionsDownload(lines, index))
+        if (cut) {
+            end = index
+            break
+        }
+        index++
+    }
+    val kept = lines.take(end).toMutableList()
+    while (
+        kept.isNotEmpty() &&
+            (kept.last().isBlank() ||
+                kept.last().trim().matches(Regex("^(?:-{3,}|\\*{3,}|_{3,}|<br\\s*/?>)$")))
+    ) {
+        kept.removeAt(kept.lastIndex)
+    }
+    return kept.joinToString("\n").trim()
+}
+
+private fun tableMentionsDownload(lines: List<String>, start: Int): Boolean {
+    var cursor = start
+    while (cursor < lines.size && lines[cursor].trimStart().startsWith("|")) {
+        if (DownloadHints.any { lines[cursor].contains(it, ignoreCase = true) }) return true
+        cursor++
+    }
+    return false
+}
+
 @Suppress("UNCHECKED_CAST")
 @Composable
 internal fun ReleaseNotesMarkdown(
@@ -68,7 +127,7 @@ internal fun ReleaseNotesMarkdown(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val blocks = remember(markdown) { parseReleaseNotes(markdown) }
+    val blocks = remember(markdown) { parseReleaseNotes(cleanReleaseNotes(markdown)) }
     val annotatedBlocks =
         remember(blocks, colors.primary) {
             blocks.map { block ->

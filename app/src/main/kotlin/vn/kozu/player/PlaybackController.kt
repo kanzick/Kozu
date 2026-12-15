@@ -131,7 +131,7 @@ class PlaybackController(
                     }
                     currentTrackRetryCount++
                     _messages.tryEmit(
-                        AppStrings.get(R.string.s_audio_source_unavailable_trying_anothe)
+                        AppStrings.get(R.string.s_audio_source_unavailable_trying_anothe),
                     )
                     c.seekToDefaultPosition()
                     c.prepare()
@@ -148,7 +148,7 @@ class PlaybackController(
                         AppStrings.get(R.string.s_full_song_unavailable_for_this_track)
                     } else {
                         AppStrings.get(R.string.s_couldn_t_play_that_track)
-                    }
+                    },
                 )
 
                 if (c != null && c.hasNextMediaItem()) {
@@ -367,14 +367,13 @@ class PlaybackController(
     private fun startSleepTimer(timer: SleepTimer) {
         sleepJob?.cancel()
         _sleepTimer.value = timer
-        sleepJob =
-            scope.launch {
-                try {
-                    runSleepTimer(timer)
-                } finally {
-                    SleepFade.gain = 1f
-                }
+        sleepJob = scope.launch {
+            try {
+                runSleepTimer(timer)
+            } finally {
+                SleepFade.gain = 1f
             }
+        }
     }
 
     private suspend fun runSleepTimer(timer: SleepTimer) {
@@ -407,7 +406,7 @@ class PlaybackController(
                 }
                 SleepFade.gain = fadeFor(remaining)
                 delay(
-                    if (remaining <= SLEEP_FADE_MS * 2) SLEEP_FAST_TICK_MS else SLEEP_IDLE_TICK_MS
+                    if (remaining <= SLEEP_FADE_MS * 2) SLEEP_FAST_TICK_MS else SLEEP_IDLE_TICK_MS,
                 )
             } else {
                 val remaining = timer.endsAtElapsedMs - SystemClock.elapsedRealtime()
@@ -423,7 +422,7 @@ class PlaybackController(
                         SLEEP_FAST_TICK_MS
                     } else {
                         untilFade.coerceIn(SLEEP_FAST_TICK_MS, SLEEP_IDLE_TICK_MS)
-                    }
+                    },
                 )
             }
         }
@@ -478,30 +477,29 @@ class PlaybackController(
         autoplayKey = key
         autoplayRetryAt = 0L
 
-        autoplayJob =
-            scope.launch {
-                var attempt = 0
-                while (true) {
-                    val allowReplay = attempt >= AUTOPLAY_RETRY_DELAYS_MS.size
-                    when (runAutoplayRound(current, allowReplay)) {
-                        AutoplayOutcome.ADDED,
-                        AutoplayOutcome.STALE -> {
-                            autoplayKey = null
-                            autoplayRetryAt = 0L
-                            return@launch
-                        }
-
-                        AutoplayOutcome.NOTHING_NEW -> {}
-                    }
-                    val wait = AUTOPLAY_RETRY_DELAYS_MS.getOrNull(attempt)
-                    if (wait == null) {
-                        autoplayRetryAt = SystemClock.elapsedRealtime() + AUTOPLAY_COOLDOWN_MS
+        autoplayJob = scope.launch {
+            var attempt = 0
+            while (true) {
+                val allowReplay = attempt >= AUTOPLAY_RETRY_DELAYS_MS.size
+                when (runAutoplayRound(current, allowReplay)) {
+                    AutoplayOutcome.ADDED,
+                    AutoplayOutcome.STALE -> {
+                        autoplayKey = null
+                        autoplayRetryAt = 0L
                         return@launch
                     }
-                    attempt++
-                    delay(wait)
+
+                    AutoplayOutcome.NOTHING_NEW -> {}
                 }
+                val wait = AUTOPLAY_RETRY_DELAYS_MS.getOrNull(attempt)
+                if (wait == null) {
+                    autoplayRetryAt = SystemClock.elapsedRealtime() + AUTOPLAY_COOLDOWN_MS
+                    return@launch
+                }
+                attempt++
+                delay(wait)
             }
+        }
     }
 
     private suspend fun runAutoplayRound(current: Beatmap, allowReplay: Boolean): AutoplayOutcome {
@@ -519,7 +517,7 @@ class PlaybackController(
 
         val queued = HashSet<String>()
         for (index in 0 until player.mediaItemCount) queued.add(
-            player.getMediaItemAt(index).mediaId
+            player.getMediaItemAt(index).mediaId,
         )
         val fresh = related.filter { queued.add(it.id.toString()) }
         if (fresh.isNotEmpty()) {
@@ -531,7 +529,7 @@ class PlaybackController(
                 player.play()
             }
             _messages.tryEmit(
-                AppStrings.plural(R.plurals.added_similar_songs, fresh.size, fresh.size)
+                AppStrings.plural(R.plurals.added_similar_songs, fresh.size, fresh.size),
             )
             return AutoplayOutcome.ADDED
         }

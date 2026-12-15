@@ -31,7 +31,6 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -68,7 +67,7 @@ import vn.kozu.R
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.GlassAlertDialog
-import vn.kozu.ui.components.KozuInlineLoading
+import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
@@ -107,13 +106,10 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    val refreshLabel = stringResource(R.string.settings_refresh)
-    val refreshingLabel = stringResource(R.string.refreshing)
     val signOutLabel = stringResource(R.string.sign_out)
     val signedInLabel = stringResource(R.string.signed_in)
     val profileLoadingDesc =
         stringResource(R.string.your_osu_profile_is_loading_refresh_it_if_it_takes_t)
-    val loadProfileLabel = stringResource(R.string.settings_load_profile)
     val signInLabel = stringResource(R.string.sign_in_with_osu)
     val signInAction =
         if (verify == VerifyState.Checking) {
@@ -152,11 +148,6 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             SettingsSection(title = null) {
                 entry(
-                    icon = Icons.Rounded.Refresh,
-                    title = if (loading) refreshingLabel else refreshLabel,
-                    onClick = { viewModel.refreshProfile() },
-                )
-                entry(
                     icon = Icons.AutoMirrored.Rounded.Logout,
                     title = signOutLabel,
                     onClick = { viewModel.logout() },
@@ -168,13 +159,11 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     icon = Icons.Rounded.AccountCircle,
                     title = signedInLabel,
                     description = profileLoadingDesc,
-                    onClick = { viewModel.refreshProfile() },
-                    pill = loadProfileLabel,
                     content =
                         if (loading) {
                             {
                                 Spacer(Modifier.height(10.dp))
-                                KozuInlineLoading()
+                                InlineLoading()
                             }
                         } else {
                             null
@@ -228,7 +217,9 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 viewModel.saveAndVerify(clientId, clientSecret)
             },
             onClear = viewModel::clearCredentials,
-            onOpenOsuSettings = { uriHandler.openUri("https://osu.ppy.sh/home/account/edit#oauth") },
+            onOpenOsuSettings = {
+                uriHandler.openUri("https://osu.ppy.sh/home/account/edit#oauth")
+            },
         )
     }
 }
@@ -265,7 +256,7 @@ private fun OAuthCredentialsDialog(
                 Text(
                     text =
                         stringResource(
-                            R.string.enter_the_client_id_and_client_secret_from_your_osu
+                            R.string.enter_the_client_id_and_client_secret_from_your_osu,
                         ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -291,9 +282,9 @@ private fun OAuthCredentialsDialog(
                                 context.getSystemService(Context.CLIPBOARD_SERVICE)
                                     as ClipboardManager
                             manager.setPrimaryClip(
-                                ClipData.newPlainText("callback", OsuAuth.REDIRECT_URI)
+                                ClipData.newPlainText("callback", OsuAuth.REDIRECT_URI),
                             )
-                        }
+                        },
                     ) {
                         Icon(
                             Icons.Rounded.ContentCopy,
@@ -331,7 +322,7 @@ private fun OAuthCredentialsDialog(
                 when (val current = verify) {
                     VerifyState.Checking -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            KozuInlineLoading()
+                            InlineLoading()
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = stringResource(R.string.checking),
@@ -365,7 +356,7 @@ private fun OAuthCredentialsDialog(
                 Text(
                     text =
                         if (verify == VerifyState.Checking) AppStrings.get(R.string.s_checking)
-                        else AppStrings.get(R.string.s_save_continue)
+                        else AppStrings.get(R.string.s_save_continue),
                 )
             }
         },
@@ -376,7 +367,7 @@ private fun OAuthCredentialsDialog(
                         onClick = {
                             onClear()
                             onDismiss()
-                        }
+                        },
                     ) {
                         Text(text = stringResource(R.string.remove))
                     }
@@ -405,9 +396,9 @@ private fun ProfileHeader(profile: OsuProfile) {
                                 listOf(
                                     MaterialTheme.colorScheme.primaryContainer,
                                     MaterialTheme.colorScheme.tertiaryContainer,
-                                )
-                            )
-                        )
+                                ),
+                            ),
+                        ),
                 )
                 if (profile.coverUrl.isNotBlank()) {
                     AsyncImage(
@@ -422,9 +413,9 @@ private fun ProfileHeader(profile: OsuProfile) {
                         .height(150.dp)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f))
-                            )
-                        )
+                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)),
+                            ),
+                        ),
                 )
                 AsyncImage(
                     model = profile.avatarUrl,

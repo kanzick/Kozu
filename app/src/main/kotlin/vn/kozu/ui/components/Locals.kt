@@ -70,7 +70,7 @@ val LocalIsSupporter = compositionLocalOf { false }
 val LocalAppSettings = compositionLocalOf { AppSettings() }
 
 @Immutable
-class KozuHaptics(
+class Haptics(
     private val enabled: Boolean,
     private val feedback: HapticFeedback,
 ) {
@@ -88,10 +88,10 @@ class KozuHaptics(
 }
 
 @Composable
-fun rememberKozuHaptics(): KozuHaptics {
+fun rememberHaptics(): Haptics {
     val feedback = LocalHapticFeedback.current
     val enabled = LocalAppSettings.current.hapticFeedback
-    return remember(feedback, enabled) { KozuHaptics(enabled, feedback) }
+    return remember(feedback, enabled) { Haptics(enabled, feedback) }
 }
 
 val LocalPerformanceMode = staticCompositionLocalOf { false }

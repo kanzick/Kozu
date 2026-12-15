@@ -11,7 +11,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import vn.kozu.R
 import vn.kozu.domain.model.AppFont
-import vn.kozu.domain.model.AppearancePrefs
 
 private class ResolvedFont(
     val family: FontFamily,
@@ -44,17 +43,14 @@ private fun variableFont(
 }
 
 @OptIn(ExperimentalTextApi::class)
-private fun resolveFont(
-    font: AppFont,
-    prefs: AppearancePrefs,
-): ResolvedFont =
+private fun resolveFont(font: AppFont): ResolvedFont =
     when (font) {
         AppFont.GOOGLE_SANS_FLEX -> {
             variableFont(R.font.google_sans_flex, 100, 1000, 0) { weight ->
                 FontVariation.Settings(
                     FontVariation.weight(weight),
-                    FontVariation.width(prefs.fontWidth.toFloat()),
-                    FontVariation.Setting("ROND", prefs.fontRoundness.toFloat()),
+                    FontVariation.width(100f),
+                    FontVariation.Setting("ROND", 100f),
                 )
             }
         }
@@ -82,14 +78,13 @@ private fun resolveFont(
 
 private fun style(
     resolved: ResolvedFont,
-    prefs: AppearancePrefs,
     baseWeight: Int,
     size: Float,
     line: Float,
     spacing: Float = 0f,
     isBody: Boolean = false,
 ): TextStyle {
-    val wanted = baseWeight + prefs.fontWeightShift + if (isBody) resolved.bodyBias else 0
+    val wanted = baseWeight + if (isBody) resolved.bodyBias else 0
     val snapped = (wanted.toFloat() / WEIGHT_STEP).let { Math.round(it) * WEIGHT_STEP }
     val weight = snapped.coerceIn(resolved.minWeight, resolved.maxWeight)
     return TextStyle(
@@ -102,26 +97,23 @@ private fun style(
     )
 }
 
-fun typographyFor(
-    font: AppFont,
-    prefs: AppearancePrefs = AppearancePrefs(),
-): Typography {
-    val f = resolveFont(font, prefs)
+fun typographyFor(font: AppFont): Typography {
+    val f = resolveFont(font)
     return Typography(
-        displayLarge = style(f, prefs, 700, 52f, 60f, -0.25f),
-        displayMedium = style(f, prefs, 700, 42f, 50f),
-        displaySmall = style(f, prefs, 700, 34f, 42f),
-        headlineLarge = style(f, prefs, 650, 32f, 40f),
-        headlineMedium = style(f, prefs, 650, 28f, 36f),
-        headlineSmall = style(f, prefs, 600, 24f, 32f),
-        titleLarge = style(f, prefs, 600, 22f, 28f),
-        titleMedium = style(f, prefs, 600, 17f, 24f, 0.1f),
-        titleSmall = style(f, prefs, 600, 15f, 20f, 0.1f),
-        bodyLarge = style(f, prefs, 400, 17f, 24f, 0.3f, isBody = true),
-        bodyMedium = style(f, prefs, 400, 15f, 21f, 0.2f, isBody = true),
-        bodySmall = style(f, prefs, 400, 13f, 18f, 0.3f, isBody = true),
-        labelLarge = style(f, prefs, 600, 15f, 20f, 0.1f),
-        labelMedium = style(f, prefs, 600, 13f, 18f, 0.3f),
-        labelSmall = style(f, prefs, 600, 12f, 16f, 0.4f),
+        displayLarge = style(f, 700, 48f, 56f, -0.25f),
+        displayMedium = style(f, 700, 40f, 48f),
+        displaySmall = style(f, 700, 32f, 40f),
+        headlineLarge = style(f, 650, 30f, 38f),
+        headlineMedium = style(f, 650, 26f, 34f),
+        headlineSmall = style(f, 600, 22f, 30f),
+        titleLarge = style(f, 600, 20f, 26f),
+        titleMedium = style(f, 600, 16f, 22f, 0.1f),
+        titleSmall = style(f, 600, 14f, 19f, 0.1f),
+        bodyLarge = style(f, 400, 16f, 23f, 0.3f, isBody = true),
+        bodyMedium = style(f, 400, 14f, 20f, 0.2f, isBody = true),
+        bodySmall = style(f, 400, 12f, 17f, 0.3f, isBody = true),
+        labelLarge = style(f, 600, 14f, 19f, 0.1f),
+        labelMedium = style(f, 600, 12f, 17f, 0.3f),
+        labelSmall = style(f, 600, 11f, 15f, 0.4f),
     )
 }

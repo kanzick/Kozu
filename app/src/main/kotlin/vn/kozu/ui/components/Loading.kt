@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun KozuLoading(modifier: Modifier = Modifier) {
+fun Loading(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.fillMaxWidth().padding(vertical = 28.dp),
         contentAlignment = Alignment.Center,
@@ -26,13 +26,13 @@ fun KozuLoading(modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun KozuInlineLoading(modifier: Modifier = Modifier) {
+fun InlineLoading(modifier: Modifier = Modifier) {
     LoadingIndicator(modifier = modifier.size(36.dp))
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun KozuContainedLoading(modifier: Modifier = Modifier) {
+fun ContainedLoading(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,

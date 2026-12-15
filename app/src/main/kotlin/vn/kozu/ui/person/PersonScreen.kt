@@ -27,7 +27,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -49,10 +48,10 @@ import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.ui.components.CenteredHeader
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderAction
-import vn.kozu.ui.components.KozuLoading
-import vn.kozu.ui.components.KozuRefreshBox
+import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
+import vn.kozu.ui.components.RefreshBox
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
@@ -119,14 +118,14 @@ fun PersonScreen(
             )
         }
 
-        KozuRefreshBox(
+        RefreshBox(
             isRefreshing = ui.isRefreshing,
             onRefresh = viewModel::refresh,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             when {
                 ui.isLoading -> {
-                    KozuLoading()
+                    Loading()
                 }
 
                 ui.items.isEmpty() -> {
@@ -137,21 +136,11 @@ fun PersonScreen(
                             if (ui.error == null) AppStrings.get(R.string.no_beatmaps_found)
                             else AppStrings.get(R.string.catalog_unavailable),
                         message =
-                            ui.error
+                            ui.error?.let { it + "\n" + AppStrings.get(R.string.pull_to_retry) }
                                 ?: AppStrings.get(
                                     R.string.s_nothing_in_the_catalog_is_credited_to,
                                     name,
                                 ),
-                        action =
-                            if (ui.error == null) {
-                                null
-                            } else {
-                                ({
-                                    TextButton(onClick = viewModel::retry) {
-                                        Text(stringResource(R.string.retry))
-                                    }
-                                })
-                            },
                     )
                 }
 
@@ -232,7 +221,7 @@ fun PersonScreen(
                                 onClick = { actions.play(ui.items, index) },
                             )
                         }
-                        if (ui.isLoadingMore) item(key = "more") { KozuLoading() }
+                        if (ui.isLoadingMore) item(key = "more") { Loading() }
                     }
                 }
             }

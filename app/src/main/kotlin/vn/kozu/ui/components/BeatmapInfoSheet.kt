@@ -303,7 +303,7 @@ fun BeatmapInfoSheet(
                 info != null -> {
                     Text(
                         stringResource(
-                            R.string.no_difficulty_details_are_available_for_this_beatmap
+                            R.string.no_difficulty_details_are_available_for_this_beatmap,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -325,7 +325,7 @@ fun BeatmapInfoSheet(
                 }
 
                 else -> {
-                    KozuLoading()
+                    Loading()
                 }
             }
             if (info?.isReduced == true) {
@@ -451,15 +451,14 @@ private fun modeIcon(mode: Int): ImageVector =
         else -> Icons.Rounded.Piano
     }
 
-private fun timingLine(d: BeatmapDifficultyInfo): String =
-    buildList {
-            if (d.lengthSeconds > 0) add(formatTime(d.lengthSeconds * 1000L))
-            if (d.bpm > 0.0) add("${compact(d.bpm)} BPM")
-            if (d.maxCombo > 0) add("${d.maxCombo}x combo")
-            if (d.isConvert) add(AppStrings.get(R.string.s_convert))
-        }
-        .joinToString(" · ")
-        .ifBlank { "—" }
+private fun timingLine(d: BeatmapDifficultyInfo): String = buildList {
+    if (d.lengthSeconds > 0) add(formatTime(d.lengthSeconds * 1000L))
+    if (d.bpm > 0.0) add("${compact(d.bpm)} BPM")
+    if (d.maxCombo > 0) add("${d.maxCombo}x combo")
+    if (d.isConvert) add(AppStrings.get(R.string.s_convert))
+}
+    .joinToString(" · ")
+    .ifBlank { "—" }
 
 private fun statLine(d: BeatmapDifficultyInfo): String =
     when (d.modeInt) {

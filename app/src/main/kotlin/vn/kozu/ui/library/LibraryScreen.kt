@@ -83,7 +83,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -140,12 +139,12 @@ import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
 import vn.kozu.domain.model.Playlist
+import vn.kozu.ui.components.ActionSheet
 import vn.kozu.ui.components.CoverCard
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.GlassAlertDialog
-import vn.kozu.ui.components.GlassDropdownMenu
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalNowPlaying
@@ -156,6 +155,7 @@ import vn.kozu.ui.components.NewsAction
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.SheetItem
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
@@ -164,14 +164,14 @@ import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.popupContainerColor
-import vn.kozu.ui.components.rememberKozuSheetState
+import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.settings.formatBytes
-import vn.kozu.ui.theme.KozuCookies
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.Cookies
+import vn.kozu.ui.theme.Motion
 import vn.kozu.ui.theme.isCompactLayout
 
 private const val PAGER_PAGES = 1_000_000
@@ -205,7 +205,7 @@ fun LibraryScreen(
     val initialIndex = ui.tabOrder.indexOf(ui.tab).coerceAtLeast(0)
     val pagerState =
         rememberPagerState(
-            initialPage = PAGER_PAGES / 2 - (PAGER_PAGES / 2) % tabCount + initialIndex
+            initialPage = PAGER_PAGES / 2 - (PAGER_PAGES / 2) % tabCount + initialIndex,
         ) {
             PAGER_PAGES
         }
@@ -422,7 +422,7 @@ fun LibraryScreen(
                                             emptyMessage =
                                                 stringResource(
                                                     R.string
-                                                        .tap_the_heart_on_any_song_and_it_will_live_here
+                                                        .tap_the_heart_on_any_song_and_it_will_live_here,
                                                 ),
                                             onReorder = { ids ->
                                                 viewModel.reorderTracks(LibraryTab.LIKED, ids)
@@ -443,7 +443,7 @@ fun LibraryScreen(
                                             emptyMessage =
                                                 stringResource(
                                                     R.string
-                                                        .everything_you_listen_to_will_be_collected_here
+                                                        .everything_you_listen_to_will_be_collected_here,
                                                 ),
                                             onReorder = { ids ->
                                                 viewModel.reorderTracks(LibraryTab.SONGS, ids)
@@ -745,7 +745,7 @@ private fun PageIndicator(selectedIndex: Int, pageCount: Int, modifier: Modifier
                 Modifier.padding(horizontal = 2.5.dp)
                     .size(width = width, height = 4.dp)
                     .clip(CircleShape)
-                    .background(color)
+                    .background(color),
             )
         }
     }
@@ -843,7 +843,7 @@ private fun LibraryActionRow(
                                 priority = 3,
                             ) {
                                 addOpen = true
-                            }
+                            },
                         )
                     }
                     if (canLocate)
@@ -852,7 +852,7 @@ private fun LibraryActionRow(
                                 Icons.Rounded.MyLocation,
                                 stringResource(R.string.show_current_song),
                                 onClick = onLocate,
-                            )
+                            ),
                         )
                     add(
                         GroupButton(
@@ -860,7 +860,7 @@ private fun LibraryActionRow(
                             stringResource(R.string.play_in_order),
                             priority = 5,
                             onClick = onPlay,
-                        )
+                        ),
                     )
                     add(
                         GroupButton(
@@ -868,11 +868,11 @@ private fun LibraryActionRow(
                                 if (ui.grid) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
                             description =
                                 stringResource(
-                                    if (ui.grid) R.string.show_as_list else R.string.show_as_grid
+                                    if (ui.grid) R.string.show_as_list else R.string.show_as_grid,
                                 ),
                             priority = 2,
                             onClick = onToggleGrid,
-                        )
+                        ),
                     )
                     add(
                         GroupButton(
@@ -881,7 +881,7 @@ private fun LibraryActionRow(
                             priority = 4,
                         ) {
                             sortOpen = true
-                        }
+                        },
                     )
                 }
             }
@@ -893,7 +893,7 @@ private fun LibraryActionRow(
                         stringResource(R.string.sort_downloads),
                     ) {
                         sortOpen = true
-                    }
+                    },
                 )
             }
 
@@ -940,6 +940,21 @@ private fun LibraryActionRow(
                     }
             }
 
+        if (overflowOpen) {
+            ActionSheet(
+                title = null,
+                actions =
+                    hidden.map { button ->
+                        SheetItem(
+                            label = button.description,
+                            icon = button.icon,
+                            onClick = button.onClick,
+                        )
+                    },
+                onDismiss = { overflowOpen = false },
+            )
+        }
+
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             PillButton(
                 lead.icon,
@@ -952,63 +967,45 @@ private fun LibraryActionRow(
             Spacer(Modifier.weight(1f))
             Box {
                 ConnectedButtonGroup(groupButtons)
-                GlassDropdownMenu(
-                    containerColor = popupContainerColor(),
-                    expanded = addOpen,
-                    onDismissRequest = { addOpen = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.local_add_folder)) },
-                        leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
-                        onClick = {
-                            addOpen = false
-                            onAddFolder()
-                        },
+            }
+        }
+    }
+
+    if (addOpen) {
+        ActionSheet(
+            title = null,
+            actions =
+                buildList {
+                    add(
+                        SheetItem(
+                            label = stringResource(R.string.local_add_folder),
+                            icon = Icons.Rounded.FolderOpen,
+                            onClick = onAddFolder,
+                        ),
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.local_add_files)) },
-                        leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
-                        onClick = {
-                            addOpen = false
-                            onAddFiles()
-                        },
+                    add(
+                        SheetItem(
+                            label = stringResource(R.string.local_add_files),
+                            icon = Icons.Rounded.MusicNote,
+                            onClick = onAddFiles,
+                        ),
                     )
                     if (ui.localFolders.isNotEmpty()) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
+                        add(
+                            SheetItem(
+                                label =
                                     stringResource(
                                         R.string.local_folders_count,
                                         ui.localFolders.size,
-                                    )
-                                )
-                            },
-                            leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
-                            onClick = {
-                                addOpen = false
-                                onManageFolders()
-                            },
+                                    ),
+                                icon = Icons.Rounded.Folder,
+                                onClick = onManageFolders,
+                            ),
                         )
                     }
-                }
-                GlassDropdownMenu(
-                    containerColor = popupContainerColor(),
-                    expanded = overflowOpen,
-                    onDismissRequest = { overflowOpen = false },
-                ) {
-                    hidden.forEach { button ->
-                        DropdownMenuItem(
-                            text = { Text(button.description) },
-                            leadingIcon = { Icon(button.icon, contentDescription = null) },
-                            onClick = {
-                                overflowOpen = false
-                                button.onClick()
-                            },
-                        )
-                    }
-                }
-            }
-        }
+                },
+            onDismiss = { addOpen = false },
+        )
     }
 
     if (sortOpen) {
@@ -1127,7 +1124,7 @@ private fun SortSheet(
     onDismiss: () -> Unit,
 ) {
     GlassModalBottomSheet(
-        sheetState = rememberKozuSheetState(),
+        sheetState = rememberSheetState(),
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -1530,7 +1527,7 @@ private fun ReorderLibraryTabsSheet(
                     onClick = {
                         orderedTabs = LibraryTab.entries.toList()
                         confirmReset = false
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.reset))
                 }
@@ -1583,7 +1580,7 @@ private fun LibraryTabTiles(
             val corner by
                 animateDpAsState(
                     targetValue = if (isSelected && !glass) 28.dp else 18.dp,
-                    animationSpec = KozuMotion.spatial(),
+                    animationSpec = Motion.spatial(),
                     label = "tileCorner",
                 )
             val tileShape = RoundedCornerShape(corner)
@@ -1649,7 +1646,7 @@ private fun TrackCollection(
             icon = emptyIcon,
             title = emptyTitle,
             message = emptyMessage,
-            shape = KozuCookies.Soft9,
+            shape = Cookies.Soft9,
             modifier = Modifier.padding(top = 32.dp),
         )
         return
@@ -1801,7 +1798,7 @@ private fun PlaylistGrid(
             icon = Icons.AutoMirrored.Rounded.QueueMusic,
             title = stringResource(R.string.no_playlists_yet),
             message = stringResource(R.string.create_a_playlist_then_add_beatmaps_from_the_track_m),
-            shape = KozuCookies.Bold6,
+            shape = Cookies.Bold6,
             modifier = Modifier.padding(top = 32.dp),
             action = {
                 PillButton(Icons.Rounded.Add, stringResource(R.string.new_playlist), onCreate)
@@ -1984,7 +1981,7 @@ private fun PlaylistDetail(
                 title = stringResource(R.string.empty_playlist),
                 message =
                     stringResource(R.string.use_the_menu_on_any_song_and_choose_add_to_playlist),
-                shape = KozuCookies.Flower8,
+                shape = Cookies.Flower8,
                 modifier = Modifier.padding(top = 24.dp),
             )
         } else {
@@ -2078,7 +2075,7 @@ private fun PlaylistDetail(
                     onClick = {
                         showDelete = false
                         onDelete()
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.delete))
                 }
@@ -2134,7 +2131,7 @@ private fun DownloadsPane(
             icon = Icons.Rounded.Download,
             title = stringResource(R.string.nothing_offline_yet),
             message = stringResource(R.string.download_songs_from_the_menu_to_play_them_without_in),
-            shape = KozuCookies.Clover4,
+            shape = Cookies.Clover4,
             modifier = Modifier.padding(top = 32.dp),
         )
         return
@@ -2253,14 +2250,14 @@ private fun DownloadsPane(
                         onClick = {
                             if (status is DownloadStatus.Failed) onDismiss(entry.key)
                             else onCancel(entry.key)
-                        }
+                        },
                     ) {
                         Icon(
                             Icons.Rounded.Close,
                             contentDescription =
                                 stringResource(
                                     if (status is DownloadStatus.Failed) R.string.dismiss
-                                    else R.string.cancel_download
+                                    else R.string.cancel_download,
                                 ),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -2331,9 +2328,9 @@ private fun LocalPane(
                         message =
                             stringResource(
                                 if (hasPermission) R.string.local_empty_message
-                                else R.string.local_permission_message
+                                else R.string.local_permission_message,
                             ),
-                        shape = KozuCookies.Soft9,
+                        shape = Cookies.Soft9,
                         modifier = Modifier.padding(top = 32.dp),
                     )
                 }
@@ -2419,7 +2416,7 @@ private fun LocalFoldersSheet(
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
-        sheetState = rememberKozuSheetState(),
+        sheetState = rememberSheetState(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
@@ -2427,7 +2424,7 @@ private fun LocalFoldersSheet(
                 .sheetContentMaxHeight()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 20.dp)
+                .padding(bottom = 20.dp),
         ) {
             Text(
                 stringResource(R.string.local_folders_title),

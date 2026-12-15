@@ -61,7 +61,7 @@ import vn.kozu.R
 import vn.kozu.domain.model.SearchCategory
 import vn.kozu.domain.model.SearchSort
 import vn.kozu.ui.components.EmptyState
-import vn.kozu.ui.components.KozuLoading
+import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.ScreenHeader
@@ -239,33 +239,30 @@ fun SearchScreen(
                     SearchPhase.IDLE -> {}
 
                     SearchPhase.LOADING -> {
-                        KozuLoading()
+                        Loading()
                     }
 
                     SearchPhase.DONE -> {
                         if (ui.results.isEmpty()) {
-                            EmptyState(
-                                icon = Icons.Rounded.Search,
-                                title =
-                                    if (ui.error == null)
-                                        AppStrings.get(R.string.s_no_results_found)
-                                    else AppStrings.get(R.string.catalog_unavailable),
-                                message =
-                                    ui.error
-                                        ?: AppStrings.get(
-                                            R.string.s_try_a_different_song_artist_or_mapper,
-                                        ),
-                                action =
-                                    if (ui.error == null) {
-                                        null
-                                    } else {
-                                        ({
-                                            TextButton(onClick = viewModel::retry) {
-                                                Text(stringResource(R.string.retry))
+                            LazyColumn(Modifier.fillMaxSize()) {
+                                item(key = "search-empty") {
+                                    EmptyState(
+                                        icon = Icons.Rounded.Search,
+                                        title =
+                                            if (ui.error == null)
+                                                AppStrings.get(R.string.s_no_results_found)
+                                            else AppStrings.get(R.string.catalog_unavailable),
+                                        message =
+                                            ui.error?.let {
+                                                it + "\n" + AppStrings.get(R.string.pull_to_retry)
                                             }
-                                        })
-                                    },
-                            )
+                                                ?: AppStrings.get(
+                                                    R.string
+                                                        .s_try_a_different_song_artist_or_mapper,
+                                                ),
+                                    )
+                                }
+                            }
                         } else {
                             LazyColumn(
                                 state = listState,
@@ -292,7 +289,7 @@ fun SearchScreen(
                                         },
                                     )
                                 }
-                                if (ui.isLoadingMore) item(key = "more") { KozuLoading() }
+                                if (ui.isLoadingMore) item(key = "more") { Loading() }
                                 if (ui.loadMoreError != null) {
                                     item(key = "more-error") {
                                         TextButton(onClick = viewModel::loadMore) {

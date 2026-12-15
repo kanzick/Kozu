@@ -515,7 +515,7 @@ internal class LazerRealmReader {
     }
 
     companion object {
-        private const val TAG = "KozuRealm"
+        private const val TAG = "Realm"
         private const val MAX_NATIVE_ITEMS = 500_000L
         private const val LOG_INTERVAL = 100
 

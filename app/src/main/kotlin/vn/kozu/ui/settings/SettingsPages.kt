@@ -38,6 +38,7 @@ import java.util.Date
 import vn.kozu.R
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.AccentColor
+import vn.kozu.domain.model.AppFont
 import vn.kozu.domain.model.AppStyle
 import vn.kozu.domain.model.ArtworkQuality
 import vn.kozu.domain.model.ArtworkShape
@@ -69,7 +70,6 @@ import vn.kozu.util.AppStrings
 @Composable
 fun AppearancePage(
     viewModel: SettingsViewModel,
-    onOpenTypography: () -> Unit,
     onOpenPlayerStyle: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -87,7 +87,7 @@ fun AppearancePage(
                 R.string.on_true_black_background_with_darker_cards_applies_i
             } else {
                 R.string.off_standard_dark_surfaces_turn_on_for_a_true_black
-            }
+            },
         )
     val accentDescription = stringResource(R.string.accent_switches_to_custom)
 
@@ -135,6 +135,14 @@ fun AppearancePage(
                 { it.label },
                 onSelect = viewModel::setAppStyle,
             )
+            dropdown(
+                Setting.APP_FONT,
+                settings.appFont,
+                AppFont.entries.toList(),
+                { it.label },
+            ) { font ->
+                viewModel.save { setAppFont(font) }
+            }
             navigation(
                 Setting.THEME_PRESET,
                 value = settings.themePreset.label,
@@ -214,7 +222,6 @@ fun AppearancePage(
             ) { value ->
                 viewModel.updateAppearance { copy(sliderStyle = value) }
             }
-            custom { shape -> SliderPreviewCard(shape = shape, style = appearance.sliderStyle) }
             dropdown(
                 Setting.MOTION_BLUR,
                 settings.motionBlur,
@@ -302,11 +309,6 @@ fun AppearancePage(
         }
         SettingsSection(stringResource(R.string.player)) {
             navigation(
-                Setting.TYPOGRAPHY_ENTRY,
-                value = settings.appFont.label,
-                onClick = onOpenTypography,
-            )
-            navigation(
                 Setting.PLAYER_PAGE_ENTRY,
                 value = appearance.miniStyle.label,
                 onClick = onOpenPlayerStyle,
@@ -324,7 +326,7 @@ fun AppearancePage(
                             NavigationStyle.DOCK -> R.string.navigation_style_dock
                             NavigationStyle.MINIMAL -> R.string.navigation_style_minimal
                             NavigationStyle.CLASSIC -> R.string.classic
-                        }
+                        },
                     )
                 },
                 onSelect = viewModel::setNavigationStyle,
@@ -517,15 +519,17 @@ fun MusicPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val catalogSourceTitle = stringResource(R.string.catalog_source)
     val catalogHint =
         catalog.error ?: stringResource(R.string.beatmap_listings_and_updates_come_from_osu)
-    val refreshLabel =
-        stringResource(if (catalog.isRefreshing) R.string.refreshing else R.string.refresh_catalog)
     val statusSummary =
         settings.statusFilters
             .sortedBy { StatusFilter.OPTIONS.indexOf(it) }
             .joinToString(", ") { it.label }
             .ifBlank { stringResource(R.string.status_filter_any) }
 
-    SettingsScaffold(title = stringResource(R.string.music), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.music),
+        onBack = onBack,
+        onRefresh = { viewModel.refreshCatalog() },
+    ) {
         SettingsSection(stringResource(R.string.default_filters)) {
             multiChoice(
                 setting = Setting.DEFAULT_STATUS,
@@ -566,9 +570,6 @@ fun MusicPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 value = source,
                 description = catalogHint,
             )
-            action(Setting.REFRESH_CATALOG, label = refreshLabel, enabled = !catalog.isRefreshing) {
-                viewModel.refreshCatalog()
-            }
         }
         SettingsSection(stringResource(R.string.visual_quality)) {
             dropdown(
@@ -754,14 +755,14 @@ private fun openDefaultLinkSettings(context: android.content.Context) {
                 Intent(
                     Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
                     Uri.parse("package:${context.packageName}"),
-                )
+                ),
             )
         }
         add(
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:${context.packageName}"),
-            )
+            ),
         )
     }
     startFirst(context, intents)

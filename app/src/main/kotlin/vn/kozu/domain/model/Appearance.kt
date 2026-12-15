@@ -246,10 +246,6 @@ enum class PlayerLayoutStyle(
 
 data class AppearancePrefs(
     val density: UiDensity = UiDensity.COMFORTABLE,
-    val textScale: Int = 100,
-    val fontWeightShift: Int = 0,
-    val fontWidth: Int = 100,
-    val fontRoundness: Int = 100,
     val artworkShape: ArtworkShape = ArtworkShape.DEFAULT,
     val iconStyle: IconStyle = IconStyle.ROUNDED,
     val sliderStyle: SliderStyle = SliderStyle.EXPRESSIVE,
@@ -271,10 +267,6 @@ data class AppearancePrefs(
     fun toJson(): String =
         JSONObject()
             .put("density", density.key)
-            .put("textScale", textScale)
-            .put("fontWeightShift", fontWeightShift)
-            .put("fontWidth", fontWidth)
-            .put("fontRoundness", fontRoundness)
             .put("artworkShape", artworkShape.key)
             .put("iconStyle", iconStyle.key)
             .put("sliderStyle", sliderStyle.key)
@@ -295,12 +287,6 @@ data class AppearancePrefs(
             .toString()
 
     companion object {
-        const val TEXT_SCALE_MIN = 80
-        const val TEXT_SCALE_MAX = 150
-        const val WEIGHT_SHIFT_MIN = -200
-        const val WEIGHT_SHIFT_MAX = 300
-        const val WIDTH_MIN = 75
-        const val WIDTH_MAX = 125
         const val MINI_CORNER_MAX = 40
 
         private fun parseSliderStyle(
@@ -330,13 +316,6 @@ data class AppearancePrefs(
                 val d = AppearancePrefs()
                 AppearancePrefs(
                     density = UiDensity.fromKey(o.optString("density")),
-                    textScale =
-                        o.optInt("textScale", d.textScale).coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
-                    fontWeightShift =
-                        o.optInt("fontWeightShift", d.fontWeightShift)
-                            .coerceIn(WEIGHT_SHIFT_MIN, WEIGHT_SHIFT_MAX),
-                    fontWidth = o.optInt("fontWidth", d.fontWidth).coerceIn(WIDTH_MIN, WIDTH_MAX),
-                    fontRoundness = o.optInt("fontRoundness", d.fontRoundness).coerceIn(0, 100),
                     artworkShape = ArtworkShape.fromKey(o.optString("artworkShape")),
                     iconStyle = IconStyle.fromKey(o.optString("iconStyle")),
                     sliderStyle = parseSliderStyle(o, d),

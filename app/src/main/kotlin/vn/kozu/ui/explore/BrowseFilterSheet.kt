@@ -25,7 +25,7 @@ import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.domain.model.ModeFilter
 import vn.kozu.ui.components.DirectionChip
 import vn.kozu.ui.components.FilterSection
-import vn.kozu.ui.components.KozuFilterSheet
+import vn.kozu.ui.components.FilterSheet
 import vn.kozu.ui.components.LocalIsSupporter
 import vn.kozu.ui.components.MultiChoiceChips
 import vn.kozu.ui.components.SingleChoiceChips
@@ -47,7 +47,7 @@ fun BrowseFilterSheet(
         }
     val resetTarget = if (modeLocked) resetDefaults.copy(mode = ModeFilter.MANIA) else resetDefaults
     val isSupporter = LocalIsSupporter.current
-    KozuFilterSheet(
+    FilterSheet(
         title = stringResource(R.string.filters),
         resetEnabled = draft != resetTarget,
         onReset = { draft = resetTarget },

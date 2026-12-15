@@ -43,7 +43,7 @@ import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.CoverCard
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderTitle
-import vn.kozu.ui.components.KozuLoading
+import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.MosaicCover
@@ -55,11 +55,11 @@ import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.playbackIconVector
-import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
-import vn.kozu.ui.theme.KozuCookies
+import vn.kozu.ui.theme.Cookies
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +79,7 @@ fun ExploreScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val actions = LocalTrackActions.current
     val pullState = rememberPullToRefreshState()
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val refreshNow = {
         if (!ui.isRefreshing && !isAppRefreshing) {
             haptics.press()
@@ -139,7 +139,7 @@ fun ExploreScreen(
                                             R.string
                                                 .like_songs_or_build_a_playlist_and_it_will_live_here,
                                         ),
-                                    shape = KozuCookies.Soft9,
+                                    shape = Cookies.Soft9,
                                 )
                             }
                         } else {
@@ -188,7 +188,7 @@ fun ExploreScreen(
                         }
                     }
                 } else if (ui.isLoading) {
-                    item(key = "loading") { KozuLoading() }
+                    item(key = "loading") { Loading() }
                 }
 
                 item(key = "all-beatmaps") {
@@ -201,7 +201,7 @@ fun ExploreScreen(
                         Spacer(Modifier.height(14.dp))
                         if (ui.mix.isEmpty()) {
                             if (ui.isLoading) {
-                                KozuLoading()
+                                Loading()
                             } else {
                                 Text(
                                     stringResource(R.string.the_catalog_is_unavailable_right_now),
@@ -223,7 +223,7 @@ fun ExploreScreen(
                                     CoverCard(
                                         beatmap = beatmap,
                                         size = 142.dp,
-                                        shape = KozuCookies.forIndex(index),
+                                        shape = Cookies.forIndex(index),
                                         badge =
                                             beatmap.status.ifBlank {
                                                 stringResource(R.string.beatmap_label)
@@ -252,7 +252,7 @@ fun ExploreScreen(
                                     CoverCard(
                                         beatmap = beatmap,
                                         size = 140.dp,
-                                        shape = KozuCookies.forIndex(index),
+                                        shape = Cookies.forIndex(index),
                                         onClick = { actions.play(ui.listenAgain, index) },
                                     )
                                 }
@@ -353,7 +353,7 @@ fun ExploreScreen(
                                                 ExploreSectionStyle.WIDE ->
                                                     RoundedCornerShape(40.dp)
                                                 ExploreSectionStyle.SQUARE ->
-                                                    KozuCookies.forIndex(index + 1)
+                                                    Cookies.forIndex(index + 1)
                                                 ExploreSectionStyle.CIRCLE -> CircleShape
                                             },
                                         large = section.style == ExploreSectionStyle.WIDE,
@@ -381,7 +381,7 @@ fun ExploreScreen(
                                     CoverCard(
                                         beatmap = beatmap,
                                         size = 150.dp,
-                                        shape = KozuCookies.forIndex(index + 2),
+                                        shape = Cookies.forIndex(index + 2),
                                         onClick = { actions.play(ui.loved, index) },
                                     )
                                 }

@@ -22,10 +22,9 @@ fun rememberWallpaperSeed(enabled: Boolean): Color? {
     if (enabled) {
         DisposableEffect(context) {
             val manager = WallpaperManager.getInstance(context)
-            val listener =
-                WallpaperManager.OnColorsChangedListener { _, _ ->
-                    seed = readWallpaperSeed(context)
-                }
+            val listener = WallpaperManager.OnColorsChangedListener { _, _ ->
+                seed = readWallpaperSeed(context)
+            }
             manager.addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
             onDispose { manager.removeOnColorsChangedListener(listener) }
         }
@@ -37,12 +36,11 @@ fun rememberWallpaperSeed(enabled: Boolean): Color? {
     return seed
 }
 
-private fun readWallpaperSeed(context: Context): Color? =
-    runCatching {
-            WallpaperManager.getInstance(context)
-                .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-                ?.primaryColor
-                ?.toArgb()
-                ?.let { Color(it) }
-        }
-        .getOrNull()
+private fun readWallpaperSeed(context: Context): Color? = runCatching {
+    WallpaperManager.getInstance(context)
+        .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        ?.primaryColor
+        ?.toArgb()
+        ?.let { Color(it) }
+}
+    .getOrNull()

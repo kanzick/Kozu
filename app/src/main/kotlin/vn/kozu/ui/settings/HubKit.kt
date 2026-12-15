@@ -6,12 +6,15 @@
 
 package vn.kozu.ui.settings
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,6 +66,7 @@ import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -77,7 +81,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -98,6 +101,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import vn.kozu.R
 import vn.kozu.domain.model.OsuProfile
+import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
@@ -105,8 +109,8 @@ import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassContentColor
-import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.MorphShape
+import vn.kozu.ui.theme.Motion
 
 internal object HubDimens {
     val ScreenPadding = 16.dp
@@ -182,7 +186,7 @@ internal fun Modifier.hubReveal(state: HubRevealState, key: Any, order: Int): Mo
             if (state.initialPass) {
                 delay(order.coerceIn(0, HubDimens.RevealMaxSteps) * HubDimens.RevealStaggerMillis)
             }
-            progress.animateTo(1f, KozuMotion.spatial<Float>())
+            progress.animateTo(1f, Motion.spatial<Float>())
         }
     }
 
@@ -222,7 +226,7 @@ internal fun rememberHubFlash(setting: Setting?, bring: BringIntoViewRequester):
 
 @Composable
 private fun <T> hubSpec(): FiniteAnimationSpec<T> =
-    if (LocalPerformanceMode.current) snap() else KozuMotion.press()
+    if (LocalPerformanceMode.current) snap() else Motion.press()
 
 @Composable
 internal fun HubScaffold(
@@ -230,12 +234,18 @@ internal fun HubScaffold(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     large: Boolean = false,
+    compact: Boolean = false,
+    subtitle: String? = null,
+    titleVisible: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    onRefresh: (suspend () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior =
+        if (compact) TopAppBarDefaults.pinnedScrollBehavior()
+        else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val colors = MaterialTheme.colorScheme
     val bottomInset =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
@@ -254,12 +264,28 @@ internal fun HubScaffold(
                     scrolledContainerColor = colors.surfaceContainer,
                 )
             val titleContent: @Composable () -> Unit = {
-                Text(
-                    text = title,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                AnimatedVisibility(
+                    visible = titleVisible,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    Text(
+                        text = title,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            val subtitleContent: (@Composable () -> Unit)? = subtitle?.let { text ->
+                {
+                    Text(
+                        text = text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             val backContent: @Composable () -> Unit = {
                 HeaderAction(
@@ -271,9 +297,18 @@ internal fun HubScaffold(
                     startPadding = 4.dp,
                 )
             }
-            if (large) {
+            if (compact) {
+                TopAppBar(
+                    title = titleContent,
+                    navigationIcon = backContent,
+                    actions = actions,
+                    colors = barColors,
+                    scrollBehavior = scrollBehavior,
+                )
+            } else if (large) {
                 LargeFlexibleTopAppBar(
                     title = titleContent,
+                    subtitle = subtitleContent,
                     navigationIcon = backContent,
                     actions = actions,
                     colors = barColors,
@@ -282,6 +317,7 @@ internal fun HubScaffold(
             } else {
                 MediumFlexibleTopAppBar(
                     title = titleContent,
+                    subtitle = subtitleContent,
                     navigationIcon = backContent,
                     actions = actions,
                     colors = barColors,
@@ -290,20 +326,34 @@ internal fun HubScaffold(
             }
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        start = HubDimens.ScreenPadding,
-                        end = HubDimens.ScreenPadding,
-                        top = innerPadding.calculateTopPadding() + 8.dp,
-                        bottom = bottomInset + 32.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                content = content,
-            )
+        val topInset = innerPadding.calculateTopPadding()
+        val listTopPadding = if (onRefresh != null) 0.dp else topInset
+        val list: @Composable () -> Unit = {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize(),
+                    contentPadding =
+                        PaddingValues(
+                            start = HubDimens.ScreenPadding,
+                            end = HubDimens.ScreenPadding,
+                            top = listTopPadding + 8.dp,
+                            bottom = bottomInset + 32.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    content = content,
+                )
+            }
+        }
+        if (onRefresh != null) {
+            AutoRefreshBox(
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize().padding(top = topInset),
+            ) {
+                list()
+            }
+        } else {
+            list()
         }
     }
 }
@@ -421,7 +471,7 @@ internal fun HubTile(data: HubTileData, modifier: Modifier = Modifier) {
                                 scaleX = glyphScale
                                 scaleY = glyphScale
                             }
-                            .background(glyphColor, shape)
+                            .background(glyphColor, shape),
                 )
                 Icon(
                     imageVector = data.icon,
@@ -708,9 +758,8 @@ internal fun HubBanner(
 }
 
 @Composable
-internal fun HubProfileCard(
+internal fun HubMiniProfileItem(
     profile: OsuProfile,
-    manageLabel: String,
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -718,97 +767,59 @@ internal fun HubProfileCard(
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().glassCard(RoundedCornerShape(28.dp)),
-        shape = RoundedCornerShape(28.dp),
-        color = glassContainerColor(colors.surfaceContainer),
-        contentColor = colors.onSurface,
+        modifier = modifier.fillMaxWidth().heightIn(min = HubDimens.ItemMinHeight),
+        shape = groupShape(0, 1),
+        color = colors.surfaceContainer,
     ) {
-        Column {
-            Box(modifier = Modifier.fillMaxWidth().height(116.dp)) {
-                if (profile.coverUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = profile.coverUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(colors.primaryContainer, colors.tertiaryContainer)
-                                    )
-                                )
-                    )
-                }
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to Color.Transparent,
-                                    1f to colors.surfaceContainer.copy(alpha = 0.9f),
-                                )
-                            )
+        Row(
+            modifier = Modifier.padding(horizontal = HubDimens.ScreenPadding, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (profile.avatarUrl.isNotBlank()) {
+                AsyncImage(
+                    model = profile.avatarUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(HubDimens.ItemIconSize).clip(CircleShape),
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(HubDimens.ScreenPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                if (profile.avatarUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = profile.avatarUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(56.dp).clip(CircleShape),
-                    )
-                } else {
-                    Surface(
-                        modifier = Modifier.size(56.dp),
-                        shape = CircleShape,
-                        color = colors.secondaryContainer,
-                        contentColor = colors.onSecondaryContainer,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.AccountCircle, contentDescription = null)
-                        }
+            } else {
+                Surface(
+                    modifier = Modifier.size(HubDimens.ItemIconSize),
+                    shape = CircleShape,
+                    color = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.AccountCircle, contentDescription = null)
                     }
                 }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = profile.username,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Text(
-                        text = manageLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
-                }
             }
+            Spacer(Modifier.width(14.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = profile.username,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(HubDimens.ChevronSize),
+            )
         }
     }
 }

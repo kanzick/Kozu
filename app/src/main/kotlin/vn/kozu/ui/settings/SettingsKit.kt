@@ -120,20 +120,18 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.ui.components.AutoRefreshBox
-import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.Slider
-import vn.kozu.ui.components.popupContainerColor
-import vn.kozu.ui.components.rememberKozuHaptics
-import vn.kozu.ui.components.rememberKozuSheetState
+import vn.kozu.ui.components.rememberHaptics
+import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.tonalBackdrop
-import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.MorphShape
+import vn.kozu.ui.theme.Motion
 
 val LocalSettingsHighlight = compositionLocalOf<String?> { null }
 
@@ -274,7 +272,7 @@ private fun <T> prefSpec(): androidx.compose.animation.core.FiniteAnimationSpec<
     if (LocalPerformanceMode.current) {
         androidx.compose.animation.core.snap()
     } else {
-        KozuMotion.press()
+        Motion.press()
     }
 
 @Composable
@@ -296,7 +294,7 @@ private fun prefItemColors(container: Color): ListItemColors {
 @Composable
 private fun prefSheetColors(): ListItemColors =
     ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
 
 @Composable
@@ -341,19 +339,19 @@ internal fun PrefItem(
                 vertical = if (inGroup) 0.dp else 3.dp,
             )
 
-    val cappedTrailing: (@Composable () -> Unit)? =
-        trailing?.let { inner -> { Box(modifier = Modifier.widthIn(max = 168.dp)) { inner() } } }
-    val leading: (@Composable () -> Unit)? =
-        icon?.let { vector ->
-            {
-                PrefIconBadge(
-                    icon = vector,
-                    active = pressed || isChecked,
-                    highlighted = isChecked,
-                    enabled = enabled,
-                )
-            }
+    val cappedTrailing: (@Composable () -> Unit)? = trailing?.let { inner ->
+        { Box(modifier = Modifier.widthIn(max = 168.dp)) { inner() } }
+    }
+    val leading: (@Composable () -> Unit)? = icon?.let { vector ->
+        {
+            PrefIconBadge(
+                icon = vector,
+                active = pressed || isChecked,
+                highlighted = isChecked,
+                enabled = enabled,
+            )
         }
+    }
     val supporting: (@Composable () -> Unit)? =
         if (!description.isNullOrBlank() || content != null) {
             {
@@ -369,9 +367,9 @@ internal fun PrefItem(
         }
     val headline: @Composable () -> Unit = {
         ProvideTextStyle(
-            MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp)
+            MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp),
         ) {
-            Text(text = title)
+            Text(text = title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
 
@@ -464,7 +462,7 @@ internal fun PrefIconBadge(
                         shape = MorphShape(morph, value)
                         clip = true
                     }
-                    .background(container)
+                    .background(container),
         )
         CompositionLocalProvider(LocalContentColor provides content) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(28.dp))
@@ -484,7 +482,7 @@ fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: 
         modifier =
             Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
                 .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -497,11 +495,11 @@ fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: 
                     if (performance) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                        (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
-                            fadeIn(KozuMotion.effects<Float>())) togetherWith
-                            (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
-                                fadeOut(KozuMotion.effects<Float>())) using
-                            SizeTransform(clip = false) { _, _ -> KozuMotion.spatial<IntSize>() }
+                        (slideInVertically(Motion.press<IntOffset>()) { it / 2 } +
+                            fadeIn(Motion.effects<Float>())) togetherWith
+                            (slideOutVertically(Motion.press<IntOffset>()) { -it / 2 } +
+                                fadeOut(Motion.effects<Float>())) using
+                            SizeTransform(clip = false) { _, _ -> Motion.spatial<IntSize>() }
                     }
                 },
                 label = "prefValueChip",
@@ -539,7 +537,7 @@ internal fun PrefPill(label: String, destructive: Boolean = false, enabled: Bool
                     if (destructive) scheme.errorContainer else scheme.secondaryContainer,
                     CircleShape,
                 )
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = label,
@@ -562,7 +560,7 @@ internal fun PrefSwitch(
     setting: Setting? = null,
     enabled: Boolean = true,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     PrefItem(
         title = title,
         modifier = modifier,
@@ -593,10 +591,10 @@ internal fun PrefSwitchControl(checked: Boolean, enabled: Boolean) {
                     if (performance) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                        (fadeIn(KozuMotion.effects<Float>()) +
-                            scaleIn(KozuMotion.press<Float>(), initialScale = 0.4f)) togetherWith
-                            (fadeOut(KozuMotion.effects<Float>()) +
-                                scaleOut(KozuMotion.press<Float>(), targetScale = 0.4f))
+                        (fadeIn(Motion.effects<Float>()) +
+                            scaleIn(Motion.press<Float>(), initialScale = 0.4f)) togetherWith
+                            (fadeOut(Motion.effects<Float>()) +
+                                scaleOut(Motion.press<Float>(), targetScale = 0.4f))
                     }
                 },
                 label = "prefSwitchThumb",
@@ -631,13 +629,13 @@ private fun SheetScaffold(
                     .navigationBarsPadding()
                     .sheetContentMaxHeight()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 16.dp),
         ) {
             Box(
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 20.dp)
-                        .semantics { heading() }
+                        .semantics { heading() },
             ) {
                 Text(
                     text = title,
@@ -664,12 +662,12 @@ private fun <T> SelectionSheet(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberKozuSheetState()
+    val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
     val colors = prefSheetColors()
     val listState =
         rememberLazyListState(
-            initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0)
+            initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0),
         )
     val dismiss: () -> Unit = {
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
@@ -745,7 +743,7 @@ private fun <T> MultiSelectionSheet(
     onApply: (Set<T>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberKozuSheetState()
+    val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
     val colors = prefSheetColors()
     var draft by remember(selected) { mutableStateOf(selected) }
@@ -802,82 +800,6 @@ private fun <T> MultiSelectionSheet(
             }
         }
     }
-}
-
-@Composable
-private fun SliderDialog(
-    title: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    valueLabel: (Float) -> String,
-    description: String?,
-    onConfirm: (Float) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var draft by remember(value) { mutableFloatStateOf(value) }
-    val performance = LocalPerformanceMode.current
-    GlassAlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = popupContainerColor(),
-        title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AnimatedContent(
-                    targetState = valueLabel(draft),
-                    transitionSpec = {
-                        if (performance) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
-                                fadeIn(KozuMotion.effects<Float>())) togetherWith
-                                (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
-                                    fadeOut(KozuMotion.effects<Float>())) using
-                                SizeTransform(clip = false) { _, _ ->
-                                    KozuMotion.spatial<IntSize>()
-                                }
-                        }
-                    },
-                    contentAlignment = Alignment.Center,
-                    label = "prefSliderValue",
-                ) { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
-                }
-                if (!description.isNullOrBlank()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.height(20.dp))
-                Slider(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    valueRange = range,
-                    steps = steps,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentDescription = title,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(draft) }) { Text(stringResource(R.string.done)) }
-        },
-    )
 }
 
 class SettingsGroupScope {
@@ -1193,35 +1115,38 @@ private fun PrefSlider(
     enabled: Boolean,
     onChange: (Float) -> Unit,
 ) {
-    var open by rememberSaveable { mutableStateOf(false) }
+    var draft by remember(value) { mutableFloatStateOf(value) }
     PrefItem(
         title = title,
         description = description,
         icon = icon,
         setting = setting,
         enabled = enabled,
-        onClick = { open = true },
-        trailing = { PrefChevron() },
+        trailing = {
+            Text(
+                text = valueLabel(draft),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         content = {
             Spacer(Modifier.height(8.dp))
-            ValueChip(valueLabel(value), enabled = enabled)
+            Slider(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.fillMaxWidth(),
+                valueRange = range,
+                steps = steps,
+                enabled = enabled,
+                onValueChangeFinished = { onChange(draft) },
+                contentDescription = title,
+            )
         },
     )
-    if (open) {
-        SliderDialog(
-            title = title,
-            value = value,
-            range = range,
-            steps = steps,
-            valueLabel = valueLabel,
-            description = description,
-            onConfirm = {
-                onChange(it)
-                open = false
-            },
-            onDismiss = { open = false },
-        )
-    }
 }
 
 @Composable
@@ -1282,7 +1207,7 @@ fun SettingsSection(
                 Modifier.fillMaxWidth()
                     .then(
                         if (performance) Modifier
-                        else Modifier.animateContentSize(KozuMotion.spatial<IntSize>())
+                        else Modifier.animateContentSize(Motion.spatial<IntSize>()),
                     )
                     .padding(horizontal = GroupInset),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -1384,7 +1309,7 @@ private class PressedCornerShape(private val base: CornerBasedShape, private val
                 topRightCornerRadius = mix(if (ltr) base.topEnd else base.topStart),
                 bottomRightCornerRadius = mix(if (ltr) base.bottomEnd else base.bottomStart),
                 bottomLeftCornerRadius = mix(if (ltr) base.bottomStart else base.bottomEnd),
-            )
+            ),
         )
     }
 }
@@ -1395,7 +1320,7 @@ internal fun ItemText(
     description: String?,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    titleMaxLines: Int = Int.MAX_VALUE,
+    titleMaxLines: Int = 1,
     descriptionMaxLines: Int = Int.MAX_VALUE,
     extra: (@Composable () -> Unit)? = null,
 ) {

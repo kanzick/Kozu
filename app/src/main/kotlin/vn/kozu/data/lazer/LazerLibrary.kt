@@ -171,7 +171,7 @@ class LazerLibrary(
         name.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS
 
     private companion object {
-        const val TAG = "KozuLazerLibrary"
+        const val TAG = "LazerLibrary"
         const val MIN_DATABASE_BYTES = 4096L
         val STORED_EXTENSIONS =
             setOf(

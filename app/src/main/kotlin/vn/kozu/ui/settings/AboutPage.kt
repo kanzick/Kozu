@@ -2,6 +2,7 @@ package vn.kozu.ui.settings
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -11,40 +12,47 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,32 +60,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
+import coil3.compose.AsyncImage
+import vn.kozu.MainApplication
 import vn.kozu.R
+import vn.kozu.data.update.Contributor
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.LocalPerformanceMode
-import vn.kozu.ui.components.glassCard
-import vn.kozu.ui.components.glassContainerColor
-import vn.kozu.ui.components.glassContentColor
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.onboarding.LocalReplayOnboarding
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.util.AppStrings
 
 private const val GITHUB_URL = "https://github.com/kanzick/Kozu"
+private const val ISSUES_URL = "https://github.com/kanzick/Kozu/issues"
+private const val CONTRIBUTORS_URL = "https://github.com/kanzick/Kozu/graphs/contributors"
 private const val OSU_URL = "https://osu.ppy.sh"
-private const val TAGLINE = "Simple osu! music player."
+private const val LEAD_LOGIN = "kanzick"
+private const val CONTRIBUTORS_SHOWN = 12
 
 private fun privacyText(): String =
     AppStrings.get(R.string.s_kozu_does_not_include_ads_analytics_or) +
@@ -86,142 +101,182 @@ private fun privacyText(): String =
         AppStrings.get(R.string.s_if_you_sign_in_with_osu_the_access_tok) +
         AppStrings.get(R.string.s_uninstalling_app_removes_all_of_its_lo)
 
-private data class AboutRow(
+private enum class LinkTone {
+    PRIMARY,
+    TERTIARY,
+    NEUTRAL,
+}
+
+@Immutable
+private class LinkTileData(
     val key: String,
     val icon: ImageVector,
-    val title: String,
-    val subtitle: String,
-    val setting: Setting?,
+    val label: String,
+    val tone: LinkTone,
     val onClick: () -> Unit,
 )
 
 @Composable
 fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    val updates = remember { (context.applicationContext as MainApplication).container.updates }
     val version = remember { UpdateChecker.installedVersion(context) }
     var privacyOpen by remember { mutableStateOf(false) }
     val replayOnboarding = LocalReplayOnboarding.current
     val reveal = rememberHubRevealState()
-
-    val linksTitle = stringResource(R.string.settings_links)
-    val infoTitle = stringResource(R.string.settings_app_information)
-    val rateTitle = stringResource(R.string.rate_kozu)
-    val rateSubtitle = stringResource(R.string.s_star_us_on_github)
-    val shareTitle = stringResource(R.string.share_app)
-    val shareSubtitle = stringResource(R.string.s_recommend_kozu_to_others)
-    val privacyTitle = stringResource(R.string.privacy_policy)
-    val privacySubtitle = stringResource(R.string.s_how_kozu_handles_your_data)
-    val guideTitle = stringResource(R.string.s_setup_guide)
-    val guideSubtitle = stringResource(R.string.s_run_the_welcome_wizard_again)
-    val licensesTitle = stringResource(R.string.licenses)
-    val licensesSubtitle = stringResource(R.string.s_libraries_and_fonts)
+    val listState = rememberLazyListState()
+    val titleVisible by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    var contributors by remember { mutableStateOf<List<Contributor>?>(null) }
+    LaunchedEffect(Unit) { contributors = updates.contributors() }
 
     val tiles =
         listOf(
-            HubTileData(
-                "github",
-                "GitHub",
-                "kanzick/Kozu",
-                Icons.Rounded.Code,
-                HubGlyphs.Appearance,
-                HubTone.PRIMARY,
-            ) {
+            LinkTileData("github", Icons.Rounded.Code, "GitHub", LinkTone.PRIMARY) {
                 context.openLink(GITHUB_URL)
             },
-            HubTileData(
-                "osu",
-                "osu!",
-                "osu.ppy.sh",
-                Icons.Rounded.Language,
-                HubGlyphs.Library,
-                HubTone.TERTIARY,
-            ) {
+            LinkTileData("osu", Icons.Rounded.Language, "osu!", LinkTone.NEUTRAL) {
                 context.openLink(OSU_URL)
             },
-        )
-
-    val rows = buildList {
-        add(
-            AboutRow("rate", Icons.Rounded.Star, rateTitle, rateSubtitle, Setting.RATE_APP) {
+            LinkTileData(
+                "issues",
+                Icons.Rounded.BugReport,
+                stringResource(R.string.about_issues),
+                LinkTone.NEUTRAL,
+            ) {
+                context.openLink(ISSUES_URL)
+            },
+            LinkTileData(
+                "rate",
+                Icons.Rounded.Star,
+                stringResource(R.string.about_rate),
+                LinkTone.TERTIARY,
+            ) {
                 context.openLink(GITHUB_URL)
-            }
-        )
-        add(
-            AboutRow("share", Icons.Rounded.Share, shareTitle, shareSubtitle, Setting.SHARE_APP) {
+            },
+            LinkTileData(
+                "share",
+                Icons.Rounded.Share,
+                stringResource(R.string.about_share),
+                LinkTone.NEUTRAL,
+            ) {
                 shareApp(context)
-            }
-        )
-        add(
-            AboutRow(
+            },
+            LinkTileData(
                 "privacy",
                 Icons.Rounded.Security,
-                privacyTitle,
-                privacySubtitle,
-                Setting.PRIVACY_ENTRY,
+                stringResource(R.string.about_privacy),
+                LinkTone.NEUTRAL,
             ) {
                 privacyOpen = true
-            }
-        )
-        if (replayOnboarding != null) {
-            add(
-                AboutRow("guide", Icons.Rounded.AutoAwesome, guideTitle, guideSubtitle, null) {
-                    replayOnboarding()
-                }
-            )
-        }
-        add(
-            AboutRow(
-                "licenses",
-                Icons.Rounded.Layers,
-                licensesTitle,
-                licensesSubtitle,
-                Setting.LICENSES_ENTRY,
-            ) {
-                onOpenLicenses()
-            }
-        )
-    }
-    val accents =
-        listOf(
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.secondary,
-            MaterialTheme.colorScheme.tertiary,
+            },
         )
 
-    HubScaffold(title = stringResource(R.string.about), onBack = onBack) {
+    HubScaffold(
+        title = stringResource(R.string.about),
+        onBack = onBack,
+        compact = true,
+        titleVisible = titleVisible,
+        listState = listState,
+        onRefresh = { contributors = updates.contributors() },
+    ) {
         item(key = "hero") {
             AboutHero(version = version, modifier = Modifier.hubReveal(reveal, "hero", 0))
         }
         item(key = "links_header") {
             HubSectionHeader(
-                title = linksTitle,
+                title = stringResource(R.string.settings_links),
                 modifier = Modifier.hubReveal(reveal, "links_header", 1),
             )
         }
-        item(key = "links_grid") { HubTileGrid(tiles = tiles, reveal = reveal, orderStart = 2) }
-        item(key = "info_header") {
+        tiles.chunked(3).forEachIndexed { row, group ->
+            item(key = "links_$row") {
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth().padding(bottom = 10.dp).height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    group.forEachIndexed { column, tile ->
+                        LinkTile(
+                            tile = tile,
+                            modifier =
+                                Modifier.weight(1f)
+                                    .fillMaxHeight()
+                                    .hubReveal(reveal, tile.key, 2 + row * 3 + column),
+                        )
+                    }
+                }
+            }
+        }
+        item(key = "project_header") {
             HubSectionHeader(
-                title = infoTitle,
-                modifier = Modifier.hubReveal(reveal, "info_header", 4),
+                title = stringResource(R.string.about_project),
+                modifier = Modifier.hubReveal(reveal, "project_header", 8),
             )
         }
-        itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
-            HubListItem(
-                title = row.title,
-                subtitle = row.subtitle,
-                icon = row.icon,
-                index = index,
-                count = rows.size,
-                onClick = row.onClick,
-                accent = accents[index % accents.size],
-                setting = row.setting,
-                modifier = Modifier.hubReveal(reveal, row.key, 5 + index),
+        item(key = "project_cards") {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (replayOnboarding != null) {
+                    ProjectCard(
+                        icon = Icons.Rounded.AutoAwesome,
+                        glyph = HubGlyphs.Appearance,
+                        title = stringResource(R.string.s_setup_guide),
+                        subtitle = stringResource(R.string.s_run_the_welcome_wizard_again),
+                        onClick = { replayOnboarding() },
+                        modifier =
+                            Modifier.weight(1f).fillMaxHeight().hubReveal(reveal, "guide", 9),
+                    )
+                }
+                ProjectCard(
+                    icon = Icons.Rounded.Layers,
+                    glyph = HubGlyphs.Burst,
+                    title = stringResource(R.string.licenses),
+                    subtitle = stringResource(R.string.s_libraries_and_fonts),
+                    onClick = onOpenLicenses,
+                    modifier =
+                        Modifier.weight(1f).fillMaxHeight().hubReveal(reveal, "licenses", 10),
+                )
+            }
+        }
+        item(key = "lead") {
+            LeadDeveloperCard(
+                avatar =
+                    contributors?.firstOrNull { it.login == LEAD_LOGIN }?.avatarUrl
+                        ?: "https://github.com/$LEAD_LOGIN.png",
+                onGithub = { context.openLink("https://github.com/$LEAD_LOGIN") },
+                modifier = Modifier.padding(top = 10.dp).hubReveal(reveal, "lead", 11),
+            )
+        }
+        item(key = "contributors_header") {
+            ContributorsHeader(
+                count = contributors?.size,
+                modifier = Modifier.hubReveal(reveal, "contributors_header", 12),
+            )
+        }
+        item(key = "contributors") {
+            ContributorsCard(
+                contributors = contributors,
+                onOpen = { url -> context.openLink(url) },
+                onSeeAll = { context.openLink(CONTRIBUTORS_URL) },
+                modifier = Modifier.hubReveal(reveal, "contributors", 13),
+            )
+        }
+        item(key = "respecter_header") {
+            RespecterHeader(modifier = Modifier.hubReveal(reveal, "respecter_header", 14))
+        }
+        item(key = "respecter") {
+            RespecterRow(
+                name = "osu!",
+                description = stringResource(R.string.about_osu_credit),
+                onClick = { context.openLink(OSU_URL) },
+                modifier = Modifier.hubReveal(reveal, "respecter", 15),
             )
         }
         item(key = "disclaimer") {
             Text(
-                text =
-                    stringResource(R.string.kozu_is_an_unofficial_fan_project_and_is_not_affilia),
+                text = stringResource(R.string.app_is_an_unofficial_fan_project_and_is_not_affilia),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -251,19 +306,22 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
 
 private fun shareApp(context: Context) {
     val send =
-        Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, "Kozu")
-            .putExtra(Intent.EXTRA_TEXT, "Kozu: $TAGLINE $GITHUB_URL")
-    try {
-        context.startActivity(
-            Intent.createChooser(send, AppStrings.get(R.string.s_share_kozu))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-    } catch (_: Exception) {}
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, GITHUB_URL)
+        }
+    runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private fun abiLabel(): String =
+    when (Build.SUPPORTED_ABIS.firstOrNull()) {
+        "arm64-v8a" -> "ARM64"
+        "armeabi-v7a" -> "ARM32"
+        "x86_64" -> "X86_64"
+        "x86" -> "X86"
+        else -> Build.SUPPORTED_ABIS.firstOrNull().orEmpty().uppercase()
+    }
+
 @Composable
 private fun AboutHero(version: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -271,14 +329,14 @@ private fun AboutHero(version: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val icon = remember {
         runCatching {
-                context.packageManager
-                    .getApplicationIcon(context.packageName)
-                    .toBitmap(256, 256)
-                    .asImageBitmap()
-            }
+            context.packageManager
+                .getApplicationIcon(context.packageName)
+                .toBitmap(256, 256)
+                .asImageBitmap()
+        }
             .getOrNull()
     }
-    val morph = remember { Morph(HubGlyphs.Appearance, HubGlyphs.Library) }
+    val morph = remember { Morph(HubGlyphs.Appearance, HubGlyphs.Burst) }
     val transition = rememberInfiniteTransition(label = "aboutHero")
     val progress =
         transition.animateFloat(
@@ -299,133 +357,364 @@ private fun AboutHero(version: String, modifier: Modifier = Modifier) {
                 infiniteRepeatable(tween(durationMillis = 24_000, easing = LinearEasing)),
             label = "aboutSpin",
         )
-    Surface(
-        modifier = modifier.fillMaxWidth().glassCard(RoundedCornerShape(32.dp)),
-        shape = RoundedCornerShape(32.dp),
-        color = glassContainerColor(colors.primaryContainer),
-        contentColor = glassContentColor(colors.onPrimaryContainer),
+    Column(
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Box(modifier = Modifier.size(156.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    modifier =
-                        Modifier.matchParentSize()
-                            .graphicsLayer {
-                                rotationZ = if (performance) 0f else spin.value
-                                shape =
-                                    MorphShape(morph, if (performance) 1f else 1f - progress.value)
-                                clip = true
-                            }
-                            .background(colors.primary.copy(alpha = 0.2f))
-                )
-                Box(
-                    modifier =
-                        Modifier.size(112.dp)
-                            .graphicsLayer {
-                                shape = MorphShape(morph, if (performance) 0f else progress.value)
-                                clip = true
-                            }
-                            .background(colors.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (icon != null) {
-                        Image(
-                            bitmap = icon,
-                            contentDescription = stringResource(R.string.kozu),
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Icon(
-                            Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = colors.onPrimary,
-                            modifier = Modifier.size(48.dp),
+        Box(modifier = Modifier.size(200.dp), contentAlignment = Alignment.Center) {
+            Box(
+                modifier =
+                    Modifier.matchParentSize()
+                        .graphicsLayer {
+                            rotationZ = if (performance) 0f else spin.value
+                            shape = MorphShape(morph, if (performance) 1f else 1f - progress.value)
+                            clip = true
+                        }
+                        .background(colors.primaryContainer),
+            )
+            Box(
+                modifier =
+                    Modifier.size(128.dp)
+                        .graphicsLayer {
+                            shape = MorphShape(morph, if (performance) 0f else progress.value)
+                            clip = true
+                        }
+                        .background(colors.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (icon != null) {
+                    Image(
+                        bitmap = icon,
+                        contentDescription = stringResource(R.string.kozu),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = colors.onSecondaryContainer,
+                        modifier = Modifier.size(56.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.kozu),
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Medium,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(version, abiLabel())
+                .filter { it.isNotBlank() }
+                .forEach { label ->
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
                 }
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    stringResource(R.string.kozu),
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    TAGLINE,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onPrimaryContainer.copy(alpha = 0.82f),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Surface(shape = CircleShape, color = colors.primary, contentColor = colors.onPrimary) {
-                Text(
-                    version,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                FeatureChip(
-                    Icons.Rounded.CloudDownload,
-                    AppStrings.get(R.string.online_and_offline),
-                )
-                FeatureChip(Icons.Rounded.Palette, "Material 3 Expressive")
-                FeatureChip(Icons.Rounded.Code, AppStrings.get(R.string.open_source))
-            }
         }
     }
 }
 
 @Composable
-private fun FeatureChip(icon: ImageVector, label: String) {
+private fun LinkTile(tile: LinkTileData, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val container: Color
+    val content: Color
+    when (tile.tone) {
+        LinkTone.PRIMARY -> {
+            container = colors.primaryContainer
+            content = colors.onPrimaryContainer
+        }
+
+        LinkTone.TERTIARY -> {
+            container = colors.tertiaryContainer
+            content = colors.onTertiaryContainer
+        }
+
+        LinkTone.NEUTRAL -> {
+            container = colors.surfaceContainerHigh
+            content = colors.onSurface
+        }
+    }
     Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        onClick = tile.onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
+        color = container,
+        contentColor = content,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge)
+            Icon(tile.icon, contentDescription = null, modifier = Modifier.size(28.dp))
+            Text(
+                text = tile.label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
 @Composable
-internal fun LinkItem(
-    shape: Shape,
+private fun ProjectCard(
     icon: ImageVector,
+    glyph: RoundedPolygon,
     title: String,
     subtitle: String,
-    setting: Setting? = null,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    SettingCard(setting = setting, shape = shape, onClick = onClick) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GlyphBadge(
+                    icon = icon,
+                    glyph = glyph,
+                    container = colors.secondaryContainer,
+                    content = colors.onSecondaryContainer,
+                )
+                Spacer(Modifier.weight(1f))
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                )
+            }
+            Column {
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LeadDeveloperCard(avatar: String, onGithub: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shape = remember { MorphShape(Morph(HubGlyphs.Burst, HubGlyphs.Burst), 0f) }
+    SurfaceCard(modifier = modifier, container = colors.primaryContainer, padding = 22.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = avatar,
+                contentDescription = LEAD_LOGIN,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(92.dp).clip(shape),
+            )
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.about_lead_developer),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+                Text(
+                    text = LEAD_LOGIN,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onPrimaryContainer,
+                )
+                Text(
+                    text = stringResource(R.string.about_lead_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Surface(
+            onClick = onGithub,
+            shape = CircleShape,
+            color = colors.onPrimaryContainer.copy(alpha = 0.14f),
+            contentColor = colors.onPrimaryContainer,
+            modifier = Modifier.size(52.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Code, contentDescription = "GitHub")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributorsHeader(count: Int?, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier =
+            modifier.fillMaxWidth().padding(top = 22.dp, bottom = 8.dp, start = 8.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.about_contributors),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
+        if (count != null && count > 0) {
+            Surface(shape = CircleShape, color = colors.surfaceContainerHighest) {
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributorsCard(
+    contributors: List<Contributor>?,
+    onOpen: (String) -> Unit,
+    onSeeAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    SurfaceCard(modifier = modifier) {
+        when {
+            contributors == null -> {
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    InlineLoading()
+                }
+            }
+
+            contributors.isEmpty() -> {
+                Text(
+                    text = stringResource(R.string.about_no_contributors),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+
+            else -> {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    contributors.take(CONTRIBUTORS_SHOWN).chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth()) {
+                            row.forEach { person ->
+                                Column(
+                                    modifier =
+                                        Modifier.weight(1f)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .clickable { onOpen(person.url) }
+                                            .padding(vertical = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    AsyncImage(
+                                        model = person.avatarUrl,
+                                        contentDescription = person.login,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(64.dp).clip(CircleShape),
+                                    )
+                                    Text(
+                                        text = person.login,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                    )
+                                }
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        OutlinedButton(onClick = onSeeAll) {
+                            Text(stringResource(R.string.about_see_all_contributors))
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RespecterHeader(modifier: Modifier = Modifier) {
+    Row(
+        modifier =
+            modifier.fillMaxWidth().padding(top = 22.dp, bottom = 8.dp, start = 8.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.about_respecter),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            Icons.Rounded.Favorite,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.tertiary,
+        )
+    }
+}
+
+@Composable
+private fun RespecterRow(
+    name: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerLow,
+    ) {
         Row(
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconBadge(icon)
+            GlyphBadge(
+                icon = Icons.Rounded.MusicNote,
+                glyph = HubGlyphs.Flower,
+                container = colors.tertiaryContainer,
+                content = colors.onTertiaryContainer,
+            )
             Spacer(Modifier.width(14.dp))
-            ItemText(title, subtitle, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(text = name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
             Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                Icons.Rounded.Language,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = colors.onSurfaceVariant,
             )
         }
     }

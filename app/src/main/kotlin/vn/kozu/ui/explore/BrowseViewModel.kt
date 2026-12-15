@@ -387,7 +387,7 @@ class BrowseViewModel(
         }
 
     companion object {
-        private const val TAG = "KozuBrowse"
+        private const val TAG = "Browse"
         private const val QUERY_DEBOUNCE_MS = 400L
         private const val STALE_AFTER_MS = 5L * 60L * 1000L
 

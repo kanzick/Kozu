@@ -32,7 +32,7 @@ fun RefreshIndicator(
     isRefreshing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     LaunchedEffect(state) {
         snapshotFlow { state.distanceFraction >= 1f }
             .distinctUntilChanged()
@@ -47,7 +47,7 @@ fun RefreshIndicator(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KozuRefreshBox(
+fun RefreshBox(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
@@ -78,7 +78,7 @@ fun AutoRefreshBox(
 ) {
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
-    KozuRefreshBox(
+    RefreshBox(
         isRefreshing = refreshing,
         onRefresh = {
             if (!refreshing) {

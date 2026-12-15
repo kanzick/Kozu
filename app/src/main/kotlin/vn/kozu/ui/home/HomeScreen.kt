@@ -107,8 +107,8 @@ import vn.kozu.domain.model.YourMixStyle
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
 import vn.kozu.ui.components.BeatmapArt
+import vn.kozu.ui.components.ContainedLoading
 import vn.kozu.ui.components.FullBeatmapArt
-import vn.kozu.ui.components.KozuContainedLoading
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalTrackActions
@@ -124,13 +124,13 @@ import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.isGlassActive
-import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
-import vn.kozu.ui.theme.KozuCookies
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.Cookies
 import vn.kozu.ui.theme.MorphShape
+import vn.kozu.ui.theme.Motion
 import vn.kozu.util.formatDuration
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,7 +152,7 @@ fun HomeScreen(
     val appSettings = LocalAppSettings.current
     val actions = LocalTrackActions.current
     val pullState = rememberPullToRefreshState()
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val refreshNow = {
         if (!ui.isRefreshing && !isAppRefreshing) {
             haptics.press()
@@ -202,7 +202,7 @@ fun HomeScreen(
                         Surface(
                             modifier =
                                 Modifier.size(40.dp).graphicsLayer { rotationZ = refreshRotation },
-                            shape = KozuCookies.Soft9,
+                            shape = Cookies.Soft9,
                             color = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ) {
@@ -242,7 +242,7 @@ fun HomeScreen(
             },
         ) {
             if (isInitialLoading) {
-                KozuContainedLoading()
+                ContainedLoading()
             } else {
                 LazyColumn(
                     state = listState,
@@ -631,9 +631,9 @@ private fun MixThumbs(
                 modifier = Modifier.offset(x = (size - overlap) * index).size(size),
                 shape =
                     when (index) {
-                        0 -> KozuCookies.Flower8
+                        0 -> Cookies.Flower8
                         1 -> CircleShape
-                        else -> KozuCookies.Bold6
+                        else -> Cookies.Bold6
                     },
             )
         }
@@ -644,7 +644,7 @@ private fun MixThumbs(
 private fun MixShuffleButton(onShuffle: () -> Unit) {
     Surface(
         modifier = Modifier.size(64.dp).bounceClick(pressedScale = 0.88f, onClick = onShuffle),
-        shape = KozuCookies.Soft9,
+        shape = Cookies.Soft9,
         color = glassFill(MaterialTheme.colorScheme.primary),
         contentColor = if (isGlassActive()) Color.White else MaterialTheme.colorScheme.onPrimary,
     ) {
@@ -771,7 +771,7 @@ private fun YourMixCard(
                 Surface(
                     modifier =
                         Modifier.size(96.dp).bounceClick(pressedScale = 0.88f, onClick = onShuffle),
-                    shape = KozuCookies.Soft9,
+                    shape = Cookies.Soft9,
                     color = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shadowElevation = 6.dp,
@@ -795,9 +795,9 @@ private fun YourMixCard(
                                 modifier = Modifier.offset(x = 40.dp * index).size(84.dp),
                                 shape =
                                     when (index) {
-                                        0 -> KozuCookies.Flower8
+                                        0 -> Cookies.Flower8
                                         1 -> CircleShape
-                                        else -> KozuCookies.Bold6
+                                        else -> Cookies.Bold6
                                     },
                             )
                         }
@@ -947,7 +947,7 @@ private fun CarouselItemScope.QuickPickHeroCard(
     onFocused: () -> Unit,
 ) {
     val settings = LocalAppSettings.current
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
     val drawInfo = carouselItemDrawInfo
     val latestOnFocused by rememberUpdatedState(onFocused)
@@ -963,13 +963,13 @@ private fun CarouselItemScope.QuickPickHeroCard(
     val morphProgress by
         animateFloatAsState(
             targetValue = if (isActivelyPlaying) 1f else 0f,
-            animationSpec = KozuMotion.spatial(),
+            animationSpec = Motion.spatial(),
             label = "quick-pick-play-morph",
         )
     val playButtonColor by
         animateColorAsState(
             targetValue = glassFill(if (isActive) colors.tertiaryContainer else colors.primary),
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "quick-pick-play-color",
         )
     val playLabel = stringResource(if (isActivelyPlaying) R.string.s_pause else R.string.play)
@@ -1230,7 +1230,7 @@ private fun WeekBars(stats: ListeningStats) {
             val fraction by
                 animateFloatAsState(
                     targetValue = if (ms <= 0L) 0.1f else (ms.toFloat() / max).coerceIn(0.14f, 1f),
-                    animationSpec = KozuMotion.spatial(),
+                    animationSpec = Motion.spatial(),
                     label = "bar$index",
                 )
             val color =

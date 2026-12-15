@@ -15,7 +15,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 
-object KozuMotion {
+object Motion {
     fun <T> spatial() = spring<T>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
 
     fun <T> press() = spring<T>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
@@ -24,7 +24,7 @@ object KozuMotion {
         spring<T>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
 }
 
-object KozuTransitions {
+object Transitions {
     private val Decelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     private val Accelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 

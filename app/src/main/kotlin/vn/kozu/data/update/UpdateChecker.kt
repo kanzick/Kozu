@@ -43,6 +43,27 @@ data class RecentCommitsResult(
     val totalPages: Int = 1,
 )
 
+data class ReleaseEntry(
+    val tag: String,
+    val title: String,
+    val date: String,
+    val notes: String,
+    val url: String,
+    val prerelease: Boolean,
+)
+
+data class ReleasesResult(
+    val releases: List<ReleaseEntry>,
+    val error: String? = null,
+)
+
+data class Contributor(
+    val login: String,
+    val avatarUrl: String,
+    val url: String,
+    val contributions: Int,
+)
+
 sealed interface UpdateResult {
     data class Available(
         val version: String,
@@ -162,7 +183,7 @@ class UpdateChecker(
                     UpdateResult.Available(
                         latest,
                         best.third,
-                        cleanReleaseNotes(htmlToText(notes)),
+                        htmlToText(notes),
                         assetUrl,
                     )
                 } else {
@@ -378,7 +399,7 @@ class UpdateChecker(
             UpdateResult.Available(
                 tag,
                 url,
-                cleanReleaseNotes(release.optString("body")),
+                release.optString("body"),
                 downloadUrl,
             )
         } else {
@@ -401,24 +422,95 @@ class UpdateChecker(
         }
     }
 
-    private fun cleanReleaseNotes(body: String): String {
-        val fullChangelog =
-            Regex(
-                    "(?im)^\\s*(?:#{1,6}\\s*)?(?:📝\\s*)?(?:\\*\\*)?Full Changelog(?:\\*\\*)?(?:\\s*:.*)?$",
+    suspend fun releases(channel: UpdateChannel): ReleasesResult =
+        withContext(Dispatchers.IO) {
+            val request =
+                Request.Builder()
+                    .url(RELEASES_URL_API)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("X-GitHub-Api-Version", "2022-11-28")
+                    .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        return@withContext ReleasesResult(
+                            emptyList(),
+                            AppStrings.get(R.string.s_github_returned_http, response.code),
+                        )
+                    }
+                    val items = JSONArray(response.body.string())
+                    val entries =
+                        (0 until items.length())
+                            .mapNotNull { items.optJSONObject(it) }
+                            .filter {
+                                !it.optBoolean("draft") &&
+                                    it.optString("tag_name").isNotBlank() &&
+                                    (channel.isPrerelease || !it.optBoolean("prerelease"))
+                            }
+                            .sortedWith { x, y ->
+                                compareVersions(y.optString("tag_name"), x.optString("tag_name"))
+                            }
+                            .map {
+                                ReleaseEntry(
+                                    tag = it.optString("tag_name").trim(),
+                                    title =
+                                        it.optString("name").trim().ifBlank {
+                                            it.optString("tag_name").trim()
+                                        },
+                                    date = it.optString("published_at"),
+                                    notes = it.optString("body"),
+                                    url = it.optString("html_url").ifBlank { RELEASES_URL },
+                                    prerelease = it.optBoolean("prerelease"),
+                                )
+                            }
+                    ReleasesResult(entries)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: IOException) {
+                ReleasesResult(
+                    emptyList(),
+                    AppStrings.get(R.string.s_could_not_reach_github_check_your_conn),
                 )
-                .find(body)
-                ?.range
-                ?.first
-        val downloads =
-            Regex(
-                    "(?im)^\\s*(?:#{1,6}\\s*)?(?:📥\\s*)?(?:\\*\\*)?(?:Downloads|Assets)(?:\\*\\*)?(?:\\s*(?:⬇️|↓))?(?:\\s*:.*)?$",
+            } catch (e: Exception) {
+                ReleasesResult(
+                    emptyList(),
+                    e.message ?: AppStrings.get(R.string.s_update_check_failed),
                 )
-                .find(body)
-                ?.range
-                ?.first
-        val end = listOfNotNull(fullChangelog, downloads).minOrNull() ?: body.length
-        return body.substring(0, end).trim()
-    }
+            }
+        }
+
+    suspend fun contributors(): List<Contributor> =
+        withContext(Dispatchers.IO) {
+            val request =
+                Request.Builder()
+                    .url("$REPOSITORY_API_URL/contributors?per_page=100")
+                    .header("Accept", "application/vnd.github+json")
+                    .header("X-GitHub-Api-Version", "2022-11-28")
+                    .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@withContext emptyList()
+                    val items = JSONArray(response.body.string())
+                    (0 until items.length())
+                        .mapNotNull { items.optJSONObject(it) }
+                        .filter { it.optString("type") == "User" }
+                        .map {
+                            Contributor(
+                                login = it.optString("login"),
+                                avatarUrl = it.optString("avatar_url"),
+                                url = it.optString("html_url"),
+                                contributions = it.optInt("contributions"),
+                            )
+                        }
+                        .filter { it.login.isNotBlank() }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
 
     suspend fun downloadApk(
         url: String,
@@ -516,6 +608,7 @@ class UpdateChecker(
         const val COMMITS_PER_PAGE = 30
         const val MAX_COMMIT_PAGES = 1_000
         const val REPOSITORY_URL = "https://github.com/kanzick/Kozu"
+        const val REPOSITORY_API_URL = "https://api.github.com/repos/kanzick/Kozu"
         const val RELEASES_URL = "https://github.com/kanzick/Kozu/releases"
         const val RELEASE_DOWNLOAD_URL = "https://github.com/kanzick/Kozu/releases/download"
         const val RELEASES_FEED_URL = "https://github.com/kanzick/Kozu/releases.atom"

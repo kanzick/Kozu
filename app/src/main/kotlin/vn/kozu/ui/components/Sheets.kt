@@ -121,13 +121,13 @@ fun TrackMenuSheet(
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
-        sheetState = rememberKozuSheetState(),
+        sheetState = rememberSheetState(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             Modifier.navigationBarsPadding()
                 .sheetContentMaxHeight()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()),
         ) {
             SheetTrackHeader(beatmap)
             Spacer(Modifier.height(8.dp))
@@ -145,7 +145,7 @@ fun TrackMenuSheet(
                 if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 stringResource(
                     if (isFavorite) R.string.remove_from_liked_songs
-                    else R.string.add_to_liked_songs
+                    else R.string.add_to_liked_songs,
                 ),
                 onToggleFavorite,
             )
@@ -208,7 +208,7 @@ fun PlaylistPickerSheet(
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
-        sheetState = rememberKozuSheetState(),
+        sheetState = rememberSheetState(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(Modifier.navigationBarsPadding()) {
@@ -286,7 +286,7 @@ fun NamePlaylistDialog(
 }
 
 @Composable
-fun rememberKozuSheetState() =
+fun rememberSheetState() =
     rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),

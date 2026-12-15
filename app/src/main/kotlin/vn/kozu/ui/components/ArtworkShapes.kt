@@ -7,16 +7,16 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import vn.kozu.domain.model.ArtworkShape
-import vn.kozu.ui.theme.KozuCookies
+import vn.kozu.ui.theme.Cookies
 
 fun ArtworkShape.toShape(fallback: Shape): Shape =
     when (this) {
         ArtworkShape.DEFAULT -> fallback
         ArtworkShape.SOFT -> RoundedCornerShape(percent = 28)
         ArtworkShape.CIRCLE -> CircleShape
-        ArtworkShape.COOKIE -> KozuCookies.Soft9
-        ArtworkShape.FLOWER -> KozuCookies.Flower8
-        ArtworkShape.CLOVER -> KozuCookies.Clover4
+        ArtworkShape.COOKIE -> Cookies.Soft9
+        ArtworkShape.FLOWER -> Cookies.Flower8
+        ArtworkShape.CLOVER -> Cookies.Clover4
         ArtworkShape.SQUARE -> RoundedCornerShape(6.dp)
     }
 

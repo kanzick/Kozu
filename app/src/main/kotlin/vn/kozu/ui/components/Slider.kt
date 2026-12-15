@@ -115,7 +115,7 @@ fun Slider(
             SliderMath(valueRange.start, valueRange.endInclusive, steps)
         }
     val scope = rememberCoroutineScope()
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val performance = LocalPerformanceMode.current
     val density = LocalDensity.current
 

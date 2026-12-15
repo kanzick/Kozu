@@ -1,31 +1,60 @@
+@file:OptIn(
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
+
 package vn.kozu.ui.settings
 
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,15 +65,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -53,6 +85,7 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.local.History
+import vn.kozu.data.storage.StorageOption
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
@@ -67,29 +100,56 @@ private enum class StorageConfirm {
     HISTORY,
     FORGOTTEN,
     CLEAN_ALL,
+    DOWNLOADS,
+    MOVE,
 }
+
+private enum class StorageLimit {
+    DOWNLOADS,
+    STREAM,
+    IMAGE,
+}
+
+private val StreamLimits = listOf(64, 128, 256, 512, 1024, 2048)
+private val DownloadLimits = listOf(0, 256, 512, 1024, 2048, 5120)
+private val ImageLimits = listOf(16, 32, 64, 128, 256)
 
 @Composable
 fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val container = viewModel.appContainer
+    val locations = container.downloadsStore.locations
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val streamBytes by viewModel.cacheBytes.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val history by
         container.history.history.collectAsStateWithLifecycle(
-            initialValue = vn.kozu.data.local.History()
+            initialValue = vn.kozu.data.local.History(),
         )
     val searches by
         container.settings.recentSearches.collectAsStateWithLifecycle(initialValue = emptyList())
+    val reveal = rememberHubRevealState()
 
-    var artworkTick by remember { mutableIntStateOf(0) }
+    var tick by remember { mutableIntStateOf(0) }
     val artworkBytes by
-        produceState(0L, artworkTick) {
+        produceState(0L, tick) {
             value =
                 withContext(Dispatchers.IO) {
                     SingletonImageLoader.get(context).diskCache?.size ?: 0L
+                }
+        }
+    val volume by
+        produceState(locations.current(), tick) {
+            value = withContext(Dispatchers.IO) { locations.current() }
+        }
+    val footprint by
+        produceState(0L, tick) {
+            value =
+                withContext(Dispatchers.IO) {
+                    directorySize(context.filesDir) +
+                        directorySize(context.cacheDir) +
+                        directorySize(context.getDatabasePath("x").parentFile)
                 }
         }
 
@@ -115,17 +175,25 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             value = withContext(Dispatchers.IO) { container.downloads.slimmableBytes() }
         }
     val downloadBytes = downloads.sumOf { it.sizeBytes }
-    val reclaimable = streamBytes + artworkBytes + forgottenBytes
+    val internalDownloads = if (volume.path == context.filesDir.path) downloadBytes else 0L
+    val otherBytes = (footprint - internalDownloads - streamBytes - artworkBytes).coerceAtLeast(0L)
+    val totalBytes = downloadBytes + streamBytes + artworkBytes + otherBytes
 
     var confirm by remember { mutableStateOf<StorageConfirm?>(null) }
+    var limit by remember { mutableStateOf<StorageLimit?>(null) }
     var showForgotten by remember { mutableStateOf(false) }
+    var pickLocation by remember { mutableStateOf(false) }
+    var target by remember { mutableStateOf<StorageOption?>(null) }
+    var moveProgress by remember { mutableStateOf<Float?>(null) }
+    val moveFailed = stringResource(R.string.storage_move_failed)
+    val snackbar = remember { SnackbarHostState() }
 
     fun refreshSoon() {
         scope.launch {
-            artworkTick++
+            tick++
             delay(900)
             viewModel.refreshCacheSize()
-            artworkTick++
+            tick++
         }
     }
 
@@ -136,152 +204,258 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 loader.memoryCache?.clear()
                 loader.diskCache?.clear()
             }
-            artworkTick++
+            tick++
         }
     }
 
-    SettingsScaffold(
+    HubScaffold(
         title = stringResource(R.string.storage_sense),
+        subtitle = volume.label,
+        large = true,
         onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbar) },
         onRefresh = {
             viewModel.refreshCacheSize()
+            tick++
             delay(300)
         },
     ) {
-        SettingsSection(null) {
-            custom { shape ->
-                ReclaimCard(shape, reclaimable, streamBytes, artworkBytes, forgottenBytes)
-            }
+        item(key = "hero") {
+            StorageHero(
+                total = totalBytes,
+                deviceTotal = volume.totalBytes,
+                volumeLabel = volume.label,
+                segments =
+                    listOf(
+                        StorageSegment(R.string.storage_downloaded_songs, downloadBytes),
+                        StorageSegment(R.string.storage_stream_cache, streamBytes),
+                        StorageSegment(R.string.storage_image_cache, artworkBytes),
+                        StorageSegment(R.string.storage_other_data, otherBytes),
+                    ),
+                modifier = Modifier.hubReveal(reveal, "hero", 0),
+            )
         }
-        SettingsSection(stringResource(R.string.settings_app_cache_storage)) {
-            dropdown(
-                Setting.STREAM_CACHE,
-                settings.streamCacheMb,
-                listOf(64, 128, 256, 512, 1024, 2048),
-                { sizeLabel(it) },
-                description =
-                    AppStrings.get(
-                        R.string.s_using_for_cached_audio_streams,
-                        formatBytes(streamBytes),
-                    ),
-            ) { value ->
-                viewModel.save { setStreamCacheMb(value) }
-            }
-            action(
-                Setting.CLEAR_STREAM_CACHE,
-                AppStrings.get(R.string.clear),
-                description =
-                    AppStrings.get(
-                        R.string.s_delete_cached_audio_streams_in_use,
-                        formatBytes(streamBytes),
-                    ),
-                enabled = streamBytes > 0L,
-            ) {
-                viewModel.clearStreamCache()
-                refreshSoon()
-            }
-            action(
-                Setting.CLEAR_IMAGE_CACHE,
-                AppStrings.get(R.string.clear),
-                description =
-                    AppStrings.get(
-                        R.string.s_delete_cached_cover_images_in_use_limi,
-                        formatBytes(artworkBytes),
-                        settings.imageCacheMb,
-                    ),
-                enabled = artworkBytes > 0L,
-            ) {
-                clearArtwork()
-            }
-            action(
-                Setting.CLEAR_SEARCHES,
-                AppStrings.get(R.string.clear),
+        item(key = "location") {
+            StorageLocationCard(
+                volume = volume,
+                onChange = { pickLocation = true },
+                modifier = Modifier.padding(top = 10.dp).hubReveal(reveal, "location", 1),
+            )
+        }
+        item(key = "usage_header") {
+            HubSectionHeader(
+                title = stringResource(R.string.storage_whats_using_space),
+                modifier = Modifier.hubReveal(reveal, "usage_header", 2),
+            )
+        }
+        item(key = "downloads") {
+            CategoryCard(
+                icon = Icons.Rounded.Download,
+                glyph = HubGlyphs.Burst,
+                title = stringResource(R.string.storage_downloaded_songs),
                 description =
                     AppStrings.plural(
-                        R.plurals.saved_searches_stored,
-                        searches.size,
-                        searches.size,
+                        R.plurals.offline_songs_stored,
+                        downloads.size,
+                        downloads.size,
                     ),
-                enabled = searches.isNotEmpty(),
-                destructive = true,
-            ) {
-                viewModel.clearSearches()
-            }
-            action(
-                Setting.CLEAR_HISTORY,
-                AppStrings.get(R.string.clear),
+                bytes = downloadBytes,
+                limitBytes = settings.downloadLimitMb.takeIf { it > 0 }?.let { it * MB },
+                onLimit = { limit = StorageLimit.DOWNLOADS },
+                onClear = { confirm = StorageConfirm.DOWNLOADS },
+                clearEnabled = downloads.isNotEmpty(),
+                modifier = Modifier.padding(bottom = 10.dp).hubReveal(reveal, "downloads", 3),
+                extra = {
+                    if (slimmableBytes > 0L) {
+                        FilledTonalButton(
+                            onClick = { scope.launch { container.downloads.slimDownloads() } },
+                        ) {
+                            Icon(
+                                Icons.Rounded.Compress,
+                                null,
+                                Modifier.size(ButtonDefaults.IconSize),
+                            )
+                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                            Text(stringResource(R.string.s_slim_down))
+                        }
+                    }
+                },
+            )
+        }
+        item(key = "forgotten") {
+            CategoryCard(
+                icon = Icons.Rounded.History,
+                glyph = HubGlyphs.Flower,
+                title = stringResource(R.string.forgotten_tracks),
+                description =
+                    stringResource(
+                        R.string.s_offline_songs_you_have_not_played_in_d,
+                        FORGOTTEN_DAYS,
+                    ),
+                bytes = forgottenBytes,
+                limitBytes = null,
+                onLimit = null,
+                onClear = { showForgotten = true },
+                clearLabel = stringResource(R.string.storage_review),
+                clearIcon = Icons.Rounded.Search,
+                clearEnabled = forgotten.isNotEmpty(),
+                modifier = Modifier.padding(bottom = 10.dp).hubReveal(reveal, "forgotten", 4),
+            )
+        }
+        item(key = "stream") {
+            CategoryCard(
+                icon = Icons.Rounded.MusicNote,
+                glyph = HubGlyphs.Appearance,
+                title = stringResource(R.string.storage_stream_cache),
+                description = stringResource(R.string.storage_stream_cache_desc),
+                bytes = streamBytes,
+                limitBytes = settings.streamCacheMb * MB,
+                onLimit = { limit = StorageLimit.STREAM },
+                onClear = {
+                    viewModel.clearStreamCache()
+                    refreshSoon()
+                },
+                clearEnabled = streamBytes > 0L,
+                modifier = Modifier.padding(bottom = 10.dp).hubReveal(reveal, "stream", 5),
+            )
+        }
+        item(key = "image") {
+            CategoryCard(
+                icon = Icons.Rounded.Image,
+                glyph = HubGlyphs.Playback,
+                title = stringResource(R.string.storage_image_cache),
+                description = stringResource(R.string.storage_image_cache_desc),
+                bytes = artworkBytes,
+                limitBytes = settings.imageCacheMb * MB,
+                onLimit = { limit = StorageLimit.IMAGE },
+                onClear = { clearArtwork() },
+                clearEnabled = artworkBytes > 0L,
+                modifier = Modifier.padding(bottom = 10.dp).hubReveal(reveal, "image", 6),
+            )
+        }
+        item(key = "history") {
+            CategoryCard(
+                icon = Icons.Rounded.Timer,
+                glyph = HubGlyphs.Stats,
+                title = stringResource(R.string.listening_history),
                 description =
                     AppStrings.plural(
                         R.plurals.recorded_plays_stored,
                         history.events.size,
                         history.events.size,
                     ),
-                enabled = history.events.isNotEmpty() || history.dailyMs.isNotEmpty(),
-                destructive = true,
-            ) {
-                confirm = StorageConfirm.HISTORY
-            }
-        }
-        SettingsSection(stringResource(R.string.downloads)) {
-            info(
-                Setting.DOWNLOAD_LIMIT.icon,
-                AppStrings.get(R.string.s_used_space),
-                "${formatBytes(downloadBytes)}",
-                AppStrings.plural(R.plurals.offline_songs_stored, downloads.size, downloads.size),
+                bytes = null,
+                limitBytes = null,
+                onLimit = null,
+                onClear = { confirm = StorageConfirm.HISTORY },
+                clearEnabled = history.events.isNotEmpty() || history.dailyMs.isNotEmpty(),
+                modifier = Modifier.padding(bottom = 10.dp).hubReveal(reveal, "history", 7),
             )
-            dropdown(
-                Setting.DOWNLOAD_LIMIT,
-                settings.downloadLimitMb,
-                listOf(0, 256, 512, 1024, 2048, 5120),
-                { if (it == 0) AppStrings.get(R.string.s_unlimited) else sizeLabel(it) },
-                description =
-                    AppStrings.get(R.string.when_a_new_download_would_exceed_the_limit_the_least),
-            ) { value ->
-                viewModel.save { setDownloadLimitMb(value) }
-            }
-            action(
-                Setting.SLIM_DOWNLOADS,
-                AppStrings.get(R.string.s_slim_down),
-                description =
-                    if (slimmableBytes > 0L) {
-                        AppStrings.get(
-                            R.string.s_remove_hitsounds_images_and_storyboard,
-                            formatBytes(slimmableBytes),
-                        )
-                    } else {
-                        AppStrings.get(R.string.s_offline_songs_already_contain_only_aud)
-                    },
-                enabled = slimmableBytes > 0L,
-            ) {
-                scope.launch { container.downloads.slimDownloads() }
-            }
-            navigation(
-                Setting.FORGOTTEN_TRACKS,
-                value =
-                    if (forgotten.isEmpty()) AppStrings.get(R.string.s_none)
-                    else "${forgotten.size} · ${formatBytes(forgottenBytes)}",
-                description =
-                    AppStrings.get(
-                        R.string.s_offline_songs_you_have_not_played_in_d,
-                        FORGOTTEN_DAYS,
-                    ),
-            ) {
-                showForgotten = true
-            }
         }
-        SettingsSection(stringResource(R.string.automatic_cleanup)) {
-            switch(Setting.AUTO_CLEAN, settings.autoCleanCache) { value ->
-                viewModel.save { setAutoCleanCache(value) }
-            }
-            action(
-                Setting.CLEAN_ALL,
-                AppStrings.get(R.string.clean_all),
+        item(key = "searches") {
+            CategoryCard(
+                icon = Icons.Rounded.Search,
+                glyph = HubGlyphs.Library,
+                title = stringResource(R.string.clear_searches),
                 description =
-                    AppStrings.get(R.string.clear_the_stream_and_artwork_caches_in_one_step_down),
-                enabled = streamBytes + artworkBytes > 0L,
-            ) {
-                confirm = StorageConfirm.CLEAN_ALL
-            }
+                    AppStrings.plural(
+                        R.plurals.saved_searches_stored,
+                        searches.size,
+                        searches.size,
+                    ),
+                bytes = null,
+                limitBytes = null,
+                onLimit = null,
+                onClear = { viewModel.clearSearches() },
+                clearEnabled = searches.isNotEmpty(),
+                modifier = Modifier.hubReveal(reveal, "searches", 8),
+            )
+        }
+        item(key = "cleanup_header") {
+            HubSectionHeader(
+                title = stringResource(R.string.automatic_cleanup),
+                modifier = Modifier.hubReveal(reveal, "cleanup_header", 9),
+            )
+        }
+        item(key = "trimmer") {
+            SmartTrimmerCard(
+                checked = settings.autoCleanCache,
+                onChange = { value -> viewModel.save { setAutoCleanCache(value) } },
+                onCleanAll = { confirm = StorageConfirm.CLEAN_ALL },
+                cleanEnabled = streamBytes + artworkBytes > 0L,
+                modifier = Modifier.hubReveal(reveal, "trimmer", 10),
+            )
+        }
+    }
+
+    if (pickLocation) {
+        val choices = remember { locations.options() }
+        OptionSheet(
+            title = stringResource(R.string.storage_choose_folder),
+            options = choices,
+            selected = choices.firstOrNull { it.path == volume.path } ?: volume,
+            label = { "${it.label} · ${formatBytes(it.freeBytes)}" },
+            onSelect = { option ->
+                if (option.path != volume.path) {
+                    target = option
+                    confirm = StorageConfirm.MOVE
+                }
+            },
+            onDismiss = { pickLocation = false },
+        )
+    }
+
+    limit?.let { current ->
+        when (current) {
+            StorageLimit.DOWNLOADS ->
+                LimitSheet(
+                    title =
+                        stringResource(
+                            R.string.storage_limit_title,
+                            stringResource(R.string.storage_downloaded_songs),
+                        ),
+                    description =
+                        stringResource(
+                            R.string.when_a_new_download_would_exceed_the_limit_the_least,
+                        ),
+                    options = DownloadLimits,
+                    selected = settings.downloadLimitMb,
+                    label = {
+                        if (it == 0) context.getString(R.string.s_unlimited) else sizeLabel(it)
+                    },
+                    onApply = { value -> viewModel.save { setDownloadLimitMb(value) } },
+                    onDismiss = { limit = null },
+                )
+
+            StorageLimit.STREAM ->
+                LimitSheet(
+                    title =
+                        stringResource(
+                            R.string.storage_limit_title,
+                            stringResource(R.string.storage_stream_cache),
+                        ),
+                    description = stringResource(R.string.storage_stream_cache_desc),
+                    options = StreamLimits,
+                    selected = settings.streamCacheMb,
+                    label = { sizeLabel(it) },
+                    onApply = { value -> viewModel.save { setStreamCacheMb(value) } },
+                    onDismiss = { limit = null },
+                )
+
+            StorageLimit.IMAGE ->
+                LimitSheet(
+                    title =
+                        stringResource(
+                            R.string.storage_limit_title,
+                            stringResource(R.string.storage_image_cache),
+                        ),
+                    description = stringResource(R.string.storage_image_cache_desc),
+                    options = ImageLimits,
+                    selected = settings.imageCacheMb,
+                    label = { sizeLabel(it) },
+                    onApply = { value -> viewModel.save { setImageCacheMb(value) } },
+                    onDismiss = { limit = null },
+                )
         }
     }
 
@@ -291,6 +465,13 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             onDelete = { id -> scope.launch { container.downloads.delete(id) } },
             onDeleteAll = { confirm = StorageConfirm.FORGOTTEN },
             onDismiss = { showForgotten = false },
+        )
+    }
+
+    moveProgress?.let { progress ->
+        HubProgressDialog(
+            title = stringResource(R.string.storage_move_title),
+            message = "${(progress * 100).toInt()}%",
         )
     }
 
@@ -329,6 +510,25 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             )
         }
 
+        StorageConfirm.DOWNLOADS -> {
+            ConfirmDialog(
+                title = AppStrings.get(R.string.storage_delete_downloads),
+                text =
+                    AppStrings.get(
+                        R.string.s_offline_songs_will_be_removed_you_can,
+                        downloads.size,
+                        formatBytes(downloadBytes),
+                    ),
+                action = AppStrings.get(R.string.s_delete_all),
+                onConfirm = {
+                    val ids = downloads.map { it.beatmap.id }
+                    scope.launch { ids.forEach { container.downloads.delete(it) } }
+                    confirm = null
+                },
+                onDismiss = { confirm = null },
+            )
+        }
+
         StorageConfirm.CLEAN_ALL -> {
             ConfirmDialog(
                 title = AppStrings.get(R.string.clean_caches),
@@ -348,9 +548,36 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             )
         }
 
+        StorageConfirm.MOVE -> {
+            val destination = target
+            if (destination != null) {
+                ConfirmDialog(
+                    title = AppStrings.get(R.string.storage_move_title),
+                    text = AppStrings.get(R.string.storage_move_message, destination.label),
+                    action = AppStrings.get(R.string.storage_move_action),
+                    onConfirm = {
+                        confirm = null
+                        scope.launch {
+                            moveProgress = 0f
+                            val moved = locations.move(destination) { moveProgress = it }
+                            moveProgress = null
+                            tick++
+                            if (!moved) snackbar.showSnackbar(moveFailed)
+                        }
+                    },
+                    onDismiss = { confirm = null },
+                )
+            }
+        }
+
         null -> {}
     }
 }
+
+private const val MB = 1024L * 1024L
+
+private fun directorySize(directory: File?): Long =
+    directory?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
 private fun sizeLabel(mb: Int): String =
     if (mb >= 1024 && mb % 1024 == 0) "${mb / 1024} GB" else "$mb MB"
@@ -375,63 +602,303 @@ internal fun ConfirmDialog(
     )
 }
 
+@Immutable private data class StorageSegment(@StringRes val label: Int, val bytes: Long)
+
 @Composable
-private fun ReclaimCard(shape: Shape, total: Long, stream: Long, artwork: Long, forgotten: Long) {
+private fun StorageHero(
+    total: Long,
+    deviceTotal: Long,
+    volumeLabel: String,
+    segments: List<StorageSegment>,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
-    SettingCard(setting = null, shape = shape, onClick = null) {
-        Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
-            Text(
-                stringResource(R.string.reclaimable_space),
-                style = MaterialTheme.typography.titleSmall,
-                color = colors.primary,
-            )
-            Text(formatBytes(total), style = MaterialTheme.typography.displaySmall)
-            Spacer(Modifier.height(14.dp))
-            val sum = (stream + artwork + forgotten).coerceAtLeast(1L).toFloat()
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .height(12.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(colors.surfaceContainerHighest),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                listOf(
-                        stream to colors.primary,
-                        artwork to colors.secondary,
-                        forgotten to colors.tertiary,
-                    )
-                    .forEach { (size, color) ->
-                        if (size > 0L)
-                            Box(Modifier.weight(size / sum).height(12.dp).background(color))
+    val palette =
+        listOf(colors.onPrimaryContainer, colors.tertiary, colors.secondary, colors.outline)
+    val shown = animatedBytes(total)
+    val percent = if (deviceTotal > 0L) (total * 100.0 / deviceTotal) else 0.0
+    SurfaceCard(
+        modifier = modifier,
+        container = colors.primaryContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+        padding = 24.dp,
+    ) {
+        Text(
+            text = stringResource(R.string.storage_app_using),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.onPrimaryContainer.copy(alpha = 0.8f),
+        )
+        Text(
+            text = formatBytes(shown),
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onPrimaryContainer,
+        )
+        Text(
+            text =
+                stringResource(
+                    R.string.storage_percent_of,
+                    if (percent < 1.0 && total > 0L) "<1%" else "${percent.toInt()}%",
+                    volumeLabel,
+                ),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onPrimaryContainer.copy(alpha = 0.8f),
+        )
+        Spacer(Modifier.height(18.dp))
+        SegmentedBar(
+            segments =
+                segments.mapIndexed { index, segment ->
+                    (if (total > 0L) segment.bytes.toFloat() / total else 0f) to palette[index]
+                },
+            track = colors.onPrimaryContainer.copy(alpha = 0.18f),
+        )
+        Spacer(Modifier.height(16.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            segments.chunked(2).forEachIndexed { row, pair ->
+                Row(Modifier.fillMaxWidth()) {
+                    pair.forEachIndexed { column, segment ->
+                        LegendItem(
+                            color = palette[row * 2 + column],
+                            label = stringResource(segment.label),
+                            bytes = segment.bytes,
+                            total = total,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            Legend(colors.primary, AppStrings.get(R.string.s_stream_cache), stream)
-            Legend(colors.secondary, AppStrings.get(R.string.s_artwork_cache), artwork)
-            Legend(colors.tertiary, AppStrings.get(R.string.forgotten_tracks), forgotten)
         }
     }
 }
 
 @Composable
-private fun Legend(color: Color, label: String, bytes: Long) {
-    Row(
-        modifier = Modifier.padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(color))
-        Spacer(Modifier.width(10.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(
-            formatBytes(bytes),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun LegendItem(color: Color, label: String, bytes: Long, total: Long, modifier: Modifier) {
+    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(3.dp)))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${formatBytes(bytes)} · ${if (total > 0L) bytes * 100 / total else 0}%",
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor.copy(alpha = 0.75f),
+            )
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StorageLocationCard(
+    volume: StorageOption,
+    onChange: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fraction by
+        animateFloatAsState(
+            targetValue = volume.usedFraction,
+            animationSpec = tween(900),
+            label = "volumeUsed",
+        )
+    SurfaceCard(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlyphBadge(
+                icon = Icons.Rounded.Storage,
+                glyph = HubGlyphs.Burst,
+                container = colors.secondaryContainer,
+                content = colors.onSecondaryContainer,
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.storage_folder),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                Text(
+                    text = volume.label,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            FilledTonalButton(onClick = onChange) { Text(stringResource(R.string.storage_change)) }
+        }
+        Spacer(Modifier.height(16.dp))
+        LinearWavyProgressIndicator(
+            progress = { fraction },
+            color = colors.secondary,
+            trackColor = colors.secondaryContainer,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text =
+                    stringResource(
+                        R.string.storage_free_of,
+                        formatBytes(volume.freeBytes),
+                        formatBytes(volume.totalBytes),
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text =
+                    stringResource(
+                        R.string.storage_used_percent,
+                        "${(fraction * 1000).toInt() / 10.0}%",
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoryCard(
+    icon: ImageVector,
+    glyph: RoundedPolygon,
+    title: String,
+    description: String,
+    bytes: Long?,
+    limitBytes: Long?,
+    onLimit: (() -> Unit)?,
+    onClear: () -> Unit,
+    clearEnabled: Boolean,
+    modifier: Modifier = Modifier,
+    clearLabel: String = stringResource(R.string.clear),
+    clearIcon: ImageVector = Icons.Rounded.Delete,
+    extra: @Composable () -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    SurfaceCard(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlyphBadge(
+                icon = icon,
+                glyph = glyph,
+                container = colors.secondaryContainer,
+                content = colors.onSecondaryContainer,
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        }
+        if (bytes != null) {
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = formatBytes(animatedBytes(bytes)),
+                    style = MaterialTheme.typography.headlineLarge,
+                )
+                if (limitBytes != null) {
+                    Text(
+                        text = " / ${formatBytes(limitBytes)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+            }
+            if (limitBytes != null && limitBytes > 0L) {
+                val fraction by
+                    animateFloatAsState(
+                        targetValue = (bytes.toFloat() / limitBytes).coerceIn(0f, 1f),
+                        animationSpec = tween(900),
+                        label = "categoryFill",
+                    )
+                Spacer(Modifier.height(10.dp))
+                LinearWavyProgressIndicator(
+                    progress = { fraction },
+                    color = colors.primary,
+                    trackColor = colors.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            extra()
+            if (onLimit != null) {
+                OutlinedButton(onClick = onLimit) {
+                    Icon(Icons.Rounded.Tune, null, Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.storage_limit))
+                }
+            }
+            FilledTonalButton(onClick = onClear, enabled = clearEnabled) {
+                Icon(clearIcon, null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(clearLabel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartTrimmerCard(
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    onCleanAll: () -> Unit,
+    cleanEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    SurfaceCard(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlyphBadge(
+                icon = Icons.Rounded.AutoAwesome,
+                glyph = HubGlyphs.Appearance,
+                container = colors.secondaryContainer,
+                content = colors.onSecondaryContainer,
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.storage_smart_trimmer),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.storage_smart_trimmer_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = checked, onCheckedChange = onChange)
+        }
+        Spacer(Modifier.height(14.dp))
+        FilledTonalButton(
+            onClick = onCleanAll,
+            enabled = cleanEnabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Rounded.CleaningServices, null, Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.clean_all))
+        }
+    }
+}
+
 @Composable
 private fun ForgottenSheet(
     items: List<Pair<DownloadedSet, Long>>,
@@ -456,7 +923,7 @@ private fun ForgottenSheet(
                     .sheetContentMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp)
+                    .padding(bottom = 24.dp),
         ) {
             Text(
                 stringResource(R.string.forgotten_tracks),

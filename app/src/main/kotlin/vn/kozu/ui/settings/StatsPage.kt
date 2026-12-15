@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.map
 import vn.kozu.R
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.TrackRow
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.Motion
 import vn.kozu.util.AppStrings
 import vn.kozu.util.formatDuration
 
@@ -145,7 +145,7 @@ private fun DayBars(values: List<Long>) {
             val fraction by
                 animateFloatAsState(
                     targetValue = if (ms <= 0L) 0.06f else (ms.toFloat() / max).coerceIn(0.1f, 1f),
-                    animationSpec = KozuMotion.spatial(),
+                    animationSpec = Motion.spatial(),
                     label = "dayBar$index",
                 )
             Box(

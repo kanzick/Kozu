@@ -31,24 +31,20 @@ fun DeveloperPage(
     val scope = rememberCoroutineScope()
     val container = viewModel.appContainer
     val syncing by viewModel.syncing.collectAsStateWithLifecycle()
-    val catalog by viewModel.catalog.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf<DeveloperConfirm?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf(false) }
 
-    SettingsScaffold(title = stringResource(R.string.developer_options_text), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.developer_options_text),
+        onBack = onBack,
+        onRefresh = {
+            container.catalog.clearMixCache()
+            viewModel.refreshCatalog()
+            status = AppStrings.get(R.string.s_catalog_refresh_started)
+        },
+    ) {
         SettingsSection(stringResource(R.string.settings_maintenance)) {
-            action(
-                Setting.REFRESH_CATALOG,
-                label =
-                    if (catalog.isRefreshing) AppStrings.get(R.string.refreshing)
-                    else AppStrings.get(R.string.s_force_refresh),
-                enabled = !catalog.isRefreshing,
-            ) {
-                container.catalog.clearMixCache()
-                viewModel.refreshCatalog()
-                status = AppStrings.get(R.string.s_catalog_refresh_started)
-            }
             action(
                 Setting.REBUILD_LIBRARY,
                 label =

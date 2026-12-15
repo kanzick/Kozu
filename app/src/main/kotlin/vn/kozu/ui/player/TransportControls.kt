@@ -40,8 +40,8 @@ import vn.kozu.ui.components.glassEdge
 import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
-import vn.kozu.ui.components.rememberKozuHaptics
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.components.rememberHaptics
+import vn.kozu.ui.theme.Motion
 import vn.kozu.util.AppStrings
 
 @Composable
@@ -53,7 +53,7 @@ fun TransportControls(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val prefs = LocalAppSettings.current.appearance
     val iconStyle = prefs.iconStyle
     val prevSource = remember { MutableInteractionSource() }
@@ -63,11 +63,11 @@ fun TransportControls(
     val playPressed by playSource.collectIsPressedAsState()
     val nextPressed by nextSource.collectIsPressedAsState()
     val prevWeight by
-        animateFloatAsState(if (prevPressed) 1.5f else 1f, KozuMotion.press(), label = "prevW")
+        animateFloatAsState(if (prevPressed) 1.5f else 1f, Motion.press(), label = "prevW")
     val playWeight by
-        animateFloatAsState(if (playPressed) 2.4f else 1.8f, KozuMotion.press(), label = "playW")
+        animateFloatAsState(if (playPressed) 2.4f else 1.8f, Motion.press(), label = "playW")
     val nextWeight by
-        animateFloatAsState(if (nextPressed) 1.5f else 1f, KozuMotion.press(), label = "nextW")
+        animateFloatAsState(if (nextPressed) 1.5f else 1f, Motion.press(), label = "nextW")
     val playRadius by
         animateDpAsState(
             targetValue =
@@ -76,7 +76,7 @@ fun TransportControls(
                     TransportShape.ROUND -> 44.dp
                     TransportShape.SQUARE -> if (isPlaying) 18.dp else 26.dp
                 },
-            animationSpec = KozuMotion.spatial(),
+            animationSpec = Motion.spatial(),
             label = "playRadius",
         )
     val controlHeight = if (compact) 72.dp else 82.dp
@@ -184,7 +184,7 @@ fun PlayerToggleRow(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val prefs = LocalAppSettings.current.appearance
     val iconStyle = prefs.iconStyle
     val square = prefs.transportShape == TransportShape.SQUARE

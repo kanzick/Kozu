@@ -59,7 +59,7 @@ import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.liquidGlass
 import vn.kozu.ui.components.loopingMarquee
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.Motion
 
 @Composable
 fun FloatingNavBar(
@@ -167,7 +167,7 @@ private fun DockItem(
     val scale by
         animateFloatAsState(
             targetValue = if (isSelected) 1f else 0.92f,
-            animationSpec = KozuMotion.spatial(),
+            animationSpec = Motion.spatial(),
             label = "dockItemScale",
         )
     val title = stringResource(tab.titleRes)
@@ -247,7 +247,7 @@ private fun MinimalItem(
     val indicatorWidth by
         animateDpAsState(
             targetValue = if (isSelected) 28.dp else 0.dp,
-            animationSpec = KozuMotion.spatial(),
+            animationSpec = Motion.spatial(),
             label = "minimalNavIndicator",
         )
     Column(
@@ -371,7 +371,7 @@ private fun RowScope.PillItem(
     val weight by
         animateFloatAsState(
             targetValue = if (isSelected && !compact) 2.4f else 1f,
-            animationSpec = KozuMotion.spatial(),
+            animationSpec = Motion.spatial(),
             label = "navItemWeight",
         )
     val container by
@@ -414,7 +414,7 @@ private fun RowScope.PillItem(
             )
             AnimatedVisibility(
                 visible = isSelected && !compact,
-                enter = fadeIn(tween(160)) + expandHorizontally(KozuMotion.spatial()),
+                enter = fadeIn(tween(160)) + expandHorizontally(Motion.spatial()),
                 exit = fadeOut(tween(90)) + shrinkHorizontally(tween(160)),
             ) {
                 Text(

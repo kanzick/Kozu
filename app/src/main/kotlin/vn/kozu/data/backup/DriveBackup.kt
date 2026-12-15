@@ -1,0 +1,180 @@
+package vn.kozu.data.backup
+
+import android.app.PendingIntent
+import android.content.Context
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.Scope
+import java.io.File
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import okhttp3.Headers
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import vn.kozu.R
+import vn.kozu.util.AppStrings
+
+data class DriveBackupFile(
+    val id: String,
+    val name: String,
+    val modifiedAt: Long,
+    val sizeBytes: Long,
+)
+
+sealed interface DriveAuth {
+    data class Granted(val token: String, val email: String?) : DriveAuth
+
+    data class NeedsConsent(val intent: PendingIntent) : DriveAuth
+
+    data class Failed(val message: String) : DriveAuth
+}
+
+class DriveBackup(context: Context, private val client: OkHttpClient) {
+    private val appContext = context.applicationContext
+
+    suspend fun authorize(): DriveAuth = suspendCancellableCoroutine { continuation ->
+        val request =
+            AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE_APPDATA))).build()
+        Identity.getAuthorizationClient(appContext)
+            .authorize(request)
+            .addOnSuccessListener { result ->
+                val pending = result.pendingIntent
+                val token = result.accessToken
+                val outcome =
+                    when {
+                        result.hasResolution() && pending != null -> DriveAuth.NeedsConsent(pending)
+                        !token.isNullOrBlank() ->
+                            DriveAuth.Granted(token, result.toGoogleSignInAccount()?.email)
+                        else -> DriveAuth.Failed(AppStrings.get(R.string.drive_auth_failed))
+                    }
+                if (continuation.isActive) continuation.resume(outcome)
+            }
+            .addOnFailureListener { error ->
+                val message = error.message ?: AppStrings.get(R.string.drive_auth_failed)
+                if (continuation.isActive) continuation.resume(DriveAuth.Failed(message))
+            }
+    }
+
+    suspend fun latest(token: String): DriveBackupFile? = list(token).firstOrNull()
+
+    suspend fun list(token: String): List<DriveBackupFile> =
+        withContext(Dispatchers.IO) {
+            val url =
+                FILES_URL.toHttpUrl()
+                    .newBuilder()
+                    .addQueryParameter("spaces", "appDataFolder")
+                    .addQueryParameter("orderBy", "modifiedTime desc")
+                    .addQueryParameter("pageSize", "20")
+                    .addQueryParameter("fields", "files(id,name,modifiedTime,size)")
+                    .build()
+            val body =
+                execute(Request.Builder().url(url).header("Authorization", "Bearer $token").build())
+            val files = JSONObject(body).optJSONArray("files") ?: JSONArray()
+            (0 until files.length()).mapNotNull { index ->
+                val item = files.optJSONObject(index) ?: return@mapNotNull null
+                val name = item.optString("name")
+                if (!name.startsWith(FILE_PREFIX)) return@mapNotNull null
+                DriveBackupFile(
+                    id = item.optString("id"),
+                    name = name,
+                    modifiedAt = parseTime(item.optString("modifiedTime")),
+                    sizeBytes = item.optString("size").toLongOrNull() ?: 0L,
+                )
+            }
+        }
+
+    suspend fun upload(token: String, file: File, name: String) =
+        withContext(Dispatchers.IO) {
+            val metadata =
+                JSONObject()
+                    .put("name", name)
+                    .put("parents", JSONArray().put("appDataFolder"))
+                    .toString()
+            val multipart =
+                MultipartBody.Builder()
+                    .setType("multipart/related".toMediaType())
+                    .addPart(
+                        MultipartBody.Part.create(
+                            Headers.headersOf("Content-Type", "application/json; charset=UTF-8"),
+                            metadata.toRequestBody(),
+                        ),
+                    )
+                    .addPart(
+                        MultipartBody.Part.create(
+                            Headers.headersOf("Content-Type", "application/zip"),
+                            file.asRequestBody("application/zip".toMediaType()),
+                        ),
+                    )
+                    .build()
+            execute(
+                Request.Builder()
+                    .url("$UPLOAD_URL?uploadType=multipart")
+                    .header("Authorization", "Bearer $token")
+                    .post(multipart)
+                    .build(),
+            )
+            list(token).drop(KEEP_COUNT).forEach { old -> delete(token, old.id) }
+        }
+
+    suspend fun download(token: String, id: String, destination: File) =
+        withContext(Dispatchers.IO) {
+            val request =
+                Request.Builder()
+                    .url("$FILES_URL/$id?alt=media")
+                    .header("Authorization", "Bearer $token")
+                    .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw IOException(httpMessage(response.code))
+                destination.parentFile?.mkdirs()
+                response.body.byteStream().use { input ->
+                    destination.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+        }
+
+    private fun delete(token: String, id: String) {
+        runCatching {
+            client
+                .newCall(
+                    Request.Builder()
+                        .url("$FILES_URL/$id")
+                        .header("Authorization", "Bearer $token")
+                        .delete()
+                        .build(),
+                )
+                .execute()
+                .close()
+        }
+    }
+
+    private fun execute(request: Request): String =
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException(httpMessage(response.code))
+            response.body.string()
+        }
+
+    private fun httpMessage(code: Int): String = AppStrings.get(R.string.drive_http_error, code)
+
+    private fun parseTime(value: String): Long = runCatching {
+        java.time.Instant.parse(value).toEpochMilli()
+    }
+        .getOrDefault(0L)
+
+    companion object {
+        const val FILE_PREFIX = "kozu-backup"
+        private const val SCOPE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
+        private const val FILES_URL = "https://www.googleapis.com/drive/v3/files"
+        private const val UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
+        private const val KEEP_COUNT = 5
+    }
+}

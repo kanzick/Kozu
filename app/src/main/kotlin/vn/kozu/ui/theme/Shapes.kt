@@ -17,7 +17,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-val KozuShapes =
+val AppShapes =
     Shapes(
         extraSmall = RoundedCornerShape(10.dp),
         small = RoundedCornerShape(16.dp),
@@ -54,7 +54,7 @@ class CookieShape(
     }
 }
 
-object KozuCookies {
+object Cookies {
     val Soft9 = CookieShape(sides = 9, depth = 0.045f)
     val Bold6 = CookieShape(sides = 6, depth = 0.06f, rotationDegrees = 30f)
     val Flower8 = CookieShape(sides = 8, depth = 0.08f)

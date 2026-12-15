@@ -204,7 +204,7 @@ class PlaybackService : MediaSessionService() {
         val upstream = DefaultDataSource.Factory(this, http)
 
         val routedUpstream = DataSource.Factory {
-            KozuRoutingDataSource(upstream, streams)
+            RoutingDataSource(upstream, streams)
         }
 
         val cachedDataSource =
@@ -753,7 +753,7 @@ class PlaybackService : MediaSessionService() {
                             )
                         } catch (_: Exception) {}
                     },
-                    "Kozu-media-cache-clear",
+                    "media-cache-clear",
                 )
                 .start()
         }
@@ -761,7 +761,7 @@ class PlaybackService : MediaSessionService() {
 }
 
 @OptIn(UnstableApi::class)
-private class KozuRoutingDataSource(
+private class RoutingDataSource(
     private val upstreamFactory: DataSource.Factory,
     private val streams: StreamResolver,
 ) : DataSource {

@@ -39,7 +39,7 @@ import vn.kozu.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KozuFilterSheet(
+fun FilterSheet(
     title: String,
     resetEnabled: Boolean,
     onReset: () -> Unit,
@@ -68,7 +68,6 @@ fun KozuFilterSheet(
             Column(
                 modifier =
                     Modifier.weight(1f, fill = false)
-                        .sheetContentMaxHeight()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
