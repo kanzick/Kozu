@@ -26,9 +26,9 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,16 +62,14 @@ fun DevicePage(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    var refresh by remember { mutableIntStateOf(0) }
-    val report by
-        produceState<DeviceReport?>(null, refresh) {
-            value = withContext(Dispatchers.Default) { readDeviceReport(context) }
-        }
+    var report by remember { mutableStateOf<DeviceReport?>(null) }
+    LaunchedEffect(Unit) { report = withContext(Dispatchers.Default) { readDeviceReport(context) } }
 
-    SettingsScaffold(title = stringResource(R.string.device_capabilities), onBack = onBack) {
-        SettingsSection(null) {
-            action(Setting.REFRESH_DEVICE, AppStrings.get(R.string.settings_refresh)) { refresh++ }
-        }
+    SettingsScaffold(
+        title = stringResource(R.string.device_capabilities),
+        onBack = onBack,
+        onRefresh = { report = withContext(Dispatchers.Default) { readDeviceReport(context) } },
+    ) {
         report?.let { data ->
             SettingsSection(stringResource(R.string.settings_playback_path)) {
                 data.playback.forEach { info(it.icon, it.title, it.value, it.description) }
