@@ -5,6 +5,9 @@
 
 package vn.kozu.ui.settings
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -21,6 +24,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +39,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -46,18 +50,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -65,7 +72,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -82,7 +88,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -107,6 +115,7 @@ import vn.kozu.data.update.RecentCommit
 import vn.kozu.data.update.RecentCommitsResult
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.data.update.UpdateInstaller
+import vn.kozu.data.update.UpdateNotifier
 import vn.kozu.data.update.UpdateResult
 import vn.kozu.domain.model.UpdateChannel
 import vn.kozu.ui.components.GlassModalBottomSheet
@@ -128,7 +137,7 @@ private enum class UpdateStatus {
 }
 
 @Composable
-fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun UpdatesPage(viewModel: SettingsViewModel, onOpenChangelog: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val container = viewModel.appContainer
@@ -147,6 +156,11 @@ fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     var downloadTotal by remember { mutableLongStateOf(-1L) }
     var downloadStatus by remember { mutableStateOf<String?>(null) }
     var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var channelSheet by remember { mutableStateOf(false) }
+    val notificationPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) viewModel.save { setUpdateNotifications(true) }
+        }
     var commitsExpanded by rememberSaveable { mutableStateOf(true) }
     var commitPage by rememberSaveable { mutableIntStateOf(1) }
     var commits by remember {
@@ -261,12 +275,9 @@ fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     LaunchedEffect(channel) { if (settings.autoUpdateCheck) runUpdateCheck(channel, silent = true) }
 
-    val releasesLabel = stringResource(R.string.hub_update_releases)
-    val releasesHint = stringResource(R.string.hub_update_releases_hint)
     val autoLabel = stringResource(R.string.automatic_checks)
     val autoHint = stringResource(R.string.once_a_day_on_launch)
     val prefsTitle = stringResource(R.string.hub_update_preferences)
-    val historyTitle = stringResource(R.string.recent_commits)
     val historyCount = stringResource(R.string.recent_commits_count, commits.commits.size)
     val loadingLabel = stringResource(R.string.loading_history)
     val emptyLabel = stringResource(R.string.no_commits_found)
@@ -277,7 +288,12 @@ fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             label = "recentCommitsArrow",
         )
 
-    HubScaffold(title = stringResource(R.string.updates), onBack = onBack) {
+    HubScaffold(
+        title = stringResource(R.string.updates),
+        large = true,
+        onBack = onBack,
+        onRefresh = { runUpdateCheck(channel, silent = false) },
+    ) {
         item(key = "hero") {
             UpdateHero(
                 status = status,
@@ -295,12 +311,8 @@ fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         scope.launch { runUpdateCheck(channel, silent = false) }
                     }
                 },
-                onChannel = { target ->
-                    if (target != channel) {
-                        message = null
-                        viewModel.save { setUpdateChannel(target) }
-                    }
-                },
+                onChannelClick = { channelSheet = true },
+                onChangelog = onOpenChangelog,
                 modifier = Modifier.hubReveal(reveal, "hero", 0),
             )
         }
@@ -311,52 +323,63 @@ fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             )
         }
         item(key = "pref_auto") {
-            HubListItem(
+            SettingRow(
                 title = autoLabel,
                 subtitle = autoHint,
                 icon = Icons.Rounded.Sync,
+                checked = settings.autoUpdateCheck,
                 index = 0,
                 count = 2,
                 setting = Setting.AUTO_UPDATE_CHECK,
                 onClick = { viewModel.save { setAutoUpdateCheck(!settings.autoUpdateCheck) } },
-                trailing = { Switch(checked = settings.autoUpdateCheck, onCheckedChange = null) },
                 modifier = Modifier.hubReveal(reveal, "pref_auto", 2),
             )
         }
-        item(key = "pref_releases") {
-            HubListItem(
-                title = releasesLabel,
-                subtitle = releasesHint,
-                icon = Icons.Rounded.Code,
+        item(key = "pref_notify") {
+            SettingRow(
+                title = stringResource(R.string.update_notifications),
+                subtitle = stringResource(R.string.update_notifications_desc),
+                icon = Icons.Rounded.Notifications,
+                checked = settings.updateNotifications,
                 index = 1,
                 count = 2,
-                onClick = { context.openLink(UpdateChecker.RELEASES_URL) },
-                modifier = Modifier.hubReveal(reveal, "pref_releases", 3),
+                onClick = {
+                    val value = !settings.updateNotifications
+                    if (value && !UpdateNotifier.canNotify(context)) {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        viewModel.save { setUpdateNotifications(value) }
+                    }
+                },
+                modifier = Modifier.hubReveal(reveal, "pref_notify", 3),
+            )
+        }
+        item(key = "early_access") {
+            EarlyAccessCard(
+                joined = channel == UpdateChannel.DEV,
+                onToggle = {
+                    message = null
+                    viewModel.save {
+                        setUpdateChannel(
+                            if (channel == UpdateChannel.DEV) UpdateChannel.STABLE
+                            else UpdateChannel.DEV,
+                        )
+                    }
+                },
+                modifier = Modifier.padding(top = 16.dp).hubReveal(reveal, "early_access", 4),
             )
         }
         item(key = "history_header") {
-            Column {
-                Spacer(Modifier.height(26.dp))
-                HubListItem(
-                    title = historyTitle,
-                    subtitle = historyCount,
-                    icon = Icons.Rounded.History,
-                    index = 0,
-                    count = 1,
-                    onClick = { commitsExpanded = !commitsExpanded },
-                    accent = MaterialTheme.colorScheme.secondary,
-                    trailing = {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            modifier = Modifier.rotate(arrowRotation),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    modifier = Modifier.hubReveal(reveal, "history_header", 4),
-                )
-                Spacer(Modifier.height(10.dp))
-            }
+            CommitHistoryHeader(
+                branch = commits.branch,
+                count = historyCount,
+                expanded = commitsExpanded,
+                rotation = arrowRotation,
+                onToggle = { commitsExpanded = !commitsExpanded },
+                modifier =
+                    Modifier.padding(top = 22.dp, bottom = 10.dp)
+                        .hubReveal(reveal, "history_header", 5),
+            )
         }
         if (commitsExpanded) {
             if (loadingCommits) {
@@ -369,12 +392,11 @@ fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     item(key = "history_empty") { SettingsNote(groupShape(0, 1), emptyLabel) }
                 } else {
                     val groups = commits.commits.groupBy { it.date.take(10) }.toList()
-                    itemsIndexed(
+                    items(
                         groups,
-                        key = { _, entry -> "day_${entry.first}_${entry.second.first().sha}" },
-                    ) { index, entry ->
+                        key = { entry -> "day_${entry.first}_${entry.second.first().sha}" },
+                    ) { entry ->
                         CommitDayCard(
-                            shape = groupShape(index, groups.size),
                             day = entry.first,
                             commits = entry.second,
                             onOpen = { url -> context.openLink(url) },
@@ -399,6 +421,22 @@ fun UpdatesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (channelSheet) {
+        OptionSheet(
+            title = stringResource(R.string.hub_update_channel),
+            options = UpdateChannel.entries,
+            selected = channel,
+            label = { it.label },
+            onSelect = { target ->
+                if (target != channel) {
+                    message = null
+                    viewModel.save { setUpdateChannel(target) }
+                }
+            },
+            onDismiss = { channelSheet = false },
+        )
     }
 
     available?.let { update ->
@@ -430,7 +468,8 @@ private fun UpdateHero(
     message: String?,
     channel: UpdateChannel,
     onPrimary: () -> Unit,
-    onChannel: (UpdateChannel) -> Unit,
+    onChannelClick: () -> Unit,
+    onChangelog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -439,7 +478,7 @@ private fun UpdateHero(
     val flash = rememberHubFlash(Setting.CHECK_UPDATES, bring)
     val containerColor by
         animateColorAsState(
-            targetValue = if (available) colors.primaryContainer else colors.surfaceContainerHigh,
+            targetValue = if (available) colors.primaryContainer else colors.surfaceContainerLow,
             animationSpec = KozuMotion.effects(),
             label = "updateHeroContainer",
         )
@@ -537,6 +576,15 @@ private fun UpdateHero(
                 onClick = onPrimary,
                 enabled = !checking,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                colors =
+                    if (available) {
+                        ButtonDefaults.buttonColors()
+                    } else {
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                        )
+                    },
             ) {
                 if (checking) {
                     CircularProgressIndicator(
@@ -563,6 +611,19 @@ private fun UpdateHero(
                 }
             }
 
+            FilledTonalButton(
+                onClick = onChangelog,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Newspaper,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.view_changelog))
+            }
+
             if (!message.isNullOrBlank()) {
                 Text(
                     text = message,
@@ -577,33 +638,45 @@ private fun UpdateHero(
                     style = MaterialTheme.typography.labelMedium,
                     color = supportingColor,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    UpdateChannel.entries.forEach { entry ->
-                        val selected = entry == channel
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onChannel(entry) },
-                            label = { Text(entry.label) },
-                            leadingIcon =
-                                if (selected) {
-                                    {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                        )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        onClick = onChannelClick,
+                        shape = CircleShape,
+                        color = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = channel.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                     }
+                    Text(
+                        text = channel.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = supportingColor,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                Text(
-                    text = channel.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = supportingColor,
-                )
                 Text(
                     text =
                         stringResource(
@@ -814,7 +887,7 @@ private fun UpdateAvailableSheet(
                 }
             }
 
-            if (update.notes.isNotBlank()) {
+            if (cleanReleaseNotes(update.notes).isNotBlank()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         stringResource(R.string.update_release_notes),
@@ -834,7 +907,7 @@ private fun UpdateAvailableSheet(
                                     .verticalScroll(rememberScrollState())
                                     .padding(14.dp),
                         ) {
-                            ReleaseNotesMarkdown(update.notes.take(4_000))
+                            ReleaseNotesMarkdown(cleanReleaseNotes(update.notes).take(4_000))
                         }
                     }
                 }
@@ -914,98 +987,235 @@ private fun UpdateAvailableSheet(
 }
 
 @Composable
-private fun CommitDayCard(
-    shape: androidx.compose.ui.graphics.Shape,
-    day: String,
-    commits: List<RecentCommit>,
-    onOpen: (String) -> Unit,
-) {
-    SettingCard(setting = null, shape = shape, onClick = null) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = dayLabel(day),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+private fun EarlyAccessCard(joined: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.tertiaryContainer,
+        contentColor = colors.onTertiaryContainer,
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.Top) {
+            GlyphBadge(
+                icon = Icons.Rounded.Science,
+                glyph = HubGlyphs.Flower,
+                container = colors.tertiary.copy(alpha = 0.18f),
+                content = colors.onTertiaryContainer,
+                size = 56.dp,
+                iconSize = 26.dp,
             )
-            commits.forEach { commit -> CommitRow(commit) { onOpen(commit.url) } }
+            Spacer(Modifier.width(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.early_access_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = stringResource(R.string.early_access_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                FilledTonalButton(
+                    onClick = onToggle,
+                    colors =
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.tertiary.copy(alpha = 0.14f),
+                            contentColor = colors.onTertiaryContainer,
+                        ),
+                ) {
+                    Icon(
+                        imageVector = if (joined) Icons.Rounded.Close else Icons.Rounded.Science,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(
+                        stringResource(
+                            if (joined) R.string.early_access_leave else R.string.early_access_join,
+                        ),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun CommitRow(commit: RecentCommit, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+private fun CommitHistoryHeader(
+    branch: String,
+    count: String,
+    expanded: Boolean,
+    rotation: Float,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.commit_branch_label, branch),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.recent_commits),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = count,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        Surface(
+            onClick = onToggle,
+            shape = CircleShape,
+            color = colors.surfaceContainerHigh,
+            modifier = Modifier.size(48.dp),
         ) {
-            if (!commit.avatarUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = commit.avatarUrl,
-                    contentDescription = stringResource(R.string.avatar_for, commit.author),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(42.dp).clip(CircleShape),
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription =
+                        stringResource(if (expanded) R.string.collapse else R.string.expand),
+                    modifier = Modifier.rotate(rotation),
                 )
-            } else {
-                Surface(
-                    modifier = Modifier.size(42.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Code, contentDescription = null)
-                    }
-                }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        }
+    }
+}
+
+@Composable
+private fun CommitDayCard(
+    day: String,
+    commits: List<RecentCommit>,
+    onOpen: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+            Surface(shape = CircleShape, color = colors.surfaceContainerHighest) {
                 Text(
-                    commit.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    text = dayLabel(day),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        commit.author,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ) {
-                        Text(
-                            commit.sha.take(7),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            }
+            Spacer(Modifier.height(8.dp))
+            commits.forEachIndexed { index, commit ->
+                CommitTimelineRow(
+                    commit = commit,
+                    first = index == 0,
+                    last = index == commits.lastIndex,
+                    onClick = { onOpen(commit.url) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommitTimelineRow(
+    commit: RecentCommit,
+    first: Boolean,
+    last: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val line = colors.outlineVariant
+    val time =
+        remember(commit.date) {
+            runCatching {
+                    java.time.Instant.parse(commit.date)
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                }
+                .getOrDefault("")
+        }
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onClick)
+                .drawBehind {
+                    val x = 26.dp.toPx()
+                    val avatarTop = 10.dp.toPx()
+                    val avatarBottom = avatarTop + 40.dp.toPx()
+                    if (!first) {
+                        drawLine(
+                            line,
+                            Offset(x, 0f),
+                            Offset(x, avatarTop),
+                            strokeWidth = 2.dp.toPx(),
+                        )
+                    }
+                    if (!last) {
+                        drawLine(
+                            line,
+                            Offset(x, avatarBottom),
+                            Offset(x, size.height),
+                            strokeWidth = 2.dp.toPx(),
                         )
                     }
                 }
-            }
-            Spacer(Modifier.width(6.dp))
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (!commit.avatarUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = commit.avatarUrl,
+                contentDescription = stringResource(R.string.avatar_for, commit.author),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(40.dp).clip(CircleShape),
             )
+        } else {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Code, contentDescription = null)
+                }
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = commit.title,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.surfaceContainerHighest,
+                ) {
+                    Text(
+                        text = commit.sha.take(7),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (time.isEmpty()) commit.author else "${commit.author} · $time",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
