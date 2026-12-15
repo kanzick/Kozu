@@ -119,15 +119,15 @@ import vn.kozu.data.update.UpdateNotifier
 import vn.kozu.data.update.UpdateResult
 import vn.kozu.domain.model.UpdateChannel
 import vn.kozu.ui.components.GlassModalBottomSheet
-import vn.kozu.ui.components.KozuInlineLoading
+import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassContentColor
 import vn.kozu.ui.components.sheetContentMaxHeight
-import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.MorphShape
+import vn.kozu.ui.theme.Motion
 import vn.kozu.util.AppStrings
 
 private enum class UpdateStatus {
@@ -479,19 +479,19 @@ private fun UpdateHero(
     val containerColor by
         animateColorAsState(
             targetValue = if (available) colors.primaryContainer else colors.surfaceContainerLow,
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "updateHeroContainer",
         )
     val contentColor by
         animateColorAsState(
             targetValue = if (available) colors.onPrimaryContainer else colors.onSurface,
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "updateHeroContent",
         )
     val supportingColor by
         animateColorAsState(
             targetValue = if (available) colors.onPrimaryContainer else colors.onSurfaceVariant,
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "updateHeroSupporting",
         )
 
@@ -701,7 +701,7 @@ private fun UpdateStatusBadge(status: UpdateStatus) {
     val morphProgress by
         animateFloatAsState(
             targetValue = if (available) 1f else 0f,
-            animationSpec = KozuMotion.spatial(),
+            animationSpec = Motion.spatial(),
             label = "updateBadgeMorph",
         )
     val badgeColor by
@@ -712,7 +712,7 @@ private fun UpdateStatusBadge(status: UpdateStatus) {
                     UpdateStatus.CURRENT -> colors.secondaryContainer
                     UpdateStatus.UNCHECKED -> colors.tertiaryContainer
                 },
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "updateBadgeColor",
         )
     val iconColor by
@@ -723,7 +723,7 @@ private fun UpdateStatusBadge(status: UpdateStatus) {
                     UpdateStatus.CURRENT -> colors.onSecondaryContainer
                     UpdateStatus.UNCHECKED -> colors.onTertiaryContainer
                 },
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "updateBadgeIcon",
         )
     val spin by
@@ -777,19 +777,19 @@ private fun UpdateVersionTile(
     val containerColor by
         animateColorAsState(
             targetValue = if (emphasized) colors.primary else colors.surfaceContainerLowest,
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "updateTileContainer",
         )
     val contentColor by
         animateColorAsState(
             targetValue = if (emphasized) colors.onPrimary else colors.onSurface,
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "updateTileContent",
         )
     val labelColor by
         animateColorAsState(
             targetValue = if (emphasized) colors.onPrimary else colors.onSurfaceVariant,
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "updateTileLabel",
         )
 
@@ -922,7 +922,7 @@ private fun UpdateAvailableSheet(
             if (downloading) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (progress == null) {
-                        KozuInlineLoading()
+                        InlineLoading()
                     } else {
                         LinearProgressIndicator(
                             progress = { progress },

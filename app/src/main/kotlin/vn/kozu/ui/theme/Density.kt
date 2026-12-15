@@ -18,7 +18,7 @@ val isCompactLayout: Boolean
     @Composable @ReadOnlyComposable get() = LocalUiDensity.current.compactRows
 
 @Composable
-fun ProvideKozuDensity(
+fun ProvideDensity(
     prefs: AppearancePrefs,
     content: @Composable () -> Unit,
 ) {

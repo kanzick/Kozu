@@ -325,7 +325,7 @@ fun BeatmapInfoSheet(
                 }
 
                 else -> {
-                    KozuLoading()
+                    Loading()
                 }
             }
             if (info?.isReduced == true) {

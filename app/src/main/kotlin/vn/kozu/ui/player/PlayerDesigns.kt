@@ -98,8 +98,8 @@ import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.WavySlider
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.loopingMarquee
-import vn.kozu.ui.components.rememberKozuHaptics
-import vn.kozu.ui.theme.KozuCookies
+import vn.kozu.ui.components.rememberHaptics
+import vn.kozu.ui.theme.Cookies
 import vn.kozu.util.AppStrings
 import vn.kozu.util.formatTime
 
@@ -191,7 +191,7 @@ private fun DesignColumn(
 @Composable
 private fun Modifier.playerSwipe(ui: PlayerUi): Modifier {
     if (!ui.artworkSwipe) return this
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val latest by rememberUpdatedState(ui)
     return this.pointerInput(Unit) {
         var dx = 0f
@@ -510,7 +510,7 @@ private fun PlayKey(
     modifier: Modifier = Modifier,
     iconSize: Dp = 38.dp,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     Surface(
         modifier =
             modifier.size(width, height).bounceClick(pressedScale = 0.95f) {
@@ -542,7 +542,7 @@ private fun SkipKey(
     size: Dp = 56.dp,
     iconSize: Dp = 36.dp,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     PlainBtn(
         icon = at(if (next) R.drawable.at_skip_next else R.drawable.at_skip_previous),
         description =
@@ -1043,7 +1043,7 @@ private fun PillKey(
     height: Dp,
     p: Pal,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     Btn(
         icon,
         description,
@@ -1706,7 +1706,7 @@ private fun TrayKey(
     shape: Shape,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val c = MaterialTheme.colorScheme
     Surface(
         modifier =
@@ -2316,7 +2316,7 @@ private fun EditorialDesign(ui: PlayerUi) {
                 ui,
                 Modifier.weight(1f),
                 hPad = 60.dp,
-                shape = if (ui.useOriginalArtwork) ui.artShape else KozuCookies.Flower8,
+                shape = if (ui.useOriginalArtwork) ui.artShape else Cookies.Flower8,
             )
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(
@@ -2366,7 +2366,7 @@ private fun EditorialDesign(ui: PlayerUi) {
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val haptics = rememberKozuHaptics()
+                val haptics = rememberHaptics()
                 Surface(
                     modifier =
                         Modifier.weight(1f).height(80.dp).bounceClick(pressedScale = 0.97f) {

@@ -114,7 +114,7 @@ private fun attributions() =
             name = AppStrings.get(R.string.s_osu_api_and_assets),
             license = AppStrings.get(R.string.s_third_party_terms_and_creator_rights),
             description =
-                AppStrings.get(R.string.kozu_accesses_beatmap_metadata_covers_and_previews_f),
+                AppStrings.get(R.string.app_accesses_beatmap_metadata_covers_and_previews_f),
             url = "https://osu.ppy.sh/docs/index.html",
         ),
         AttributionEntry(

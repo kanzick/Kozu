@@ -65,7 +65,7 @@ import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.loopingMarquee
-import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.util.AppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +91,7 @@ fun QueueSheet(
 ) {
     val settings = LocalAppSettings.current
     val showHistory = settings.showQueueHistory
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
     var locked by rememberSaveable { mutableStateOf(true) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -493,7 +493,7 @@ private fun QueueKey(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     Surface(
         modifier =
             modifier.height(72.dp).bounceClick(pressedScale = 0.97f) {

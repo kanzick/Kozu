@@ -65,9 +65,9 @@ import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
-import vn.kozu.ui.components.rememberKozuSheetState
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.theme.MorphShape
+import vn.kozu.ui.theme.Motion
 
 @Composable
 internal fun GlyphBadge(
@@ -142,7 +142,7 @@ internal fun LimitSheet(
     onApply: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberKozuSheetState()
+    val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
     var pending by remember { mutableIntStateOf(selected) }
     GlassModalBottomSheet(
@@ -230,7 +230,7 @@ internal fun SettingRow(
         animateColorAsState(
             targetValue =
                 if (highlighted) colors.secondaryContainer else colors.surfaceContainerLow,
-            animationSpec = KozuMotion.effects(),
+            animationSpec = Motion.effects(),
             label = "settingRowContainer",
         )
     val bring = remember { BringIntoViewRequester() }

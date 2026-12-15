@@ -34,7 +34,7 @@ import java.time.Instant
 import vn.kozu.R
 import vn.kozu.data.update.ReleaseEntry
 import vn.kozu.data.update.ReleasesResult
-import vn.kozu.ui.components.KozuLoading
+import vn.kozu.ui.components.Loading
 
 @Composable
 fun ChangelogPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -58,7 +58,7 @@ fun ChangelogPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         val current = result
         when {
             current == null -> {
-                item(key = "loading") { KozuLoading() }
+                item(key = "loading") { Loading() }
             }
 
             current.releases.isEmpty() -> {

@@ -239,7 +239,7 @@ class PersonViewModel(
         }
 
     companion object {
-        private const val TAG = "KozuPerson"
+        private const val TAG = "Person"
 
         fun factory(
             kind: PersonKind,

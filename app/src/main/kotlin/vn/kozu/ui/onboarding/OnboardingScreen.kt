@@ -109,7 +109,7 @@ import vn.kozu.domain.model.AppLanguage
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
-import vn.kozu.ui.components.rememberKozuSheetState
+import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppLocaleManager
 
@@ -408,7 +408,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             GlassModalBottomSheet(
                 onDismissRequest = { languageSheetExpanded = false },
                 dragHandle = { SheetHandle() },
-                sheetState = rememberKozuSheetState(),
+                sheetState = rememberSheetState(),
                 containerColor = colors.surfaceContainerLow,
             ) {
                 Column(

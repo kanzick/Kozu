@@ -78,7 +78,7 @@ fun AppTheme(
         remember(expressive) {
             if (expressive) MotionScheme.expressive() else MotionScheme.standard()
         }
-    val shapes = remember(expressive) { if (expressive) KozuShapes else Shapes() }
+    val shapes = remember(expressive) { if (expressive) AppShapes else Shapes() }
     val scheme = animatedScheme(target)
 
     MaterialExpressiveTheme(
@@ -87,7 +87,7 @@ fun AppTheme(
         shapes = shapes,
         typography = typography,
     ) {
-        ProvideKozuDensity(appearance, content)
+        ProvideDensity(appearance, content)
     }
 }
 

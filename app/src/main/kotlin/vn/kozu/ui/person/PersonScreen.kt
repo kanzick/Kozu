@@ -48,10 +48,10 @@ import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.ui.components.CenteredHeader
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderAction
-import vn.kozu.ui.components.KozuLoading
-import vn.kozu.ui.components.KozuRefreshBox
+import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
+import vn.kozu.ui.components.RefreshBox
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
@@ -118,14 +118,14 @@ fun PersonScreen(
             )
         }
 
-        KozuRefreshBox(
+        RefreshBox(
             isRefreshing = ui.isRefreshing,
             onRefresh = viewModel::refresh,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             when {
                 ui.isLoading -> {
-                    KozuLoading()
+                    Loading()
                 }
 
                 ui.items.isEmpty() -> {
@@ -221,7 +221,7 @@ fun PersonScreen(
                                 onClick = { actions.play(ui.items, index) },
                             )
                         }
-                        if (ui.isLoadingMore) item(key = "more") { KozuLoading() }
+                        if (ui.isLoadingMore) item(key = "more") { Loading() }
                     }
                 }
             }

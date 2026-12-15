@@ -126,12 +126,12 @@ import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.Slider
-import vn.kozu.ui.components.rememberKozuHaptics
-import vn.kozu.ui.components.rememberKozuSheetState
+import vn.kozu.ui.components.rememberHaptics
+import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.tonalBackdrop
-import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.MorphShape
+import vn.kozu.ui.theme.Motion
 
 val LocalSettingsHighlight = compositionLocalOf<String?> { null }
 
@@ -272,7 +272,7 @@ private fun <T> prefSpec(): androidx.compose.animation.core.FiniteAnimationSpec<
     if (LocalPerformanceMode.current) {
         androidx.compose.animation.core.snap()
     } else {
-        KozuMotion.press()
+        Motion.press()
     }
 
 @Composable
@@ -495,11 +495,11 @@ fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: 
                     if (performance) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                        (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
-                            fadeIn(KozuMotion.effects<Float>())) togetherWith
-                            (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
-                                fadeOut(KozuMotion.effects<Float>())) using
-                            SizeTransform(clip = false) { _, _ -> KozuMotion.spatial<IntSize>() }
+                        (slideInVertically(Motion.press<IntOffset>()) { it / 2 } +
+                            fadeIn(Motion.effects<Float>())) togetherWith
+                            (slideOutVertically(Motion.press<IntOffset>()) { -it / 2 } +
+                                fadeOut(Motion.effects<Float>())) using
+                            SizeTransform(clip = false) { _, _ -> Motion.spatial<IntSize>() }
                     }
                 },
                 label = "prefValueChip",
@@ -560,7 +560,7 @@ internal fun PrefSwitch(
     setting: Setting? = null,
     enabled: Boolean = true,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     PrefItem(
         title = title,
         modifier = modifier,
@@ -591,10 +591,10 @@ internal fun PrefSwitchControl(checked: Boolean, enabled: Boolean) {
                     if (performance) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                        (fadeIn(KozuMotion.effects<Float>()) +
-                            scaleIn(KozuMotion.press<Float>(), initialScale = 0.4f)) togetherWith
-                            (fadeOut(KozuMotion.effects<Float>()) +
-                                scaleOut(KozuMotion.press<Float>(), targetScale = 0.4f))
+                        (fadeIn(Motion.effects<Float>()) +
+                            scaleIn(Motion.press<Float>(), initialScale = 0.4f)) togetherWith
+                            (fadeOut(Motion.effects<Float>()) +
+                                scaleOut(Motion.press<Float>(), targetScale = 0.4f))
                     }
                 },
                 label = "prefSwitchThumb",
@@ -662,7 +662,7 @@ private fun <T> SelectionSheet(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberKozuSheetState()
+    val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
     val colors = prefSheetColors()
     val listState =
@@ -743,7 +743,7 @@ private fun <T> MultiSelectionSheet(
     onApply: (Set<T>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberKozuSheetState()
+    val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
     val colors = prefSheetColors()
     var draft by remember(selected) { mutableStateOf(selected) }
@@ -1207,7 +1207,7 @@ fun SettingsSection(
                 Modifier.fillMaxWidth()
                     .then(
                         if (performance) Modifier
-                        else Modifier.animateContentSize(KozuMotion.spatial<IntSize>()),
+                        else Modifier.animateContentSize(Motion.spatial<IntSize>()),
                     )
                     .padding(horizontal = GroupInset),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),

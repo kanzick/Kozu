@@ -51,9 +51,9 @@ class MainActivity : ComponentActivity() {
                 .getBoolean("amoled", false)
         setTheme(
             when {
-                dark && amoled -> R.style.Theme_Kozu_PureBlack
-                dark -> R.style.Theme_Kozu_Dark
-                else -> R.style.Theme_Kozu_Light
+                dark && amoled -> R.style.Theme_App_PureBlack
+                dark -> R.style.Theme_App_Dark
+                else -> R.style.Theme_App_Light
             },
         )
     }

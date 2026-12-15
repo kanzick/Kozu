@@ -45,7 +45,7 @@ internal constructor(
     }
 
     private companion object {
-        const val TAG = "KozuShizuku"
+        const val TAG = "Shizuku"
     }
 }
 
@@ -60,7 +60,7 @@ enum class ShizukuState {
 object ShizukuAccess {
     const val MANAGER_PACKAGE = "moe.shizuku.privileged.api"
     const val DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
-    private const val TAG = "KozuShizuku"
+    private const val TAG = "Shizuku"
     private const val API_PERMISSION = "moe.shizuku.manager.permission.API_V23"
     private const val REQUEST_CODE = 4217
     private const val SERVICE_TIMEOUT_MS = 12_000L
@@ -398,12 +398,12 @@ internal constructor(
         onProgress: (Long) -> Unit,
     ) {
         withContext(Dispatchers.IO) {
-            Log.i("KozuShizuku", "Opening osu!lazer Realm through Shizuku UserService")
+            Log.i("Shizuku", "Opening osu!lazer Realm through Shizuku UserService")
             val descriptor =
                 try {
                     connection.service.openFile("$root/$LAZER_DATABASE_NAME")
                 } catch (error: RemoteException) {
-                    Log.e("KozuShizuku", "Remote openFile(client.realm) failed", error)
+                    Log.e("Shizuku", "Remote openFile(client.realm) failed", error)
                     throw LazerAccessException(
                         LazerAccessProblem.SHIZUKU_SERVICE,
                         error.message,
@@ -413,7 +413,7 @@ internal constructor(
             ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
                 copyStreamTo(input, target, onProgress)
             }
-            Log.i("KozuShizuku", "client.realm copied bytes=${target.length()}")
+            Log.i("Shizuku", "client.realm copied bytes=${target.length()}")
         }
     }
 
@@ -425,7 +425,7 @@ internal constructor(
                     ParcelFileDescriptor.AutoCloseInputStream(it)
                 }
             } catch (error: RemoteException) {
-                Log.w("KozuShizuku", "Remote openFile failed for a beatmap asset", error)
+                Log.w("Shizuku", "Remote openFile failed for a beatmap asset", error)
                 null
             }
         }

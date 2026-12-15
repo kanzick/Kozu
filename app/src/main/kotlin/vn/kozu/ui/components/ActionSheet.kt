@@ -45,7 +45,7 @@ data class SheetItem(
 
 @Composable
 fun ActionSheet(title: String?, actions: List<SheetItem>, onDismiss: () -> Unit) {
-    val sheetState = rememberKozuSheetState()
+    val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     val dismiss: () -> Unit = {

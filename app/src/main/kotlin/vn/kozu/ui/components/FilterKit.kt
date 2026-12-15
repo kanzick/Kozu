@@ -39,7 +39,7 @@ import vn.kozu.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KozuFilterSheet(
+fun FilterSheet(
     title: String,
     resetEnabled: Boolean,
     onReset: () -> Unit,

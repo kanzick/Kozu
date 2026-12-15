@@ -749,10 +749,10 @@
     <string name="keep_full_beatmap">Keep full beatmap</string>
     <string name="keep_the_full_osz_file_for_gameplay">Keep the full .osz file for gameplay.</string>
     <string name="kozu">Kozu</string>
-    <string name="kozu_accesses_beatmap_metadata_covers_and_previews_f">Kozu accesses beatmap metadata, covers and previews from osu!. Beatmap audio and artwork remain owned by their respective creators; Kozu does not claim ownership.</string>
-    <string name="kozu_is_an_unofficial_fan_project_and_is_not_affilia">Kozu is an unofficial fan project and is not affiliated with or endorsed by ppy Pty Ltd. osu! is a trademark of ppy Pty Ltd.</string>
-    <string name="kozu_unrestricted">Kozu is unrestricted</string>
-    <string name="kozu_updates">Kozu updates</string>
+    <string name="app_accesses_beatmap_metadata_covers_and_previews_f">Kozu accesses beatmap metadata, covers and previews from osu!. Beatmap audio and artwork remain owned by their respective creators; Kozu does not claim ownership.</string>
+    <string name="app_is_an_unofficial_fan_project_and_is_not_affilia">Kozu is an unofficial fan project and is not affiliated with or endorsed by ppy Pty Ltd. osu! is a trademark of ppy Pty Ltd.</string>
+    <string name="app_unrestricted">Kozu is unrestricted</string>
+    <string name="app_updates">Kozu updates</string>
     <string name="leaderboard">Leaderboard</string>
     <string name="leave_blank_to_use_your_osu_username">Leave blank to use your osu! username</string>
     <string name="licenses">Licenses</string>

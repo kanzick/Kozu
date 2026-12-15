@@ -30,7 +30,7 @@ import java.text.DateFormat
 import java.util.Date
 import vn.kozu.R
 import vn.kozu.ui.components.GlassAlertDialog
-import vn.kozu.ui.components.KozuInlineLoading
+import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
 
@@ -134,7 +134,7 @@ fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     if (syncing) {
                         {
                             Spacer(Modifier.height(10.dp))
-                            KozuInlineLoading()
+                            InlineLoading()
                         }
                     } else {
                         null

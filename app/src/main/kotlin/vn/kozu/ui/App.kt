@@ -144,8 +144,8 @@ import vn.kozu.ui.search.SearchScreen
 import vn.kozu.ui.settings.SettingsScreen
 import vn.kozu.ui.theme.AppTheme
 import vn.kozu.ui.theme.ArtworkPalette
-import vn.kozu.ui.theme.KozuMotion
-import vn.kozu.ui.theme.KozuTransitions
+import vn.kozu.ui.theme.Motion
+import vn.kozu.ui.theme.Transitions
 import vn.kozu.ui.theme.rememberWallpaperSeed
 import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
@@ -263,7 +263,7 @@ private fun AppContent() {
                 controller.isAppearanceLightNavigationBars = !dark
             }
         }
-        KozuShell(container = container, settings = settings)
+        AppShell(container = container, settings = settings)
     }
 }
 
@@ -273,7 +273,7 @@ private val AppSettings.glassActive: Boolean
 private fun MutableTransitionState<Boolean>.isFullyShown(): Boolean = currentState && targetState
 
 @Composable
-private fun KozuShell(container: AppContainer, settings: AppSettings) {
+private fun AppShell(container: AppContainer, settings: AppSettings) {
     val context = LocalContext.current
     val playback = container.playback
     val scope = rememberCoroutineScope()
@@ -762,7 +762,7 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
                     ) {
                         AnimatedVisibility(
                             visible = state.current != null,
-                            enter = slideInVertically(KozuMotion.spatial()) { it } + fadeIn(),
+                            enter = slideInVertically(Motion.spatial()) { it } + fadeIn(),
                             exit = slideOutVertically { it } + fadeOut(),
                         ) {
                             state.current?.let { beatmap ->
@@ -833,8 +833,8 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
 
                 AnimatedVisibility(
                     visibleState = allBeatmapsVisibility,
-                    enter = KozuTransitions.pageEnter,
-                    exit = KozuTransitions.pageExit,
+                    enter = Transitions.pageEnter,
+                    exit = Transitions.pageExit,
                 ) {
                     AllBeatmapsScreen(
                         onBack = ::closeAllBeatmaps,
@@ -851,8 +851,8 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
 
                 AnimatedVisibility(
                     visibleState = statsVisibility,
-                    enter = KozuTransitions.pageEnter,
-                    exit = KozuTransitions.pageExit,
+                    enter = Transitions.pageEnter,
+                    exit = Transitions.pageExit,
                 ) {
                     val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
                         androidx.lifecycle.viewmodel.compose.viewModel(
@@ -869,8 +869,8 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
 
                 AnimatedVisibility(
                     visibleState = newsVisibility,
-                    enter = KozuTransitions.pageEnter,
-                    exit = KozuTransitions.pageExit,
+                    enter = Transitions.pageEnter,
+                    exit = Transitions.pageExit,
                 ) {
                     vn.kozu.ui.news.NewsScreen(onBack = { newsOpen = false }, container = container)
                 }
@@ -880,7 +880,7 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
 
             AnimatedVisibility(
                 visibleState = playerVisibility,
-                enter = slideInVertically(KozuMotion.spatial()) { it } + fadeIn(),
+                enter = slideInVertically(Motion.spatial()) { it } + fadeIn(),
                 exit = slideOutVertically(tween(260)) { it } + fadeOut(),
             ) {
                 state.current?.let { beatmap ->
@@ -947,8 +947,8 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
 
             AnimatedVisibility(
                 visibleState = personVisibility,
-                enter = KozuTransitions.pageEnter,
-                exit = KozuTransitions.pageExit,
+                enter = Transitions.pageEnter,
+                exit = Transitions.pageExit,
             ) {
                 CompositionLocalProvider(LocalOverlayBottomInset provides overlayMiniInset) {
                     PersonScreen(
@@ -968,7 +968,7 @@ private fun KozuShell(container: AppContainer, settings: AppSettings) {
                         ((personName != null && (!playerOpen || personOnTopOfPlayer)) ||
                             (overlayScreenOpen && !playerOpen)),
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = fadeIn(tween(160)) + slideInVertically(KozuMotion.spatial()) { it / 2 },
+                enter = fadeIn(tween(160)) + slideInVertically(Motion.spatial()) { it / 2 },
                 exit = fadeOut(tween(120)) + slideOutVertically { it / 2 },
             ) {
                 Column(
@@ -1148,7 +1148,7 @@ private fun TabHost(selected: NavigationTab, content: @Composable (NavigationTab
         targetState = selected,
         modifier = Modifier.fillMaxSize(),
         transitionSpec = {
-            KozuTransitions.axis(forward = targetState.ordinal > initialState.ordinal)
+            Transitions.axis(forward = targetState.ordinal > initialState.ordinal)
         },
         label = "appTabs",
     ) { tab ->

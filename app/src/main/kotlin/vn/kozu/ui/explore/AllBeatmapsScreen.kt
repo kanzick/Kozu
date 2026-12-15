@@ -87,7 +87,7 @@ import vn.kozu.ui.components.CenteredHeader
 import vn.kozu.ui.components.DifficultyStrip
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderAction
-import vn.kozu.ui.components.KozuLoading
+import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalDownloads
 import vn.kozu.ui.components.LocalFavoriteIds
@@ -315,7 +315,7 @@ fun AllBeatmapsScreen(
                 when {
                     ui.isLoading && ui.items.isEmpty() -> {
                         item(key = "browse-loading") {
-                            KozuLoading()
+                            Loading()
                         }
                     }
 
@@ -830,7 +830,7 @@ private fun BrowsePagination(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (loadingMore) {
-            KozuLoading()
+            Loading()
         } else if (loadMoreError != null) {
             Text(
                 loadMoreError,

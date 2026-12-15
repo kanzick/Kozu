@@ -60,7 +60,7 @@ class LazerFileService : ILazerFileService.Stub() {
         )
 
     private companion object {
-        const val TAG = "KozuShizukuService"
+        const val TAG = "ShizukuService"
         const val DATABASE_NAME = "client.realm"
         const val LAZER_PACKAGE = "sh.ppy.osulazer"
     }

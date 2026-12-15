@@ -109,8 +109,8 @@ import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassContentColor
-import vn.kozu.ui.theme.KozuMotion
 import vn.kozu.ui.theme.MorphShape
+import vn.kozu.ui.theme.Motion
 
 internal object HubDimens {
     val ScreenPadding = 16.dp
@@ -186,7 +186,7 @@ internal fun Modifier.hubReveal(state: HubRevealState, key: Any, order: Int): Mo
             if (state.initialPass) {
                 delay(order.coerceIn(0, HubDimens.RevealMaxSteps) * HubDimens.RevealStaggerMillis)
             }
-            progress.animateTo(1f, KozuMotion.spatial<Float>())
+            progress.animateTo(1f, Motion.spatial<Float>())
         }
     }
 
@@ -226,7 +226,7 @@ internal fun rememberHubFlash(setting: Setting?, bring: BringIntoViewRequester):
 
 @Composable
 private fun <T> hubSpec(): FiniteAnimationSpec<T> =
-    if (LocalPerformanceMode.current) snap() else KozuMotion.press()
+    if (LocalPerformanceMode.current) snap() else Motion.press()
 
 @Composable
 internal fun HubScaffold(

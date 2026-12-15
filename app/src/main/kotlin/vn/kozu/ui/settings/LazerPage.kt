@@ -63,7 +63,7 @@ import vn.kozu.data.lazer.ExportCandidate
 import vn.kozu.data.lazer.LazerExporter
 import vn.kozu.data.lazer.LazerImportState
 import vn.kozu.ui.components.GlassModalBottomSheet
-import vn.kozu.ui.components.KozuInlineLoading
+import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.sheetContentMaxHeight
@@ -164,7 +164,7 @@ private fun ImportProgressCard(shape: Shape, state: LazerImportState, onClear: (
                         stringResource(R.string.lazer_progress_scanning),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    KozuInlineLoading()
+                    InlineLoading()
                 }
 
                 state.running -> {

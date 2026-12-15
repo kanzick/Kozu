@@ -43,7 +43,7 @@ import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.toShape
 import vn.kozu.ui.components.tonalBackdrop
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.Motion
 import vn.kozu.util.AppStrings
 
 @Composable
@@ -98,7 +98,7 @@ fun PlayerScreen(
     val coverScale by
         animateFloatAsState(
             targetValue = if (state.isPlaying) 1f else 0.98f,
-            animationSpec = KozuMotion.spatial(),
+            animationSpec = Motion.spatial(),
             label = "coverScale",
         )
 

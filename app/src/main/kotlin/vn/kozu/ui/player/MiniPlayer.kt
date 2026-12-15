@@ -89,7 +89,7 @@ import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.liquidGlass
 import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.playbackIconVector
-import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.resolveArtworkShape
 import vn.kozu.ui.components.toShape
 import vn.kozu.util.AppStrings
@@ -204,7 +204,7 @@ fun MiniPlayer(
     val settings = LocalAppSettings.current
     val prefs = settings.appearance
     val palette = miniPalette(prefs.miniColors)
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val performanceMode = LocalPerformanceMode.current
     val scope = rememberCoroutineScope()
 
@@ -950,7 +950,7 @@ private fun MiniControls(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     val playIcon = playbackIconVector(LocalAppSettings.current.playbackIcon, isPlaying)
     if (showSkip) {
         MiniButton(

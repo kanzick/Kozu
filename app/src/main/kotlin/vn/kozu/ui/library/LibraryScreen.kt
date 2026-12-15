@@ -164,14 +164,14 @@ import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.popupContainerColor
-import vn.kozu.ui.components.rememberKozuSheetState
+import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.settings.formatBytes
-import vn.kozu.ui.theme.KozuCookies
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.Cookies
+import vn.kozu.ui.theme.Motion
 import vn.kozu.ui.theme.isCompactLayout
 
 private const val PAGER_PAGES = 1_000_000
@@ -1124,7 +1124,7 @@ private fun SortSheet(
     onDismiss: () -> Unit,
 ) {
     GlassModalBottomSheet(
-        sheetState = rememberKozuSheetState(),
+        sheetState = rememberSheetState(),
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -1580,7 +1580,7 @@ private fun LibraryTabTiles(
             val corner by
                 animateDpAsState(
                     targetValue = if (isSelected && !glass) 28.dp else 18.dp,
-                    animationSpec = KozuMotion.spatial(),
+                    animationSpec = Motion.spatial(),
                     label = "tileCorner",
                 )
             val tileShape = RoundedCornerShape(corner)
@@ -1646,7 +1646,7 @@ private fun TrackCollection(
             icon = emptyIcon,
             title = emptyTitle,
             message = emptyMessage,
-            shape = KozuCookies.Soft9,
+            shape = Cookies.Soft9,
             modifier = Modifier.padding(top = 32.dp),
         )
         return
@@ -1798,7 +1798,7 @@ private fun PlaylistGrid(
             icon = Icons.AutoMirrored.Rounded.QueueMusic,
             title = stringResource(R.string.no_playlists_yet),
             message = stringResource(R.string.create_a_playlist_then_add_beatmaps_from_the_track_m),
-            shape = KozuCookies.Bold6,
+            shape = Cookies.Bold6,
             modifier = Modifier.padding(top = 32.dp),
             action = {
                 PillButton(Icons.Rounded.Add, stringResource(R.string.new_playlist), onCreate)
@@ -1981,7 +1981,7 @@ private fun PlaylistDetail(
                 title = stringResource(R.string.empty_playlist),
                 message =
                     stringResource(R.string.use_the_menu_on_any_song_and_choose_add_to_playlist),
-                shape = KozuCookies.Flower8,
+                shape = Cookies.Flower8,
                 modifier = Modifier.padding(top = 24.dp),
             )
         } else {
@@ -2131,7 +2131,7 @@ private fun DownloadsPane(
             icon = Icons.Rounded.Download,
             title = stringResource(R.string.nothing_offline_yet),
             message = stringResource(R.string.download_songs_from_the_menu_to_play_them_without_in),
-            shape = KozuCookies.Clover4,
+            shape = Cookies.Clover4,
             modifier = Modifier.padding(top = 32.dp),
         )
         return
@@ -2330,7 +2330,7 @@ private fun LocalPane(
                                 if (hasPermission) R.string.local_empty_message
                                 else R.string.local_permission_message,
                             ),
-                        shape = KozuCookies.Soft9,
+                        shape = Cookies.Soft9,
                         modifier = Modifier.padding(top = 32.dp),
                     )
                 }
@@ -2416,7 +2416,7 @@ private fun LocalFoldersSheet(
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
-        sheetState = rememberKozuSheetState(),
+        sheetState = rememberSheetState(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(

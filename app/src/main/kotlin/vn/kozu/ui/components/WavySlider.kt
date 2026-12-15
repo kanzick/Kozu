@@ -35,7 +35,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import vn.kozu.domain.model.SliderStyle
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.Motion
 
 @Composable
 fun WavySlider(
@@ -60,7 +60,7 @@ fun WavySlider(
         animateFloatAsState(
             targetValue =
                 if (animated && isPlaying && !dragging && style == SliderStyle.WAVY) 1f else 0f,
-            animationSpec = KozuMotion.spatial(),
+            animationSpec = Motion.spatial(),
             label = "waveAmplitude",
         )
     val pressScale by

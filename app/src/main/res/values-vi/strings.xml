@@ -744,10 +744,10 @@
     <string name="keep_full_beatmap">Lưu toàn bộ beatmap</string>
     <string name="keep_the_full_osz_file_for_gameplay">Giữ toàn bộ tệp .osz để chơi trong chế độ game.</string>
     <string name="kozu">Kozu</string>
-    <string name="kozu_accesses_beatmap_metadata_covers_and_previews_f">Kozu lấy siêu dữ liệu beatmap, ảnh bìa và bản nghe thử từ osu!. Âm thanh và hình ảnh beatmap vẫn thuộc quyền sở hữu của tác giả tương ứng; Kozu không nhận quyền sở hữu.</string>
-    <string name="kozu_is_an_unofficial_fan_project_and_is_not_affilia">Kozu là dự án do người hâm mộ phát triển, không liên kết hoặc được ppy Pty Ltd chứng thực. osu! là nhãn hiệu của ppy Pty Ltd.</string>
-    <string name="kozu_unrestricted">Kozu không bị giới hạn</string>
-    <string name="kozu_updates">Cập nhật Kozu</string>
+    <string name="app_accesses_beatmap_metadata_covers_and_previews_f">Kozu lấy siêu dữ liệu beatmap, ảnh bìa và bản nghe thử từ osu!. Âm thanh và hình ảnh beatmap vẫn thuộc quyền sở hữu của tác giả tương ứng; Kozu không nhận quyền sở hữu.</string>
+    <string name="app_is_an_unofficial_fan_project_and_is_not_affilia">Kozu là dự án do người hâm mộ phát triển, không liên kết hoặc được ppy Pty Ltd chứng thực. osu! là nhãn hiệu của ppy Pty Ltd.</string>
+    <string name="app_unrestricted">Kozu không bị giới hạn</string>
+    <string name="app_updates">Cập nhật Kozu</string>
     <string name="leaderboard">Bảng xếp hạng</string>
     <string name="leave_blank_to_use_your_osu_username">Để trống để dùng tên người dùng osu!</string>
     <string name="licenses">Giấy phép</string>

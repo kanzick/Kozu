@@ -67,7 +67,7 @@ import vn.kozu.R
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.GlassAlertDialog
-import vn.kozu.ui.components.KozuInlineLoading
+import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
@@ -163,7 +163,7 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         if (loading) {
                             {
                                 Spacer(Modifier.height(10.dp))
-                                KozuInlineLoading()
+                                InlineLoading()
                             }
                         } else {
                             null
@@ -322,7 +322,7 @@ private fun OAuthCredentialsDialog(
                 when (val current = verify) {
                     VerifyState.Checking -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            KozuInlineLoading()
+                            InlineLoading()
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = stringResource(R.string.checking),

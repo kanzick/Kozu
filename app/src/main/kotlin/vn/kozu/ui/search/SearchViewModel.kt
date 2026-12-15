@@ -250,7 +250,7 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
         }
 
     companion object {
-        private const val TAG = "KozuSearch"
+        private const val TAG = "Search"
         val Factory = containerFactory { SearchViewModel(it) }
     }
 }

@@ -80,7 +80,7 @@ import vn.kozu.R
 import vn.kozu.data.update.Contributor
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.ui.components.GlassAlertDialog
-import vn.kozu.ui.components.KozuInlineLoading
+import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.onboarding.LocalReplayOnboarding
@@ -276,8 +276,7 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
         }
         item(key = "disclaimer") {
             Text(
-                text =
-                    stringResource(R.string.kozu_is_an_unofficial_fan_project_and_is_not_affilia),
+                text = stringResource(R.string.app_is_an_unofficial_fan_project_and_is_not_affilia),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -598,7 +597,7 @@ private fun ContributorsCard(
                     Modifier.fillMaxWidth().padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    KozuInlineLoading()
+                    InlineLoading()
                 }
             }
 

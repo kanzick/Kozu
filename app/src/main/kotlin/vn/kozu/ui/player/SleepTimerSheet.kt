@@ -47,7 +47,7 @@ import vn.kozu.player.SleepTimer
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.bounceClick
-import vn.kozu.ui.components.rememberKozuHaptics
+import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.components.transformTextInput
@@ -64,7 +64,7 @@ fun SleepTimerSheet(
     onEndOfTrack: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val haptics = rememberKozuHaptics()
+    val haptics = rememberHaptics()
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var custom by remember { mutableStateOf("") }
     val customState = rememberSyncedTextFieldState(custom) { custom = it }

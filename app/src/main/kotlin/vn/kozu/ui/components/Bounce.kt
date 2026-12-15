@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import vn.kozu.ui.theme.KozuMotion
+import vn.kozu.ui.theme.Motion
 
 @Composable
 fun Modifier.bounceClick(
@@ -22,7 +22,7 @@ fun Modifier.bounceClick(
     val scale by
         animateFloatAsState(
             targetValue = if (pressed && enabled) pressedScale else 1f,
-            animationSpec = KozuMotion.press(),
+            animationSpec = Motion.press(),
             label = "bounceScale",
         )
     return this.graphicsLayer {

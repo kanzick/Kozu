@@ -87,9 +87,9 @@ import vn.kozu.data.lazer.shizuku.ShizukuAccess
 import vn.kozu.data.lazer.shizuku.ShizukuState
 import vn.kozu.ui.components.DirectionChip
 import vn.kozu.ui.components.FilterSection
+import vn.kozu.ui.components.FilterSheet
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.HeaderAction
-import vn.kozu.ui.components.KozuFilterSheet
 import vn.kozu.ui.components.MultiChoiceChips
 import vn.kozu.ui.components.SearchField
 import vn.kozu.ui.components.SheetHandle
@@ -187,7 +187,7 @@ internal fun LazerLibrarySheet(
                 throw e
             } catch (e: Throwable) {
                 source?.close()
-                Log.e("KozuLazerLibrary", "Failed to read osu!lazer library", e)
+                Log.e("LazerLibrary", "Failed to read osu!lazer library", e)
                 error = accessMessage(context, e)
                 stage = LibraryStage.Sources
             }
@@ -703,7 +703,7 @@ private fun LazerFilterSheet(
 ) {
     var draft by remember(initial) { mutableStateOf(initial) }
     val reset = LazerLibraryFilter(query = initial.query)
-    KozuFilterSheet(
+    FilterSheet(
         title = stringResource(R.string.filters),
         resetEnabled = draft != reset,
         onReset = { draft = reset },

@@ -61,7 +61,7 @@ import vn.kozu.R
 import vn.kozu.domain.model.SearchCategory
 import vn.kozu.domain.model.SearchSort
 import vn.kozu.ui.components.EmptyState
-import vn.kozu.ui.components.KozuLoading
+import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.ScreenHeader
@@ -239,7 +239,7 @@ fun SearchScreen(
                     SearchPhase.IDLE -> {}
 
                     SearchPhase.LOADING -> {
-                        KozuLoading()
+                        Loading()
                     }
 
                     SearchPhase.DONE -> {
@@ -289,7 +289,7 @@ fun SearchScreen(
                                         },
                                     )
                                 }
-                                if (ui.isLoadingMore) item(key = "more") { KozuLoading() }
+                                if (ui.isLoadingMore) item(key = "more") { Loading() }
                                 if (ui.loadMoreError != null) {
                                     item(key = "more-error") {
                                         TextButton(onClick = viewModel::loadMore) {

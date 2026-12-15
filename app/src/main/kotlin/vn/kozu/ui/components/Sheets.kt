@@ -121,7 +121,7 @@ fun TrackMenuSheet(
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
-        sheetState = rememberKozuSheetState(),
+        sheetState = rememberSheetState(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
@@ -208,7 +208,7 @@ fun PlaylistPickerSheet(
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
-        sheetState = rememberKozuSheetState(),
+        sheetState = rememberSheetState(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(Modifier.navigationBarsPadding()) {
@@ -286,7 +286,7 @@ fun NamePlaylistDialog(
 }
 
 @Composable
-fun rememberKozuSheetState() =
+fun rememberSheetState() =
     rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
