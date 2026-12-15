@@ -244,28 +244,25 @@ fun SearchScreen(
 
                     SearchPhase.DONE -> {
                         if (ui.results.isEmpty()) {
-                            EmptyState(
-                                icon = Icons.Rounded.Search,
-                                title =
-                                    if (ui.error == null)
-                                        AppStrings.get(R.string.s_no_results_found)
-                                    else AppStrings.get(R.string.catalog_unavailable),
-                                message =
-                                    ui.error
-                                        ?: AppStrings.get(
-                                            R.string.s_try_a_different_song_artist_or_mapper,
-                                        ),
-                                action =
-                                    if (ui.error == null) {
-                                        null
-                                    } else {
-                                        ({
-                                            TextButton(onClick = viewModel::retry) {
-                                                Text(stringResource(R.string.retry))
+                            LazyColumn(Modifier.fillMaxSize()) {
+                                item(key = "search-empty") {
+                                    EmptyState(
+                                        icon = Icons.Rounded.Search,
+                                        title =
+                                            if (ui.error == null)
+                                                AppStrings.get(R.string.s_no_results_found)
+                                            else AppStrings.get(R.string.catalog_unavailable),
+                                        message =
+                                            ui.error?.let {
+                                                it + "\n" + AppStrings.get(R.string.pull_to_retry)
                                             }
-                                        })
-                                    },
-                            )
+                                                ?: AppStrings.get(
+                                                    R.string
+                                                        .s_try_a_different_song_artist_or_mapper,
+                                                ),
+                                    )
+                                }
+                            }
                         } else {
                             LazyColumn(
                                 state = listState,
