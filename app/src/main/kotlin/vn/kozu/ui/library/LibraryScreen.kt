@@ -83,7 +83,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -140,12 +139,12 @@ import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
 import vn.kozu.domain.model.Playlist
+import vn.kozu.ui.components.ActionSheet
 import vn.kozu.ui.components.CoverCard
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.GlassAlertDialog
-import vn.kozu.ui.components.GlassDropdownMenu
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalNowPlaying
@@ -156,6 +155,7 @@ import vn.kozu.ui.components.NewsAction
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.SheetItem
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
@@ -940,6 +940,21 @@ private fun LibraryActionRow(
                     }
             }
 
+        if (overflowOpen) {
+            ActionSheet(
+                title = null,
+                actions =
+                    hidden.map { button ->
+                        SheetItem(
+                            label = button.description,
+                            icon = button.icon,
+                            onClick = button.onClick,
+                        )
+                    },
+                onDismiss = { overflowOpen = false },
+            )
+        }
+
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             PillButton(
                 lead.icon,
@@ -952,63 +967,45 @@ private fun LibraryActionRow(
             Spacer(Modifier.weight(1f))
             Box {
                 ConnectedButtonGroup(groupButtons)
-                GlassDropdownMenu(
-                    containerColor = popupContainerColor(),
-                    expanded = addOpen,
-                    onDismissRequest = { addOpen = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.local_add_folder)) },
-                        leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
-                        onClick = {
-                            addOpen = false
-                            onAddFolder()
-                        },
+            }
+        }
+    }
+
+    if (addOpen) {
+        ActionSheet(
+            title = null,
+            actions =
+                buildList {
+                    add(
+                        SheetItem(
+                            label = stringResource(R.string.local_add_folder),
+                            icon = Icons.Rounded.FolderOpen,
+                            onClick = onAddFolder,
+                        ),
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.local_add_files)) },
-                        leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
-                        onClick = {
-                            addOpen = false
-                            onAddFiles()
-                        },
+                    add(
+                        SheetItem(
+                            label = stringResource(R.string.local_add_files),
+                            icon = Icons.Rounded.MusicNote,
+                            onClick = onAddFiles,
+                        ),
                     )
                     if (ui.localFolders.isNotEmpty()) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
+                        add(
+                            SheetItem(
+                                label =
                                     stringResource(
                                         R.string.local_folders_count,
                                         ui.localFolders.size,
                                     ),
-                                )
-                            },
-                            leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
-                            onClick = {
-                                addOpen = false
-                                onManageFolders()
-                            },
+                                icon = Icons.Rounded.Folder,
+                                onClick = onManageFolders,
+                            ),
                         )
                     }
-                }
-                GlassDropdownMenu(
-                    containerColor = popupContainerColor(),
-                    expanded = overflowOpen,
-                    onDismissRequest = { overflowOpen = false },
-                ) {
-                    hidden.forEach { button ->
-                        DropdownMenuItem(
-                            text = { Text(button.description) },
-                            leadingIcon = { Icon(button.icon, contentDescription = null) },
-                            onClick = {
-                                overflowOpen = false
-                                button.onClick()
-                            },
-                        )
-                    }
-                }
-            }
-        }
+                },
+            onDismiss = { addOpen = false },
+        )
     }
 
     if (sortOpen) {
