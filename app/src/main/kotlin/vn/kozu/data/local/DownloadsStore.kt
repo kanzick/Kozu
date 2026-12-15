@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import vn.kozu.data.storage.StorageLocations
 import vn.kozu.domain.model.Beatmap
 
 data class DownloadedSet(
@@ -33,7 +34,9 @@ class DownloadsStore(
 
     val sets: Flow<List<DownloadedSet>> = store.data.map { read(it) }.distinctUntilChanged()
 
-    fun folder(id: Long): File = File(appContext.filesDir, "beatmaps/$id")
+    val locations = StorageLocations(appContext)
+
+    fun folder(id: Long): File = File(locations.beatmapsDirectory(), id.toString())
 
     fun audioPath(set: DownloadedSet): File = File(folder(set.beatmap.id), set.audioFile)
 

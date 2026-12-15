@@ -22,7 +22,9 @@ import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.AppStyle
 import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkQuality
+import vn.kozu.domain.model.BackupSchedule
 import vn.kozu.domain.model.CrossfadeDuration
+import vn.kozu.domain.model.ImportSource
 import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
 import vn.kozu.domain.model.Mirror
@@ -209,6 +211,18 @@ class SettingsStore(context: Context) {
         val autoUpdateCheck = booleanPreferencesKey("auto_update_check")
         val lastUpdateCheck = longPreferencesKey("last_update_check")
         val updateChannel = stringPreferencesKey("update_channel")
+        val updateNotifications = booleanPreferencesKey("update_notifications")
+        val lastNotifiedVersion = stringPreferencesKey("last_notified_version")
+        val scheduledBackup = booleanPreferencesKey("scheduled_backup")
+        val backupSchedule = stringPreferencesKey("backup_schedule")
+        val backupCustomDays = intPreferencesKey("backup_custom_days")
+        val backupDirectory = stringPreferencesKey("backup_directory")
+        val backupOverwrite = booleanPreferencesKey("backup_overwrite")
+        val lastScheduledBackup = longPreferencesKey("last_scheduled_backup")
+        val driveAccount = stringPreferencesKey("drive_account")
+        val driveWifiOnly = booleanPreferencesKey("drive_wifi_only")
+        val lastDriveBackup = longPreferencesKey("last_drive_backup")
+        val importSource = stringPreferencesKey("import_source")
         val libraryTabOrder = stringPreferencesKey("library_tab_order")
         val libraryCustomOrder = stringPreferencesKey("library_custom_order_v1")
         val librarySortMode = stringPreferencesKey("library_sort_mode")
@@ -408,6 +422,18 @@ class SettingsStore(context: Context) {
                         autoUpdateCheck = prefs[Keys.autoUpdateCheck] ?: true,
                         lastUpdateCheckAt = prefs[Keys.lastUpdateCheck] ?: 0L,
                         updateChannel = UpdateChannel.fromKey(prefs[Keys.updateChannel]),
+                        updateNotifications = prefs[Keys.updateNotifications] ?: false,
+                        lastNotifiedVersion = prefs[Keys.lastNotifiedVersion] ?: "",
+                        scheduledBackup = prefs[Keys.scheduledBackup] ?: false,
+                        backupSchedule = BackupSchedule.fromKey(prefs[Keys.backupSchedule]),
+                        backupCustomDays = prefs[Keys.backupCustomDays] ?: 3,
+                        backupDirectory = prefs[Keys.backupDirectory] ?: "",
+                        backupOverwrite = prefs[Keys.backupOverwrite] ?: false,
+                        lastScheduledBackupAt = prefs[Keys.lastScheduledBackup] ?: 0L,
+                        driveAccount = prefs[Keys.driveAccount] ?: "",
+                        driveWifiOnly = prefs[Keys.driveWifiOnly] ?: true,
+                        lastDriveBackupAt = prefs[Keys.lastDriveBackup] ?: 0L,
+                        importSource = ImportSource.fromKey(prefs[Keys.importSource]),
                         showQuickPicks = prefs[Keys.showQuickPicks] ?: true,
                         localAutoScan = prefs[Keys.localAutoScan] ?: true,
                         localMinDurationSec =
@@ -826,6 +852,54 @@ class SettingsStore(context: Context) {
         it[Keys.autoUpdateCheck] = enabled
     }
 
+    suspend fun setUpdateNotifications(enabled: Boolean) = store.edit {
+        it[Keys.updateNotifications] = enabled
+    }
+
+    suspend fun setLastNotifiedVersion(version: String) = store.edit {
+        it[Keys.lastNotifiedVersion] = version
+    }
+
+    suspend fun setScheduledBackup(enabled: Boolean) = store.edit {
+        it[Keys.scheduledBackup] = enabled
+    }
+
+    suspend fun setBackupSchedule(schedule: BackupSchedule) = store.edit {
+        it[Keys.backupSchedule] = schedule.key
+    }
+
+    suspend fun setBackupCustomDays(days: Int) = store.edit {
+        it[Keys.backupCustomDays] = days.coerceIn(1, 365)
+    }
+
+    suspend fun setBackupDirectory(uri: String) = store.edit {
+        it[Keys.backupDirectory] = uri
+    }
+
+    suspend fun setBackupOverwrite(enabled: Boolean) = store.edit {
+        it[Keys.backupOverwrite] = enabled
+    }
+
+    suspend fun setLastScheduledBackup(timeMillis: Long) = store.edit {
+        it[Keys.lastScheduledBackup] = timeMillis
+    }
+
+    suspend fun setDriveAccount(account: String) = store.edit {
+        it[Keys.driveAccount] = account
+    }
+
+    suspend fun setDriveWifiOnly(enabled: Boolean) = store.edit {
+        it[Keys.driveWifiOnly] = enabled
+    }
+
+    suspend fun setLastDriveBackup(timeMillis: Long) = store.edit {
+        it[Keys.lastDriveBackup] = timeMillis
+    }
+
+    suspend fun setImportSource(source: ImportSource) = store.edit {
+        it[Keys.importSource] = source.key
+    }
+
     suspend fun setLastUpdateCheck(timeMillis: Long) = store.edit {
         it[Keys.lastUpdateCheck] = timeMillis
     }
@@ -984,7 +1058,17 @@ class SettingsStore(context: Context) {
     companion object {
         private const val EQUALIZER_BAND_COUNT = 5
         private val SENSITIVE_KEYS =
-            setOf("osu_client_id", "osu_client_secret", "proxy_pass", "proxy_user")
+            setOf(
+                "osu_client_id",
+                "osu_client_secret",
+                "proxy_pass",
+                "proxy_user",
+                "backup_directory",
+                "drive_account",
+                "last_scheduled_backup",
+                "last_drive_backup",
+                "last_notified_version",
+            )
 
         fun initialThemeMode(context: Context): ThemeMode =
             ThemeMode.fromKey(
