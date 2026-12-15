@@ -84,6 +84,7 @@ import vn.kozu.ui.components.tonalBackdrop
 private fun parentOf(page: SettingsPage): SettingsPage =
     when (page) {
         SettingsPage.LICENSES -> SettingsPage.ABOUT
+        SettingsPage.CHANGELOG -> SettingsPage.UPDATES
         SettingsPage.PLAYER_STYLE -> SettingsPage.APPEARANCE
         else -> SettingsPage.ROOT
     }
@@ -140,6 +141,7 @@ fun SettingsScreen(
                     val forward =
                         (initialState == SettingsPage.ROOT && targetState != SettingsPage.ROOT) ||
                             targetState == SettingsPage.LICENSES ||
+                            targetState == SettingsPage.CHANGELOG ||
                             targetState == SettingsPage.PLAYER_STYLE
                     if (forward) {
                         (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 10 } +
@@ -242,7 +244,11 @@ fun SettingsScreen(
                         }
 
                         SettingsPage.UPDATES -> {
-                            UpdatesPage(viewModel, close)
+                            UpdatesPage(
+                                viewModel,
+                                { page = SettingsPage.CHANGELOG },
+                                close,
+                            )
                         }
 
                         SettingsPage.ABOUT -> {
@@ -251,6 +257,10 @@ fun SettingsScreen(
 
                         SettingsPage.LICENSES -> {
                             LicensesPage(close)
+                        }
+
+                        SettingsPage.CHANGELOG -> {
+                            ChangelogPage(viewModel, close)
                         }
                     }
                 }

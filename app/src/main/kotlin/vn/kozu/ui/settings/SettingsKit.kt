@@ -120,14 +120,12 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.ui.components.AutoRefreshBox
-import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.Slider
-import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberKozuHaptics
 import vn.kozu.ui.components.rememberKozuSheetState
 import vn.kozu.ui.components.sheetContentMaxHeight
@@ -804,82 +802,6 @@ private fun <T> MultiSelectionSheet(
     }
 }
 
-@Composable
-private fun SliderDialog(
-    title: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    valueLabel: (Float) -> String,
-    description: String?,
-    onConfirm: (Float) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var draft by remember(value) { mutableFloatStateOf(value) }
-    val performance = LocalPerformanceMode.current
-    GlassAlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = popupContainerColor(),
-        title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AnimatedContent(
-                    targetState = valueLabel(draft),
-                    transitionSpec = {
-                        if (performance) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            (slideInVertically(KozuMotion.press<IntOffset>()) { it / 2 } +
-                                fadeIn(KozuMotion.effects<Float>())) togetherWith
-                                (slideOutVertically(KozuMotion.press<IntOffset>()) { -it / 2 } +
-                                    fadeOut(KozuMotion.effects<Float>())) using
-                                SizeTransform(clip = false) { _, _ ->
-                                    KozuMotion.spatial<IntSize>()
-                                }
-                        }
-                    },
-                    contentAlignment = Alignment.Center,
-                    label = "prefSliderValue",
-                ) { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
-                }
-                if (!description.isNullOrBlank()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.height(20.dp))
-                Slider(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    valueRange = range,
-                    steps = steps,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentDescription = title,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(draft) }) { Text(stringResource(R.string.done)) }
-        },
-    )
-}
-
 class SettingsGroupScope {
     internal val entries = mutableListOf<@Composable (Shape) -> Unit>()
 
@@ -1193,35 +1115,38 @@ private fun PrefSlider(
     enabled: Boolean,
     onChange: (Float) -> Unit,
 ) {
-    var open by rememberSaveable { mutableStateOf(false) }
+    var draft by remember(value) { mutableFloatStateOf(value) }
     PrefItem(
         title = title,
         description = description,
         icon = icon,
         setting = setting,
         enabled = enabled,
-        onClick = { open = true },
-        trailing = { PrefChevron() },
+        trailing = {
+            Text(
+                text = valueLabel(draft),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         content = {
             Spacer(Modifier.height(8.dp))
-            ValueChip(valueLabel(value), enabled = enabled)
+            Slider(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.fillMaxWidth(),
+                valueRange = range,
+                steps = steps,
+                enabled = enabled,
+                onValueChangeFinished = { onChange(draft) },
+                contentDescription = title,
+            )
         },
     )
-    if (open) {
-        SliderDialog(
-            title = title,
-            value = value,
-            range = range,
-            steps = steps,
-            valueLabel = valueLabel,
-            description = description,
-            onConfirm = {
-                onChange(it)
-                open = false
-            },
-            onDismiss = { open = false },
-        )
-    }
 }
 
 @Composable

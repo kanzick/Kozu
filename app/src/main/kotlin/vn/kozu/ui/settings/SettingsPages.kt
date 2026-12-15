@@ -519,15 +519,17 @@ fun MusicPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val catalogSourceTitle = stringResource(R.string.catalog_source)
     val catalogHint =
         catalog.error ?: stringResource(R.string.beatmap_listings_and_updates_come_from_osu)
-    val refreshLabel =
-        stringResource(if (catalog.isRefreshing) R.string.refreshing else R.string.refresh_catalog)
     val statusSummary =
         settings.statusFilters
             .sortedBy { StatusFilter.OPTIONS.indexOf(it) }
             .joinToString(", ") { it.label }
             .ifBlank { stringResource(R.string.status_filter_any) }
 
-    SettingsScaffold(title = stringResource(R.string.music), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.music),
+        onBack = onBack,
+        onRefresh = { viewModel.refreshCatalog() },
+    ) {
         SettingsSection(stringResource(R.string.default_filters)) {
             multiChoice(
                 setting = Setting.DEFAULT_STATUS,
@@ -568,9 +570,6 @@ fun MusicPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 value = source,
                 description = catalogHint,
             )
-            action(Setting.REFRESH_CATALOG, label = refreshLabel, enabled = !catalog.isRefreshing) {
-                viewModel.refreshCatalog()
-            }
         }
         SettingsSection(stringResource(R.string.visual_quality)) {
             dropdown(

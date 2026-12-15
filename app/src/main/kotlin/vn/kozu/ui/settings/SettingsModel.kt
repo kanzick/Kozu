@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
@@ -124,6 +125,7 @@ enum class SettingsPage(
     UPDATES(R.string.updates, R.string.version_and_channel, Icons.Rounded.SystemUpdate),
     ABOUT(R.string.about, R.string.app_and_project_info, Icons.Rounded.Info),
     LICENSES(R.string.licenses, R.string.open_source_notices, Icons.Rounded.Layers),
+    CHANGELOG(R.string.view_changelog, R.string.release_notes_subtitle, Icons.Rounded.Newspaper),
 }
 
 enum class Setting(
@@ -924,13 +926,6 @@ enum class Setting(
         R.string.clear_stream_and_artwork_caches,
         "free space reclaim",
     ),
-    REFRESH_DEVICE(
-        SettingsPage.DEVICE,
-        Icons.Rounded.Sync,
-        R.string.refresh_device_info,
-        R.string.refresh_device_information,
-        "reload specs",
-    ),
     KEEP_FULL(
         SettingsPage.DOWNLOADS,
         Icons.Rounded.Download,
@@ -1014,13 +1009,6 @@ enum class Setting(
         R.string.reset_all_settings,
         R.string.reset_all_preferences,
         "factory",
-    ),
-    REFRESH_CATALOG(
-        SettingsPage.DEVELOPER,
-        Icons.Rounded.Sync,
-        R.string.force_catalog_refresh,
-        R.string.refresh_cached_catalog_pages,
-        "reload",
     ),
     REBUILD_LIBRARY(
         SettingsPage.DEVELOPER,
