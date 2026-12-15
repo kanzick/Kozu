@@ -16,10 +16,13 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toOkioPath
+import vn.kozu.data.backup.BackupScheduler
+import vn.kozu.data.update.UpdateNotifier
 import vn.kozu.di.AppContainer
 import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
@@ -34,6 +37,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         AppStrings.init(this)
         AppLocaleManager.currentLanguageTag(this)
         observeImageCacheLimit()
+        observeBackgroundWork()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
@@ -57,6 +61,28 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
                     .build()
             }
             .build()
+
+    private fun observeBackgroundWork() {
+        appScope.launch {
+            container.settings.settings
+                .map {
+                    listOf(
+                        it.scheduledBackup,
+                        it.backupSchedule,
+                        it.backupCustomDays,
+                        it.backupDirectory,
+                        it.updateNotifications,
+                        it.updateChannel,
+                    )
+                }
+                .distinctUntilChanged()
+                .collect {
+                    val current = container.settings.settings.first()
+                    BackupScheduler.apply(this@MainApplication, current)
+                    UpdateNotifier.apply(this@MainApplication, current)
+                }
+        }
+    }
 
     @OptIn(FlowPreview::class, DelicateCoilApi::class)
     private fun observeImageCacheLimit() {
