@@ -3,7 +3,9 @@
 package vn.kozu.ui.settings
 
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,14 +19,11 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,8 +53,6 @@ import vn.kozu.data.remote.ProxyTestResult
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.ProxyType
 import vn.kozu.ui.components.GlassAlertDialog
-import vn.kozu.ui.components.GlassDropdownMenu
-import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 import vn.kozu.util.AppStrings
@@ -130,35 +128,22 @@ fun ProxySettingsDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ExposedDropdownMenuBox(expanded = menuOpen, onExpandedChange = { menuOpen = it }) {
+                Box {
                     OutlinedTextField(
                         state = typeState,
                         readOnly = true,
                         lineLimits = TextFieldLineLimits.SingleLine,
                         label = { Text(stringResource(R.string.type)) },
                         trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen)
+                            Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
                         },
-                        modifier =
-                            Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                .fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    GlassDropdownMenu(
-                        containerColor = popupContainerColor(),
-                        expanded = menuOpen,
-                        onDismissRequest = { menuOpen = false },
-                    ) {
-                        ProxyType.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label) },
-                                onClick = {
-                                    type = option
-                                    testResult = null
-                                    menuOpen = false
-                                },
-                            )
-                        }
-                    }
+                    Box(
+                        Modifier.matchParentSize().clip(MaterialTheme.shapes.extraSmall).clickable {
+                            menuOpen = true
+                        },
+                    )
                 }
                 OutlinedTextField(
                     state = hostState,
@@ -287,4 +272,18 @@ fun ProxySettingsDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
+
+    if (menuOpen) {
+        OptionSheet(
+            title = stringResource(R.string.type),
+            options = ProxyType.entries,
+            selected = type,
+            label = { it.label },
+            onSelect = {
+                type = it
+                testResult = null
+            },
+            onDismiss = { menuOpen = false },
+        )
+    }
 }
