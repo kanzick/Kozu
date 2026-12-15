@@ -324,12 +324,10 @@ fun AllBeatmapsScreen(
                             EmptyState(
                                 icon = Icons.Rounded.CloudOff,
                                 title = AppStrings.get(R.string.catalog_unavailable),
-                                message = ui.error.orEmpty(),
-                                action = {
-                                    TextButton(onClick = viewModel::retry) {
-                                        Text(stringResource(R.string.retry))
-                                    }
-                                },
+                                message =
+                                    ui.error.orEmpty() +
+                                        "\n" +
+                                        AppStrings.get(R.string.pull_to_retry),
                             )
                         }
                     }
@@ -373,9 +371,6 @@ fun AllBeatmapsScreen(
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.onErrorContainer,
                                         )
-                                        TextButton(onClick = viewModel::retry) {
-                                            Text(stringResource(R.string.retry))
-                                        }
                                     }
                                 }
                             }
