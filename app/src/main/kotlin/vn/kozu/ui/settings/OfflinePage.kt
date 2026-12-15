@@ -77,8 +77,6 @@ fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val keepFullDesc = stringResource(R.string.store_charts_hitsounds_and_images_needed_for_play_as)
     val syncTitle = stringResource(R.string.sync_library)
     val syncDesc = stringResource(R.string.offline_sync_summary, lastSync)
-    val syncLabel =
-        if (syncing) stringResource(R.string.syncing) else stringResource(R.string.sync_now)
     val autoUpdateTitle = stringResource(R.string.auto_update_downloads)
     val autoUpdateDesc =
         stringResource(R.string.re_download_offline_songs_automatically_when_a_newer)
@@ -88,15 +86,16 @@ fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val minDurationTitle = stringResource(R.string.local_min_duration)
     val minDurationDesc =
         stringResource(R.string.local_min_duration_desc, settings.localMinDurationSec)
-    val rescanTitle = stringResource(R.string.local_rescan)
-    val rescanDesc = stringResource(R.string.local_rescan_desc)
     val clearTitle = stringResource(R.string.local_clear)
     val clearDesc = stringResource(R.string.local_clear_desc)
 
     SettingsScaffold(
         title = stringResource(R.string.music_management),
         onBack = onBack,
-        onRefresh = { viewModel.runSync() },
+        onRefresh = {
+            viewModel.rescanLocal()
+            viewModel.runSync()
+        },
     ) {
         SettingsSection(title = stringResource(R.string.storage_sense)) {
             entry(icon = Icons.Rounded.Storage, title = songsTitle, description = updateNote)
@@ -131,9 +130,6 @@ fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 icon = Icons.Rounded.Sync,
                 title = syncTitle,
                 description = syncDesc,
-                onClick = { if (!syncing) viewModel.syncNow() },
-                pill = syncLabel,
-                pillEnabled = !syncing,
                 content =
                     if (syncing) {
                         {
@@ -170,12 +166,6 @@ fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 steps = 17,
                 valueLabel = { "${it.toInt()} s" },
                 onChange = { viewModel.save { setLocalMinDurationSec(it.toInt()) } },
-            )
-            entry(
-                icon = Icons.Rounded.Refresh,
-                title = rescanTitle,
-                description = rescanDesc,
-                onClick = { viewModel.rescanLocal() },
             )
             entry(
                 icon = Icons.Rounded.Delete,
