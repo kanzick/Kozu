@@ -6,12 +6,15 @@
 
 package vn.kozu.ui.settings
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,6 +66,7 @@ import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -97,6 +101,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import vn.kozu.R
 import vn.kozu.domain.model.OsuProfile
+import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
@@ -229,12 +234,18 @@ internal fun HubScaffold(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     large: Boolean = false,
+    compact: Boolean = false,
+    subtitle: String? = null,
+    titleVisible: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    onRefresh: (suspend () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior =
+        if (compact) TopAppBarDefaults.pinnedScrollBehavior()
+        else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val colors = MaterialTheme.colorScheme
     val bottomInset =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
@@ -253,12 +264,28 @@ internal fun HubScaffold(
                     scrolledContainerColor = colors.surfaceContainer,
                 )
             val titleContent: @Composable () -> Unit = {
-                Text(
-                    text = title,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                AnimatedVisibility(
+                    visible = titleVisible,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    Text(
+                        text = title,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            val subtitleContent: (@Composable () -> Unit)? = subtitle?.let { text ->
+                {
+                    Text(
+                        text = text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             val backContent: @Composable () -> Unit = {
                 HeaderAction(
@@ -270,9 +297,18 @@ internal fun HubScaffold(
                     startPadding = 4.dp,
                 )
             }
-            if (large) {
+            if (compact) {
+                TopAppBar(
+                    title = titleContent,
+                    navigationIcon = backContent,
+                    actions = actions,
+                    colors = barColors,
+                    scrollBehavior = scrollBehavior,
+                )
+            } else if (large) {
                 LargeFlexibleTopAppBar(
                     title = titleContent,
+                    subtitle = subtitleContent,
                     navigationIcon = backContent,
                     actions = actions,
                     colors = barColors,
@@ -281,6 +317,7 @@ internal fun HubScaffold(
             } else {
                 MediumFlexibleTopAppBar(
                     title = titleContent,
+                    subtitle = subtitleContent,
                     navigationIcon = backContent,
                     actions = actions,
                     colors = barColors,
@@ -289,20 +326,34 @@ internal fun HubScaffold(
             }
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        start = HubDimens.ScreenPadding,
-                        end = HubDimens.ScreenPadding,
-                        top = innerPadding.calculateTopPadding() + 8.dp,
-                        bottom = bottomInset + 32.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                content = content,
-            )
+        val topInset = innerPadding.calculateTopPadding()
+        val listTopPadding = if (onRefresh != null) 0.dp else topInset
+        val list: @Composable () -> Unit = {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize(),
+                    contentPadding =
+                        PaddingValues(
+                            start = HubDimens.ScreenPadding,
+                            end = HubDimens.ScreenPadding,
+                            top = listTopPadding + 8.dp,
+                            bottom = bottomInset + 32.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    content = content,
+                )
+            }
+        }
+        if (onRefresh != null) {
+            AutoRefreshBox(
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize().padding(top = topInset),
+            ) {
+                list()
+            }
+        } else {
+            list()
         }
     }
 }
