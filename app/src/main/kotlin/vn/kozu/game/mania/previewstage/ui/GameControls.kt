@@ -1,6 +1,5 @@
 package vn.kozu.game.mania.previewstage.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -10,9 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,11 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import vn.kozu.ui.components.GlassDropdownMenu
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
-import vn.kozu.ui.components.popupContainerColor
+import vn.kozu.ui.settings.OptionSheet
 
 private val GamePillShape = RoundedCornerShape(20.dp)
 
@@ -106,31 +102,21 @@ internal fun <T> GameOptionPill(
     enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        GamePill(
-            icon = icon,
+    GamePill(
+        icon = icon,
+        title = title,
+        value = label(selected),
+        enabled = enabled,
+        onClick = { expanded = true },
+    )
+    if (expanded) {
+        OptionSheet(
             title = title,
-            value = label(selected),
-            enabled = enabled,
-            onClick = { expanded = true },
+            options = options,
+            selected = selected,
+            label = label,
+            onSelect = onSelect,
+            onDismiss = { expanded = false },
         )
-        GlassDropdownMenu(
-            containerColor = popupContainerColor(),
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(label(option)) },
-                    trailingIcon = {
-                        if (option == selected) Icon(Icons.Rounded.Check, contentDescription = null)
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
-            }
-        }
     }
 }

@@ -3,16 +3,9 @@ package vn.kozu.game.mania.previewstage.ui
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,8 +22,8 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.game.mania.skin.SkinRecord
 import vn.kozu.game.mania.skin.SkinStore
-import vn.kozu.ui.components.GlassDropdownMenu
-import vn.kozu.ui.components.popupContainerColor
+import vn.kozu.ui.components.ActionSheet
+import vn.kozu.ui.components.SheetItem
 
 @Composable
 internal fun SkinSelector(store: SkinStore) {
@@ -118,60 +111,45 @@ internal fun SkinSelector(store: SkinStore) {
     val defaultName = stringResource(R.string.game_skin_default)
     val currentName = skins.firstOrNull { it.id == selected }?.name ?: defaultName
 
-    Box {
-        GamePill(
-            icon = Icons.Rounded.Palette,
-            title = skinTitle,
-            value = currentName,
-            enabled = !busy,
-            onClick = { expanded = true },
-        )
-        GlassDropdownMenu(
-            containerColor = popupContainerColor(),
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            SkinChoice(defaultName, selected == null) {
-                expanded = false
-                select(null)
-            }
-            skins.forEach { skin ->
-                SkinChoice(skin.name, selected == skin.id) {
-                    expanded = false
-                    select(skin.id)
-                }
-            }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.game_skin_import)) },
-                leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    picker.launch(arrayOf("*/*"))
-                },
-            )
-            error?.let {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(R.string.game_skin_error, it),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    enabled = false,
-                    onClick = {},
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SkinChoice(name: String, selected: Boolean, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(name) },
-        trailingIcon = { if (selected) Icon(Icons.Rounded.Check, contentDescription = null) },
-        onClick = onClick,
+    GamePill(
+        icon = Icons.Rounded.Palette,
+        title = skinTitle,
+        value = currentName,
+        enabled = !busy,
+        onClick = { expanded = true },
     )
+    if (expanded) {
+        ActionSheet(
+            title = skinTitle,
+            actions =
+                buildList {
+                    add(
+                        SheetItem(
+                            label = defaultName,
+                            selected = selected == null,
+                            onClick = { select(null) },
+                        ),
+                    )
+                    skins.forEach { skin ->
+                        add(
+                            SheetItem(
+                                label = skin.name,
+                                selected = selected == skin.id,
+                                onClick = { select(skin.id) },
+                            ),
+                        )
+                    }
+                    add(
+                        SheetItem(
+                            label = stringResource(R.string.game_skin_import),
+                            icon = Icons.Rounded.Upload,
+                            supporting =
+                                error?.let { stringResource(R.string.game_skin_error, it) },
+                            onClick = { picker.launch(arrayOf("*/*")) },
+                        ),
+                    )
+                },
+            onDismiss = { expanded = false },
+        )
+    }
 }
