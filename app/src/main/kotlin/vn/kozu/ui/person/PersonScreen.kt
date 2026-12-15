@@ -27,7 +27,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -137,21 +136,11 @@ fun PersonScreen(
                             if (ui.error == null) AppStrings.get(R.string.no_beatmaps_found)
                             else AppStrings.get(R.string.catalog_unavailable),
                         message =
-                            ui.error
+                            ui.error?.let { it + "\n" + AppStrings.get(R.string.pull_to_retry) }
                                 ?: AppStrings.get(
                                     R.string.s_nothing_in_the_catalog_is_credited_to,
                                     name,
                                 ),
-                        action =
-                            if (ui.error == null) {
-                                null
-                            } else {
-                                ({
-                                    TextButton(onClick = viewModel::retry) {
-                                        Text(stringResource(R.string.retry))
-                                    }
-                                })
-                            },
                     )
                 }
 
