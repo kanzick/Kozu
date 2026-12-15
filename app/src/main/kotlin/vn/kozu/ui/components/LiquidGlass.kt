@@ -7,11 +7,15 @@ import android.os.Build
 import android.os.PowerManager
 import android.view.WindowManager
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +32,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -150,26 +155,6 @@ fun GlassAlertDialog(
 }
 
 @Composable
-fun GlassDropdownMenu(
-    expanded: Boolean,
-    onDismissRequest: () -> Unit,
-    containerColor: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val glass = isGlassActive() && LocalGlassStyle.current.popups && rememberCrossWindowBlur()
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        containerColor = glassPopupColor(containerColor),
-    ) {
-        if (glass) GlassWindowBlur(radius = 20.dp)
-        content()
-    }
-}
-
-@Composable
 fun GlassWindowBlur(radius: Dp = 28.dp) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     val view = LocalView.current
@@ -205,6 +190,12 @@ fun GlassModalBottomSheet(
 ) {
     val style = LocalGlassStyle.current
     val glass = isGlassActive() && style.popups && rememberCrossWindowBlur()
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val handleSpace = if (dragHandle != null) SheetHandleSpace else 0.dp
+    val maxContentHeight =
+        minOf(screenHeight * SheetMaxScreenFraction, screenHeight - topInset - SheetTopMargin) -
+            handleSpace
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -216,10 +207,16 @@ fun GlassModalBottomSheet(
         scrimColor = scrimColor,
         dragHandle = dragHandle,
     ) {
-        if (glass) GlassWindowBlur(radius = (style.blur * 4).coerceIn(12, 48).dp)
-        content()
+        Column(Modifier.heightIn(max = maxContentHeight)) {
+            if (glass) GlassWindowBlur(radius = (style.blur * 4).coerceIn(12, 48).dp)
+            content()
+        }
     }
 }
+
+private const val SheetMaxScreenFraction = 0.78f
+private val SheetHandleSpace = 36.dp
+private val SheetTopMargin = 72.dp
 
 @Composable
 private fun Modifier.glassBackdrop(backdrop: Backdrop, shape: Shape, strength: Float): Modifier {
