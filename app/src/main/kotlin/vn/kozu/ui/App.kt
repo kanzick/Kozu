@@ -486,6 +486,10 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                     playback.togglePlayPause()
                 }
 
+                override fun pause() {
+                    playback.pause()
+                }
+
                 override fun playShuffled(queue: List<Beatmap>) {
                     playback.playShuffled(queue)
                     if (latestSettings.autoOpenPlayer) {

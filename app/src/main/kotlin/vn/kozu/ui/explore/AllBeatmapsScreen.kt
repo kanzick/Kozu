@@ -53,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -73,6 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import vn.kozu.R
@@ -133,8 +135,13 @@ fun AllBeatmapsScreen(
         remember(gameViewModel) {
             gameViewModel?.localMapIds ?: MutableStateFlow(emptySet<Long>())
         }
+    val gamePreviewErrorFlow: StateFlow<String?> =
+        remember(gameViewModel) {
+            gameViewModel?.previewError ?: MutableStateFlow(null)
+        }
     val gameDownloads by gameDownloadsFlow.collectAsStateWithLifecycle()
     val gameLocalMapIds by gameLocalMapIdsFlow.collectAsStateWithLifecycle()
+    val gamePreviewError by gamePreviewErrorFlow.collectAsStateWithLifecycle()
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var currentPage by rememberSaveable { mutableIntStateOf(0) }
     var gameCatalogError by remember(gameViewModel) { mutableStateOf<String?>(null) }
@@ -166,6 +173,11 @@ fun AllBeatmapsScreen(
         }
 
     LaunchedEffect(viewModel, formgamepage) { viewModel.onEnter(formgamepage) }
+    DisposableEffect(formgamepage, gameViewModel) {
+        onDispose {
+            if (formgamepage) gameViewModel?.stopSearchPreview()
+        }
+    }
     LaunchedEffect(gameViewModel, formgamepage) {
         if (formgamepage && gameViewModel == null) {
             gameCatalogError = AppStrings.get(R.string.s_game_session_is_unavailable_return_to)
@@ -311,6 +323,16 @@ fun AllBeatmapsScreen(
                             )
                         }
                     }
+                    gamePreviewError?.let { message ->
+                        item(key = "game-preview-error") {
+                            Text(
+                                message,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                 }
                 when {
                     ui.isLoading && ui.items.isEmpty() -> {
@@ -388,6 +410,9 @@ fun AllBeatmapsScreen(
                                 formgamepage = formgamepage,
                                 isGameMapAdded = beatmap.id in gameLocalMapIds,
                                 gameDownload = gameDownloads[beatmap.id],
+                                onPreview = {
+                                    if (formgamepage) gameViewModel?.playSearchPreview(beatmap.id)
+                                },
                                 onGameDownload = {
                                     if (gameViewModel == null) {
                                         gameCatalogError =
@@ -443,6 +468,7 @@ private fun BrowseRow(
     formgamepage: Boolean,
     isGameMapAdded: Boolean,
     gameDownload: GameMapDownloadState?,
+    onPreview: () -> Unit,
     onGameDownload: () -> Unit,
     onPlayGameMap: (Long) -> Unit,
 ) {
@@ -496,7 +522,10 @@ private fun BrowseRow(
                 beatmap = beatmap,
                 shape = segmentedShape(index, count, large = 22.dp),
                 modifier = Modifier.weight(1f),
-                onClick = { expanded = !expanded },
+                onClick = {
+                    expanded = !expanded
+                    onPreview()
+                },
                 subtitleSuffix =
                     if (showMapper && beatmap.mapper.isNotBlank()) {
                         " · " + AppStrings.get(R.string.mapped_by, beatmap.mapper)

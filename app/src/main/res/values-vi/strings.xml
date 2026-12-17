@@ -368,6 +368,7 @@
     <string name="play_full_songs_or_short_previews">Phát toàn bộ bài hát hoặc đoạn nghe thử.</string>
     <string name="play_item">Phát %1$s</string>
     <string name="play_preview">Phát thử</string>
+    <string name="pause_all_music">Tạm dừng tất cả nhạc</string>
     <string name="play_your_mix_shuffled">Phát ngẫu nhiên Mix của bạn</string>
     <string name="playback">Phát nhạc</string>
     <string name="playback_icon">Biểu tượng phát</string>
