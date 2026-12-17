@@ -21,6 +21,8 @@ interface TrackActions {
 
     fun togglePlayPause()
 
+    fun pause()
+
     fun playShuffled(queue: List<Beatmap>)
 
     fun playShuffledWithOrder(queue: List<Beatmap>): List<Beatmap>

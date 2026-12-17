@@ -31,7 +31,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SportsEsports
@@ -84,6 +84,7 @@ import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalAppSettings
+import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.SearchField
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.formatStarRating
@@ -144,6 +145,7 @@ fun PreviewStageScreen(
     var searchQuery by remember { mutableStateOf("") }
     var localCustomOrder by remember(customOrderIds) { mutableStateOf(customOrderIds) }
     val compactRows = LocalAppSettings.current.libraryDensity == LibraryDensity.COMPACT
+    val trackActions = LocalTrackActions.current
     val context = LocalContext.current
     val skinStore = remember(module) { SkinStore(module.paths.root) }
     val resources = context.resources
@@ -906,7 +908,9 @@ fun PreviewStageScreen(
                                             }
                                         },
                                         onPreview = {
-                                            song.defaultPreview?.let { playPreview(song, it) }
+                                            previewError = null
+                                            module.stopPreview()
+                                            trackActions.pause()
                                         },
                                         previewError =
                                             previewError
@@ -1190,12 +1194,11 @@ private fun ChartSetCard(
                 }
                 IconButton(
                     onClick = onPreview,
-                    enabled = song.defaultPreview != null,
                     modifier = Modifier.size(if (compactRows) 40.dp else 48.dp),
                 ) {
                     Icon(
-                        Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(R.string.play_preview),
+                        Icons.Rounded.Pause,
+                        contentDescription = stringResource(R.string.pause_all_music),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }

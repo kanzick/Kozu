@@ -370,6 +370,7 @@
     <string name="play_full_songs_or_short_previews">Play full songs or short previews.</string>
     <string name="play_item">Play %1$s</string>
     <string name="play_preview">Play preview</string>
+    <string name="pause_all_music">Pause all music</string>
     <string name="play_your_mix_shuffled">Play your mix shuffled</string>
     <string name="playback">Playback</string>
     <string name="playback_icon">Playback icon</string>
