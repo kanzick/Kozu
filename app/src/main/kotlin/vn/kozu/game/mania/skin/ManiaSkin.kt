@@ -236,9 +236,9 @@ internal class ManiaSkin(
             }
         }
 
-        private const val MAX_IMAGE_DIMENSION = 4096
-        private const val MAX_IMAGE_PIXELS = 4_194_304L
-        private const val MAX_SKIN_PIXELS = 16_777_216L
-        private const val MAX_ANIMATION_FRAMES = 256
+        private const val MAX_IMAGE_DIMENSION = 8192
+        private const val MAX_IMAGE_PIXELS = 134_217_728L
+        private const val MAX_SKIN_PIXELS = 134_217_728L
+        private const val MAX_ANIMATION_FRAMES = 512
     }
 }

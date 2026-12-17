@@ -342,6 +342,7 @@ fun PlayScreen(
         }
 
         if (phase == GameSession.Phase.PLAYING) {
+            Hud(session)
             LinearProgressIndicator(
                 progress = { session.health.toFloat() },
                 modifier =
@@ -563,6 +564,12 @@ private fun Hud(session: GameSession) {
                 "%.2f%%".format(session.accuracy * 100),
                 color = Color(0xFFDDDDDD),
                 fontSize = 18.sp,
+            )
+            LinearProgressIndicator(
+                progress = { session.accuracy.toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.width(120.dp).height(4.dp),
+                color = Color(0xFF80E4A1),
+                trackColor = Color.White.copy(alpha = 0.3f),
             )
         }
 
