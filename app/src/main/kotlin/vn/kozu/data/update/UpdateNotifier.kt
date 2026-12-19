@@ -80,7 +80,7 @@ object UpdateNotifier {
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
-        runCatching {
+        val _ = runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
     }

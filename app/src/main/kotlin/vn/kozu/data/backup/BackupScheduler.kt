@@ -139,7 +139,7 @@ object BackupScheduler {
                     if (cursor.getString(1) == name) {
                         val document =
                             DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0))
-                        runCatching { DocumentsContract.deleteDocument(resolver, document) }
+                        val _ = runCatching { DocumentsContract.deleteDocument(resolver, document) }
                     }
                 }
             }
