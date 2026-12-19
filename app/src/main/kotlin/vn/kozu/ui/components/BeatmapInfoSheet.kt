@@ -17,17 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Piano
-import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -42,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -387,12 +381,7 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
 @Composable
 private fun ModeHeader(mode: Int, count: Int) {
     Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = modeIcon(mode),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
+        OsuModeGlyph(mode = mode, color = MaterialTheme.colorScheme.primary, size = 22.dp)
         Spacer(Modifier.width(8.dp))
         Text(GameModes.label(mode), style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.width(8.dp))
@@ -442,14 +431,6 @@ private fun DifficultyRow(difficulty: BeatmapDifficultyInfo, shape: Shape) {
         }
     }
 }
-
-private fun modeIcon(mode: Int): ImageVector =
-    when (mode) {
-        0 -> Icons.Rounded.RadioButtonChecked
-        1 -> Icons.Rounded.Album
-        2 -> Icons.Rounded.Eco
-        else -> Icons.Rounded.Piano
-    }
 
 private fun timingLine(d: BeatmapDifficultyInfo): String = buildList {
     if (d.lengthSeconds > 0) add(formatTime(d.lengthSeconds * 1000L))
