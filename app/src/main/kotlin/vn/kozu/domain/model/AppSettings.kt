@@ -200,10 +200,10 @@ enum class StatusFilter(val key: String, @param:StringRes private val labelRes: 
 }
 
 enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) {
+    COMFORTAA("comfortaa", R.string.app_font_comfortaa),
     GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google_sans_flex),
     GOOGLE_SANS("google_sans", R.string.app_font_google_sans),
     KOZU("kozu", R.string.app_font_kozu),
-    COMFORTAA("comfortaa", R.string.app_font_comfortaa),
     SYSTEM("system", R.string.app_font_system);
 
     val label: String
@@ -211,7 +211,7 @@ enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) 
 
     companion object {
         fun fromKey(key: String?): AppFont =
-            entries.firstOrNull { it.key == key } ?: GOOGLE_SANS_FLEX
+            entries.firstOrNull { it.key == key } ?: COMFORTAA
     }
 }
 
@@ -336,6 +336,7 @@ enum class QuickPicksSource(val key: String, @param:StringRes private val labelR
 }
 
 enum class YourMixStyle(val key: String, @param:StringRes private val labelRes: Int) {
+    PIXEL("pixel", R.string.your_mix_style_pixel),
     BAND("band", R.string.your_mix_style_band),
     BACKDROP("backdrop", R.string.your_mix_style_backdrop),
     CARD("card", R.string.your_mix_style_card);
@@ -344,7 +345,7 @@ enum class YourMixStyle(val key: String, @param:StringRes private val labelRes: 
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): YourMixStyle = entries.firstOrNull { it.key == key } ?: BAND
+        fun fromKey(key: String?): YourMixStyle = entries.firstOrNull { it.key == key } ?: PIXEL
     }
 }
 
@@ -368,14 +369,16 @@ enum class MotionBlurLevel(
 
 enum class QuickPicksLayout(val key: String, @param:StringRes private val labelRes: Int) {
     CAROUSEL("carousel", R.string.quick_picks_layout_carousel),
-    COMPACT("compact", R.string.quick_picks_layout_compact);
+    COMPACT("compact", R.string.quick_picks_layout_compact),
+    PIXEL("pixel", R.string.quick_picks_layout_pixel),
+    SEKAI("sekai", R.string.quick_picks_layout_sekai);
 
     val label: String
         get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): QuickPicksLayout =
-            entries.firstOrNull { it.key == key } ?: CAROUSEL
+            entries.firstOrNull { it.key == key } ?: PIXEL
     }
 }
 
@@ -478,7 +481,7 @@ data class AppSettings(
     val osuClientSecret: String = "",
     val streamMode: StreamMode = StreamMode.FULL,
     val wifiOnlyStreaming: Boolean = false,
-    val streamCacheMb: Int = 128,
+    val streamCacheMb: Int = 64,
     val skipSilence: Boolean = false,
     val equalizerEnabled: Boolean = false,
     val equalizerGains: List<Float> = List(5) { 0f },
@@ -491,7 +494,7 @@ data class AppSettings(
     val modeFilter: ModeFilter = ModeFilter.ANY,
     val statusFilters: Set<StatusFilter> = StatusFilter.DEFAULT_SELECTION,
     val lastSyncAt: Long = 0L,
-    val appFont: AppFont = AppFont.GOOGLE_SANS_FLEX,
+    val appFont: AppFont = AppFont.COMFORTAA,
     val appearance: AppearancePrefs = AppearancePrefs(),
     val libraryNavigationMode: LibraryNavigationMode = LibraryNavigationMode.COMPACT,
     val libraryDensity: LibraryDensity = LibraryDensity.COMPACT,
@@ -517,9 +520,9 @@ data class AppSettings(
     val compactNavigation: Boolean = false,
     val navCornerRadius: Int = 32,
     val showMixCard: Boolean = true,
-    val artworkQualityWifi: ArtworkQuality = ArtworkQuality.HIGH,
+    val artworkQualityWifi: ArtworkQuality = ArtworkQuality.MEDIUM,
     val artworkQualityMobile: ArtworkQuality = ArtworkQuality.MEDIUM,
-    val imageCacheMb: Int = 32,
+    val imageCacheMb: Int = 24,
     val keepPlayingAfterClose: Boolean = true,
     val resumeOnHeadset: Boolean = false,
     val pauseOnHeadsetDisconnect: Boolean = true,
@@ -543,15 +546,15 @@ data class AppSettings(
     val preferUnicode: Boolean = false,
     val showMapper: Boolean = true,
     val quickPicksSource: QuickPicksSource = QuickPicksSource.MIX,
-    val quickPicksLayout: QuickPicksLayout = QuickPicksLayout.CAROUSEL,
-    val yourMixStyle: YourMixStyle = YourMixStyle.BAND,
+    val quickPicksLayout: QuickPicksLayout = QuickPicksLayout.PIXEL,
+    val yourMixStyle: YourMixStyle = YourMixStyle.PIXEL,
     val motionBlur: MotionBlurLevel = MotionBlurLevel.OFF,
     val mixSize: MixSize = MixSize.HUNDRED,
     val topSize: TopSize = TopSize.FIFTY,
     val proxy: ProxySettings = ProxySettings(),
     val autoSyncLibrary: Boolean = true,
     val downloadLimitMb: Int = 0,
-    val autoCleanCache: Boolean = false,
+    val autoCleanCache: Boolean = true,
     val autoUpdateCheck: Boolean = true,
     val lastUpdateCheckAt: Long = 0L,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
