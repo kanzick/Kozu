@@ -55,7 +55,7 @@ fun ActionSheet(title: String?, actions: List<SheetItem>, onDismiss: () -> Unit)
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         dragHandle = { SheetHandle() },
-        containerColor = scheme.surface,
+        containerColor = popupContainerColor(),
     ) {
         Column(
             modifier =

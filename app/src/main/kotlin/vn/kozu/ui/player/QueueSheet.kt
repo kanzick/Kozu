@@ -1,5 +1,9 @@
 package vn.kozu.ui.player
 
+import vn.kozu.ui.components.sheetCardBorder
+import vn.kozu.ui.components.sheetCardColor
+import vn.kozu.ui.components.sheetBaseColor
+import vn.kozu.ui.components.GlassArtScope
 import android.os.SystemClock
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -164,8 +168,9 @@ fun QueueSheet(
                 initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             ),
-        containerColor = colors.surface,
+        containerColor = sheetBaseColor(),
     ) {
+      val queueBody: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize()) {
             val listState =
                 rememberLazyListState(
@@ -194,22 +199,26 @@ fun QueueSheet(
                 item(key = "queue-head-0") {
                     Column {
                         if (current != null) {
+                          Surface(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            shape = RoundedCornerShape(32.dp),
+                            color = sheetCardColor(),
+                            border = sheetCardBorder(),
+                          ) {
                             Row(
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 BeatmapArt(
                                     current,
-                                    Modifier.size(96.dp),
-                                    shape = RoundedCornerShape(24.dp),
+                                    Modifier.size(76.dp),
+                                    shape = RoundedCornerShape(22.dp),
                                 )
-                                Spacer(Modifier.width(20.dp))
+                                Spacer(Modifier.width(16.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         text = current.displayTitle(settings.preferUnicode),
-                                        style = MaterialTheme.typography.headlineMedium,
+                                        style = MaterialTheme.typography.titleLarge,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Clip,
@@ -217,7 +226,7 @@ fun QueueSheet(
                                     )
                                     Text(
                                         text = current.displayArtist(settings.preferUnicode),
-                                        style = MaterialTheme.typography.titleLarge,
+                                        style = MaterialTheme.typography.titleMedium,
                                         color = colors.onSurfaceVariant,
                                         maxLines = 1,
                                         softWrap = false,
@@ -237,6 +246,7 @@ fun QueueSheet(
                                     )
                                 }
                             }
+                          }
                             Spacer(Modifier.height(12.dp))
                         }
                     }
@@ -246,7 +256,8 @@ fun QueueSheet(
                         Surface(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                             shape = RoundedCornerShape(32.dp),
-                            color = colors.surfaceContainerHigh,
+                            color = sheetCardColor(),
+                            border = sheetCardBorder(),
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -388,11 +399,19 @@ fun QueueSheet(
                             Surface(
                                 modifier =
                                     Modifier.fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 3.5.dp)
                                         .alpha(if (isPast && !isDragging) 0.55f else 1f)
                                         .bounceClick(pressedScale = 0.98f) { onSkipTo(index) },
-                                shape = RoundedCornerShape(28.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 shadowElevation = elevation,
-                                color = if (isCurrent) colors.primaryContainer else colors.surface,
+                                border =
+                                    androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        Color.White.copy(alpha = if (isCurrent) 0.35f else 0.12f),
+                                    ),
+                                color =
+                                    if (isCurrent) colors.primaryContainer
+                                    else sheetCardColor(),
                             ) {
                                 Row(
                                     modifier =
@@ -404,11 +423,11 @@ fun QueueSheet(
                                         ),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                                         BeatmapArt(
                                             beatmap,
-                                            Modifier.size(80.dp),
-                                            shape = RoundedCornerShape(20.dp),
+                                            Modifier.size(64.dp),
+                                            shape = RoundedCornerShape(18.dp),
                                         )
                                         if (isCurrent) {
                                             EqualizerBars(
@@ -422,7 +441,7 @@ fun QueueSheet(
                                     Column(Modifier.weight(1f)) {
                                         Text(
                                             beatmap.displayTitle(settings.preferUnicode),
-                                            style = MaterialTheme.typography.titleLarge,
+                                            style = MaterialTheme.typography.titleMedium,
                                             color =
                                                 if (isCurrent) colors.onPrimaryContainer
                                                 else colors.onSurface,
@@ -436,7 +455,7 @@ fun QueueSheet(
                                                 if (beatmap.mapper.isNotBlank())
                                                     " • ${beatmap.mapper}"
                                                 else "",
-                                            style = MaterialTheme.typography.bodyLarge,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color =
                                                 if (isCurrent)
                                                     colors.onPrimaryContainer.copy(alpha = 0.8f)
@@ -480,6 +499,8 @@ fun QueueSheet(
                 }
             }
         }
+      }
+      if (current != null) GlassArtScope(current, queueBody) else queueBody()
     }
 }
 
@@ -501,7 +522,8 @@ private fun QueueKey(
                 onClick()
             },
         shape = shape,
-        color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
+        color = if (active) colors.primaryContainer else sheetCardColor(),
+        border = sheetCardBorder(),
         contentColor = if (active) colors.onPrimaryContainer else colors.onSurface,
     ) {
         Box(contentAlignment = Alignment.Center) {
