@@ -684,7 +684,7 @@ class PlaybackService : MediaSessionService() {
         private const val STALE_CACHE_MS = 14L * 24L * 60L * 60L * 1000L
         private const val MAX_CACHE_MB = 2048
         private const val BYTES_PER_MEGABYTE = 1024L * 1024L
-        private const val MEDIA_CACHE_SHARE_PERCENT = 40L
+        private const val MEDIA_CACHE_SHARE_PERCENT = 25L
 
         @Volatile private var liveCache: SimpleCache? = null
         private const val PRELOAD_DURATION_US = 10_000_000L
