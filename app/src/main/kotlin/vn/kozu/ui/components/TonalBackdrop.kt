@@ -1,5 +1,12 @@
 package vn.kozu.ui.components
 
+import vn.kozu.domain.model.Beatmap
+import coil3.request.crossfade
+import coil3.request.ImageRequest
+import coil3.compose.rememberAsyncImagePainter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -27,6 +34,7 @@ internal constructor(
     private val primary: State<Color>,
     private val tertiary: State<Color>,
     private val surface: State<Color>,
+    private val art: Painter? = null,
 ) {
     fun drawSurface(scope: DrawScope) {
         scope.drawRect(surface.value)
@@ -35,6 +43,10 @@ internal constructor(
 
     fun drawGlow(scope: DrawScope) {
         with(scope) {
+            art?.let { painter ->
+                with(painter) { draw(size, alpha = 0.5f) }
+                drawRect(surface.value.copy(alpha = 0.45f))
+            }
             val primaryColor = primary.value
             val tertiaryColor = tertiary.value
             val height = minOf(size.height, 620.dp.toPx())
@@ -58,28 +70,48 @@ internal constructor(
     }
 }
 
+val LocalBackdropArt = staticCompositionLocalOf<Painter?> { null }
+
 @Composable
-fun rememberTonalGlow(): TonalGlow {
+fun rememberBackdropArt(beatmap: Beatmap?): Painter? {
+    if (beatmap == null) return null
+    val context = LocalContext.current
+    val request =
+        remember(beatmap.id) {
+            ImageRequest.Builder(context).data(beatmap.thumbUrl).size(64).crossfade(400).build()
+        }
+    return rememberAsyncImagePainter(request)
+}
+
+@Composable
+fun rememberTonalGlow(art: Painter? = LocalBackdropArt.current): TonalGlow {
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
+    val pure = colors.surface.luminance() < 0.002f
     val primary =
         animateColorAsState(
             targetValue =
-                if (dark) colors.primary.copy(alpha = 0.34f)
-                else colors.primaryContainer.copy(alpha = 0.85f),
+                when {
+                    pure -> colors.primary.copy(alpha = 0.1f)
+                    dark -> colors.primary.copy(alpha = 0.34f)
+                    else -> colors.primaryContainer.copy(alpha = 0.85f)
+                },
             animationSpec = tween(GLOW_DURATION_MS),
             label = "backdrop-primary",
         )
     val tertiary =
         animateColorAsState(
             targetValue =
-                if (dark) colors.tertiary.copy(alpha = 0.26f)
-                else colors.tertiaryContainer.copy(alpha = 0.7f),
+                when {
+                    pure -> colors.tertiary.copy(alpha = 0.07f)
+                    dark -> colors.tertiary.copy(alpha = 0.26f)
+                    else -> colors.tertiaryContainer.copy(alpha = 0.7f)
+                },
             animationSpec = tween(GLOW_DURATION_MS),
             label = "backdrop-tertiary",
         )
     val surface = rememberUpdatedState(colors.surface)
-    return remember(primary, tertiary, surface) { TonalGlow(primary, tertiary, surface) }
+    return remember(primary, tertiary, surface, art) { TonalGlow(primary, tertiary, surface, art) }
 }
 
 @Composable

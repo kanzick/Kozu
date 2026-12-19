@@ -33,7 +33,7 @@ fun AppTheme(
     darkTheme: Boolean,
     amoled: Boolean,
     appStyle: AppStyle = AppStyle.EXPRESSIVE,
-    appFont: AppFont = AppFont.GOOGLE_SANS_FLEX,
+    appFont: AppFont = AppFont.COMFORTAA,
     appearance: AppearancePrefs = AppearancePrefs(),
     paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
     secondarySeed: Color? = null,
@@ -79,7 +79,7 @@ fun AppTheme(
             if (expressive) MotionScheme.expressive() else MotionScheme.standard()
         }
     val shapes = remember(expressive) { if (expressive) AppShapes else Shapes() }
-    val scheme = animatedScheme(target)
+    val scheme = animatedScheme(target, darkTheme, amoled)
 
     MaterialExpressiveTheme(
         colorScheme = scheme,
@@ -92,22 +92,31 @@ fun AppTheme(
 }
 
 @Composable
-private fun animatedScheme(target: ColorScheme): ColorScheme {
+private fun animatedScheme(target: ColorScheme, dark: Boolean, amoled: Boolean): ColorScheme {
     var from by remember { mutableStateOf(target) }
     var to by remember { mutableStateOf(target) }
+    var structure by remember { mutableStateOf(dark to amoled) }
     val progress = remember { Animatable(1f) }
 
     LaunchedEffect(target) {
+        val changed = structure != (dark to amoled)
+        structure = dark to amoled
+        if (changed) {
+            from = target
+            to = target
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
         from = lerpScheme(from, to, progress.value)
         to = target
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         )
     }
 
-    return lerpScheme(from, to, progress.value)
+    return if (progress.value >= 1f) to else lerpScheme(from, to, progress.value)
 }
 
 private fun lerpScheme(
@@ -164,16 +173,31 @@ private fun systemDynamicScheme(
 ): ColorScheme {
     if (!dark) return dynamicLightColorScheme(context)
     val scheme = dynamicDarkColorScheme(context)
-    if (!amoled) return scheme
+    if (!amoled) return scheme.liftedDark()
     return scheme.copy(
         background = Color.Black,
         surface = Color.Black,
         surfaceDim = Color.Black,
         surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color(0xFF0A0A0A),
-        surfaceContainer = Color(0xFF121212),
-        surfaceContainerHigh = Color(0xFF1B1B1B),
-        surfaceContainerHighest = Color(0xFF242424),
+        surfaceContainerLow = Color(0xFF080808),
+        surfaceContainer = Color(0xFF101010),
+        surfaceContainerHigh = Color(0xFF181818),
+        surfaceContainerHighest = Color(0xFF212121),
+    )
+}
+
+private fun ColorScheme.liftedDark(): ColorScheme {
+    fun up(color: Color, amount: Float) = lerp(color, Color.White, amount)
+    return copy(
+        background = up(background, 0.035f),
+        surface = up(surface, 0.035f),
+        surfaceDim = up(surfaceDim, 0.02f),
+        surfaceContainerLowest = up(surfaceContainerLowest, 0.02f),
+        surfaceContainerLow = up(surfaceContainerLow, 0.045f),
+        surfaceContainer = up(surfaceContainer, 0.055f),
+        surfaceContainerHigh = up(surfaceContainerHigh, 0.06f),
+        surfaceContainerHighest = up(surfaceContainerHighest, 0.065f),
+        surfaceBright = up(surfaceBright, 0.05f),
     )
 }
 
