@@ -2,10 +2,21 @@
 
 package vn.kozu.ui.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.RectangleShape
+import vn.kozu.ui.backdrop.backdrops.layerBackdrop
+import vn.kozu.ui.backdrop.backdrops.rememberLayerBackdrop
+import vn.kozu.ui.backdrop.shadow.Shadow
+import vn.kozu.domain.model.Beatmap
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import android.view.WindowManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -60,6 +71,8 @@ data class GlassStyle(
 
 val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
+val LocalGlassRich = staticCompositionLocalOf { false }
+
 val LocalGlassSurfaceBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 val LocalGlassStyle = staticCompositionLocalOf { GlassStyle() }
@@ -89,7 +102,9 @@ fun glassContainerColor(color: Color): Color = if (isGlassActive()) Color.Transp
 fun glassContentColor(color: Color): Color =
     if (isGlassActive()) MaterialTheme.colorScheme.onSurface else color
 
-@Composable fun Modifier.glassCard(shape: Shape): Modifier = glassSurface(shape).glassEdge(shape)
+val LocalGlassNested = staticCompositionLocalOf { false }
+
+@Composable fun Modifier.glassCard(shape: Shape): Modifier = glassSurface(shape)
 
 @Composable
 fun glassFill(color: Color): Color =
@@ -214,12 +229,17 @@ fun GlassModalBottomSheet(
     }
 }
 
-private const val SheetMaxScreenFraction = 0.78f
+private const val SheetMaxScreenFraction = 0.9f
 private val SheetHandleSpace = 36.dp
-private val SheetTopMargin = 72.dp
+private val SheetTopMargin = 48.dp
 
 @Composable
-private fun Modifier.glassBackdrop(backdrop: Backdrop, shape: Shape, strength: Float): Modifier {
+private fun Modifier.glassBackdrop(
+    backdrop: Backdrop,
+    shape: Shape,
+    strength: Float,
+    rich: Boolean = true,
+): Modifier {
     val style = LocalGlassStyle.current
     val dark = isDarkGlass()
     val lensScale = style.lens / 70f * strength
@@ -232,8 +252,8 @@ private fun Modifier.glassBackdrop(backdrop: Backdrop, shape: Shape, strength: F
     val bottom = base.copy(alpha = (opacity * 0.8f).coerceIn(0f, 1f))
     val context = LocalContext.current
     val resolutionScale = remember(blurDp, context) { glassResolutionScale(context, blurDp) }
-    val useVibrancy = style.vibrancy >= 30
-    val useLens = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lensAmount > 0f
+    val useVibrancy = rich && style.vibrancy >= 30
+    val useLens = rich && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lensAmount > 0f
     val dispersion = style.dispersion
     return drawBackdrop(
         backdrop = backdrop,
@@ -251,9 +271,12 @@ private fun Modifier.glassBackdrop(backdrop: Backdrop, shape: Shape, strength: F
             }
         },
         onDrawSurface = { drawRect(brush = Brush.verticalGradient(listOf(top, bottom))) },
+        shadow = if (rich) DefaultGlassShadow else null,
         backdropScale = resolutionScale,
     )
 }
+
+private val DefaultGlassShadow: () -> Shadow? = { Shadow.Default }
 
 private const val MIN_GLASS_SCALE = 0.33f
 private const val FULL_QUALITY_BLUR_DP = 8f
@@ -273,21 +296,91 @@ fun Modifier.liquidGlass(shape: Shape): Modifier {
 
 @Composable
 fun Modifier.glassSurface(shape: Shape): Modifier {
-    val backdrop = LocalGlassSurfaceBackdrop.current ?: return this
     if (!isGlassActive()) return this
-    return glassBackdrop(backdrop, shape, 0.7f)
+    val backdrop = LocalGlassSurfaceBackdrop.current
+    if (backdrop != null) return glassBackdrop(backdrop, shape, 1f, LocalGlassRich.current)
+    val dark = isDarkGlass()
+    val tint = LocalGlassStyle.current.tint
+    val fill = remember(dark, tint) { glassPanelBrush(dark, tint) }
+    return background(fill, shape).border(GlassEdgeWidth, GlassSheen, shape)
 }
 
 @Composable
 fun Modifier.glassEdge(shape: Shape): Modifier {
     if (!isGlassActive()) return this
-    val sheen =
-        Brush.linearGradient(
+    return border(GlassEdgeWidth, GlassSheen, shape)
+}
+
+private val GlassEdgeWidth = 0.8.dp
+
+private val GlassSheen =
+    Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = 0.5f),
+            Color.White.copy(alpha = 0.06f),
+            Color.White.copy(alpha = 0.28f),
+        ),
+    )
+
+private fun glassPanelBrush(dark: Boolean, tint: Int): Brush {
+    val k = (tint / 20f).coerceIn(0.35f, 3f)
+    return if (dark) {
+        Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.5f),
-                Color.White.copy(alpha = 0.06f),
-                Color.White.copy(alpha = 0.28f),
+                Color.White.copy(alpha = (0.15f * k).coerceAtMost(0.5f)),
+                Color.White.copy(alpha = (0.08f * k).coerceAtMost(0.35f)),
             ),
         )
-    return border(0.8.dp, sheen, shape)
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = (0.7f * k).coerceAtMost(0.95f)),
+                Color.White.copy(alpha = (0.46f * k).coerceAtMost(0.85f)),
+            ),
+        )
+    }
+}
+
+@Composable
+fun sheetBaseColor(): Color =
+    if (isGlassActive()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow
+
+@Composable
+fun sheetCardColor(): Color =
+    if (isGlassActive()) MaterialTheme.colorScheme.surfaceContainerHigh
+    else MaterialTheme.colorScheme.surfaceContainerHighest
+
+@Composable
+fun sheetCardBorder(): BorderStroke? =
+    if (isGlassActive()) {
+        BorderStroke(1.dp, Color.White.copy(alpha = if (isDarkGlass()) 0.12f else 0.3f))
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    }
+
+@Composable
+fun GlassArtScope(beatmap: Beatmap, content: @Composable () -> Unit) {
+    if (!isGlassActive()) {
+        content()
+        return
+    }
+    val backdrop = rememberLayerBackdrop()
+    Box(Modifier.fillMaxWidth()) {
+        Box(Modifier.matchParentSize().layerBackdrop(backdrop)) {
+            BeatmapArt(
+                beatmap = beatmap,
+                modifier = Modifier.fillMaxSize().blur(48.dp),
+                shape = RectangleShape,
+                large = true,
+                followGlobalShape = false,
+            )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)))
+        }
+        CompositionLocalProvider(
+            LocalGlassSurfaceBackdrop provides backdrop,
+            LocalGlassRich provides true,
+        ) {
+            content()
+        }
+    }
 }

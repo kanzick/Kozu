@@ -1094,19 +1094,23 @@ class StreamResolver(
     }
 
     private fun prune(limitMb: Int) {
-        val limit = (if (limitMb <= 0) 64 else limitMb) * 1024L * 1024L
+        val limit = (if (limitMb <= 0) 40 else limitMb) * 1024L * 1024L
+        val staleCutoff = System.currentTimeMillis() - STALE_PART_MS
+        streamDir
+            .listFiles { file -> file.name.endsWith(".part") && file.lastModified() < staleCutoff }
+            ?.forEach { it.delete() }
         val files =
             streamDir
                 .listFiles { file ->
                     !file.name.endsWith(".part") && !file.name.endsWith(".osz")
                 }
-                ?.sortedBy { it.lastModified() } ?: return
-        var total = files.sumOf { it.length() }
-        for (file in files) {
-            if (total <= limit) break
-            total -= file.length()
-            file.delete()
+                ?.sortedByDescending { it.lastModified() } ?: return
+        var total = 0L
+        files.forEachIndexed { index, file ->
+            total += file.length()
+            if (index >= MAX_KEPT_SONGS || total > limit) file.delete()
         }
+        pruneBackgrounds()
     }
 
     companion object {
@@ -1119,14 +1123,16 @@ class StreamResolver(
         private const val BACKGROUND_PARALLEL = 8
         private const val BACKGROUND_BUDGET_MS = 20_000L
         private const val BACKGROUND_MISS_COOLDOWN_MS = 120_000L
-        private const val BACKGROUND_MAX_BYTES = 8L * 1024L * 1024L
-        private const val STREAM_FILES_SHARE_PERCENT = 60
+        private const val BACKGROUND_MAX_BYTES = 6L * 1024L * 1024L
+        private const val STREAM_FILES_SHARE_PERCENT = 70
         private const val BACKGROUND_OSU_MAX_BYTES = 2L * 1024L * 1024L
-        private const val BACKGROUND_CACHE_LIMIT_BYTES = 16L * 1024L * 1024L
-        private const val BACKGROUND_KEEP_BYTES = 450L * 1024L
-        private const val BACKGROUND_MAX_EDGE = 1920
-        private const val BACKGROUND_JPEG_QUALITY = 85
-        private const val MEDIA_COPY_DROP_DELAY_MS = 2_500L
+        private const val BACKGROUND_CACHE_LIMIT_BYTES = 8L * 1024L * 1024L
+        private const val BACKGROUND_KEEP_BYTES = 260L * 1024L
+        private const val BACKGROUND_MAX_EDGE = 1280
+        private const val BACKGROUND_JPEG_QUALITY = 80
+        private const val MEDIA_COPY_DROP_DELAY_MS = 1_200L
+        private const val STALE_PART_MS = 30L * 60L * 1000L
+        private const val MAX_KEPT_SONGS = 6
         private val BACKGROUND_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
         private val BACKGROUND_EVENT =
             Regex("(?m)^\\s*(?:0|Background)\\s*,\\s*0\\s*,\\s*\"([^\"]+)\"")

@@ -42,12 +42,10 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -86,12 +84,12 @@ import vn.kozu.domain.model.BeatmapSetInfo
 import vn.kozu.game.ui.game.GameMapDownloadState
 import vn.kozu.game.ui.game.GameViewModel
 import vn.kozu.ui.components.CenteredHeader
-import vn.kozu.ui.components.DifficultyStrip
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalDownloads
+import vn.kozu.ui.components.OsuModeGlyph
 import vn.kozu.ui.components.LocalFavoriteIds
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
@@ -581,7 +579,6 @@ private fun BrowseRow(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (beatmap.status.isNotBlank()) StatusBadge(beatmap.status)
-                            DifficultyStrip(difficultyStars, beatmap.modes.minOrNull() ?: 0)
                             Spacer(Modifier.weight(1f))
                         }
                         if (formgamepage) {
@@ -614,10 +611,6 @@ private fun BrowseRow(
                 loading = loadingDifficulties,
                 error = difficultyError,
                 onRetry = { attempt += 1 },
-                onPlay = if (formgamepage) null else onPlay,
-                onDownload =
-                    if (formgamepage || (isDownloaded && !isOutdated) || isDownloading) null
-                    else ({ actions.download(beatmap, force = isOutdated) }),
             )
         }
     }
@@ -704,8 +697,6 @@ private fun DifficultyExpansion(
     loading: Boolean,
     error: String?,
     onRetry: () -> Unit,
-    onPlay: (() -> Unit)?,
-    onDownload: (() -> Unit)?,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -716,32 +707,6 @@ private fun DifficultyExpansion(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (onPlay != null || onDownload != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (onPlay != null) {
-                        FilledTonalButton(onClick = onPlay) {
-                            Icon(
-                                Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.play))
-                        }
-                    }
-                    if (onDownload != null) {
-                        OutlinedButton(onClick = onDownload) {
-                            Icon(
-                                Icons.Rounded.Download,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.download))
-                        }
-                    }
-                }
-            }
             Text(
                 text =
                     if (info == null) AppStrings.get(R.string.s_difficulties_2)
@@ -800,43 +765,47 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = difficulty.version,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text =
-                        if (difficulty.lengthSeconds > 0) {
-                            formatTime(difficulty.lengthSeconds * 1000L)
-                        } else {
-                            "—"
-                        },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text =
-                        "CS ${compact(difficulty.circleSize)} · AR ${compact(difficulty.approachRate)} · " +
-                            "OD ${compact(difficulty.overallDifficulty)} · HP ${compact(difficulty.hpDrain)}",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "★ ${formatStarRating(difficulty.stars)}",
-                    style = MaterialTheme.typography.labelMedium,
+                OsuModeGlyph(
+                    mode = difficulty.modeInt,
                     color = osuDifficultyColor(difficulty.stars),
+                    size = 26.dp,
                 )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = difficulty.version,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text =
+                            "CS ${compact(difficulty.circleSize)} · AR ${compact(difficulty.approachRate)} · " +
+                                "OD ${compact(difficulty.overallDifficulty)} · HP ${compact(difficulty.hpDrain)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text =
+                            if (difficulty.lengthSeconds > 0) {
+                                formatTime(difficulty.lengthSeconds * 1000L)
+                            } else {
+                                "—"
+                            },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "★ ${formatStarRating(difficulty.stars)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = osuDifficultyColor(difficulty.stars),
+                    )
+                }
             }
         }
     }

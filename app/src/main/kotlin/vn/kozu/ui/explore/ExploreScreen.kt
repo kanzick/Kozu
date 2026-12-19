@@ -23,7 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -49,15 +49,15 @@ import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.MosaicCover
 import vn.kozu.ui.components.NewsAction
 import vn.kozu.ui.components.RefreshIndicator
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import vn.kozu.ui.components.rememberHeaderCollapse
 import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.SectionHeader
 import vn.kozu.ui.components.SettingsAction
-import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.scrollMotionBlur
-import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.theme.Cookies
 
@@ -88,8 +88,10 @@ fun ExploreScreen(
     }
     val refreshing = ui.isRefreshing || isAppRefreshing
 
-    Column(modifier.fillMaxSize()) {
+    val collapse = rememberHeaderCollapse()
+    Column(modifier.fillMaxSize().nestedScroll(collapse.connection)) {
         ScreenHeader(
+            collapse = collapse,
             leading = { HeaderTitle(stringResource(R.string.explore)) },
             actions = {
                 NewsAction(onOpenNews)
@@ -159,38 +161,6 @@ fun ExploreScreen(
                     }
                 }
 
-                if (ui.newReleases.isNotEmpty()) {
-                    item(key = "new") {
-                        Column {
-                            Spacer(Modifier.height(32.dp))
-                            SectionHeader(title = stringResource(R.string.new_releases_text))
-                            Spacer(Modifier.height(14.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            ) {
-                                itemsIndexed(ui.newReleases, key = { _, b -> "new-${b.id}" }) {
-                                    index,
-                                    beatmap ->
-                                    CoverCard(
-                                        beatmap = beatmap,
-                                        size = 164.dp,
-                                        shape = RoundedCornerShape(34.dp),
-                                        badge =
-                                            beatmap.status.ifBlank {
-                                                stringResource(R.string.new_label)
-                                            },
-                                        showPlay = true,
-                                        onClick = { actions.play(ui.newReleases, index) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else if (ui.isLoading) {
-                    item(key = "loading") { Loading() }
-                }
-
                 item(key = "all-beatmaps") {
                     Column {
                         Spacer(Modifier.height(32.dp))
@@ -232,65 +202,6 @@ fun ExploreScreen(
                                     )
                                 }
                             }
-                        }
-                    }
-                }
-
-                if (ui.listenAgain.isNotEmpty()) {
-                    item(key = "again") {
-                        Column {
-                            Spacer(Modifier.height(32.dp))
-                            SectionHeader(title = stringResource(R.string.listen_again))
-                            Spacer(Modifier.height(14.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            ) {
-                                itemsIndexed(ui.listenAgain, key = { _, b -> "again-${b.id}" }) {
-                                    index,
-                                    beatmap ->
-                                    CoverCard(
-                                        beatmap = beatmap,
-                                        size = 140.dp,
-                                        shape = Cookies.forIndex(index),
-                                        onClick = { actions.play(ui.listenAgain, index) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (ui.trending.isNotEmpty()) {
-                    item(key = "trending-header") {
-                        Column {
-                            Spacer(Modifier.height(32.dp))
-                            SectionHeader(
-                                title = stringResource(R.string.trending_now),
-                                subtitle = stringResource(R.string.most_played_ranked_maps),
-                            )
-                            Spacer(Modifier.height(14.dp))
-                        }
-                    }
-                    val chart = ui.trending.take(6)
-                    itemsIndexed(chart, key = { _, b -> "chart-${b.id}" }) { index, beatmap ->
-                        Row(
-                            modifier =
-                                Modifier.padding(horizontal = 20.dp).padding(vertical = 1.5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = (index + 1).toString(),
-                                modifier = Modifier.width(40.dp),
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                            )
-                            TrackRow(
-                                beatmap = beatmap,
-                                shape = segmentedShape(index, chart.size, large = 24.dp),
-                                modifier = Modifier.weight(1f),
-                                onClick = { actions.play(chart, index) },
-                            )
                         }
                     }
                 }

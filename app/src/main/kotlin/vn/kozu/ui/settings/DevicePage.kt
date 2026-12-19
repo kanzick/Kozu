@@ -1,7 +1,42 @@
 package vn.kozu.ui.settings
 
+import android.os.Environment
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import kotlin.math.roundToInt
 import android.app.ActivityManager
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import vn.kozu.ui.components.Surface
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
@@ -34,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,12 +84,25 @@ internal data class DeviceEntry(
     val description: String? = null,
 )
 
+internal data class FormatSupport(
+    val label: String,
+    val supported: Boolean,
+    val hardware: Boolean,
+)
+
 internal data class DeviceReport(
     val playback: List<DeviceEntry>,
     val decoders: List<DeviceEntry>,
     val memory: List<DeviceEntry>,
     val storage: List<DeviceEntry>,
     val app: List<DeviceEntry>,
+    val formats: List<FormatSupport>,
+    val hardwareDecoders: Int,
+    val softwareDecoders: Int,
+    val deviceUsed: Float,
+    val appFootprint: Float,
+    val offload: List<String>,
+    val outputs: List<String>,
 )
 
 @Composable
@@ -71,20 +120,254 @@ fun DevicePage(
         onRefresh = { report = withContext(Dispatchers.Default) { readDeviceReport(context) } },
     ) {
         report?.let { data ->
-            SettingsSection(stringResource(R.string.settings_playback_path)) {
-                data.playback.forEach { info(it.icon, it.title, it.value, it.description) }
+            DeviceHero(data)
+            DeviceCard(Icons.Rounded.Storage, stringResource(R.string.storage)) {
+                TileGrid(data.storage)
+                Spacer(Modifier.height(8.dp))
+                ProgressReadout(
+                    stringResource(R.string.device_app_footprint),
+                    data.appFootprint,
+                    MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(10.dp))
+                ProgressReadout(
+                    stringResource(R.string.device_used),
+                    data.deviceUsed,
+                    MaterialTheme.colorScheme.secondary,
+                )
             }
-            SettingsSection(stringResource(R.string.settings_audio_decoders)) {
-                data.decoders.forEach { info(it.icon, it.title, it.value, it.description) }
+            DeviceCard(Icons.Rounded.Speaker, stringResource(R.string.settings_playback_path)) {
+                TileGrid(data.playback)
+                Spacer(Modifier.height(8.dp))
+                SectionLabel(stringResource(R.string.device_offload_formats))
+                ChipRow(data.offload, stringResource(R.string.device_none_detected))
+                Spacer(Modifier.height(8.dp))
+                SectionLabel(stringResource(R.string.device_outputs))
+                ChipRow(data.outputs, stringResource(R.string.device_none_detected))
             }
-            SettingsSection(stringResource(R.string.settings_memory)) {
-                data.memory.forEach { info(it.icon, it.title, it.value, it.description) }
+            DeviceCard(
+                Icons.Rounded.GraphicEq,
+                stringResource(R.string.device_format_compatibility),
+            ) {
+                data.formats.chunked(2).forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        pair.forEach { FormatTile(it, Modifier.weight(1f)) }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
-            SettingsSection(stringResource(R.string.storage)) {
-                data.storage.forEach { info(it.icon, it.title, it.value, it.description) }
+            DeviceCard(Icons.Rounded.Memory, stringResource(R.string.settings_memory)) {
+                TileGrid(data.memory)
             }
-            SettingsSection(stringResource(R.string.settings_app_device)) {
-                data.app.forEach { info(it.icon, it.title, it.value, it.description) }
+            DeviceCard(Icons.Rounded.Info, stringResource(R.string.settings_app_device)) {
+                TileGrid(data.app)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceHero(data: DeviceReport) {
+    val colors = MaterialTheme.colorScheme
+    val supported = data.formats.count { it.supported }
+    val ready = data.formats.take(3).all { it.supported }
+    val container = if (ready) colors.primaryContainer else colors.errorContainer
+    val content = if (ready) colors.onPrimaryContainer else colors.onErrorContainer
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        shape = RoundedCornerShape(32.dp),
+        color = container,
+        contentColor = content,
+    ) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = CircleShape,
+                    color = content.copy(alpha = 0.14f),
+                    contentColor = content,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            if (ready) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    stringResource(
+                        if (ready) R.string.device_ready else R.string.device_limited,
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroStat("$supported", stringResource(R.string.device_formats), content, Modifier.weight(1f))
+                HeroStat(
+                    "${data.hardwareDecoders}",
+                    stringResource(R.string.device_hw_decoders),
+                    content,
+                    Modifier.weight(1f),
+                )
+                HeroStat(
+                    "${data.softwareDecoders}",
+                    stringResource(R.string.device_sw_decoders),
+                    content,
+                    Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroStat(value: String, label: String, content: Color, modifier: Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        color = content.copy(alpha = 0.12f),
+        contentColor = content,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun DeviceCard(
+    icon: ImageVector,
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun TileGrid(entries: List<DeviceEntry>) {
+    entries.chunked(2).forEach { pair ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            pair.forEach { InfoTile(it, Modifier.weight(1f).fillMaxHeight()) }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun InfoTile(entry: DeviceEntry, modifier: Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(
+                entry.title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                entry.value,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            entry.description?.let {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormatTile(support: FormatSupport, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        color = colors.surfaceContainerHighest,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    support.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(
+                        when {
+                            !support.supported -> R.string.device_decoder_none
+                            support.hardware -> R.string.device_decoder_hardware
+                            else -> R.string.device_decoder_software
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Surface(
+                modifier = Modifier.size(28.dp),
+                shape = CircleShape,
+                color = if (support.supported) colors.primaryContainer else colors.errorContainer,
+                contentColor =
+                    if (support.supported) colors.onPrimaryContainer else colors.onErrorContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (support.supported) Icons.Rounded.Check else Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
     }
@@ -95,14 +378,117 @@ private fun yesNo(value: Boolean) =
 
 internal fun readDeviceReport(context: Context): DeviceReport {
     val appContext = context.applicationContext
+    val decoderInfos = audioDecoders()
+    val hardware = decoderInfos.count { isHardware(it) }
     return DeviceReport(
         playback = playbackEntries(appContext),
         decoders = decoderEntries(),
         memory = memoryEntries(appContext),
         storage = storageEntries(appContext),
         app = appEntries(appContext),
+        formats = formatSupport(decoderInfos),
+        hardwareDecoders = hardware,
+        softwareDecoders = decoderInfos.size - hardware,
+        deviceUsed = deviceUsedFraction(),
+        appFootprint = appFootprintFraction(appContext),
+        offload = offloadFormats(),
+        outputs = outputNames(appContext),
     )
 }
+
+private fun deviceUsedFraction(): Float =
+    try {
+        val stat = StatFs(Environment.getDataDirectory().path)
+        val total = stat.totalBytes.toFloat()
+        if (total > 0f) (1f - stat.availableBytes / total).coerceIn(0f, 1f) else 0f
+    } catch (_: Exception) {
+        0f
+    }
+
+private fun appFootprintFraction(context: Context): Float =
+    try {
+        val total = StatFs(Environment.getDataDirectory().path).totalBytes.toFloat()
+        val used =
+            listOfNotNull(context.filesDir, context.cacheDir, context.externalCacheDir).sumOf { dir ->
+                dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+            }
+        if (total > 0f) (used / total).coerceIn(0f, 1f) else 0f
+    } catch (_: Exception) {
+        0f
+    }
+
+private fun offloadFormats(): List<String> {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
+    val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+    val candidates = buildList {
+        add("MP3" to AudioFormat.ENCODING_MP3)
+        add("AAC" to AudioFormat.ENCODING_AAC_LC)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add("Opus" to AudioFormat.ENCODING_OPUS)
+    }
+    return candidates
+        .filter { (_, encoding) ->
+            try {
+                val format =
+                    AudioFormat.Builder()
+                        .setEncoding(encoding)
+                        .setSampleRate(44100)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                        .build()
+                AudioManager.isOffloadedPlaybackSupported(format, attributes)
+            } catch (_: Exception) {
+                false
+            }
+        }
+        .map { it.first }
+}
+
+private fun outputNames(context: Context): List<String> =
+    try {
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        manager
+            .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .map { device ->
+                val name = device.productName?.toString().orEmpty().ifBlank { Build.MODEL }
+                name
+            }
+            .distinct()
+            .take(5)
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+private fun audioDecoders(): List<MediaCodecInfo> =
+    try {
+        MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter {
+            !it.isEncoder &&
+                it.supportedTypes.any { type -> type.startsWith("audio/", ignoreCase = true) }
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+private fun formatSupport(decoders: List<MediaCodecInfo>): List<FormatSupport> =
+    listOf(
+            "MP3" to "audio/mpeg",
+            "AAC" to "audio/mp4a-latm",
+            "Opus" to "audio/opus",
+            "Vorbis" to "audio/vorbis",
+            "FLAC" to "audio/flac",
+            "WAV" to "audio/raw",
+            "ALAC" to "audio/alac",
+            "AC3" to "audio/ac3",
+            "E-AC3" to "audio/eac3",
+            "AMR-NB" to "audio/3gpp",
+            "AMR-WB" to "audio/amr-wb",
+            "DTS" to "audio/vnd.dts",
+        )
+        .map { (label, mime) ->
+            val matching =
+                decoders.filter { info ->
+                    info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
+                }
+            FormatSupport(label, matching.isNotEmpty(), matching.any { isHardware(it) })
+        }
 
 private fun playbackEntries(context: Context): List<DeviceEntry> {
     val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -398,4 +784,72 @@ private fun appEntries(context: Context): List<DeviceEntry> {
             Build.SUPPORTED_ABIS.joinToString(", "),
         ),
     )
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun ChipRow(items: List<String>, emptyText: String) {
+    if (items.isEmpty()) {
+        Text(
+            emptyText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        return
+    }
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.forEach { item ->
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+                Text(
+                    item,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressReadout(label: String, fraction: Float, color: Color) {
+    val shown = fraction.coerceIn(0f, 1f)
+    val percent =
+        if (shown > 0f && shown < 0.01f) "<1%" else "${(shown * 100f).roundToInt()}%"
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(percent, style = MaterialTheme.typography.bodyLarge)
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier.fillMaxWidth()
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            Box(
+                Modifier.fillMaxWidth(shown.coerceAtLeast(0.03f))
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+        }
+    }
 }

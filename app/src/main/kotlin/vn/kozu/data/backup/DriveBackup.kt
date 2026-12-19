@@ -143,7 +143,7 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
         }
 
     private fun delete(token: String, id: String) {
-        runCatching {
+        val _ = runCatching {
             client
                 .newCall(
                     Request.Builder()

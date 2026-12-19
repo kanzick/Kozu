@@ -1,5 +1,7 @@
 package vn.kozu.ui.home
 
+import kotlin.math.pow
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,7 +39,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
@@ -50,7 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
@@ -72,6 +72,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
@@ -100,7 +101,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
-import vn.kozu.domain.model.ListeningStats
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.domain.model.QuickPicksLayout
 import vn.kozu.domain.model.YourMixStyle
@@ -114,6 +114,8 @@ import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.NewsAction
 import vn.kozu.ui.components.RefreshIndicator
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import vn.kozu.ui.components.rememberHeaderCollapse
 import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.SectionHeader
 import vn.kozu.ui.components.SettingsAction
@@ -131,7 +133,6 @@ import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.theme.Cookies
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.ui.theme.Motion
-import vn.kozu.util.formatDuration
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,6 +152,20 @@ fun HomeScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val appSettings = LocalAppSettings.current
     val actions = LocalTrackActions.current
+    val rankPicks =
+        ui.profile?.let { profile ->
+            rememberRankPicks(
+                profile = profile,
+                pools =
+                    listOf(
+                        ui.madeForYou,
+                        ui.quickPicks,
+                        ui.mix,
+                        ui.newReleases,
+                        ui.trending,
+                    ),
+            )
+        }
     val pullState = rememberPullToRefreshState()
     val haptics = rememberHaptics()
     val refreshNow = {
@@ -186,41 +201,31 @@ fun HomeScreen(
             pullState.distanceFraction.coerceIn(0f, 1f) * 180f
         }
 
-    Column(modifier.fillMaxSize()) {
+    val collapse = rememberHeaderCollapse()
+    var modeFilter by rememberSaveable { mutableIntStateOf(-1) }
+    Column(modifier.fillMaxSize().nestedScroll(collapse.connection)) {
         ScreenHeader(
+            collapse = collapse,
             leading = {
                 Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(42.dp).graphicsLayer { rotationZ = refreshRotation },
+                    shape = Cookies.Soft9,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Row(
-                        modifier =
-                            Modifier.padding(start = 10.dp, end = 22.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            modifier =
-                                Modifier.size(40.dp).graphicsLayer { rotationZ = refreshRotation },
-                            shape = Cookies.Soft9,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Rounded.MusicNote,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(R.string.kozu),
-                            style = MaterialTheme.typography.headlineMedium,
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Rounded.MusicNote,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.kozu),
+                    style = MaterialTheme.typography.headlineMedium,
+                )
             },
             actions = {
                 NewsAction(onOpenNews)
@@ -244,12 +249,25 @@ fun HomeScreen(
             if (isInitialLoading) {
                 ContainedLoading()
             } else {
+                val quickPicks = remember(ui.quickPicks, modeFilter) { ui.quickPicks.forMode(modeFilter) }
+                val mixTracks = remember(ui.mix, modeFilter) { ui.mix.forMode(modeFilter) }
+                val recentTracks = remember(ui.recent, modeFilter) { ui.recent.forMode(modeFilter) }
+                val artistShelf =
+                    remember(ui.recent, ui.mix, ui.quickPicks) {
+                        homeArtists(listOf(ui.recent, ui.mix, ui.quickPicks))
+                    }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
                     contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
                 ) {
                     item(key = "greeting") { Greeting() }
+
+                    item(key = "mode-chips") {
+                        Column(Modifier.padding(top = 16.dp)) {
+                            HomeModeChips(selected = modeFilter, onSelect = { modeFilter = it })
+                        }
+                    }
 
                     ui.profile?.let { profile ->
                         item(key = "osu-profile") {
@@ -259,16 +277,16 @@ fun HomeScreen(
                         }
                     }
 
-                    if (appSettings.showQuickPicks && ui.quickPicks.isNotEmpty()) {
+                    if (appSettings.showQuickPicks && quickPicks.isNotEmpty()) {
                         item(key = "quick-picks") {
                             Column {
                                 Spacer(Modifier.height(28.dp))
                                 SectionHeader(title = stringResource(R.string.quick_picks))
                                 Spacer(Modifier.height(14.dp))
                                 QuickPicks(
-                                    picks = ui.quickPicks,
+                                    picks = quickPicks,
                                     layout = appSettings.quickPicksLayout,
-                                    onPlay = { index -> actions.play(ui.quickPicks, index) },
+                                    onPlay = { index -> actions.play(quickPicks, index) },
                                     onTogglePlayPause = actions::togglePlayPause,
                                     onMore = actions::openMenu,
                                 )
@@ -279,67 +297,145 @@ fun HomeScreen(
                     if (appSettings.showMixCard) {
                         item(key = "mix") {
                             var playedOrder by
-                                remember(ui.mix) { mutableStateOf<List<Beatmap>?>(null) }
+                                remember(mixTracks) { mutableStateOf<List<Beatmap>?>(null) }
                             Column {
                                 Spacer(Modifier.height(28.dp))
                                 YourMix(
                                     style = appSettings.yourMixStyle,
-                                    mix = playedOrder ?: ui.mix,
-                                    totalCount = ui.mix.size,
+                                    mix = playedOrder ?: mixTracks,
+                                    totalCount = mixTracks.size,
                                     onShuffle = {
-                                        playedOrder = actions.playShuffledWithOrder(ui.mix)
+                                        playedOrder = actions.playShuffledWithOrder(mixTracks)
                                     },
                                 )
                             }
                         }
                     }
 
-                    if (ui.recent.isNotEmpty()) {
+                    if (recentTracks.isNotEmpty()) {
                         item(key = "recent") {
                             Column {
                                 Spacer(Modifier.height(32.dp))
                                 SectionHeader(title = stringResource(R.string.recently_played))
                                 Spacer(Modifier.height(14.dp))
-                                RecentlyPlayedGrid(recent = ui.recent) { index ->
-                                    actions.play(ui.recent, index)
+                                RecentlyPlayedGrid(recent = recentTracks) { index ->
+                                    actions.play(recentTracks, index)
                                 }
                             }
                         }
                     }
 
-                    item(key = "stats") {
-                        Column {
-                            Spacer(Modifier.height(32.dp))
-                            ListeningStatsCard(
-                                stats = ui.stats,
-                                onOpenHistory = onOpenStats,
-                                onPlayTop = { top -> actions.play(listOf(top), 0) },
-                            )
+                    if (artistShelf.size > 1) {
+                        item(key = "artist-shelf") {
+                            Column {
+                                Spacer(Modifier.height(32.dp))
+                                SectionHeader(title = stringResource(R.string.home_artists_you_play))
+                                Spacer(Modifier.height(14.dp))
+                                HomeArtistShelf(artistShelf) { artist ->
+                                    actions.play(artist.tracks, 0)
+                                }
+                            }
                         }
                     }
 
-                    if (ui.madeForYou.isNotEmpty()) {
-                        item(key = "made-header") {
+                    val dailyPick =
+                        dailyChallengePick(listOf(ui.trending, ui.newReleases), System.currentTimeMillis())
+                    if (dailyPick != null) {
+                        item(key = "daily") {
                             Column {
                                 Spacer(Modifier.height(32.dp))
-                                SectionHeader(
-                                    title = stringResource(R.string.osu_updates),
-                                    subtitle = stringResource(R.string.recently_updated_beatmaps),
-                                    onAction = onOpenExplore,
-                                )
-                                Spacer(Modifier.height(14.dp))
+                                OsuDashboardSection(title = stringResource(R.string.osu_daily_challenge)) {
+                                    OsuBeatmapRow(
+                                        beatmap = dailyPick,
+                                        index = 0,
+                                        count = 1,
+                                        meta =
+                                            stringResource(R.string.osu_by_mapper, dailyPick.mapper) +
+                                                " · " +
+                                                stringResource(
+                                                    R.string.osu_resets_in_hours,
+                                                    hoursUntilDailyReset(System.currentTimeMillis()),
+                                                ),
+                                        onClick = { actions.play(listOf(dailyPick), 0) },
+                                    )
+                                }
                             }
                         }
-                        itemsIndexed(ui.madeForYou, key = { _, b -> "made-${b.id}" }) {
-                            index,
-                            beatmap ->
-                            TrackRow(
-                                beatmap = beatmap,
-                                shape = segmentedShape(index, ui.madeForYou.size),
-                                modifier =
-                                    Modifier.padding(horizontal = 20.dp).padding(vertical = 1.5.dp),
-                                onClick = { actions.play(ui.madeForYou, index) },
-                            )
+                    }
+                    val newRanked = ui.newReleases.forMode(modeFilter).take(5)
+                    if (newRanked.isNotEmpty()) {
+                        item(key = "new-ranked") {
+                            Column {
+                                Spacer(Modifier.height(24.dp))
+                                OsuDashboardSection(
+                                    title = stringResource(R.string.osu_new_ranked),
+                                    onSeeMore = onOpenExplore,
+                                ) {
+                                    val now = System.currentTimeMillis()
+                                    newRanked.forEachIndexed { index, beatmap ->
+                                        OsuBeatmapRow(
+                                            beatmap = beatmap,
+                                            index = index,
+                                            count = newRanked.size,
+                                            meta = rankedMeta(beatmap, now),
+                                            onClick = { actions.play(newRanked, index) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val popular = ui.trending.forMode(modeFilter).take(5)
+                    if (popular.isNotEmpty()) {
+                        item(key = "popular") {
+                            Column {
+                                Spacer(Modifier.height(24.dp))
+                                OsuDashboardSection(
+                                    title = stringResource(R.string.osu_popular),
+                                    onSeeMore = onOpenExplore,
+                                ) {
+                                    popular.forEachIndexed { index, beatmap ->
+                                        OsuBeatmapRow(
+                                            beatmap = beatmap,
+                                            index = index,
+                                            count = popular.size,
+                                            meta = popularMeta(beatmap),
+                                            onClick = { actions.play(popular, index) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    rankPicks?.let { picks ->
+                        if (picks.picks.isNotEmpty()) {
+                            item(key = "rank-header") {
+                                Column {
+                                    Spacer(Modifier.height(32.dp))
+                                    SectionHeader(
+                                        title = stringResource(R.string.picked_for_your_rank),
+                                        subtitle =
+                                            stringResource(
+                                                R.string.picked_for_your_rank_subtitle,
+                                                picks.target,
+                                            ),
+                                        onAction = onOpenExplore,
+                                    )
+                                    Spacer(Modifier.height(14.dp))
+                                }
+                            }
+                            itemsIndexed(
+                                picks.picks,
+                                key = { _, b -> "rank-${b.id}" },
+                            ) { index, beatmap ->
+                                TrackRow(
+                                    beatmap = beatmap,
+                                    shape = segmentedShape(index, picks.picks.size),
+                                    modifier =
+                                        Modifier.padding(horizontal = 20.dp).padding(vertical = 1.5.dp),
+                                    onClick = { actions.play(picks.picks, index) },
+                                )
+                            }
                         }
                     }
                 }
@@ -347,6 +443,39 @@ fun HomeScreen(
         }
     }
 }
+
+private class RankPicks(val picks: List<Beatmap>, val target: Double)
+
+private fun recommendedStars(pp: Double, taiko: Boolean): Double =
+    if (taiko) pp.pow(0.35) * 0.27 else pp.pow(0.4) * 0.195
+
+private fun recommendationScore(stars: Double, recommended: Double): Double {
+    val difference = stars - recommended
+    return if (difference >= 0) difference * 2 else -difference
+}
+
+@Composable
+private fun rememberRankPicks(profile: OsuProfile, pools: List<List<Beatmap>>): RankPicks =
+    remember(profile.pp, pools) {
+        val pp = profile.pp.coerceAtLeast(0.0)
+        val standard = recommendedStars(pp, taiko = false)
+        val scored =
+            pools
+                .flatten()
+                .distinctBy { it.id }
+                .mapNotNull { beatmap ->
+                    val recommended = recommendedStars(pp, taiko = beatmap.modes == setOf(1))
+                    val stars =
+                        beatmap.difficultyStars.filter { it > 0.0 }.ifEmpty {
+                            listOf(beatmap.maxStars).filter { it > 0.0 }
+                        }
+                    stars.minOfOrNull { recommendationScore(it, recommended) }?.let { beatmap to it }
+                }
+                .sortedBy { it.second }
+                .take(8)
+                .map { it.first }
+        RankPicks(scored, standard)
+    }
 
 @Composable
 private fun OsuPulseCard(profile: OsuProfile) {
@@ -610,6 +739,7 @@ private fun YourMix(
     onShuffle: () -> Unit,
 ) {
     when (style) {
+        YourMixStyle.PIXEL -> YourMixPixel(mix, totalCount, onShuffle)
         YourMixStyle.CARD -> YourMixCard(mix, totalCount, onShuffle)
         YourMixStyle.BAND -> YourMixBand(mix, totalCount, onShuffle)
         YourMixStyle.BACKDROP -> YourMixBackdrop(mix, totalCount, onShuffle)
@@ -653,6 +783,80 @@ private fun MixShuffleButton(onShuffle: () -> Unit) {
                 Icons.Rounded.Shuffle,
                 contentDescription = stringResource(R.string.play_your_mix_shuffled),
                 modifier = Modifier.size(28.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun YourMixPixel(
+    mix: List<Beatmap>,
+    totalCount: Int,
+    onShuffle: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.your_mix_card_title),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.todays_mix_for_you),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Surface(
+                modifier = Modifier.size(92.dp).bounceClick(pressedScale = 0.9f, onClick = onShuffle),
+                shape = Cookies.Soft9,
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Rounded.Shuffle,
+                        contentDescription = stringResource(R.string.play_your_mix_shuffled),
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
+            }
+        }
+        if (mix.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth().graphicsLayer {
+                        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                    }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.horizontalGradient(0.55f to Color.Black, 1f to Color.Transparent),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        },
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                mix.take(6).forEach { beatmap ->
+                    BeatmapArt(
+                        beatmap = beatmap,
+                        modifier = Modifier.size(64.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        followGlobalShape = false,
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.mix_refreshed_daily, totalCount),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
             )
         }
     }
@@ -825,6 +1029,24 @@ private fun QuickPicks(
     when (layout) {
         QuickPicksLayout.CAROUSEL -> {
             QuickPicksCarousel(
+                picks = picks,
+                onPlay = onPlay,
+                onTogglePlayPause = onTogglePlayPause,
+                onMore = onMore,
+            )
+        }
+
+        QuickPicksLayout.PIXEL -> {
+            QuickPicksPixel(
+                picks = picks,
+                onPlay = onPlay,
+                onTogglePlayPause = onTogglePlayPause,
+                onMore = onMore,
+            )
+        }
+
+        QuickPicksLayout.SEKAI -> {
+            QuickPicksSekai(
                 picks = picks,
                 onPlay = onPlay,
                 onTogglePlayPause = onTogglePlayPause,
@@ -1089,177 +1311,6 @@ private fun RecentlyPlayedGrid(
                 contentColor = content,
                 onClick = { onPlay(index) },
             )
-        }
-    }
-}
-
-@Composable
-private fun ListeningStatsCard(
-    stats: ListeningStats,
-    onOpenHistory: () -> Unit,
-    onPlayTop: (Beatmap) -> Unit,
-) {
-    val context = LocalContext.current
-    Surface(
-        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(40.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(Modifier.padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.listening_stats),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Text(
-                        stringResource(R.string.week_to_date),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Surface(
-                    modifier = Modifier.size(48.dp).bounceClick(onClick = onOpenHistory),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = stringResource(R.string.open_history),
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = formatDuration(context, stats.totalMs),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            Spacer(Modifier.height(16.dp))
-            Row {
-                StatBlock(
-                    stringResource(R.string.total_plays),
-                    stats.plays.toString(),
-                    Modifier.weight(1f),
-                )
-                StatBlock(
-                    stringResource(R.string.avg_per_day),
-                    formatDuration(context, stats.avgPerDayMs),
-                    Modifier.weight(1f),
-                )
-            }
-
-            val top = stats.topTrack
-            if (top != null) {
-                Spacer(Modifier.height(16.dp))
-                Column(Modifier.bounceClick(pressedScale = 0.98f) { onPlayTop(top) }) {
-                    Text(
-                        stringResource(R.string.top_track),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        top.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        stringResource(R.string.top_track_plays, top.artist, stats.topTrackPlays),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            } else {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.play_a_few_songs_and_your_week_will_show_up_here),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-            WeekBars(stats)
-        }
-    }
-}
-
-@Composable
-private fun StatBlock(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(value, style = MaterialTheme.typography.headlineMedium)
-    }
-}
-
-@Composable
-private fun WeekBars(stats: ListeningStats) {
-    val max = (stats.dayMs.maxOrNull() ?: 0L).coerceAtLeast(1L)
-
-    val letters =
-        listOf(
-            stringResource(R.string.weekday_letter_mon),
-            stringResource(R.string.weekday_letter_tue),
-            stringResource(R.string.weekday_letter_wed),
-            stringResource(R.string.weekday_letter_thu),
-            stringResource(R.string.weekday_letter_fri),
-            stringResource(R.string.weekday_letter_sat),
-            stringResource(R.string.weekday_letter_sun),
-        )
-    Row(
-        modifier = Modifier.fillMaxWidth().height(112.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        stats.dayMs.forEachIndexed { index, ms ->
-            val fraction by
-                animateFloatAsState(
-                    targetValue = if (ms <= 0L) 0.1f else (ms.toFloat() / max).coerceIn(0.14f, 1f),
-                    animationSpec = Motion.spatial(),
-                    label = "bar$index",
-                )
-            val color =
-                when {
-                    index == stats.todayIndex -> MaterialTheme.colorScheme.primary
-                    index < stats.todayIndex -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                    else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                }
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth()
-                            .fillMaxHeight(fraction.coerceIn(0f, 1f))
-                            .background(color, CircleShape),
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = letters[index],
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }

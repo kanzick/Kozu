@@ -1,5 +1,34 @@
 package vn.kozu.ui
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.runtime.mutableFloatStateOf
+import vn.kozu.ui.components.rememberBackdropArt
+import vn.kozu.ui.components.LocalBackdropArt
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.graphics.TransformOrigin
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
+import kotlin.math.roundToInt
+import androidx.compose.runtime.derivedStateOf
+import vn.kozu.ui.components.LocalNavCollapse
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -181,22 +210,22 @@ private fun AppContent() {
     val cachedTheme = remember { container.settings.cachedThemeMode }
     val cachedAccent = remember { container.settings.cachedAccent }
     val cachedAmoled = remember { container.settings.cachedAmoled }
-    val settings by
-        container.settings.settings.collectAsStateWithLifecycle(
-            initialValue =
-                AppSettings(
-                    themeMode = cachedTheme,
-                    accent = cachedAccent,
-                    themePreset = container.settings.cachedThemePreset,
-                    amoled = cachedAmoled,
-                    startTab = container.settings.cachedStartTab,
-                    appFont = container.settings.cachedAppFont,
-                    appearance = container.settings.cachedAppearance,
-                    paletteStyle = container.settings.cachedPaletteStyle,
-                    performanceMode = container.settings.cachedPerformanceMode,
-                    liquidGlass = container.settings.cachedLiquidGlass,
-                ),
-        )
+    val loadedSettings by
+        container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    val settings =
+        loadedSettings
+            ?: AppSettings(
+                themeMode = cachedTheme,
+                accent = cachedAccent,
+                themePreset = container.settings.cachedThemePreset,
+                amoled = cachedAmoled,
+                startTab = container.settings.cachedStartTab,
+                appFont = container.settings.cachedAppFont,
+                appearance = container.settings.cachedAppearance,
+                paletteStyle = container.settings.cachedPaletteStyle,
+                performanceMode = container.settings.cachedPerformanceMode,
+                liquidGlass = container.settings.cachedLiquidGlass,
+            )
 
     val state by playback.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { container.localMusic.launchAutoScan() }
@@ -263,7 +292,21 @@ private fun AppContent() {
                 controller.isAppearanceLightNavigationBars = !dark
             }
         }
-        AppShell(container = container, settings = settings)
+        Box(Modifier.fillMaxSize()) {
+            if (loadedSettings != null) {
+                AppShell(container = container, settings = settings)
+            } else {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+            }
+            val switchingLanguage by AppLocaleManager.switching.collectAsStateWithLifecycle()
+            AnimatedVisibility(
+                visible = switchingLanguage,
+                enter = fadeIn(tween(140)),
+                exit = fadeOut(tween(360)),
+            ) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+            }
+        }
     }
 }
 
@@ -304,6 +347,17 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         }
 
     var tab by rememberSaveable { mutableStateOf(settings.startTab.toNavigationTab()) }
+    val navCollapsed = remember { mutableStateOf(false) }
+    val navHide = remember { Animatable(0f) }
+    var navHeightPx by remember { mutableFloatStateOf(0f) }
+    val navInteractive by remember { derivedStateOf { navHide.value < 0.9f } }
+    LaunchedEffect(tab) { navCollapsed.value = false }
+    LaunchedEffect(navCollapsed.value) {
+        navHide.animateTo(
+            if (navCollapsed.value) 1f else 0f,
+            tween(280, easing = FastOutSlowInEasing),
+        )
+    }
     var searchFocusSignal by remember { mutableIntStateOf(0) }
     var lastSearchTap by remember { mutableLongStateOf(0L) }
     var lastMainTab by rememberSaveable { mutableStateOf(NavigationTab.HOME) }
@@ -350,6 +404,71 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         MutableTransitionState(false)
     }
         .apply { targetState = playerOpen && state.current != null && !personOnTopOfPlayer }
+    val playerProgress = remember { Animatable(0f) }
+    val playerOvershoot = remember { Animatable(1f) }
+    var miniBounds by remember { mutableStateOf<Rect?>(null) }
+    var playerDragging by remember { mutableStateOf(false) }
+    var playerWarm by remember { mutableStateOf(false) }
+    var gestureSettled by remember { mutableStateOf(false) }
+    val playerShown = playerOpen && state.current != null && !personOnTopOfPlayer
+    val playerContainerVisible by
+        remember { derivedStateOf { playerWarm || playerProgress.value > 0.001f } }
+    LaunchedEffect(playerShown) {
+        if (gestureSettled) {
+            gestureSettled = false
+            return@LaunchedEffect
+        }
+        if (playerDragging) return@LaunchedEffect
+        if (playerShown) {
+            playerWarm = true
+            withFrameNanos {}
+            withFrameNanos {}
+        }
+        launch {
+            playerOvershoot.snapTo(if (playerShown) 1f else 0.96f)
+            playerOvershoot.animateTo(
+                1f,
+                if (playerShown) {
+                    keyframes {
+                        durationMillis = 250
+                        1f at 0
+                        1.02f at 125
+                        1f at 250
+                    }
+                } else {
+                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+                },
+            )
+        }
+        playerProgress.animateTo(
+            if (playerShown) 1f else 0f,
+            tween(PLAYER_SHEET_MS, easing = FastOutSlowInEasing),
+        )
+        if (!playerShown) playerWarm = false
+    }
+    val settleSheet: (Boolean, Float, Float) -> Unit = { open, velocity, range ->
+        playerDragging = false
+        gestureSettled = open != playerOpen
+        personOnTopOfPlayer = false
+        playerOpen = open
+        scope.launch {
+            if (!open) {
+                launch {
+                    playerOvershoot.snapTo(0.96f)
+                    playerOvershoot.animateTo(
+                        1f,
+                        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessVeryLow),
+                    )
+                }
+            }
+            playerProgress.animateTo(
+                if (open) 1f else 0f,
+                spring(dampingRatio = if (open) 0.9f else 0.7f, stiffness = Spring.StiffnessLow),
+                initialVelocity = -velocity / range,
+            )
+            if (!open) playerWarm = false
+        }
+    }
     val personVisibility = remember {
         MutableTransitionState(false)
     }
@@ -630,7 +749,9 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
             )
         }
     val glassBackdrop = rememberLayerBackdrop()
-    val tonalGlow = rememberTonalGlow()
+    val backdropArt =
+        if (glassEnabled && !settings.performanceMode) rememberBackdropArt(state.current) else null
+    val tonalGlow = rememberTonalGlow(backdropArt)
     val surfaceBackdrop =
         rememberLayerBackdrop(onDraw = remember(tonalGlow) { { tonalGlow.drawSurface(this) } })
 
@@ -645,7 +766,9 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled },
         LocalGlassSurfaceBackdrop provides surfaceBackdrop.takeIf { glassEnabled },
         LocalGlassStyle provides glassStyle,
+        LocalBackdropArt provides backdropArt,
         LocalTrackActions provides actions,
+        LocalNavCollapse provides navCollapsed,
         LocalNowPlaying provides NowPlayingInfo(state.current?.id, state.isPlaying),
         LocalFavoriteIds provides favoriteIds,
         LocalIsSupporter provides isSupporter,
@@ -770,24 +893,71 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                             exit = slideOutVertically { it } + fadeOut(),
                         ) {
                             state.current?.let { beatmap ->
-                                GlassScope(settings.glassMini) {
-                                    MiniPlayer(
-                                        beatmap = beatmap,
-                                        isPlaying = state.isPlaying,
-                                        position = playback.position,
-                                        duration = playback.duration,
-                                        onOpen = {
-                                            personOnTopOfPlayer = false
-                                            playerOpen = true
-                                        },
-                                        onPlayPause = playback::togglePlayPause,
-                                        onPrevious = playback::previous,
-                                        onNext = playback::next,
-                                        onDismiss = playback::clearQueue,
-                                    )
+                                val dragRange =
+                                    with(density) {
+                                        (LocalConfiguration.current.screenHeightDp.dp.toPx() -
+                                                (miniBounds?.height ?: 0f))
+                                            .coerceAtLeast(1f)
+                                    }
+                                Box(
+                                    Modifier.graphicsLayer {
+                                            alpha = 1f - (playerProgress.value * 4f).coerceAtMost(1f)
+                                            translationY = navHeightPx * navHide.value
+                                        }
+                                        .onGloballyPositioned { miniBounds = it.boundsInRoot() }
+                                        .sheetDrag(
+                                            key = beatmap.id,
+                                            range = dragRange,
+                                            progress = playerProgress,
+                                            scope = scope,
+                                            onDragging = {
+                                                playerDragging = it
+                                                if (it) playerWarm = true
+                                            },
+                                            onSettle = settleSheet,
+                                        ),
+                                ) {
+                                    GlassScope(settings.glassMini) {
+                                        MiniPlayer(
+                                            beatmap = beatmap,
+                                            isPlaying = state.isPlaying,
+                                            position = playback.position,
+                                            duration = playback.duration,
+                                            onOpen = {
+                                                personOnTopOfPlayer = false
+                                                playerOpen = true
+                                            },
+                                            onPlayPause = playback::togglePlayPause,
+                                            onPrevious = playback::previous,
+                                            onNext = playback::next,
+                                            onDismiss = playback::clearQueue,
+                                        )
+                                    }
                                 }
                             }
                         }
+                        Box(
+                            Modifier.onSizeChanged { navHeightPx = it.height.toFloat() }
+                                .graphicsLayer {
+                                    val hide = navHide.value
+                                    alpha = 1f - hide
+                                    scaleX = 1f - 0.12f * hide
+                                    scaleY = 1f - 0.55f * hide
+                                    translationY = size.height * 0.2f * hide
+                                    transformOrigin = TransformOrigin(0.5f, 1f)
+                                }
+                                .pointerInput(navInteractive) {
+                                    if (!navInteractive) {
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                awaitPointerEvent(PointerEventPass.Initial)
+                                                    .changes
+                                                    .forEach { it.consume() }
+                                            }
+                                        }
+                                    }
+                                },
+                        ) {
                         GlassScope(settings.glassNav) {
                             FloatingNavBar(
                                 selected = tab,
@@ -806,6 +976,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                                     tab = target
                                 },
                             )
+                        }
                         }
                     }
                 }
@@ -884,11 +1055,33 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
 
             AnimatedVisibility(
                 visibleState = playerVisibility,
-                enter = slideInVertically(Motion.spatial()) { it } + fadeIn(),
-                exit = slideOutVertically(tween(260)) { it } + fadeOut(),
-            ) {
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+            ) {}
+            if (playerContainerVisible) {
                 state.current?.let { beatmap ->
-                    PlayerScreen(
+                    val expandedDragRange =
+                        with(density) {
+                            (LocalConfiguration.current.screenHeightDp.dp.toPx() -
+                                    (miniBounds?.height ?: 0f))
+                                .coerceAtLeast(1f)
+                        }
+                    PlayerContainer(
+                        progress = { playerProgress.value },
+                        overshoot = { playerOvershoot.value },
+                        miniBounds = miniBounds,
+                        miniCorner = settings.appearance.miniCorner.dp,
+                        dragModifier =
+                            Modifier.sheetDrag(
+                                key = beatmap.id,
+                                range = expandedDragRange,
+                                progress = playerProgress,
+                                scope = scope,
+                                onDragging = { playerDragging = it },
+                                onSettle = settleSheet,
+                            ),
+                    ) {
+                        PlayerScreen(
                         beatmap = beatmap,
                         state = state,
                         position = playback.position,
@@ -945,6 +1138,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                             }
                         },
                     )
+                    }
                 }
             }
             if (playerOpen && !personOnTopOfPlayer) BackHandler { playerOpen = false }
@@ -1157,5 +1351,101 @@ private fun TabHost(selected: NavigationTab, content: @Composable (NavigationTab
         label = "appTabs",
     ) { tab ->
         content(tab)
+    }
+}
+
+private const val PLAYER_SHEET_MS = 255
+
+private fun Modifier.sheetDrag(
+    key: Any?,
+    range: Float,
+    progress: Animatable<Float, AnimationVector1D>,
+    scope: CoroutineScope,
+    onDragging: (Boolean) -> Unit,
+    onSettle: (Boolean, Float, Float) -> Unit,
+): Modifier =
+    pointerInput(key, range) {
+        val tracker = VelocityTracker()
+        val settle = { velocity: Float ->
+            val open =
+                when {
+                    velocity < -150f -> true
+                    velocity > 150f -> false
+                    else -> progress.value > 0.5f
+                }
+            onSettle(open, velocity, range)
+        }
+        detectVerticalDragGestures(
+            onDragStart = {
+                tracker.resetTracking()
+                onDragging(true)
+                scope.launch { progress.stop() }
+            },
+            onVerticalDrag = { change, dy ->
+                tracker.addPosition(change.uptimeMillis, change.position)
+                if (dy < 0f || progress.value > 0f) {
+                    change.consume()
+                    scope.launch {
+                        progress.snapTo((progress.value - dy / range).coerceIn(0f, 1f))
+                    }
+                }
+            },
+            onDragEnd = { settle(tracker.calculateVelocity().y) },
+            onDragCancel = { settle(0f) },
+        )
+    }
+
+@Composable
+private fun PlayerContainer(
+    progress: () -> Float,
+    overshoot: () -> Float,
+    miniBounds: Rect?,
+    miniCorner: Dp,
+    dragModifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val fullW = constraints.maxWidth
+        val fullH = constraints.maxHeight
+        val density = LocalDensity.current
+        val bounds = miniBounds ?: Rect(0f, fullH.toFloat() - 1f, fullW.toFloat(), fullH.toFloat())
+        val startCorner = with(density) { miniCorner.coerceAtLeast(24.dp).toPx() }
+        val offsetY = with(density) { 24.dp.toPx() }
+        Box(
+            Modifier.layout { measurable, _ ->
+                    val p = progress()
+                    val width = (bounds.width + (fullW - bounds.width) * p).roundToInt().coerceAtLeast(1)
+                    val height =
+                        (bounds.height + (fullH - bounds.height) * p).roundToInt().coerceAtLeast(1)
+                    val x = (bounds.left * (1f - p)).roundToInt()
+                    val y = (bounds.top * (1f - p)).roundToInt()
+                    val placeable = measurable.measure(Constraints.fixed(width, height))
+                    layout(fullW, fullH) { placeable.place(x, y) }
+                }
+                .graphicsLayer {
+                    val p = progress()
+                    shape = RoundedCornerShape(startCorner * (1f - p))
+                    clip = true
+                    scaleY = overshoot()
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                }
+                .background(container)
+                .then(dragModifier),
+        ) {
+            Box(
+                Modifier.requiredSize(
+                        with(density) { fullW.toDp() },
+                        with(density) { fullH.toDp() },
+                    )
+                    .graphicsLayer {
+                        val alpha = ((progress() - 0.25f).coerceIn(0f, 0.75f)) / 0.75f
+                        this.alpha = alpha
+                        translationY = offsetY * (1f - alpha)
+                    },
+            ) {
+                content()
+            }
+        }
     }
 }

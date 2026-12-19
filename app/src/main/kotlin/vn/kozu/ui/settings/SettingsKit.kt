@@ -76,13 +76,14 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -117,6 +118,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.Morph
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.ui.components.AutoRefreshBox
@@ -125,6 +128,8 @@ import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.glassSurface
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.Slider
 import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.rememberSheetState
@@ -147,8 +152,10 @@ val LocalPrefPosition = compositionLocalOf<PrefPosition?> { null }
 private val GroupLargeCorner = 28.dp
 private val GroupSmallCorner = 6.dp
 private val PressedCorner = 20.dp
-private val GroupInset = 14.dp
-private val ItemPadding = PaddingValues(horizontal = 22.dp, vertical = 20.dp)
+private val GroupInset = 0.dp
+private val ItemPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp)
+private val ItemMinHeight = 84.dp
+private const val SwitchApplyDelayMs = 140L
 private val BadgeSize = 48.dp
 private const val BadgeRotation = 40f
 private const val SheetOptionMaxHeight = 520
@@ -316,23 +323,40 @@ internal fun PrefItem(
     val position = LocalPrefPosition.current
     val inGroup = position != null
     val resting = shape ?: positionShape(position)
+    val glass = isGlassActive()
     val shapes =
         ListItemDefaults.shapes(
             shape = resting,
             selectedShape = resting,
-            pressedShape = if (shape != null) resting else RoundedCornerShape(PressedCorner),
+            pressedShape =
+                if (shape != null || glass) resting else RoundedCornerShape(PressedCorner),
         )
     val bring = remember { BringIntoViewRequester() }
     val flash = rememberHubFlash(setting, bring)
     val scheme = MaterialTheme.colorScheme
-    val colors = prefItemColors(lerp(scheme.surfaceContainerLow, scheme.primaryContainer, flash))
+    val baseContainer = if (glass) Color.Transparent else scheme.surfaceContainerLow
+    val colors = prefItemColors(lerp(baseContainer, scheme.primaryContainer, flash))
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val isChecked = checked == true || selected
+    val glassMorph by
+        animateFloatAsState(
+            targetValue = if (glass && pressed && shape == null) 1f else 0f,
+            animationSpec = prefSpec(),
+            label = "prefGlassMorph",
+        )
+    val glassShape =
+        if (resting is CornerBasedShape && glassMorph > 0f) {
+            PressedCornerShape(resting, glassMorph)
+        } else {
+            resting
+        }
 
     val itemModifier =
         modifier
             .fillMaxWidth()
+            .heightIn(min = ItemMinHeight)
+            .then(if (glass) Modifier.glassSurface(glassShape) else Modifier)
             .bringIntoViewRequester(bring)
             .padding(
                 horizontal = if (inGroup) 0.dp else 16.dp,
@@ -561,6 +585,10 @@ internal fun PrefSwitch(
     enabled: Boolean = true,
 ) {
     val haptics = rememberHaptics()
+    val scope = rememberCoroutineScope()
+    var shown by remember { mutableStateOf(checked) }
+    var pending by remember { mutableStateOf<Job?>(null) }
+    LaunchedEffect(checked) { shown = checked }
     PrefItem(
         title = title,
         modifier = modifier,
@@ -568,12 +596,18 @@ internal fun PrefSwitch(
         icon = icon,
         setting = setting,
         enabled = enabled,
-        checked = checked,
-        onCheckedChange = {
+        checked = shown,
+        onCheckedChange = { value ->
             haptics.tick()
-            onChange(it)
+            shown = value
+            pending?.cancel()
+            pending =
+                scope.launch {
+                    delay(SwitchApplyDelayMs)
+                    onChange(value)
+                }
         },
-        trailing = { PrefSwitchControl(checked = checked, enabled = enabled) },
+        trailing = { PrefSwitchControl(checked = shown, enabled = enabled) },
     )
 }
 
@@ -669,8 +703,11 @@ private fun <T> SelectionSheet(
         rememberLazyListState(
             initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0),
         )
-    val dismiss: () -> Unit = {
-        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+    val dismissWith: (T) -> Unit = { option ->
+        scope.launch { sheetState.hide() }.invokeOnCompletion {
+            onSelect(option)
+            onDismiss()
+        }
     }
 
     SheetScaffold(title = title, sheetState = sheetState, onDismiss = onDismiss) {
@@ -685,10 +722,7 @@ private fun <T> SelectionSheet(
                 val isSelected = option == selected
                 SegmentedListItem(
                     selected = isSelected,
-                    onClick = {
-                        onSelect(option)
-                        dismiss()
-                    },
+                    onClick = { dismissWith(option) },
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
                     leadingContent = { RadioButton(selected = isSelected, onClick = null) },
                     colors = colors,
@@ -1231,7 +1265,7 @@ fun SettingsSectionTitle(title: String) {
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
         modifier =
-            Modifier.padding(horizontal = GroupInset + 22.dp, vertical = 12.dp).semantics {
+            Modifier.padding(horizontal = GroupInset + 20.dp, vertical = 12.dp).semantics {
                 heading()
             },
     )

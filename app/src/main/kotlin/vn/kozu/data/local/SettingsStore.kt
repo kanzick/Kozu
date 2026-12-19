@@ -96,7 +96,7 @@ class SettingsStore(context: Context) {
         get() = StartTab.fromKey(prefsCache.getString("start_tab", StartTab.HOME.key))
 
     val cachedAppFont: AppFont
-        get() = AppFont.fromKey(prefsCache.getString("app_font", AppFont.GOOGLE_SANS_FLEX.key))
+        get() = AppFont.fromKey(prefsCache.getString("app_font", AppFont.COMFORTAA.key))
 
     val cachedAppearance: AppearancePrefs
         get() = AppearancePrefs.fromJson(prefsCache.getString("appearance_json", null))
@@ -328,7 +328,7 @@ class SettingsStore(context: Context) {
                         osuClientSecret = prefs[Keys.clientSecret].orEmpty(),
                         streamMode = StreamMode.fromKey(prefs[Keys.streamMode]),
                         wifiOnlyStreaming = prefs[Keys.wifiOnlyStreaming] ?: false,
-                        streamCacheMb = prefs[Keys.streamCacheMb] ?: 128,
+                        streamCacheMb = prefs[Keys.streamCacheMb] ?: 64,
                         skipSilence = prefs[Keys.skipSilence] ?: false,
                         equalizerEnabled = prefs[Keys.equalizerEnabled] ?: false,
                         equalizerGains = decodeEqualizerGains(prefs[Keys.equalizerGains]),
@@ -376,11 +376,11 @@ class SettingsStore(context: Context) {
                         mixSize = MixSize.fromCount(prefs[Keys.mixSize]),
                         artworkQualityWifi =
                             ArtworkQuality.fromKey(
-                                prefs[Keys.artworkQualityWifi] ?: ArtworkQuality.HIGH.key,
+                                prefs[Keys.artworkQualityWifi] ?: ArtworkQuality.MEDIUM.key,
                             ),
                         artworkQualityMobile =
                             ArtworkQuality.fromKey(prefs[Keys.artworkQualityMobile]),
-                        imageCacheMb = (prefs[Keys.imageCacheMb] ?: 32).coerceIn(16, 256),
+                        imageCacheMb = (prefs[Keys.imageCacheMb] ?: 24).coerceIn(16, 256),
                         keepPlayingAfterClose = prefs[Keys.keepPlayingAfterClose] ?: true,
                         resumeOnHeadset = prefs[Keys.resumeOnHeadset] ?: false,
                         pauseOnHeadsetDisconnect = prefs[Keys.pauseOnHeadsetDisconnect] ?: true,
@@ -418,7 +418,7 @@ class SettingsStore(context: Context) {
                             ),
                         autoSyncLibrary = prefs[Keys.autoSyncLibrary] ?: true,
                         downloadLimitMb = prefs[Keys.downloadLimitMb] ?: 0,
-                        autoCleanCache = prefs[Keys.autoCleanCache] ?: false,
+                        autoCleanCache = prefs[Keys.autoCleanCache] ?: true,
                         autoUpdateCheck = prefs[Keys.autoUpdateCheck] ?: true,
                         lastUpdateCheckAt = prefs[Keys.lastUpdateCheck] ?: 0L,
                         updateChannel = UpdateChannel.fromKey(prefs[Keys.updateChannel]),

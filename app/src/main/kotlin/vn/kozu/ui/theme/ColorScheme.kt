@@ -78,12 +78,13 @@ fun appColorScheme(
             tertiaryLch != null -> TonalPalette(tertiaryLch.h, tertiaryLch.c.coerceIn(0.06, 0.18))
             else -> TonalPalette(tertiaryHue, primaryChroma * tertiaryFactor)
         }
-    val neutral = TonalPalette(hue, neutralChroma)
-    val neutralVariant = TonalPalette(hue, neutralChroma * 1.8)
+    val neutralBoost = if (dark && !amoled) 1.6 else 1.0
+    val neutral = TonalPalette(hue, neutralChroma * neutralBoost)
+    val neutralVariant = TonalPalette(hue, neutralChroma * 1.8 * neutralBoost)
     val error = TonalPalette(29.0, 0.2)
 
     return if (dark) {
-        val base = if (amoled) 0 else 6
+        val base = if (amoled) 0 else 20
         darkColorScheme(
             primary = primary.tone(80),
             onPrimary = primary.tone(20),
@@ -114,13 +115,13 @@ fun appColorScheme(
             outline = neutralVariant.tone(60),
             outlineVariant = neutralVariant.tone(30),
             scrim = Color.Black,
-            surfaceBright = neutral.tone(if (amoled) 20 else 28),
-            surfaceDim = neutral.tone(base),
-            surfaceContainerLowest = neutral.tone(if (amoled) 0 else 4),
-            surfaceContainerLow = neutral.tone(if (amoled) 4 else 12),
-            surfaceContainer = neutral.tone(if (amoled) 8 else 16),
-            surfaceContainerHigh = neutral.tone(if (amoled) 12 else 22),
-            surfaceContainerHighest = neutral.tone(if (amoled) 16 else 28),
+            surfaceBright = neutral.tone(if (amoled) 28 else 40),
+            surfaceDim = neutral.tone(if (amoled) 0 else 16),
+            surfaceContainerLowest = neutral.tone(if (amoled) 0 else 16),
+            surfaceContainerLow = neutral.tone(if (amoled) 11 else 23),
+            surfaceContainer = neutral.tone(if (amoled) 14 else 26),
+            surfaceContainerHigh = neutral.tone(if (amoled) 18 else 30),
+            surfaceContainerHighest = neutral.tone(if (amoled) 22 else 34),
         )
     } else {
         lightColorScheme(

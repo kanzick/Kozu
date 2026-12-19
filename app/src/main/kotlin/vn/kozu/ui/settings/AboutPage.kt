@@ -46,7 +46,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -310,7 +310,7 @@ private fun shareApp(context: Context) {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, GITHUB_URL)
         }
-    runCatching { context.startActivity(Intent.createChooser(send, null)) }
+    val _ = runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }
 
 private fun abiLabel(): String =

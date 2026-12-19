@@ -40,7 +40,16 @@ enum class LibraryTab(
     PLAYLISTS("playlists", R.string.playlists),
     DOWNLOADS("downloads", R.string.downloads),
     LOCAL("local", R.string.local_music),
+    ARTISTS("artists", R.string.artists),
+    MAPPERS("mappers", R.string.mappers),
+    ALBUMS("albums", R.string.albums),
 }
+
+data class LibraryGroup(
+    val key: String,
+    val name: String,
+    val tracks: List<Beatmap>,
+)
 
 enum class LibrarySort(
     val key: String,
@@ -75,6 +84,11 @@ data class LibraryUiState(
     val local: List<Beatmap> = emptyList(),
     val localFolders: List<String> = emptyList(),
     val localProgress: LocalScanProgress = LocalScanProgress(),
+    val allTracks: List<Beatmap> = emptyList(),
+    val artists: List<LibraryGroup> = emptyList(),
+    val mappers: List<LibraryGroup> = emptyList(),
+    val albums: List<LibraryGroup> = emptyList(),
+    val openedGroup: LibraryGroup? = null,
 )
 
 private fun <T> applyCustomOrder(
@@ -102,6 +116,7 @@ class LibraryViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     private val ascending = MutableStateFlow(false)
     private val openedId = MutableStateFlow<String?>(null)
+    private val openedGroupKey = MutableStateFlow<Pair<LibraryTab, String>?>(null)
     private val localCustomOrders = MutableStateFlow<Map<String, List<Long>>>(emptyMap())
     private val customOrders =
         combine(container.settings.libraryCustomOrders, localCustomOrders) { saved, pending ->
@@ -200,7 +215,11 @@ class LibraryViewModel(
         }
 
     val ui: StateFlow<LibraryUiState> =
-        combine(baseUi, tabOrder, customOrders) { state, orderedTabs, customOrders ->
+        combine(baseUi, tabOrder, customOrders, openedGroupKey) {
+                state,
+                orderedTabs,
+                customOrders,
+                groupKey ->
                 val customSongs =
                     if (state.sort == LibrarySort.CUSTOM)
                         applyCustomOrder(state.songs, customOrders["songs"]) { it.id }
@@ -221,6 +240,24 @@ class LibraryViewModel(
                     } else {
                         state.downloads
                     }
+                val everything =
+                    (customSongs + customLiked + customDownloads.map { it.beatmap } + customLocal)
+                        .distinctBy { it.id }
+                val artists =
+                    groupTracks(everything, state.sort, state.ascending) { it.artist }
+                val mappers =
+                    groupTracks(everything, state.sort, state.ascending) { it.mapper }
+                val albums =
+                    groupTracks(everything, state.sort, state.ascending) { it.source }
+                val opened =
+                    groupKey?.let { (tab, key) ->
+                        when (tab) {
+                            LibraryTab.ARTISTS -> artists
+                            LibraryTab.MAPPERS -> mappers
+                            LibraryTab.ALBUMS -> albums
+                            else -> emptyList()
+                        }.firstOrNull { it.key == key }
+                    }
                 state.copy(
                     tabOrder = orderedTabs,
                     songs = customSongs,
@@ -228,12 +265,28 @@ class LibraryViewModel(
                     local = customLocal,
                     downloads = customDownloads,
                     customOrders = customOrders,
+                    allTracks = everything,
+                    artists = artists,
+                    mappers = mappers,
+                    albums = albums,
+                    openedGroup = opened,
                 )
             }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
-    fun selectTab(value: LibraryTab) = tab.update { value }
+    fun selectTab(value: LibraryTab) {
+        openedGroupKey.value = null
+        tab.update { value }
+    }
+
+    fun openGroup(tab: LibraryTab, key: String) {
+        openedGroupKey.value = tab to key
+    }
+
+    fun closeGroup() {
+        openedGroupKey.value = null
+    }
 
     fun saveTabOrder(order: List<LibraryTab>) {
         val normalized = (order.distinct() + LibraryTab.entries.toList()).distinct()
@@ -310,6 +363,10 @@ class LibraryViewModel(
                 }
             }
 
+            LibraryTab.ARTISTS,
+            LibraryTab.MAPPERS,
+            LibraryTab.ALBUMS -> Unit
+
             LibraryTab.PLAYLISTS -> {
                 val id = playlistId ?: return
                 playlistOrderSaveJobs[id]?.cancel()
@@ -357,6 +414,37 @@ class LibraryViewModel(
         playlistId: String,
         beatmapId: Long,
     ) = viewModelScope.launch { container.playlists.removeTrack(playlistId, beatmapId) }
+
+    private fun groupTracks(
+        items: List<Beatmap>,
+        sort: LibrarySort,
+        ascending: Boolean,
+        selector: (Beatmap) -> String,
+    ): List<LibraryGroup> {
+        val groups = LinkedHashMap<String, MutableList<Beatmap>>()
+        val names = HashMap<String, String>()
+        items.forEach { beatmap ->
+            val name = selector(beatmap).trim()
+            if (name.isEmpty()) return@forEach
+            val key = name.lowercase()
+            names.putIfAbsent(key, name)
+            groups.getOrPut(key) { mutableListOf() }.add(beatmap)
+        }
+        val list = groups.map { (key, tracks) -> LibraryGroup(key, names.getValue(key), tracks) }
+        val sorted =
+            when (sort) {
+                LibrarySort.RECENT,
+                LibrarySort.CUSTOM -> list
+                else -> list.sortedBy { it.name.lowercase() }
+            }
+        val reverse =
+            when (sort) {
+                LibrarySort.RECENT -> ascending
+                LibrarySort.CUSTOM -> false
+                else -> !ascending
+            }
+        return if (reverse) sorted.reversed() else sorted
+    }
 
     private fun sortBeatmaps(
         items: List<Beatmap>,

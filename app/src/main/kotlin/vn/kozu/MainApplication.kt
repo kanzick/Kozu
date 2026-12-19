@@ -52,7 +52,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.httpClient })) }
             .memoryCache {
-                MemoryCache.Builder().maxSizePercent(context, 0.18).build()
+                MemoryCache.Builder().maxSizePercent(context, 0.12).build()
             }
             .diskCache {
                 DiskCache.Builder()
@@ -104,7 +104,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
     }
 
     private companion object {
-        const val DEFAULT_IMAGE_CACHE_MB = 32
+        const val DEFAULT_IMAGE_CACHE_MB = 24
         const val MIN_IMAGE_CACHE_MB = 16
         const val MAX_IMAGE_CACHE_MB = 256
         const val IMAGE_CACHE_PREFS = "kozu_theme_sync"

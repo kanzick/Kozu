@@ -1,5 +1,9 @@
 package vn.kozu.ui.search
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +33,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -38,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -114,6 +119,7 @@ fun SearchScreen(
     val idleListState = rememberLazyListState()
     val listState = rememberLazyListState()
     var showFilters by rememberSaveable { mutableStateOf(false) }
+    var scopeIndex by rememberSaveable { mutableIntStateOf(0) }
     val pullState = rememberPullToRefreshState()
     val listBottom = if (WindowInsets.isImeVisible) 16.dp else bottomPadding
 
@@ -224,6 +230,9 @@ fun SearchScreen(
                     )
                 }
                 vn.kozu.ui.components.SearchSyntaxChips(ui.query)
+                if (ui.phase == SearchPhase.DONE && ui.results.isNotEmpty()) {
+                    SearchScopeChips(scopeIndex) { scopeIndex = it }
+                }
                 val nearEnd by remember {
                     derivedStateOf {
                         val info = listState.layoutInfo
@@ -279,15 +288,67 @@ fun SearchScreen(
                                     ),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                items(ui.results, key = { it.id }) { beatmap ->
-                                    TrackRow(
-                                        beatmap = beatmap,
-                                        onClick = {
-                                            viewModel.remember()
-                                            keyboard?.hide()
-                                            actions.play(ui.results, ui.results.indexOf(beatmap))
-                                        },
-                                    )
+                                val artists = searchPeople(ui.results) { it.artist }
+                                val mappers = searchPeople(ui.results) { it.mapper }
+                                if (scopeIndex == 0) {
+                                    item(key = "top-result") {
+                                        SearchTopResult(
+                                            beatmap = ui.results.first(),
+                                            onPlay = {
+                                                viewModel.remember()
+                                                keyboard?.hide()
+                                                actions.play(ui.results, 0)
+                                            },
+                                        )
+                                    }
+                                    if (artists.size > 1) {
+                                        item(key = "artists") {
+                                            SearchPeopleRow(
+                                                title = stringResource(R.string.artists),
+                                                icon = Icons.Rounded.Person,
+                                                people = artists,
+                                                onPick = viewModel::onQueryChange,
+                                                onSeeAll = { scopeIndex = 2 },
+                                            )
+                                        }
+                                    }
+                                    if (mappers.size > 1) {
+                                        item(key = "mappers") {
+                                            SearchPeopleRow(
+                                                title = stringResource(R.string.mappers),
+                                                icon = Icons.Rounded.Draw,
+                                                people = mappers,
+                                                onPick = viewModel::onQueryChange,
+                                                onSeeAll = { scopeIndex = 3 },
+                                            )
+                                        }
+                                    }
+                                    item(key = "songs-title") {
+                                        SearchSectionHeader(
+                                            title = stringResource(R.string.search_songs),
+                                            icon = Icons.Rounded.MusicNote,
+                                            modifier = Modifier.offset(x = (-20).dp),
+                                            onSeeAll = if (ui.results.size > 5) ({ scopeIndex = 1 }) else null,
+                                        )
+                                    }
+                                }
+                                if (scopeIndex == 2 || scopeIndex == 3) {
+                                    val people = if (scopeIndex == 2) artists else mappers
+                                    items(people, key = { "person-${it.name.lowercase()}" }) { person ->
+                                        SearchPersonRow(person) { viewModel.onQueryChange(person.name) }
+                                    }
+                                }
+                                if (scopeIndex <= 1) {
+                                    items(if (scopeIndex == 0) ui.results.take(5) else ui.results, key = { it.id }) { beatmap ->
+                                        TrackRow(
+                                            beatmap = beatmap,
+                                            onClick = {
+                                                viewModel.remember()
+                                                keyboard?.hide()
+                                                actions.play(ui.results, ui.results.indexOf(beatmap))
+                                            },
+                                        )
+                                    }
                                 }
                                 if (ui.isLoadingMore) item(key = "more") { Loading() }
                                 if (ui.loadMoreError != null) {

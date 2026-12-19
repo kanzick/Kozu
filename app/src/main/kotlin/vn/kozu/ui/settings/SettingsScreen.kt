@@ -45,7 +45,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -85,7 +85,6 @@ private fun parentOf(page: SettingsPage): SettingsPage =
     when (page) {
         SettingsPage.LICENSES -> SettingsPage.ABOUT
         SettingsPage.CHANGELOG -> SettingsPage.UPDATES
-        SettingsPage.PLAYER_STYLE -> SettingsPage.APPEARANCE
         else -> SettingsPage.ROOT
     }
 
@@ -141,8 +140,7 @@ fun SettingsScreen(
                     val forward =
                         (initialState == SettingsPage.ROOT && targetState != SettingsPage.ROOT) ||
                             targetState == SettingsPage.LICENSES ||
-                            targetState == SettingsPage.CHANGELOG ||
-                            targetState == SettingsPage.PLAYER_STYLE
+                            targetState == SettingsPage.CHANGELOG
                     if (forward) {
                         (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 10 } +
                             fadeIn(tween(180))) togetherWith
@@ -188,11 +186,7 @@ fun SettingsScreen(
                         }
 
                         SettingsPage.APPEARANCE -> {
-                            AppearancePage(
-                                viewModel,
-                                onOpenPlayerStyle = { page = SettingsPage.PLAYER_STYLE },
-                                onBack = close,
-                            )
+                            AppearancePage(viewModel, onBack = close)
                         }
 
                         SettingsPage.PLAYER_STYLE -> {
@@ -200,7 +194,7 @@ fun SettingsScreen(
                         }
 
                         SettingsPage.PLAYBACK -> {
-                            PlaybackPage(viewModel, { page = SettingsPage.EQUALIZER }, close)
+                            PlaybackPage(viewModel, close)
                         }
 
                         SettingsPage.BEHAVIOR -> {
@@ -415,6 +409,7 @@ private fun SettingsRoot(
     val essentialsEntries =
         listOf(
                 SettingsPage.APPEARANCE,
+                SettingsPage.PLAYER_STYLE,
                 SettingsPage.PLAYBACK,
                 SettingsPage.MUSIC,
                 SettingsPage.STATS,
@@ -446,7 +441,7 @@ private fun SettingsRoot(
         )
     val accents = listOf(colors.primary, colors.secondary, colors.tertiary)
     HubScaffold(
-        title = "",
+        title = stringResource(R.string.settings),
         onBack = onBack,
         large = false,
     ) {
