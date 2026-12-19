@@ -77,6 +77,9 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -91,7 +94,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -247,6 +250,7 @@ fun LibraryScreen(
     }
 
     BackHandler(enabled = ui.openedPlaylist != null) { viewModel.closePlaylist() }
+    BackHandler(enabled = ui.openedGroup != null) { viewModel.closeGroup() }
 
     LaunchedEffect(syncError) {
         syncError?.let { message ->
@@ -348,7 +352,16 @@ fun LibraryScreen(
                     },
                 ) {
                     val opened = ui.openedPlaylist
-                    if (opened != null) {
+                    val openedGroup = ui.openedGroup
+                    if (openedGroup != null) {
+                        GroupDetail(
+                            group = openedGroup,
+                            tab = ui.tab,
+                            compactRows = compactRows,
+                            bottomPadding = bottomPadding,
+                            onBack = viewModel::closeGroup,
+                        )
+                    } else if (opened != null) {
                         PlaylistDetail(
                             playlist = opened,
                             sortUi = ui,
@@ -473,6 +486,24 @@ fun LibraryScreen(
                                         )
                                     }
 
+                                    LibraryTab.ARTISTS,
+                                    LibraryTab.MAPPERS,
+                                    LibraryTab.ALBUMS -> {
+                                        GroupPane(
+                                            groups =
+                                                when (tab) {
+                                                    LibraryTab.ARTISTS -> ui.artists
+                                                    LibraryTab.MAPPERS -> ui.mappers
+                                                    else -> ui.albums
+                                                },
+                                            tab = tab,
+                                            grid = ui.grid,
+                                            compactRows = compactRows,
+                                            bottomPadding = bottomPadding,
+                                            onOpen = { key -> viewModel.openGroup(tab, key) },
+                                        )
+                                    }
+
                                     LibraryTab.DOWNLOADS -> {
                                         DownloadsPane(
                                             ui = ui,
@@ -561,6 +592,9 @@ private fun LibraryUiState.trackListFor(tab: LibraryTab): List<Beatmap> =
         LibraryTab.SONGS -> songs
         LibraryTab.LIKED -> liked
         LibraryTab.LOCAL -> local
+        LibraryTab.ARTISTS,
+        LibraryTab.MAPPERS,
+        LibraryTab.ALBUMS -> openedGroup?.tracks ?: allTracks
         LibraryTab.PLAYLISTS,
         LibraryTab.DOWNLOADS -> emptyList()
     }
@@ -573,6 +607,9 @@ private fun libraryTabIcon(tab: LibraryTab): ImageVector =
         LibraryTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
         LibraryTab.DOWNLOADS -> Icons.Rounded.Download
         LibraryTab.LOCAL -> Icons.Rounded.PhoneAndroid
+        LibraryTab.ARTISTS -> Icons.Rounded.Person
+        LibraryTab.MAPPERS -> Icons.Rounded.Draw
+        LibraryTab.ALBUMS -> Icons.Rounded.Album
     }
 
 private fun libraryTabCount(ui: LibraryUiState, tab: LibraryTab): Int =
@@ -582,6 +619,9 @@ private fun libraryTabCount(ui: LibraryUiState, tab: LibraryTab): Int =
         LibraryTab.PLAYLISTS -> ui.playlists.size
         LibraryTab.DOWNLOADS -> ui.downloads.size
         LibraryTab.LOCAL -> ui.local.size
+        LibraryTab.ARTISTS -> ui.artists.size
+        LibraryTab.MAPPERS -> ui.mappers.size
+        LibraryTab.ALBUMS -> ui.albums.size
     }
 
 @Composable
@@ -818,6 +858,9 @@ private fun LibraryActionRow(
 
             LibraryTab.SONGS,
             LibraryTab.LIKED,
+            LibraryTab.ARTISTS,
+            LibraryTab.MAPPERS,
+            LibraryTab.ALBUMS,
             LibraryTab.LOCAL -> {
                 LeadPill(
                     Icons.Rounded.Shuffle,
@@ -833,6 +876,9 @@ private fun LibraryActionRow(
         when (ui.tab) {
             LibraryTab.SONGS,
             LibraryTab.LIKED,
+            LibraryTab.ARTISTS,
+            LibraryTab.MAPPERS,
+            LibraryTab.ALBUMS,
             LibraryTab.LOCAL -> {
                 buildList {
                     if (ui.tab == LibraryTab.LOCAL) {
@@ -1081,7 +1127,7 @@ private fun ConnectedButtonGroup(buttons: List<GroupButton>) {
 }
 
 @Composable
-private fun PillButton(
+internal fun PillButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
@@ -1766,7 +1812,7 @@ private fun TrackCollection(
 }
 
 @Composable
-private fun RefreshableEmptyState(
+internal fun RefreshableEmptyState(
     icon: ImageVector,
     title: String,
     message: String,
