@@ -1,0 +1,10 @@
+{
+  "$schema": "https://renovatebot.com",
+  "extends": [
+    "config:recommended",
+    "group:all"
+  ],
+  "ignoreUnstable": false,
+  "respectLatest": false,
+  "separateMajorMinor": false
+}
