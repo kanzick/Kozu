@@ -184,7 +184,7 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.junit)
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("org.ow2.asm:asm:9.10.1")
+    testImplementation("org.robolectric:robolectric:4.19-beta-1")
+    testImplementation("org.ow2.asm:asm:9.11.1")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
