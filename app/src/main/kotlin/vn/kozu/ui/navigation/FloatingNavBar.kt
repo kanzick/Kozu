@@ -1,5 +1,14 @@
 package vn.kozu.ui.navigation
 
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -40,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -108,33 +116,36 @@ private fun DockNavBar(
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val dockHeight by
-        animateDpAsState(
-            targetValue = if (compact) 54.dp else 64.dp,
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-            label = "dockHeight",
-        )
+    val shape = RoundedCornerShape(30.dp)
     Box(
-        modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 10.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.height(dockHeight).liquidGlass(CircleShape),
-            shape = CircleShape,
-            color = glassContainerColor(colors.surfaceContainerHigh),
+            modifier = Modifier.fillMaxWidth().liquidGlass(shape),
+            shape = shape,
+            color = glassContainerColor(colors.surfaceContainer),
             tonalElevation = 2.dp,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(if (compact) 64.dp else 90.dp)
+                        .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 NavigationTab.entries.forEach { tab ->
                     DockItem(
                         tab = tab,
                         isSelected = selected == tab,
-                        size = dockHeight - 16.dp,
+                        showLabel = !compact,
                         onClick = { onSelect(tab) },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -146,54 +157,104 @@ private fun DockNavBar(
 private fun DockItem(
     tab: NavigationTab,
     isSelected: Boolean,
-    size: Dp,
+    showLabel: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val container by
+    val glass = isGlassActive()
+    val indicator = if (glass) glassFill(colors.primary) else colors.secondaryContainer
+    val selectedColor = colors.primary
+    val iconColor by
         animateColorAsState(
-            targetValue = if (isSelected) glassFill(colors.primary) else Color.Transparent,
-            animationSpec = tween(200),
-            label = "dockItemContainer",
+            targetValue = if (isSelected) selectedColor else colors.onSurfaceVariant,
+            animationSpec = tween(150),
+            label = "dockIconColor",
         )
-    val content by
+    val textColor by
         animateColorAsState(
-            targetValue =
-                if (isSelected) (if (isGlassActive()) colors.primary else colors.onPrimary)
-                else colors.onSurfaceVariant,
-            animationSpec = tween(200),
-            label = "dockItemContent",
+            targetValue = if (isSelected) selectedColor else colors.onSurfaceVariant,
+            animationSpec = tween(150),
+            label = "dockTextColor",
         )
-    val scale by
+    val iconScale by
         animateFloatAsState(
-            targetValue = if (isSelected) 1f else 0.92f,
-            animationSpec = Motion.spatial(),
-            label = "dockItemScale",
+            targetValue = if (isSelected) 1.1f else 1f,
+            animationSpec =
+                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+            label = "dockIconScale",
         )
     val title = stringResource(tab.titleRes)
-    Box(
+    Column(
         modifier =
-            Modifier.size(size)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .bounceClick(pressedScale = 0.9f, onClick = onClick)
-                .clip(CircleShape)
-                .background(container)
-                .then(if (isSelected) Modifier.glassEdge(CircleShape) else Modifier)
-                .semantics(mergeDescendants = true) {
-                    role = Role.Tab
-                    this.selected = isSelected
-                    contentDescription = title
-                },
-        contentAlignment = Alignment.Center,
+            modifier
+                .fillMaxHeight()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = onClick,
+                )
+                .semantics { contentDescription = title },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = if (isSelected) tab.icon else tab.outlinedIcon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(24.dp),
+        Box(modifier = Modifier.size(width = 64.dp, height = 32.dp), contentAlignment = Alignment.Center) {
+            DockSelectionIndicator(isSelected, glass, indicator)
+            Box(
+                modifier =
+                    Modifier.size(width = 48.dp, height = 24.dp).graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isSelected) tab.icon else tab.outlinedIcon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        AnimatedVisibility(
+            visible = showLabel,
+            enter = fadeIn(tween(200, delayMillis = 50)),
+            exit = fadeOut(tween(100)),
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.labelMedium,
+                fontSize = 13.sp,
+                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockSelectionIndicator(isSelected: Boolean, glass: Boolean, indicator: Color) {
+    AnimatedVisibility(
+        visible = isSelected,
+        enter =
+            fadeIn(tween(100)) +
+                scaleIn(
+                    spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow,
+                    ),
+                ),
+        exit = fadeOut(tween(100)) + scaleOut(tween(100)),
+    ) {
+        Box(
+            Modifier.fillMaxSize()
+                .padding(horizontal = 4.dp)
+                .background(indicator, RoundedCornerShape(16.dp))
+                .then(if (glass) Modifier.glassEdge(RoundedCornerShape(16.dp)) else Modifier),
         )
     }
 }

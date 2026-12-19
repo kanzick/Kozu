@@ -1,5 +1,7 @@
 package vn.kozu.ui.game
 
+import vn.kozu.ui.components.rememberHeaderCollapse
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,9 +42,11 @@ fun GameScreen(
     val customOrderIds by viewModel.customOrderIds.collectAsStateWithLifecycle()
     val mapListPreferences by viewModel.mapListPreferences.collectAsStateWithLifecycle()
     val mapListPreferencesError by viewModel.mapListPreferencesError.collectAsStateWithLifecycle()
-    Column(modifier.fillMaxSize()) {
+    val collapse = rememberHeaderCollapse()
+    Column(modifier.fillMaxSize().nestedScroll(collapse.connection)) {
         if (!gameplayActive) {
             ScreenHeader(
+                collapse = collapse,
                 leading = { HeaderTitle(stringResource(R.string.game)) },
                 actions = {
                     NewsAction(onOpenNews)

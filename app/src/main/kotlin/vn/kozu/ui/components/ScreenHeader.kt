@@ -1,5 +1,7 @@
 package vn.kozu.ui.components
 
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.MutableState
 import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -23,14 +25,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,9 +56,52 @@ import vn.kozu.data.news.NewsReadState
 import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 
+val LocalNavCollapse = compositionLocalOf<MutableState<Boolean>?> { null }
+
+@Stable
+class HeaderCollapseState(private val navFlag: MutableState<Boolean>? = null) {
+    var offsetPx by mutableFloatStateOf(0f)
+    var heightPx: Float = 0f
+
+    val connection =
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (heightPx > 0f) {
+                    offsetPx = (offsetPx + available.y).coerceIn(-heightPx, 0f)
+                }
+                if (available.y < -6f) {
+                    if (navFlag?.value == false) navFlag.value = true
+                } else if (available.y > 6f) {
+                    if (navFlag?.value == true) navFlag.value = false
+                }
+                return Offset.Zero
+            }
+        }
+}
+
+@Composable
+fun rememberHeaderCollapse(): HeaderCollapseState {
+    val navFlag = LocalNavCollapse.current
+    return remember(navFlag) { HeaderCollapseState(navFlag) }
+}
+
+private fun Modifier.collapsingHeader(state: HeaderCollapseState): Modifier =
+    layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            state.heightPx = placeable.height.toFloat()
+            val offset = state.offsetPx.coerceIn(-placeable.height.toFloat(), 0f)
+            val visible = (placeable.height + offset).roundToInt().coerceAtLeast(0)
+            layout(placeable.width, visible) { placeable.placeRelative(0, offset.roundToInt()) }
+        }
+        .graphicsLayer {
+            val height = state.heightPx
+            alpha = if (height > 0f) (1f + state.offsetPx / height).coerceIn(0f, 1f) else 1f
+        }
+
 @Composable
 fun ScreenHeader(
     modifier: Modifier = Modifier,
+    collapse: HeaderCollapseState? = null,
     leading: @Composable (RowScope.() -> Unit),
     actions: @Composable (RowScope.() -> Unit),
 ) {
@@ -63,6 +115,7 @@ fun ScreenHeader(
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
+                        .then(if (collapse != null) Modifier.collapsingHeader(collapse) else Modifier)
                         .padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

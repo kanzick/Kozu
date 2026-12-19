@@ -1,5 +1,10 @@
 package vn.kozu.util
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
@@ -16,6 +21,8 @@ object AppLocaleManager {
     private const val PREFERENCES_NAME = "app_locale_preferences"
     private const val KEY_LANGUAGE_TAG = "app_language_tag"
     private const val KEY_PLATFORM_LOCALE_MIGRATED = "platform_locale_migrated"
+    private const val SWITCH_FADE_IN_MS = 140L
+    private const val SWITCH_HOLD_MS = 480L
 
     private val revisionState = MutableStateFlow(0)
     val revision: StateFlow<Int> = revisionState.asStateFlow()
@@ -43,7 +50,25 @@ object AppLocaleManager {
         )
     }
 
+    private val switchingState = MutableStateFlow(false)
+    val switching: StateFlow<Boolean> = switchingState.asStateFlow()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     fun applyLanguage(
+        context: Context,
+        languageTag: String,
+    ) {
+        val appContext = context.applicationContext
+        scope.launch {
+            switchingState.value = true
+            delay(SWITCH_FADE_IN_MS)
+            applyNow(appContext, languageTag)
+            delay(SWITCH_HOLD_MS)
+            switchingState.value = false
+        }
+    }
+
+    private fun applyNow(
         context: Context,
         languageTag: String,
     ) {
