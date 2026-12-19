@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,11 +68,7 @@ import vn.kozu.util.AppIcon
 import vn.kozu.util.AppStrings
 
 @Composable
-fun AppearancePage(
-    viewModel: SettingsViewModel,
-    onOpenPlayerStyle: () -> Unit,
-    onBack: () -> Unit,
-) {
+fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val appearance = settings.appearance
     val context = LocalContext.current
@@ -81,14 +77,7 @@ fun AppearancePage(
     val supportsCompactNav = floating || settings.navigationStyle == NavigationStyle.DOCK
     var showPresets by remember { mutableStateOf(false) }
 
-    val amoledDescription =
-        stringResource(
-            if (settings.amoled) {
-                R.string.on_true_black_background_with_darker_cards_applies_i
-            } else {
-                R.string.off_standard_dark_surfaces_turn_on_for_a_true_black
-            },
-        )
+    val amoledDescription = stringResource(R.string.pure_black_hint)
     val accentDescription = stringResource(R.string.accent_switches_to_custom)
 
     SettingsScaffold(title = stringResource(R.string.appearance), onBack = onBack) {
@@ -197,11 +186,6 @@ fun AppearancePage(
             ) { value ->
                 viewModel.updateAppearance { copy(density = value) }
             }
-            switch(Setting.COMPACT_MODE, appearance.density != UiDensity.COMFORTABLE) { enabled ->
-                viewModel.updateAppearance {
-                    copy(density = if (enabled) UiDensity.COMPACT else UiDensity.COMFORTABLE)
-                }
-            }
             dropdown(
                 Setting.ARTWORK_SHAPE,
                 appearance.artworkShape,
@@ -307,13 +291,6 @@ fun AppearancePage(
                 viewModel.save { setGlassPopups(enabled) }
             }
         }
-        SettingsSection(stringResource(R.string.player)) {
-            navigation(
-                Setting.PLAYER_PAGE_ENTRY,
-                value = appearance.miniStyle.label,
-                onClick = onOpenPlayerStyle,
-            )
-        }
         SettingsSection(stringResource(R.string.settings_group_misc)) {
             dropdown(
                 Setting.NAV_STYLE,
@@ -376,22 +353,18 @@ fun AppearancePage(
         ThemePresetSheet(
             selected = settings.themePreset,
             accent = settings.accent,
-            artworkColors = settings.artworkColors,
             onSelect = { preset -> viewModel.save { setThemePreset(preset) } },
-            onArtworkColors = viewModel::setArtworkColors,
             onDismiss = { showPresets = false },
         )
     }
 }
 
 @Composable
-fun PlaybackPage(viewModel: SettingsViewModel, onOpenEqualizer: () -> Unit, onBack: () -> Unit) {
+fun PlaybackPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val batteryLabel = stringResource(R.string.open_battery_settings)
-    val equalizerValue =
-        stringResource(if (settings.equalizerEnabled) R.string.on else R.string.off)
 
     SettingsScaffold(title = stringResource(R.string.playback), onBack = onBack) {
         SettingsSection(stringResource(R.string.player)) {
@@ -425,7 +398,6 @@ fun PlaybackPage(viewModel: SettingsViewModel, onOpenEqualizer: () -> Unit, onBa
             switch(Setting.PRELOAD_NEXT, settings.preloadNext) { enabled ->
                 viewModel.save { setPreloadNext(enabled) }
             }
-            navigation(Setting.EQUALIZER_BANDS, value = equalizerValue, onClick = onOpenEqualizer)
         }
         SettingsSection(stringResource(R.string.queue)) {
             switch(Setting.REMEMBER_SHUFFLE, settings.rememberShuffle) { enabled ->
@@ -587,15 +559,6 @@ fun MusicPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 { "${it.label} · ${it.description}" },
             ) { value ->
                 viewModel.save { setArtworkQualityMobile(value) }
-            }
-            slider(
-                Setting.IMAGE_CACHE,
-                settings.imageCacheMb.toFloat(),
-                16f..256f,
-                valueLabel = { "${it.toInt()} MB" },
-                unit = 16f,
-            ) { value ->
-                viewModel.save { setImageCacheMb(value.toInt()) }
             }
         }
     }

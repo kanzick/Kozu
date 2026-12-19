@@ -102,7 +102,11 @@ enum class SettingsPage(
     CONTENT(R.string.content, R.string.titles_and_catalog_preferences, Icons.Rounded.Language),
     APPEARANCE(R.string.appearance, R.string.theme_and_layout, Icons.Rounded.Palette),
     LANGUAGE(R.string.language, R.string.app_language, Icons.Rounded.Translate),
-    PLAYER_STYLE(R.string.player, R.string.mini_player_and_full_player, Icons.Rounded.PlayCircle),
+    PLAYER_STYLE(
+        R.string.player_and_mini_player,
+        R.string.mini_player_and_full_player,
+        Icons.Rounded.PlayCircle,
+    ),
     PLAYBACK(R.string.playback, R.string.audio_settings, Icons.Rounded.MusicNote),
     BEHAVIOR(R.string.behavior, R.string.controls_and_gestures, Icons.Rounded.TouchApp),
     BACKUP(R.string.backup_and_restore, R.string.export_and_restore_data, Icons.Rounded.Upload),
@@ -197,13 +201,6 @@ enum class Setting(
         R.string.mobile_artwork_quality,
         R.string.resolution_for_covers_on_mobile_data,
         "cover image resolution data saver",
-    ),
-    IMAGE_CACHE(
-        SettingsPage.MUSIC,
-        Icons.Rounded.Storage,
-        R.string.artwork_cache_limit,
-        R.string.maximum_disk_space_used_by_cached_covers,
-        "image cache size",
     ),
     PREFER_UNICODE(
         SettingsPage.CONTENT,
@@ -331,13 +328,6 @@ enum class Setting(
         R.string.set_spacing_across_the_app,
         "compact spacing size ui scale padding",
     ),
-    COMPACT_MODE(
-        SettingsPage.APPEARANCE,
-        Icons.Rounded.Compress,
-        R.string.compact_mode,
-        R.string.use_tighter_spacing_and_smaller_controls,
-        "dense small spacing",
-    ),
     ARTWORK_SHAPE(
         SettingsPage.APPEARANCE,
         Icons.Rounded.Category,
@@ -358,13 +348,6 @@ enum class Setting(
         R.string.player_icon_style,
         R.string.rounded_outlined_or_sharp_playback_icons,
         "icons skip shuffle repeat",
-    ),
-    PLAYER_PAGE_ENTRY(
-        SettingsPage.APPEARANCE,
-        Icons.Rounded.PlayCircle,
-        R.string.player_and_mini_player,
-        R.string.customize_the_mini_player,
-        "mini player bar now playing",
     ),
     MINI_STYLE(
         SettingsPage.PLAYER_STYLE,

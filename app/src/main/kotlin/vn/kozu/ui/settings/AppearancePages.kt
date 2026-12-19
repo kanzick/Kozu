@@ -1,45 +1,31 @@
 package vn.kozu.ui.settings
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import vn.kozu.ui.components.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import vn.kozu.R
 import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkShape
-import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.IconStyle
 import vn.kozu.domain.model.MiniPlayerColors
 import vn.kozu.domain.model.MiniPlayerProgress
 import vn.kozu.domain.model.MiniPlayerStyle
 import vn.kozu.domain.model.PlaybackIcon
 import vn.kozu.domain.model.PlayerLayoutStyle
-import vn.kozu.domain.model.SliderStyle
 import vn.kozu.domain.model.TransportShape
-import vn.kozu.ui.components.WavySlider
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.toShape
-import vn.kozu.ui.player.MiniPlayer
 import vn.kozu.ui.player.PlayerDesignSheet
 import vn.kozu.util.AppStrings
 
@@ -50,9 +36,6 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     var showDesigns by remember { mutableStateOf(false) }
 
     SettingsScaffold(title = stringResource(R.string.player_and_mini_player), onBack = onBack) {
-        SettingsSection(stringResource(R.string.settings_live_preview)) {
-            custom { shape -> PlayerPreviewCard(shape, appearance.sliderStyle) }
-        }
         SettingsSection(stringResource(R.string.settings_player_bar)) {
             dropdown(
                 Setting.MINI_STYLE,
@@ -239,50 +222,6 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             },
             onDismiss = { showDesigns = false },
         )
-    }
-}
-
-@Composable
-private fun PlayerPreviewCard(shape: Shape, sliderStyle: SliderStyle) {
-    val sample = remember {
-        Beatmap(id = 0L, title = "Dracula (feat. JENNIE)", artist = "Tame Impala")
-    }
-    val duration = remember { MutableStateFlow(214_000L) }
-    val position = remember { MutableStateFlow(68_000L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(400)
-            position.value = (position.value + 400L) % duration.value
-        }
-    }
-    var seek by remember { mutableFloatStateOf(0.3f) }
-
-    SettingCard(setting = null, shape = shape, onClick = null) {
-        Column(Modifier.padding(vertical = 14.dp)) {
-            MiniPlayer(
-                beatmap = sample,
-                isPlaying = true,
-                position = position,
-                duration = duration,
-                onOpen = {},
-                onPlayPause = {},
-                onPrevious = {},
-                onNext = {},
-                onDismiss = {},
-            )
-            Spacer(Modifier.height(10.dp))
-            Box(Modifier.padding(horizontal = 22.dp)) {
-                WavySlider(
-                    progress = seek,
-                    isPlaying = true,
-                    onScrub = { seek = it },
-                    onScrubFinished = { seek = it },
-                    activeColor = MaterialTheme.colorScheme.primary,
-                    inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    style = sliderStyle,
-                )
-            }
-        }
     }
 }
 

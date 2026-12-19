@@ -23,8 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -150,9 +149,7 @@ fun ThemePresetRow(
 fun ThemePresetSheet(
     selected: ThemePreset,
     accent: AccentColor,
-    artworkColors: Boolean,
     onSelect: (ThemePreset) -> Unit,
-    onArtworkColors: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     GlassModalBottomSheet(
@@ -187,33 +184,6 @@ fun ThemePresetSheet(
                     selected = preset == selected,
                     onClick = { onSelect(preset) },
                 )
-            }
-            Surface(
-                modifier =
-                    Modifier.fillMaxWidth().padding(top = 8.dp).bounceClick(pressedScale = 0.99f) {
-                        onArtworkColors(!artworkColors)
-                    },
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.adapt_to_artwork),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            stringResource(R.string.artwork_theme_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Switch(checked = artworkColors, onCheckedChange = onArtworkColors)
-                }
             }
         }
     }
