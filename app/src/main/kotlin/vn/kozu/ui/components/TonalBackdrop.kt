@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import vn.kozu.ui.backdrop.backdrops.layerBackdrop
+import vn.kozu.ui.backdrop.backdrops.LayerBackdrop
 
 private const val GLOW_DURATION_MS = 700
 
@@ -118,7 +119,7 @@ fun rememberTonalGlow(art: Painter? = LocalBackdropArt.current): TonalGlow {
 fun Modifier.tonalBackdrop(): Modifier {
     val glow = rememberTonalGlow()
     val surface = MaterialTheme.colorScheme.surface
-    val layer = LocalGlassSurfaceBackdrop.current
+    val layer = LocalGlassSurfaceBackdrop.current as? LayerBackdrop
     return background(surface)
         .then(
             if (LocalPerformanceMode.current) Modifier

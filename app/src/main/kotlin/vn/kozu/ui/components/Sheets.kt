@@ -172,15 +172,13 @@ private fun MenuPill(
     corner: Dp = 20.dp,
     wide: Boolean = false,
 ) {
-    Surface(
+    SheetCardSurface(
         modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
                 .bounceClick(pressedScale = 0.97f, onClick = entry.onClick),
         shape = RoundedCornerShape(corner),
-        color = sheetCardColor(),
-        border = sheetCardBorder(),
     ) {
         Row(
             modifier =
@@ -207,11 +205,9 @@ private fun MenuPill(
 
 @Composable
 private fun MenuGroup(entries: List<MenuEntry>) {
-    Surface(
+    SheetCardSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = sheetCardColor(),
-        border = sheetCardBorder(),
     ) {
         Column {
             entries.forEachIndexed { index, entry ->
@@ -240,13 +236,14 @@ private fun MenuGroup(entries: List<MenuEntry>) {
 @Composable
 private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    SheetCardSurface(
         modifier =
             modifier.heightIn(min = 96.dp).bounceClick(pressedScale = 0.95f, onClick = entry.onClick),
         shape = RoundedCornerShape(20.dp),
+        active = entry.active,
         color = if (entry.active) colors.primaryContainer else sheetCardColor(),
-        contentColor = if (entry.active) colors.onPrimaryContainer else colors.onSurface,
-        border = sheetCardBorder(),
+        contentColor =
+            if (entry.active && !isGlassActive()) colors.onPrimaryContainer else colors.onSurface,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 6.dp),
@@ -353,7 +350,6 @@ fun TrackMenuSheet(
         sheetState = rememberSheetState(),
         containerColor = sheetBaseColor(),
     ) {
-      GlassArtScope(beatmap) {
         Column(
             Modifier.fillMaxWidth()
                 .navigationBarsPadding()
@@ -399,7 +395,6 @@ fun TrackMenuSheet(
                 }
             }
         }
-      }
     }
 }
 

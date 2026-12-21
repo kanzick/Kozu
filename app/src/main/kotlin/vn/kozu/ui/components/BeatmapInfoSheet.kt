@@ -209,10 +209,9 @@ fun BeatmapInfoSheet(
                     add(AppStrings.get(R.string.lazer_filter_origin) to shown.source)
             }
             if (rows.isNotEmpty()) {
-                Surface(
+                SheetCardSurface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -362,10 +361,9 @@ private fun InfoPill(text: String, container: Color, content: Color) {
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
+    SheetCardSurface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(
@@ -395,10 +393,9 @@ private fun ModeHeader(mode: Int, count: Int) {
 
 @Composable
 private fun DifficultyRow(difficulty: BeatmapDifficultyInfo, shape: Shape) {
-    Surface(
+    SheetCardSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

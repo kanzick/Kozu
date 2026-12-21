@@ -122,6 +122,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import vn.kozu.R
+import vn.kozu.ui.components.scrollMotionBlur
+import vn.kozu.ui.components.sheetRowGlass
+import vn.kozu.ui.components.sheetRowContainer
+import vn.kozu.ui.components.sheetRowContent
 import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.HeaderAction
@@ -250,6 +254,7 @@ fun SettingsPageScaffold(
             Column(
                 modifier =
                     Modifier.fillMaxSize()
+                        .scrollMotionBlur()
                         .imePadding()
                         .verticalScroll(scroll)
                         .padding(horizontal = 16.dp)
@@ -299,10 +304,16 @@ private fun prefItemColors(container: Color): ListItemColors {
 }
 
 @Composable
-private fun prefSheetColors(): ListItemColors =
-    ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+private fun prefSheetColors(): ListItemColors {
+    val scheme = MaterialTheme.colorScheme
+    return ListItemDefaults.segmentedColors(
+        containerColor = sheetRowContainer(false, scheme.surfaceContainerHigh),
+        selectedContainerColor = sheetRowContainer(true, scheme.surfaceContainerHigh, scheme.secondaryContainer),
+        selectedContentColor = sheetRowContent(true, scheme.onSurface, scheme.onSecondaryContainer),
+        selectedSupportingContentColor = sheetRowContent(true, scheme.onSurfaceVariant, scheme.onSecondaryContainer),
+        selectedTrailingContentColor = sheetRowContent(true, scheme.onSurfaceVariant, scheme.onSecondaryContainer),
     )
+}
 
 @Composable
 internal fun PrefItem(
@@ -698,13 +709,12 @@ private fun <T> SelectionSheet(
 ) {
     val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
-    val colors = prefSheetColors()
     val listState =
         rememberLazyListState(
             initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0),
         )
     val dismissWith: (T) -> Unit = { option ->
-        scope.launch { sheetState.hide() }.invokeOnCompletion {
+        val _ = scope.launch { sheetState.hide() }.invokeOnCompletion {
             onSelect(option)
             onDismiss()
         }
@@ -720,12 +730,14 @@ private fun <T> SelectionSheet(
         ) {
             itemsIndexed(options) { index, option ->
                 val isSelected = option == selected
+                val rowShapes = ListItemDefaults.segmentedShapes(index = index, count = options.size)
                 SegmentedListItem(
                     selected = isSelected,
                     onClick = { dismissWith(option) },
-                    shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
+                    shapes = rowShapes,
+                    modifier = Modifier.sheetRowGlass(rowShapes.shape, isSelected),
                     leadingContent = { RadioButton(selected = isSelected, onClick = null) },
-                    colors = colors,
+                    colors = prefSheetColors(),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -779,10 +791,9 @@ private fun <T> MultiSelectionSheet(
 ) {
     val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
-    val colors = prefSheetColors()
     var draft by remember(selected) { mutableStateOf(selected) }
     val dismiss: () -> Unit = {
-        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+        val _ = scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
 
     SheetScaffold(
@@ -816,12 +827,14 @@ private fun <T> MultiSelectionSheet(
         ) {
             itemsIndexed(options) { index, option ->
                 val checked = option in draft
+                val rowShapes = ListItemDefaults.segmentedShapes(index = index, count = options.size)
                 SegmentedListItem(
                     checked = checked,
                     onCheckedChange = { draft = toggle(draft, option, it) },
-                    shapes = ListItemDefaults.segmentedShapes(index = index, count = options.size),
+                    shapes = rowShapes,
+                    modifier = Modifier.sheetRowGlass(rowShapes.shape, checked),
                     trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
-                    colors = colors,
+                    colors = prefSheetColors(),
                 ) {
                     Text(
                         text = label(option),
