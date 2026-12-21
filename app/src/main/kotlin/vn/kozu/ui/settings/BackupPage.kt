@@ -397,7 +397,6 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                             val stamp =
                                 SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(Date())
                             drive.upload(token, temp, "${DriveBackup.FILE_PREFIX}-$stamp.zip")
-                            viewModel.save { setLastDriveBackup(System.currentTimeMillis()) }
                             driveTick++
                             BackupOutcome(true, AppStrings.get(R.string.drive_backup_done))
                         }

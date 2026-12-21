@@ -209,10 +209,6 @@ fun SettingsScreen(
                             LazerPage(viewModel, close)
                         }
 
-                        SettingsPage.DEVELOPER -> {
-                            DeveloperPage(viewModel, close)
-                        }
-
                         SettingsPage.STORAGE -> {
                             StoragePage(viewModel, close)
                         }
@@ -433,9 +429,9 @@ private fun SettingsRoot(
                 SettingsPage.LAZER,
             )
             .map { rootEntry(it) }
-    val systemEntries = listOf(SettingsPage.DEVICE, SettingsPage.DEVELOPER).map { rootEntry(it) }
     val appEntries =
         listOf(
+            rootEntry(SettingsPage.DEVICE),
             rootEntry(SettingsPage.UPDATES, subtitle = updateSubtitle, dot = currentUpdate != null),
             rootEntry(SettingsPage.ABOUT),
         )
@@ -493,8 +489,6 @@ private fun SettingsRoot(
         rootGroupSpacing("player")
         order = rootSection("library", libraryEntries, reveal, order, accents, onOpen)
         rootGroupSpacing("library")
-        order = rootSection("system", systemEntries, reveal, order, accents, onOpen)
-        rootGroupSpacing("system")
         rootSection("app", appEntries, reveal, order, accents, onOpen)
     }
 }

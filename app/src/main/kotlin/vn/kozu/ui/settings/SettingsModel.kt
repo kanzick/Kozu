@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.DeveloperBoard
-import androidx.compose.material.icons.rounded.DeveloperMode
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Dock
 import androidx.compose.material.icons.rounded.Download
@@ -111,11 +110,6 @@ enum class SettingsPage(
     BEHAVIOR(R.string.behavior, R.string.controls_and_gestures, Icons.Rounded.TouchApp),
     BACKUP(R.string.backup_and_restore, R.string.export_and_restore_data, Icons.Rounded.Upload),
     LAZER(R.string.lazer_title, R.string.lazer_subtitle, Icons.Rounded.SwapHoriz),
-    DEVELOPER(
-        R.string.developer_options,
-        R.string.advanced_maintenance,
-        Icons.Rounded.DeveloperMode,
-    ),
     STORAGE(R.string.storage, R.string.cache_and_downloads, Icons.Rounded.Storage),
     EQUALIZER(R.string.equalizer, R.string.sound_settings, Icons.Rounded.GraphicEq),
     DEVICE(R.string.device, R.string.audio_and_decoder_support, Icons.Rounded.DeveloperBoard),
@@ -251,34 +245,6 @@ enum class Setting(
         R.string.quick_picks_layout_desc,
         "home carousel compact cards",
     ),
-    YOUR_MIX_STYLE(
-        SettingsPage.CONTENT,
-        Icons.Rounded.Shuffle,
-        R.string.your_mix_style,
-        R.string.your_mix_style_desc,
-        "mix home band backdrop card background",
-    ),
-    SHOW_MIX_CARD(
-        SettingsPage.CONTENT,
-        Icons.Rounded.Shuffle,
-        R.string.show_your_mix,
-        R.string.display_the_shuffle_mix_card_on_home,
-        "collage home",
-    ),
-    MIX_SIZE(
-        SettingsPage.CONTENT,
-        Icons.Rounded.Shuffle,
-        R.string.your_mix_size,
-        R.string.choose_how_many_songs_play_when_you_shuffle_your_mix,
-        "mix shuffle queue songs count",
-    ),
-    DISPLAY_NAME(
-        SettingsPage.CONTENT,
-        Icons.Rounded.AccountCircle,
-        R.string.display_name,
-        R.string.name_used_as_the_game_player_name,
-        "game player name username",
-    ),
     PROXY(
         SettingsPage.CONTENT,
         Icons.Rounded.Cloud,
@@ -319,7 +285,14 @@ enum class Setting(
         Icons.Rounded.FormatSize,
         R.string.app_font,
         R.string.choose_the_app_font,
-        "typeface quicksand google sans flex",
+        "typeface google sans flex custom import",
+    ),
+    CUSTOM_FONT(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.FileOpen,
+        R.string.custom_font_import,
+        R.string.custom_font_import_desc,
+        "typeface font file ttf otf import custom",
     ),
     UI_DENSITY(
         SettingsPage.APPEARANCE,
@@ -348,41 +321,6 @@ enum class Setting(
         R.string.player_icon_style,
         R.string.rounded_outlined_or_sharp_playback_icons,
         "icons skip shuffle repeat",
-    ),
-    MINI_STYLE(
-        SettingsPage.PLAYER_STYLE,
-        Icons.Rounded.ViewCarousel,
-        R.string.mini_player_style,
-        R.string.choose_a_mini_player_layout,
-        "player bar layout",
-    ),
-    MINI_COLORS(
-        SettingsPage.PLAYER_STYLE,
-        Icons.Rounded.Palette,
-        R.string.mini_player_colors,
-        R.string.choose_mini_player_colors,
-        "player bar color theme",
-    ),
-    MINI_PROGRESS(
-        SettingsPage.PLAYER_STYLE,
-        Icons.Rounded.LinearScale,
-        R.string.mini_player_progress,
-        R.string.choose_the_progress_indicator,
-        "progress bar ring wavy",
-    ),
-    MINI_ART_SHAPE(
-        SettingsPage.PLAYER_STYLE,
-        Icons.Rounded.Image,
-        R.string.mini_player_artwork,
-        R.string.shape_of_the_cover_in_the_player_bar,
-        "cover circle cookie",
-    ),
-    MINI_CORNER(
-        SettingsPage.PLAYER_STYLE,
-        Icons.Rounded.RoundedCorner,
-        R.string.mini_player_corner_radius,
-        R.string.adjust_how_round_the_player_bar_is,
-        "rounded shape corner",
     ),
     MINI_CONTROLS(
         SettingsPage.PLAYER_STYLE,
@@ -566,13 +504,6 @@ enum class Setting(
         R.string.glass_vibrancy_desc,
         "liquid glass vibrancy saturation color ios",
     ),
-    GLASS_DISPERSION(
-        SettingsPage.APPEARANCE,
-        Icons.Rounded.AutoAwesome,
-        R.string.glass_dispersion,
-        R.string.glass_dispersion_desc,
-        "liquid glass dispersion chromatic depth rainbow ios",
-    ),
     GLASS_NAV(
         SettingsPage.APPEARANCE,
         Icons.Rounded.Dock,
@@ -593,6 +524,13 @@ enum class Setting(
         R.string.glass_popups,
         R.string.glass_popups_desc,
         "liquid glass sheets dialogs menus popups",
+    ),
+    GLASS_APP(
+        SettingsPage.APPEARANCE,
+        Icons.Rounded.Layers,
+        R.string.glass_app,
+        R.string.glass_app_desc,
+        "liquid glass whole app cards lists surfaces",
     ),
     PAUSE_LISTEN_HISTORY(
         SettingsPage.CONTENT,
@@ -895,13 +833,6 @@ enum class Setting(
         R.string.slim_down_downloads_desc,
         "optimize shrink offline size space",
     ),
-    FORGOTTEN_TRACKS(
-        SettingsPage.STORAGE,
-        Icons.Rounded.History,
-        R.string.forgotten_tracks,
-        R.string.review_downloads_unused_for_60_days,
-        "unused old downloads review",
-    ),
     CLEAN_ALL(
         SettingsPage.STORAGE,
         Icons.Rounded.DeleteSweep,
@@ -987,32 +918,11 @@ enum class Setting(
         "osz osu lazer beatmap export send share",
     ),
     RESET_SETTINGS(
-        SettingsPage.DEVELOPER,
+        SettingsPage.DEVICE,
         Icons.Rounded.RestartAlt,
         R.string.reset_all_settings,
         R.string.reset_all_preferences,
         "factory",
-    ),
-    REBUILD_LIBRARY(
-        SettingsPage.DEVELOPER,
-        Icons.Rounded.LibraryMusic,
-        R.string.rebuild_library,
-        R.string.sync_personal_library_data_from_osu,
-        "resync repair",
-    ),
-    REGENERATE_STATS(
-        SettingsPage.DEVELOPER,
-        Icons.Rounded.BarChart,
-        R.string.regenerate_stats,
-        R.string.rebuild_stats_from_listening_history,
-        "recompute repair",
-    ),
-    CLEAR_ALL_CACHES(
-        SettingsPage.DEVELOPER,
-        Icons.Rounded.CleaningServices,
-        R.string.clear_all_caches,
-        R.string.delete_stream_artwork_and_catalog_caches,
-        "free space reset",
     ),
     CHECK_UPDATES(
         SettingsPage.UPDATES,

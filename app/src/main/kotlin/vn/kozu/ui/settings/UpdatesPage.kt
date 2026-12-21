@@ -50,14 +50,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
@@ -352,21 +350,6 @@ fun UpdatesPage(viewModel: SettingsViewModel, onOpenChangelog: () -> Unit, onBac
                     }
                 },
                 modifier = Modifier.hubReveal(reveal, "pref_notify", 3),
-            )
-        }
-        item(key = "early_access") {
-            EarlyAccessCard(
-                joined = channel == UpdateChannel.DEV,
-                onToggle = {
-                    message = null
-                    viewModel.save {
-                        setUpdateChannel(
-                            if (channel == UpdateChannel.DEV) UpdateChannel.STABLE
-                            else UpdateChannel.DEV,
-                        )
-                    }
-                },
-                modifier = Modifier.padding(top = 16.dp).hubReveal(reveal, "early_access", 4),
             )
         }
         item(key = "history_header") {
@@ -980,59 +963,6 @@ private fun UpdateAvailableSheet(
                             ),
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EarlyAccessCard(joined: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = colors.tertiaryContainer,
-        contentColor = colors.onTertiaryContainer,
-    ) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.Top) {
-            GlyphBadge(
-                icon = Icons.Rounded.Science,
-                glyph = HubGlyphs.Flower,
-                container = colors.tertiary.copy(alpha = 0.18f),
-                content = colors.onTertiaryContainer,
-                size = 56.dp,
-                iconSize = 26.dp,
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.early_access_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = stringResource(R.string.early_access_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                FilledTonalButton(
-                    onClick = onToggle,
-                    colors =
-                        ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.tertiary.copy(alpha = 0.14f),
-                            contentColor = colors.onTertiaryContainer,
-                        ),
-                ) {
-                    Icon(
-                        imageVector = if (joined) Icons.Rounded.Close else Icons.Rounded.Science,
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                    )
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(
-                        stringResource(
-                            if (joined) R.string.early_access_leave else R.string.early_access_join,
-                        ),
-                    )
                 }
             }
         }

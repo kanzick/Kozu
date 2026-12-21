@@ -53,14 +53,8 @@ class GameViewModel(
     val gameModule: GameStageModule = GameStageModule.get(container.appContext, previewModule)
 
     val playerName: StateFlow<String> =
-        combine(
-                container.settings.settings,
-                container.accounts.profile,
-                container.accounts.loggedIn,
-            ) { settings, profile, loggedIn ->
-                settings.displayName.trim().ifBlank {
-                    if (loggedIn) profile?.username.orEmpty() else ""
-                }
+        combine(container.accounts.profile, container.accounts.loggedIn) { profile, loggedIn ->
+                if (loggedIn) profile?.username.orEmpty() else ""
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 

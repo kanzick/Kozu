@@ -200,18 +200,18 @@ enum class StatusFilter(val key: String, @param:StringRes private val labelRes: 
 }
 
 enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) {
-    COMFORTAA("comfortaa", R.string.app_font_comfortaa),
-    GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google_sans_flex),
     GOOGLE_SANS("google_sans", R.string.app_font_google_sans),
-    KOZU("kozu", R.string.app_font_kozu),
-    SYSTEM("system", R.string.app_font_system);
+    GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google_sans_flex),
+    COMFORTAA("comfortaa", R.string.app_font_comfortaa),
+    SYSTEM("system", R.string.app_font_system),
+    CUSTOM("custom", R.string.app_font_custom);
 
     val label: String
         get() = AppStrings.get(labelRes)
 
     companion object {
         fun fromKey(key: String?): AppFont =
-            entries.firstOrNull { it.key == key } ?: COMFORTAA
+            entries.firstOrNull { it.key == key } ?: GOOGLE_SANS
     }
 }
 
@@ -308,19 +308,6 @@ enum class CrossfadeDuration(
     }
 }
 
-enum class MixSize(val count: Int, @param:StringRes private val labelRes: Int) {
-    TWENTY_FIVE(25, R.string.mix_size_twenty_five),
-    FIFTY(50, R.string.mix_size_fifty),
-    HUNDRED(100, R.string.mix_size_hundred);
-
-    val label: String
-        get() = AppStrings.get(labelRes)
-
-    companion object {
-        fun fromCount(count: Int?): MixSize = entries.firstOrNull { it.count == count } ?: HUNDRED
-    }
-}
-
 enum class QuickPicksSource(val key: String, @param:StringRes private val labelRes: Int) {
     MIX("mix", R.string.quick_picks_source_mix),
     TRENDING("trending", R.string.quick_picks_source_trending),
@@ -332,20 +319,6 @@ enum class QuickPicksSource(val key: String, @param:StringRes private val labelR
 
     companion object {
         fun fromKey(key: String?): QuickPicksSource = entries.firstOrNull { it.key == key } ?: MIX
-    }
-}
-
-enum class YourMixStyle(val key: String, @param:StringRes private val labelRes: Int) {
-    PIXEL("pixel", R.string.your_mix_style_pixel),
-    BAND("band", R.string.your_mix_style_band),
-    BACKDROP("backdrop", R.string.your_mix_style_backdrop),
-    CARD("card", R.string.your_mix_style_card);
-
-    val label: String
-        get() = AppStrings.get(labelRes)
-
-    companion object {
-        fun fromKey(key: String?): YourMixStyle = entries.firstOrNull { it.key == key } ?: PIXEL
     }
 }
 
@@ -363,7 +336,7 @@ enum class MotionBlurLevel(
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): MotionBlurLevel = entries.firstOrNull { it.key == key } ?: OFF
+        fun fromKey(key: String?): MotionBlurLevel = entries.firstOrNull { it.key == key } ?: LOW
     }
 }
 
@@ -476,7 +449,6 @@ data class AppSettings(
     val artworkColors: Boolean = true,
     val accent: AccentColor = AccentColor.PINK,
     val themePreset: ThemePreset = ThemePreset.DYNAMIC,
-    val displayName: String = "",
     val osuClientId: String = "",
     val osuClientSecret: String = "",
     val streamMode: StreamMode = StreamMode.FULL,
@@ -494,7 +466,9 @@ data class AppSettings(
     val modeFilter: ModeFilter = ModeFilter.ANY,
     val statusFilters: Set<StatusFilter> = StatusFilter.DEFAULT_SELECTION,
     val lastSyncAt: Long = 0L,
-    val appFont: AppFont = AppFont.COMFORTAA,
+    val appFont: AppFont = AppFont.GOOGLE_SANS,
+    val customFontName: String = "",
+    val customFontStamp: Long = 0L,
     val appearance: AppearancePrefs = AppearancePrefs(),
     val libraryNavigationMode: LibraryNavigationMode = LibraryNavigationMode.COMPACT,
     val libraryDensity: LibraryDensity = LibraryDensity.COMPACT,
@@ -507,10 +481,10 @@ data class AppSettings(
     val glassLens: Int = 70,
     val glassTint: Int = 20,
     val glassVibrancy: Int = 80,
-    val glassDispersion: Boolean = true,
     val glassNav: Boolean = true,
     val glassMini: Boolean = true,
     val glassPopups: Boolean = true,
+    val glassApp: Boolean = false,
     val pauseListenHistory: Boolean = false,
     val pauseSearchHistory: Boolean = false,
     val disableScreenshot: Boolean = false,
@@ -519,10 +493,9 @@ data class AppSettings(
     val showFileInfo: Boolean = false,
     val compactNavigation: Boolean = false,
     val navCornerRadius: Int = 32,
-    val showMixCard: Boolean = true,
     val artworkQualityWifi: ArtworkQuality = ArtworkQuality.MEDIUM,
     val artworkQualityMobile: ArtworkQuality = ArtworkQuality.MEDIUM,
-    val imageCacheMb: Int = 24,
+    val imageCacheMb: Int = 16,
     val keepPlayingAfterClose: Boolean = true,
     val resumeOnHeadset: Boolean = false,
     val pauseOnHeadsetDisconnect: Boolean = true,
@@ -547,9 +520,7 @@ data class AppSettings(
     val showMapper: Boolean = true,
     val quickPicksSource: QuickPicksSource = QuickPicksSource.MIX,
     val quickPicksLayout: QuickPicksLayout = QuickPicksLayout.PIXEL,
-    val yourMixStyle: YourMixStyle = YourMixStyle.PIXEL,
-    val motionBlur: MotionBlurLevel = MotionBlurLevel.OFF,
-    val mixSize: MixSize = MixSize.HUNDRED,
+    val motionBlur: MotionBlurLevel = MotionBlurLevel.LOW,
     val topSize: TopSize = TopSize.FIFTY,
     val proxy: ProxySettings = ProxySettings(),
     val autoSyncLibrary: Boolean = true,
@@ -568,7 +539,6 @@ data class AppSettings(
     val lastScheduledBackupAt: Long = 0L,
     val driveAccount: String = "",
     val driveWifiOnly: Boolean = true,
-    val lastDriveBackupAt: Long = 0L,
     val importSource: ImportSource = ImportSource.CATALOG_ONLY,
     val showQuickPicks: Boolean = true,
     val localAutoScan: Boolean = true,

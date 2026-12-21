@@ -112,6 +112,7 @@ fun DevicePage(
 ) {
     val context = LocalContext.current
     var report by remember { mutableStateOf<DeviceReport?>(null) }
+    var confirmReset by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { report = withContext(Dispatchers.Default) { readDeviceReport(context) } }
 
     SettingsScaffold(
@@ -166,6 +167,28 @@ fun DevicePage(
                 TileGrid(data.app)
             }
         }
+        SettingsSection(title = null) {
+            action(
+                Setting.RESET_SETTINGS,
+                label = AppStrings.get(R.string.reset),
+                destructive = true,
+            ) {
+                confirmReset = true
+            }
+        }
+    }
+
+    if (confirmReset) {
+        ConfirmDialog(
+            title = AppStrings.get(R.string.reset_all_settings_text),
+            text = AppStrings.get(R.string.every_preference_returns_to_its_default_value_your_o),
+            action = AppStrings.get(R.string.reset),
+            onConfirm = {
+                confirmReset = false
+                viewModel.save { resetAll() }
+            },
+            onDismiss = { confirmReset = false },
+        )
     }
 }
 

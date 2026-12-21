@@ -201,10 +201,6 @@ class SettingsViewModel(
         container.settings.setAccent(accent)
     }
 
-    fun setDisplayName(name: String) = viewModelScope.launch {
-        container.settings.setDisplayName(name)
-    }
-
     fun setStreamMode(mode: StreamMode) = viewModelScope.launch {
         container.settings.setStreamMode(mode)
     }
