@@ -33,7 +33,8 @@ fun AppTheme(
     darkTheme: Boolean,
     amoled: Boolean,
     appStyle: AppStyle = AppStyle.EXPRESSIVE,
-    appFont: AppFont = AppFont.COMFORTAA,
+    appFont: AppFont = AppFont.GOOGLE_SANS,
+    customFontStamp: Long = 0L,
     appearance: AppearancePrefs = AppearancePrefs(),
     paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
     secondarySeed: Color? = null,
@@ -71,7 +72,13 @@ fun AppTheme(
                 }
             if (glass) scheme.translucent(darkTheme) else scheme
         }
-    val typography = remember(appFont) { typographyFor(appFont) }
+    val typography =
+        remember(appFont, customFontStamp) {
+            typographyFor(
+                appFont,
+                if (appFont == AppFont.CUSTOM) CustomFont.existing(context) else null,
+            )
+        }
 
     val expressive = appStyle == AppStyle.EXPRESSIVE
     val motionScheme =
@@ -112,7 +119,7 @@ private fun animatedScheme(target: ColorScheme, dark: Boolean, amoled: Boolean):
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
         )
     }
 
