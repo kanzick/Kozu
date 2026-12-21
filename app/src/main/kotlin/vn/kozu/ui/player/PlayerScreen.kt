@@ -169,6 +169,7 @@ fun PlayerScreen(
                     mapper = beatmap.mapper,
                     queueLabel = queueLabel,
                     isPlaying = state.isPlaying,
+                    isBuffering = state.isBuffering,
                     isFavorite = isFavorite,
                     shuffle = state.shuffle,
                     repeat = state.repeat,

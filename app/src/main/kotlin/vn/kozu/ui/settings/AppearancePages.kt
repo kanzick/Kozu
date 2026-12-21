@@ -15,12 +15,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import vn.kozu.R
-import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkShape
 import vn.kozu.domain.model.IconStyle
-import vn.kozu.domain.model.MiniPlayerColors
-import vn.kozu.domain.model.MiniPlayerProgress
-import vn.kozu.domain.model.MiniPlayerStyle
 import vn.kozu.domain.model.PlaybackIcon
 import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.domain.model.TransportShape
@@ -37,60 +33,7 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     SettingsScaffold(title = stringResource(R.string.player_and_mini_player), onBack = onBack) {
         SettingsSection(stringResource(R.string.settings_player_bar)) {
-            dropdown(
-                Setting.MINI_STYLE,
-                appearance.miniStyle,
-                MiniPlayerStyle.entries.toList(),
-                { it.label },
-                description = appearance.miniStyle.description,
-            ) { value ->
-                viewModel.updateAppearance { copy(miniStyle = value) }
-            }
-            dropdown(
-                Setting.MINI_COLORS,
-                appearance.miniColors,
-                MiniPlayerColors.entries.toList(),
-                { it.label },
-            ) { value ->
-                viewModel.updateAppearance { copy(miniColors = value) }
-            }
-            dropdown(
-                Setting.MINI_PROGRESS,
-                appearance.miniProgress,
-                MiniPlayerProgress.entries.toList(),
-                { it.label },
-            ) { value ->
-                viewModel.updateAppearance { copy(miniProgress = value) }
-            }
-            dropdown(
-                Setting.MINI_ART_SHAPE,
-                appearance.miniArtShape,
-                ArtworkShape.entries.toList(),
-                {
-                    if (it == ArtworkShape.DEFAULT)
-                        AppStrings.get(R.string.s_follow_album_art_shape)
-                    else it.label
-                },
-                leading = { value -> ShapeSwatch(value) },
-            ) { value ->
-                viewModel.updateAppearance { copy(miniArtShape = value) }
-            }
-            slider(
-                Setting.MINI_CORNER,
-                appearance.miniCorner.coerceIn(0, AppearancePrefs.MINI_CORNER_MAX).toFloat(),
-                0f..AppearancePrefs.MINI_CORNER_MAX.toFloat(),
-                valueLabel = { "${it.toInt()} dp" },
-                unit = 1f,
-            ) { value ->
-                viewModel.updateAppearance {
-                    copy(miniCorner = value.toInt().coerceIn(0, AppearancePrefs.MINI_CORNER_MAX))
-                }
-            }
-            switch(
-                Setting.MINI_CONTROLS,
-                appearance.miniShowControls,
-                enabled = appearance.miniStyle != MiniPlayerStyle.MINIMAL,
-            ) { enabled ->
+            switch(Setting.MINI_CONTROLS, appearance.miniShowControls) { enabled ->
                 viewModel.updateAppearance { copy(miniShowControls = enabled) }
             }
             switch(Setting.MINI_ARTIST, appearance.miniShowArtist) { enabled ->
@@ -192,11 +135,6 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             action(Setting.RESET_PLAYER_STYLE, label = AppStrings.get(R.string.reset)) {
                 viewModel.updateAppearance {
                     copy(
-                        miniStyle = MiniPlayerStyle.FLOATING,
-                        miniColors = MiniPlayerColors.GRADIENT,
-                        miniProgress = MiniPlayerProgress.RING,
-                        miniArtShape = ArtworkShape.CIRCLE,
-                        miniCorner = 32,
                         miniShowControls = true,
                         miniShowArtist = true,
                         miniSpinArtwork = true,
