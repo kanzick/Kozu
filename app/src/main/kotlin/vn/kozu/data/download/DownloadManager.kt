@@ -13,11 +13,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -81,8 +78,6 @@ class DownloadManager(
     private val _status = MutableStateFlow<Map<Long, DownloadStatus>>(emptyMap())
     val status: StateFlow<Map<Long, DownloadStatus>> = _status.asStateFlow()
 
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val events: SharedFlow<String> = _events.asSharedFlow()
 
     fun titleOf(id: Long): String = titles[id].orEmpty()
 
@@ -328,7 +323,6 @@ class DownloadManager(
             }
 
             clearStatus(id)
-            _events.tryEmit(AppStrings.get(R.string.s_downloaded_2, beatmap.title))
         } catch (e: CancellationException) {
             clearStatus(id)
             throw e
@@ -410,16 +404,11 @@ class DownloadManager(
                 .orEmpty()
                 .groupBy { it.beatmapId }
                 .mapValues { entry -> entry.value.maxOf { it.at } }
-        var evicted = 0
         for (candidate in others.sortedBy { lastPlayed[it.beatmap.id] ?: it.downloadedAt }) {
             if (used + needed <= limit) break
             store.remove(candidate.beatmap.id)
             store.folder(candidate.beatmap.id).deleteRecursively()
             used -= candidate.sizeBytes
-            evicted++
-        }
-        if (evicted > 0) {
-            _events.tryEmit(AppStrings.plural(R.plurals.evicted_downloads, evicted, evicted))
         }
         return used + needed <= limit
     }
@@ -533,12 +522,6 @@ class DownloadManager(
         message: String,
     ) {
         setStatus(id, DownloadStatus.Failed(message))
-        _events.tryEmit(
-            AppStrings.get(
-                R.string.err_couldnt_download_named,
-                titles[id].orEmpty().ifBlank { AppStrings.get(R.string.beatmap_lc) },
-            ),
-        )
     }
 
     private fun setStatus(

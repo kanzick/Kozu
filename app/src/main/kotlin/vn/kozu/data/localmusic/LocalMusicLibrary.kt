@@ -29,11 +29,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -47,9 +44,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import vn.kozu.R
 import vn.kozu.data.local.SettingsStore
-import vn.kozu.util.AppStrings
 
 data class LocalScanProgress(
     val running: Boolean = false,
@@ -79,8 +74,6 @@ class LocalMusicLibrary(
     private val _progress = MutableStateFlow(LocalScanProgress())
     val progress: StateFlow<LocalScanProgress> = _progress.asStateFlow()
 
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val events: SharedFlow<String> = _events.asSharedFlow()
 
     @Volatile private var byId: Map<Long, LocalTrack> = emptyMap()
 
@@ -142,12 +135,10 @@ class LocalMusicLibrary(
                 val merged = LinkedHashMap<Long, LocalTrack>()
                 (device + folderTracks + kept).forEach { merged.putIfAbsent(it.id, it) }
                 publish(merged.values.toList(), _folders.value)
-                if (announce) _events.tryEmit(AppStrings.get(R.string.local_scan_done, merged.size))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Local music scan failed", e)
-                if (announce) _events.tryEmit(AppStrings.get(R.string.local_scan_failed))
             } finally {
                 try {
                     val remaining =
@@ -216,7 +207,6 @@ class LocalMusicLibrary(
                 val merged = LinkedHashMap<Long, LocalTrack>()
                 (added + _tracks.value).forEach { merged.putIfAbsent(it.id, it) }
                 publish(merged.values.toList(), _folders.value)
-                _events.tryEmit(AppStrings.get(R.string.local_files_added, added.size))
             } finally {
                 try {
                     val remaining =

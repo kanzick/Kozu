@@ -19,18 +19,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
-import vn.kozu.R
 import vn.kozu.data.download.DownloadManager
 import vn.kozu.data.download.OszExtractor
 import vn.kozu.data.local.DownloadsStore
@@ -114,8 +109,6 @@ class LazerImporter(
     private val _state = MutableStateFlow(LazerImportState())
     val state: StateFlow<LazerImportState> = _state.asStateFlow()
 
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val events: SharedFlow<String> = _events.asSharedFlow()
 
     init {
         scope.launch { clearStaleFiles() }
@@ -182,7 +175,6 @@ class LazerImporter(
                 }
             if (found.isEmpty()) {
                 _state.update { if (it.running) it else LazerImportState(finished = true) }
-                _events.tryEmit(localized(R.string.lazer_no_archives_found))
             } else {
                 enqueue(found)
             }
@@ -206,7 +198,6 @@ class LazerImporter(
             }
             if (!wasRunning) {
                 resolvedIds.clear()
-                _events.tryEmit(localized(R.string.lazer_import_started, entries.size))
             }
             if (worker == null) worker = scope.launch { drain() }
         }
@@ -261,17 +252,7 @@ class LazerImporter(
                 }
             }
         }
-        val summary = _state.updateAndGet {
-            it.copy(running = false, current = "", finished = true)
-        }
-        _events.tryEmit(
-            localized(
-                R.string.lazer_import_summary,
-                summary.imported + summary.replaced,
-                summary.skipped,
-                summary.failed,
-            ),
-        )
+        _state.update { it.copy(running = false, current = "", finished = true) }
     }
 
     private suspend fun precheck(
@@ -288,7 +269,6 @@ class LazerImporter(
     private suspend fun createPlaylists(collections: List<LazerCollection>) {
         try {
             val current = playlists.playlists.first()
-            var touched = 0
             for (collection in collections) {
                 val beatmaps =
                     collection.sets
@@ -304,9 +284,7 @@ class LazerImporter(
                 val playlistId = match?.id ?: playlists.create(collection.name)
                 val have = match?.tracks?.map { it.id }?.toSet().orEmpty()
                 beatmaps.filter { it.id !in have }.forEach { playlists.addTrack(playlistId, it) }
-                touched++
             }
-            if (touched > 0) _events.tryEmit(localized(R.string.lazer_playlists_done, touched))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -22,11 +22,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOn
@@ -37,7 +34,6 @@ import vn.kozu.R
 import vn.kozu.data.local.DownloadsStore
 import vn.kozu.data.local.FavoritesStore
 import vn.kozu.data.local.HistoryStore
-import vn.kozu.data.mirror.FullSongUnavailableException
 import vn.kozu.data.mirror.StreamResolver
 import vn.kozu.data.repository.BeatmapRepository
 import vn.kozu.domain.model.AppSettings
@@ -84,9 +80,6 @@ class PlaybackController(
     private val _duration = MutableStateFlow(0L)
     val duration: StateFlow<Long> = _duration.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
-
     private var pendingListenedMs = 0L
     private var retryTrackId: Long? = null
     private var currentTrackRetryCount = 0
@@ -130,26 +123,11 @@ class PlaybackController(
                         currentTrackRetryCount = 0
                     }
                     currentTrackRetryCount++
-                    _messages.tryEmit(
-                        AppStrings.get(R.string.s_audio_source_unavailable_trying_anothe),
-                    )
                     c.seekToDefaultPosition()
                     c.prepare()
                     c.play()
                     return
                 }
-
-                val details =
-                    generateSequence(error as Throwable?) { it.cause }
-                        .firstOrNull { it is FullSongUnavailableException }
-
-                _messages.tryEmit(
-                    if (details != null || id != null) {
-                        AppStrings.get(R.string.s_full_song_unavailable_for_this_track)
-                    } else {
-                        AppStrings.get(R.string.s_couldn_t_play_that_track)
-                    },
-                )
 
                 if (c != null && c.hasNextMediaItem()) {
                     c.seekToNextMediaItem()
@@ -162,7 +140,6 @@ class PlaybackController(
     init {
         connect()
         startTicker()
-        scope.launch { PlaybackEvents.messages.collect { _messages.emit(it) } }
         scope.launch {
             try {
 
@@ -336,9 +313,7 @@ class PlaybackController(
             c.setMediaItems(listOf(beatmap.toMediaItem()), 0, 0L)
             c.prepare()
             c.play()
-        } else if (settings.dedupeQueue && indexOfId(c, beatmap.id) >= 0) {
-            _messages.tryEmit(AppStrings.get(R.string.s_already_in_the_queue))
-        } else {
+        } else if (!settings.dedupeQueue || indexOfId(c, beatmap.id) < 0) {
             c.addMediaItem(beatmap.toMediaItem())
         }
     }
@@ -528,9 +503,6 @@ class PlaybackController(
                 player.prepare()
                 player.play()
             }
-            _messages.tryEmit(
-                AppStrings.plural(R.plurals.added_similar_songs, fresh.size, fresh.size),
-            )
             return AutoplayOutcome.ADDED
         }
         if (allowReplay && loopQueue(player, current)) return AutoplayOutcome.ADDED
@@ -558,7 +530,6 @@ class PlaybackController(
             player.prepare()
             player.play()
         }
-        _messages.tryEmit(AppStrings.get(R.string.s_no_new_songs_found_replaying_your_queu))
         return true
     }
 
@@ -582,7 +553,6 @@ class PlaybackController(
                     pendingCommands.clear()
                 } catch (e: Exception) {
                     Log.e(TAG, "Could not connect to the playback service", e)
-                    _messages.tryEmit(AppStrings.get(R.string.s_playback_service_unavailable))
                 }
             },
             ContextCompat.getMainExecutor(appContext),

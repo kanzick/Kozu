@@ -100,6 +100,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import vn.kozu.R
+import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.GlassAlertDialog
@@ -238,7 +239,6 @@ internal fun HubScaffold(
     subtitle: String? = null,
     titleVisible: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
-    snackbarHost: @Composable () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     onRefresh: (suspend () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
@@ -256,7 +256,6 @@ internal fun HubScaffold(
         modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = snackbarHost,
         topBar = {
             val barColors =
                 TopAppBarDefaults.topAppBarColors(
@@ -332,7 +331,10 @@ internal fun HubScaffold(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.widthIn(max = HubDimens.ContentMaxWidth).fillMaxSize(),
+                    modifier =
+                        Modifier.widthIn(max = HubDimens.ContentMaxWidth)
+                            .fillMaxSize()
+                            .scrollMotionBlur(),
                     contentPadding =
                         PaddingValues(
                             start = HubDimens.ScreenPadding,
@@ -584,7 +586,7 @@ internal fun HubListItem(
                 .heightIn(min = HubDimens.ItemMinHeight)
                 .bringIntoViewRequester(bring),
         shape = groupShape(index, count),
-        color = lerp(colors.surfaceContainer, colors.primaryContainer, flash),
+        color = lerp(colors.surfaceContainerLow, colors.primaryContainer, flash),
         interactionSource = interaction,
     ) {
         Row(
@@ -769,7 +771,7 @@ internal fun HubMiniProfileItem(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = HubDimens.ItemMinHeight),
         shape = groupShape(0, 1),
-        color = colors.surfaceContainer,
+        color = colors.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = HubDimens.ScreenPadding, vertical = 12.dp),
