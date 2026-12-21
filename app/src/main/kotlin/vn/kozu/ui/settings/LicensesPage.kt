@@ -1,7 +1,6 @@
 package vn.kozu.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,8 +8,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Description
@@ -84,13 +83,6 @@ private fun attributions() =
             url = "https://www.gnu.org/licenses/gpl-3.0.html",
         ),
         AttributionEntry(
-            name = "Quicksand",
-            license = "SIL Open Font License 1.1",
-            description =
-                AppStrings.get(R.string.bundled_font_copyright_2011_the_quicksand_project_au),
-            url = "https://github.com/andrew-paglinawan/QuicksandFamily",
-        ),
-        AttributionEntry(
             name = "Google Sans",
             license = "SIL Open Font License 1.1",
             description =
@@ -133,6 +125,21 @@ private fun attributions() =
         ),
     )
 
+private object LicenseCache {
+    @Volatile var entries: List<DependencyLicense>? = null
+}
+
+private const val PAGE_SIZE = 12
+private const val PARAGRAPH_LIMIT = 1_200
+
+/** Splits a long license text into blocks so the dialog can lay them out lazily. */
+private fun licenseParagraphs(text: String): List<String> =
+    text.replace("\r\n", "\n")
+        .split("\n\n")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .flatMap { block -> if (block.length <= PARAGRAPH_LIMIT) listOf(block) else block.chunked(PARAGRAPH_LIMIT) }
+
 @Composable
 fun LicensesPage(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -140,12 +147,18 @@ fun LicensesPage(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var selectedDependency by remember { mutableStateOf<DependencyLicense?>(null) }
-    var visibleCount by remember { mutableIntStateOf(30) }
+    var visibleCount by remember { mutableIntStateOf(PAGE_SIZE) }
 
     LaunchedEffect(context) {
+        val cached = LicenseCache.entries
+        if (cached != null) {
+            dependencies = cached
+            loading = false
+            return@LaunchedEffect
+        }
         loading = true
         val result =
-            withCoroutineContext(Dispatchers.IO) {
+            withCoroutineContext(Dispatchers.Default) {
                 runCatching {
                     Libs.Builder()
                         .withContext(context)
@@ -176,7 +189,7 @@ fun LicensesPage(onBack: () -> Unit) {
                 }
             }
         dependencies = result.getOrDefault(emptyList())
-        visibleCount = 30
+        if (result.isSuccess) LicenseCache.entries = dependencies
         loadError =
             result.exceptionOrNull()?.let {
                 "Could not load generated dependency metadata: ${it.message ?: "unknown error"}"
@@ -184,14 +197,17 @@ fun LicensesPage(onBack: () -> Unit) {
         loading = false
     }
 
-    val unknownCount = dependencies.count { dependency ->
-        dependency.licenses.isEmpty() ||
-            dependency.licenses.any {
-                it.name.contains("NOASSERTION", ignoreCase = true) ||
-                    it.spdxId.equals("NOASSERTION", ignoreCase = true) ||
-                    it.spdxId.equals("LicenseRef-scancode-unknown", ignoreCase = true)
+    val unknownCount =
+        remember(dependencies) {
+            dependencies.count { dependency ->
+                dependency.licenses.isEmpty() ||
+                    dependency.licenses.any {
+                        it.name.contains("NOASSERTION", ignoreCase = true) ||
+                            it.spdxId.equals("NOASSERTION", ignoreCase = true) ||
+                            it.spdxId.equals("LicenseRef-scancode-unknown", ignoreCase = true)
+                    }
             }
-    }
+        }
 
     SettingsScaffold(title = stringResource(R.string.licenses), onBack = onBack) {
         SettingsSection(
@@ -244,7 +260,7 @@ fun LicensesPage(onBack: () -> Unit) {
                             TextButton(
                                 onClick = {
                                     visibleCount =
-                                        (visibleCount + 30).coerceAtMost(dependencies.size)
+                                        (visibleCount + PAGE_SIZE).coerceAtMost(dependencies.size)
                                 },
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             ) {
@@ -284,47 +300,60 @@ fun LicensesPage(onBack: () -> Unit) {
             onDismissRequest = { selectedDependency = null },
             title = { Text(dependency.name) },
             text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        "${dependency.coordinate}:${dependency.version}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (dependency.licenses.isEmpty()) {
+                val bodies =
+                    remember(dependency) {
+                        dependency.licenses.map { license ->
+                            license.content?.takeIf(String::isNotBlank)?.let(::licenseParagraphs)
+                        }
+                    }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item {
                         Text(
-                            stringResource(
-                                R.string.no_license_information_was_provided_by_the_dependenc,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
+                            "${dependency.coordinate}:${dependency.version}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    dependency.licenses.forEach { license ->
-                        Text(license.name, style = MaterialTheme.typography.titleSmall)
-                        license.spdxId?.let { id ->
-                            Text(
-                                stringResource(R.string.spdx_label, id),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        val content = license.content?.takeIf(String::isNotBlank)
-                        if (content != null) {
-                            Text(content, style = MaterialTheme.typography.bodySmall)
-                        } else {
+                    if (dependency.licenses.isEmpty()) {
+                        item {
                             Text(
                                 stringResource(
-                                    R.string.full_license_text_was_not_included_in_the_generated,
+                                    R.string.no_license_information_was_provided_by_the_dependenc,
                                 ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                         }
+                    }
+                    dependency.licenses.forEachIndexed { index, license ->
+                        item { Text(license.name, style = MaterialTheme.typography.titleSmall) }
+                        license.spdxId?.let { id ->
+                            item {
+                                Text(
+                                    stringResource(R.string.spdx_label, id),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        val paragraphs = bodies[index]
+                        if (paragraphs != null) {
+                            items(paragraphs) { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        } else {
+                            item {
+                                Text(
+                                    stringResource(
+                                        R.string.full_license_text_was_not_included_in_the_generated,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                         license.url?.takeIf(String::isNotBlank)?.let { url ->
-                            TextButton(onClick = { context.openLink(url) }) {
-                                Text(stringResource(R.string.open_license_source))
+                            item {
+                                TextButton(onClick = { context.openLink(url) }) {
+                                    Text(stringResource(R.string.open_license_source))
+                                }
                             }
                         }
                     }
