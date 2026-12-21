@@ -100,7 +100,6 @@ import vn.kozu.ui.components.formatStarRating
 import vn.kozu.ui.components.osuDifficultyColor
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.util.AppStrings
 import vn.kozu.util.formatTime
@@ -300,7 +299,7 @@ fun AllBeatmapsScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
+                modifier = Modifier.fillMaxSize().scrollMotionBlur(),
                 contentPadding =
                     PaddingValues(
                         start = 20.dp,

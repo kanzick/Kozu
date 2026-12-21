@@ -154,9 +154,8 @@ import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.MosaicCover
 import vn.kozu.ui.components.NamePlaylistDialog
-import vn.kozu.ui.components.NewsAction
+import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.RefreshIndicator
-import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
 import vn.kozu.ui.components.TrackRow
@@ -171,7 +170,6 @@ import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.sheetContentMaxHeight
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.settings.formatBytes
 import vn.kozu.ui.theme.Cookies
 import vn.kozu.ui.theme.Motion
@@ -469,7 +467,6 @@ fun LibraryScreen(
                                             playlists = ui.playlists,
                                             bottomPadding = bottomPadding,
                                             onOpen = viewModel::openPlaylist,
-                                            onCreate = { showCreate = true },
                                         )
                                     }
 
@@ -651,8 +648,7 @@ private fun LibraryHeader(
                 )
             }
         }
-        NewsAction(onOpenNews)
-        SettingsAction(onOpenSettings)
+        HeaderMenu(onOpenNews, onOpenSettings)
     }
 }
 
@@ -1774,7 +1770,7 @@ private fun TrackCollection(
             )
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
+            modifier = Modifier.fillMaxSize().scrollMotionBlur(),
             contentPadding =
                 PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(if (compactRows) 4.dp else 10.dp),
@@ -1837,7 +1833,6 @@ private fun PlaylistGrid(
     playlists: List<Playlist>,
     bottomPadding: Dp,
     onOpen: (String) -> Unit,
-    onCreate: () -> Unit,
 ) {
     if (playlists.isEmpty()) {
         RefreshableEmptyState(
@@ -1846,9 +1841,6 @@ private fun PlaylistGrid(
             message = stringResource(R.string.create_a_playlist_then_add_beatmaps_from_the_track_m),
             shape = Cookies.Bold6,
             modifier = Modifier.padding(top = 32.dp),
-            action = {
-                PillButton(Icons.Rounded.Add, stringResource(R.string.new_playlist), onCreate)
-            },
         )
         return
     }
@@ -2202,7 +2194,7 @@ private fun DownloadsPane(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
+        modifier = Modifier.fillMaxSize().scrollMotionBlur(),
         contentPadding =
             PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(3.dp),

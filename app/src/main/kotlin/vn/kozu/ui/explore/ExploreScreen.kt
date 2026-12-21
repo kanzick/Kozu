@@ -47,18 +47,16 @@ import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.MosaicCover
-import vn.kozu.ui.components.NewsAction
+import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.RefreshIndicator
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import vn.kozu.ui.components.rememberHeaderCollapse
 import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.SectionHeader
-import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.scrollMotionBlur
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.theme.Cookies
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,8 +92,7 @@ fun ExploreScreen(
             collapse = collapse,
             leading = { HeaderTitle(stringResource(R.string.explore)) },
             actions = {
-                NewsAction(onOpenNews)
-                SettingsAction(onOpenSettings)
+                HeaderMenu(onOpenNews, onOpenSettings)
             },
         )
 
@@ -114,7 +111,7 @@ fun ExploreScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
+                modifier = Modifier.fillMaxSize().scrollMotionBlur(),
                 contentPadding = PaddingValues(top = 24.dp, bottom = bottomPadding),
             ) {
                 item(key = "library") {

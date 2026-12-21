@@ -1,5 +1,11 @@
 package vn.kozu.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.MutableState
 import android.os.Build
@@ -116,7 +122,7 @@ fun ScreenHeader(
                 modifier =
                     Modifier.fillMaxWidth()
                         .then(if (collapse != null) Modifier.collapsingHeader(collapse) else Modifier)
-                        .padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
+                        .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -214,7 +220,7 @@ fun HeaderAction(
     container: Color = MaterialTheme.colorScheme.primaryContainer,
     content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     rotating: Boolean = false,
-    startPadding: Dp = 8.dp,
+    startPadding: Dp = 4.dp,
     enabled: Boolean = true,
     showIndicator: Boolean = false,
     indicatorColor: Color = MaterialTheme.colorScheme.primary,
@@ -241,7 +247,7 @@ fun HeaderAction(
         modifier =
             modifier
                 .padding(start = startPadding)
-                .size(46.dp)
+                .size(40.dp)
                 .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier)
                 .glassSurface(CircleShape),
         shape = CircleShape,
@@ -252,7 +258,7 @@ fun HeaderAction(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = rotation },
+                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
                 tint = if (enabled) content else content.copy(alpha = 0.38f),
             )
             if (showIndicator) {
@@ -271,7 +277,7 @@ fun HeaderAction(
 @Composable
 fun SettingsAction(
     onClick: () -> Unit,
-    startPadding: Dp = 8.dp,
+    startPadding: Dp = 4.dp,
 ) {
     HeaderAction(
         icon = Icons.Rounded.Settings,
@@ -287,7 +293,7 @@ fun SettingsAction(
 fun NewsAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    startPadding: Dp = 8.dp,
+    startPadding: Dp = 4.dp,
 ) {
     val hasUnread = NewsReadState.hasUnread
     HeaderAction(
@@ -301,5 +307,77 @@ fun NewsAction(
         showIndicator = hasUnread,
         indicatorColor =
             if (hasUnread) headerIndicatorColor() else MaterialTheme.colorScheme.primary,
+    )
+}
+
+/** The single three-dot button that replaces the separate news and settings buttons. */
+@Composable
+fun HeaderMenu(
+    onOpenNews: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenHistory: (() -> Unit)? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val hasUnread = NewsReadState.hasUnread
+    Box(modifier) {
+        HeaderAction(
+            icon = Icons.Rounded.MoreHoriz,
+            contentDescription = stringResource(R.string.more_options),
+            onClick = { expanded = true },
+            container = MaterialTheme.colorScheme.surfaceContainerHigh,
+            content = MaterialTheme.colorScheme.onSurface,
+            showIndicator = hasUnread,
+            indicatorColor =
+                if (hasUnread) headerIndicatorColor() else MaterialTheme.colorScheme.primary,
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            HeaderMenuItem(
+                label = stringResource(R.string.osu_updates),
+                icon = ImageVector.vectorResource(R.drawable.at_newspaper),
+                badge = hasUnread,
+            ) {
+                expanded = false
+                onOpenNews()
+            }
+            if (onOpenHistory != null) {
+                HeaderMenuItem(
+                    label = stringResource(R.string.listening_history),
+                    icon = Icons.Rounded.History,
+                ) {
+                    expanded = false
+                    onOpenHistory()
+                }
+            }
+            HeaderMenuItem(label = stringResource(R.string.settings), icon = Icons.Rounded.Settings) {
+                expanded = false
+                onOpenSettings()
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderMenuItem(
+    label: String,
+    icon: ImageVector,
+    badge: Boolean = false,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        trailingIcon =
+            if (badge) {
+                { Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) }
+            } else {
+                null
+            },
+        onClick = onClick,
     )
 }

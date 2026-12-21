@@ -20,9 +20,8 @@ import vn.kozu.R
 import vn.kozu.game.mania.gamestage.ui.GameStageHost
 import vn.kozu.game.ui.game.GameViewModel
 import vn.kozu.ui.components.HeaderTitle
-import vn.kozu.ui.components.NewsAction
+import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.ScreenHeader
-import vn.kozu.ui.components.SettingsAction
 
 @Composable
 fun GameScreen(
@@ -49,8 +48,7 @@ fun GameScreen(
                 collapse = collapse,
                 leading = { HeaderTitle(stringResource(R.string.game)) },
                 actions = {
-                    NewsAction(onOpenNews)
-                    SettingsAction(onOpenSettings)
+                    HeaderMenu(onOpenNews, onOpenSettings)
                 },
             )
         }
