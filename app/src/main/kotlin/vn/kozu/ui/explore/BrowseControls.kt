@@ -12,9 +12,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -118,17 +118,11 @@ fun ActiveFilterChips(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         filters.forEach { filter ->
-            FilterChip(
+            SelectChip(
+                label = filter.label,
                 selected = true,
+                trailingIcon = Icons.Rounded.Close,
                 onClick = { onRemove(filter) },
-                label = { Text(filter.label, maxLines = 1) },
-                trailingIcon = {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.remove_item, filter.label),
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
             )
         }
         TextButton(onClick = onReset) { Text(stringResource(R.string.reset)) }

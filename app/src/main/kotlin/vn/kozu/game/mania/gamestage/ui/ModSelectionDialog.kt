@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,6 +16,7 @@ import vn.kozu.R
 import vn.kozu.game.mania.gamestage.mods.GameMod
 import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.popupContainerColor
 
 @Composable
@@ -37,10 +37,10 @@ internal fun ModSelectionDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(GameMod.HT, GameMod.NF).forEach { mod ->
-                        FilterChip(
+                        SelectChip(
+                            label = mod.name,
                             selected = mod in mods.enabled,
                             onClick = { onChange(mods.toggle(mod)) },
-                            label = { Text(mod.name) },
                         )
                     }
                 }
@@ -54,10 +54,10 @@ internal fun ModSelectionDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(GameMod.DT, GameMod.FL, GameMod.HD).forEach { mod ->
-                        FilterChip(
+                        SelectChip(
+                            label = mod.name,
                             selected = mod in mods.enabled,
                             onClick = { onChange(mods.toggle(mod)) },
-                            label = { Text(mod.name) },
                         )
                     }
                 }

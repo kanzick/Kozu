@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import vn.kozu.ui.theme.Cookies
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +41,7 @@ import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.Surface
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.bounceClick
 
 internal class SearchPerson(val name: String, val cover: Beatmap, val count: Int)
@@ -176,18 +176,11 @@ internal fun SearchScopeChips(selected: Int, onSelect: (Int) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(SearchScopeLabels) { index, label ->
-            FilterChip(
+            SelectChip(
+                label = stringResource(label),
                 selected = selected == index,
+                leadingIcon = SearchScopeIcons[index],
                 onClick = { onSelect(index) },
-                label = { Text(stringResource(label)) },
-                leadingIcon = {
-                    Icon(
-                        SearchScopeIcons[index],
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                shape = CircleShape,
             )
         }
     }

@@ -20,11 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -232,21 +232,17 @@ fun SongInfoDialog(
                         Spacer(Modifier.height(8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ScoringRule.entries.forEach { rule ->
-                                FilterChip(
+                                SelectChip(
+                                    label =
+                                        stringResource(
+                                            when (rule) {
+                                                ScoringRule.LEGACY -> R.string.game_score_legacy
+                                                ScoringRule.LAZER -> R.string.game_score_lazer
+                                                ScoringRule.REBUILD -> R.string.game_score_rebuild
+                                            },
+                                        ),
                                     selected = scoringRule == rule,
                                     onClick = { scoringRule = rule },
-                                    label = {
-                                        Text(
-                                            stringResource(
-                                                when (rule) {
-                                                    ScoringRule.LEGACY -> R.string.game_score_legacy
-                                                    ScoringRule.LAZER -> R.string.game_score_lazer
-                                                    ScoringRule.REBUILD ->
-                                                        R.string.game_score_rebuild
-                                                },
-                                            ),
-                                        )
-                                    },
                                 )
                             }
                         }

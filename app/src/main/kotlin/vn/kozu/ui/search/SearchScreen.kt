@@ -29,10 +29,10 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,12 +71,11 @@ import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.SearchField
-import vn.kozu.ui.components.SettingsAction
+import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.ActiveFilterChips
 import vn.kozu.ui.explore.BrowseFilterSheet
@@ -88,6 +87,7 @@ import vn.kozu.util.AppStrings
 fun SearchScreen(
     bottomPadding: Dp,
     onOpenSettings: () -> Unit,
+    onOpenNews: () -> Unit,
     onRefresh: () -> Unit,
     isAppRefreshing: Boolean,
     modifier: Modifier = Modifier,
@@ -180,7 +180,7 @@ fun SearchScreen(
                             showFilters = true
                         },
                     )
-                    SettingsAction(onOpenSettings)
+                    HeaderMenu(onOpenNews = onOpenNews, onOpenSettings = onOpenSettings)
                 },
             )
 
@@ -188,7 +188,7 @@ fun SearchScreen(
             if (isIdle) {
                 LazyColumn(
                     state = idleListState,
-                    modifier = Modifier.fillMaxSize().softTopEdge(idleListState).scrollMotionBlur(),
+                    modifier = Modifier.fillMaxSize().scrollMotionBlur(),
                     contentPadding = PaddingValues(top = 8.dp, bottom = listBottom),
                 ) {
                     if (recents.isNotEmpty()) {
@@ -277,7 +277,6 @@ fun SearchScreen(
                                 state = listState,
                                 modifier =
                                     Modifier.fillMaxSize()
-                                        .softTopEdge(listState)
                                         .scrollMotionBlur(),
                                 contentPadding =
                                     PaddingValues(
@@ -508,21 +507,15 @@ private fun FilterRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (category != null) {
-            FilterChip(
+            SelectChip(
+                label = category.title,
                 selected = true,
+                trailingIcon = Icons.Rounded.Close,
                 onClick = onClearCategory,
-                label = { Text(category.title) },
-                trailingIcon = {
-                    Icon(Icons.Rounded.Close, contentDescription = null, Modifier.size(16.dp))
-                },
             )
         }
         SearchSort.entries.forEach { s ->
-            FilterChip(
-                selected = sort == s,
-                onClick = { onSort(s) },
-                label = { Text(s.label) },
-            )
+            SelectChip(label = s.label, selected = sort == s, onClick = { onSort(s) })
         }
     }
 }
