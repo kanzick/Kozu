@@ -63,7 +63,7 @@ class CacheCleaner(
     }
 
     private companion object {
-        const val STALE_MS = 14L * 24L * 60L * 60L * 1000L
+        const val STALE_MS = 3L * 24L * 60L * 60L * 1000L
         const val PART_MAX_AGE_MS = 6L * 60L * 60L * 1000L
         const val LOCAL_ART_LIMIT_BYTES = 48L * 1024L * 1024L
     }

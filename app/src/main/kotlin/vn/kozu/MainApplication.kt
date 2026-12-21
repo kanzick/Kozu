@@ -40,6 +40,15 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         observeBackgroundWork()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_BACKGROUND) {
+            SingletonImageLoader.get(this).memoryCache?.clear()
+        } else if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            SingletonImageLoader.get(this).memoryCache?.trimToSize(0L)
+        }
+    }
+
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         val limitMb =
             getSharedPreferences(IMAGE_CACHE_PREFS, MODE_PRIVATE)
@@ -52,7 +61,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.httpClient })) }
             .memoryCache {
-                MemoryCache.Builder().maxSizePercent(context, 0.12).build()
+                MemoryCache.Builder().maxSizePercent(context, 0.08).build()
             }
             .diskCache {
                 DiskCache.Builder()
@@ -104,7 +113,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
     }
 
     private companion object {
-        const val DEFAULT_IMAGE_CACHE_MB = 24
+        const val DEFAULT_IMAGE_CACHE_MB = 16
         const val MIN_IMAGE_CACHE_MB = 16
         const val MAX_IMAGE_CACHE_MB = 256
         const val IMAGE_CACHE_PREFS = "kozu_theme_sync"
