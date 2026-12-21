@@ -92,6 +92,11 @@ interface OsuApi {
         @Header("Authorization") authorization: String? = null,
     ): NewsPostDto
 
+    @GET("friends")
+    suspend fun friends(
+        @Header("Authorization") authorization: String,
+    ): List<UserRelationDto>
+
     @GET("me")
     suspend fun me(
         @Header("Authorization") authorization: String,

@@ -49,7 +49,7 @@ class OsuAuth(
             .appendQueryParameter("client_id", current.osuClientId)
             .appendQueryParameter("redirect_uri", REDIRECT_URI)
             .appendQueryParameter("response_type", "code")
-            .appendQueryParameter("scope", "identify public")
+            .appendQueryParameter("scope", "identify public friends.read")
             .appendQueryParameter("state", state)
             .build()
             .toString()

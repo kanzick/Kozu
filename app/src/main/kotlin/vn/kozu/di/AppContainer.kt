@@ -32,6 +32,7 @@ import vn.kozu.data.repository.BeatmapRepository
 import vn.kozu.data.repository.DiscoverFeed
 import vn.kozu.data.repository.LibrarySync
 import vn.kozu.data.storage.CacheCleaner
+import vn.kozu.data.remote.osu.OsuHomeFeed
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.player.PlaybackController
 
@@ -49,6 +50,7 @@ class AppContainer(context: Context) {
     private val api = OsuApiFactory.create(httpClient)
     val auth = OsuAuth(api, settings, accountStore)
     val news = NewsFeed(api) { auth.clientBearer() }
+    val osuHome = OsuHomeFeed(api, auth)
 
     val accounts = AccountRepository(auth, api, accountStore)
     val catalog = BeatmapRepository(api, auth, settings, httpClient)
