@@ -1,37 +1,43 @@
 package vn.kozu.ui.player
 
-import vn.kozu.ui.components.sheetCardBorder
-import vn.kozu.ui.components.sheetCardColor
+import vn.kozu.ui.components.sheetRowContent
+import vn.kozu.ui.components.sheetRowContainer
+import vn.kozu.ui.components.sheetRowGlass
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.activity.compose.BackHandler
+import vn.kozu.ui.components.SheetCardSurface
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.sheetBaseColor
-import vn.kozu.ui.components.GlassArtScope
 import android.os.SystemClock
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +56,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -68,11 +75,10 @@ import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
 import vn.kozu.ui.components.bounceClick
-import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.util.AppStrings
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun QueueSheet(
     queue: List<Beatmap>,
@@ -99,22 +105,9 @@ fun QueueSheet(
     val colors = MaterialTheme.colorScheme
     var locked by rememberSaveable { mutableStateOf(true) }
     var menuOpen by remember { mutableStateOf(false) }
-
-    if (menuOpen) {
-        ActionSheet(
-            title = null,
-            actions =
-                listOf(
-                    SheetItem(
-                        label = stringResource(R.string.save_as_playlist),
-                        icon = at(R.drawable.at_playlist_play),
-                        enabled = queue.isNotEmpty(),
-                        onClick = { onSaveAsPlaylist(queue) },
-                    ),
-                ),
-            onDismiss = { menuOpen = false },
-        )
-    }
+    var selected by remember { mutableStateOf(emptySet<Long>()) }
+    val selecting = selected.isNotEmpty()
+    BackHandler(enabled = selecting) { selected = emptySet() }
 
     val uidCounter = remember { LongArray(1) { queue.size.toLong() } }
     var entries by remember {
@@ -159,18 +152,45 @@ fun QueueSheet(
         onRemove(index)
     }
 
+    if (menuOpen) {
+        ActionSheet(
+            title = null,
+            actions =
+                listOf(
+                    SheetItem(
+                        label = stringResource(R.string.queue_select_all),
+                        icon = at(R.drawable.at_queue_music),
+                        enabled = entries.isNotEmpty(),
+                        onClick = { selected = visibleEntries.map { it.value.uid }.toSet() },
+                    ),
+                    SheetItem(
+                        label = stringResource(R.string.save_as_playlist),
+                        icon = at(R.drawable.at_playlist_play),
+                        enabled = queue.isNotEmpty(),
+                        onClick = { onSaveAsPlaylist(queue) },
+                    ),
+                    SheetItem(
+                        label = stringResource(R.string.clear_queue),
+                        icon = at(R.drawable.at_delete),
+                        enabled = queue.isNotEmpty(),
+                        onClick = {
+                            onClear()
+                            onDismiss()
+                        },
+                    ),
+                ),
+            onDismiss = { menuOpen = false },
+        )
+    }
+
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
         sheetGesturesEnabled = locked,
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
+        fullScreen = true,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = sheetBaseColor(),
     ) {
-      val queueBody: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize()) {
             val listState =
                 rememberLazyListState(
@@ -191,343 +211,473 @@ fun QueueSheet(
                         }
                     },
                 )
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-            ) {
-                item(key = "queue-head-0") {
-                    Column {
-                        if (current != null) {
-                          Surface(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                            shape = RoundedCornerShape(32.dp),
-                            color = sheetCardColor(),
-                            border = sheetCardBorder(),
-                          ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                BeatmapArt(
-                                    current,
-                                    Modifier.size(76.dp),
-                                    shape = RoundedCornerShape(22.dp),
-                                )
-                                Spacer(Modifier.width(16.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        text = current.displayTitle(settings.preferUnicode),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Clip,
-                                        modifier = Modifier.loopingMarquee(),
-                                    )
-                                    Text(
-                                        text = current.displayArtist(settings.preferUnicode),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = colors.onSurfaceVariant,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Clip,
-                                        modifier = Modifier.loopingMarquee(),
-                                    )
-                                }
-                                IconButton(onClick = onFavorite) {
-                                    Icon(
-                                        at(
-                                            if (isFavorite) R.drawable.at_favorite
-                                            else R.drawable.at_favorite_border,
-                                        ),
-                                        contentDescription = AppStrings.get(R.string.s_favorite),
-                                        tint = if (isFavorite) colors.error else colors.onSurface,
-                                        modifier = Modifier.size(32.dp),
-                                    )
+            val currentVisible = visibleEntries.indexOfFirst { it.value.uid == currentUid }
+            Column(Modifier.fillMaxSize()) {
+                QueueHeader(
+                    count = queue.size,
+                    locked = locked,
+                    onToggleLock = {
+                        haptics.tick()
+                        locked = !locked
+                    },
+                    onMore = { menuOpen = true },
+                )
+                QueueControls(
+                    shuffle = shuffle,
+                    repeat = repeat,
+                    autoplay = autoplay,
+                    onShuffle = onShuffle,
+                    onRepeat = onRepeat,
+                    onAutoplay = onToggleAutoplay,
+                )
+                if (autoplay) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text(
+                            stringResource(R.string.continue_playing),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            stringResource(R.string.autoplaying_similar_music),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).navigationBarsPadding(),
+                    contentPadding =
+                        PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = if (selecting) 104.dp else 32.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    itemsIndexed(items = visibleEntries, key = { _, row -> row.value.uid }) {
+                        visibleIndex,
+                        indexed ->
+                        val index = indexed.index
+                        val entry = indexed.value
+                        val isCurrent = entry.uid == currentUid
+                        val groupIndex =
+                            when {
+                                isCurrent -> 0
+                                currentVisible < 0 || visibleIndex < currentVisible -> visibleIndex
+                                else -> visibleIndex - currentVisible - 1
+                            }
+                        val groupCount =
+                            when {
+                                isCurrent -> 1
+                                currentVisible < 0 -> visibleEntries.size
+                                visibleIndex < currentVisible -> currentVisible
+                                else -> visibleEntries.size - currentVisible - 1
+                            }
+                        ReorderableItem(
+                            reorderableState,
+                            key = entry.uid,
+                            modifier = Modifier.padding(vertical = if (isCurrent) 4.dp else 0.dp),
+                        ) { isDragging ->
+                            val swipe =
+                                rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.8f })
+                            LaunchedEffect(swipe.currentValue) {
+                                if (swipe.currentValue != SwipeToDismissBoxValue.Settled) {
+                                    removeEntryAt(index)
                                 }
                             }
-                          }
-                            Spacer(Modifier.height(12.dp))
-                        }
-                    }
-                }
-                item(key = "queue-head-1") {
-                    Column {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                            shape = RoundedCornerShape(32.dp),
-                            color = sheetCardColor(),
-                            border = sheetCardBorder(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        haptics.tick()
-                                        locked = !locked
-                                    },
-                                ) {
-                                    Icon(
-                                        at(
-                                            if (locked) R.drawable.at_lock
-                                            else R.drawable.at_lock_open,
-                                        ),
-                                        contentDescription =
-                                            if (locked) AppStrings.get(R.string.s_unlock_queue)
-                                            else AppStrings.get(R.string.s_lock_queue),
-                                        tint = if (locked) colors.onSurface else colors.primary,
-                                    )
-                                }
-                                IconButton(onClick = { menuOpen = true }) {
-                                    Icon(
-                                        at(R.drawable.at_more_vert),
-                                        contentDescription = stringResource(R.string.more_options),
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        haptics.press()
-                                        onClear()
-                                        onDismiss()
-                                    },
-                                    enabled = queue.isNotEmpty(),
-                                ) {
-                                    Icon(
-                                        at(R.drawable.at_delete),
-                                        contentDescription = stringResource(R.string.clear_queue),
-                                        tint = colors.error,
-                                    )
-                                }
-                                Spacer(Modifier.weight(1f))
-                                Text(
-                                    text =
-                                        pluralStringResource(
-                                            R.plurals.song_count,
-                                            queue.size,
-                                            queue.size,
-                                        ),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = colors.onSurfaceVariant,
-                                    modifier = Modifier.padding(end = 16.dp),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                    }
-                }
-                item(key = "queue-head-2") {
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            QueueKey(
-                                icon = at(R.drawable.at_shuffle),
-                                description = AppStrings.get(R.string.shuffle),
-                                active = shuffle,
-                                shape =
-                                    RoundedCornerShape(
-                                        topStart = 36.dp,
-                                        bottomStart = 36.dp,
-                                        topEnd = 10.dp,
-                                        bottomEnd = 10.dp,
-                                    ),
-                                onClick = onShuffle,
-                                modifier = Modifier.weight(1f),
-                            )
-                            QueueKey(
-                                icon =
-                                    at(
-                                        if (repeat == RepeatState.ONE) R.drawable.at_repeat_one
-                                        else R.drawable.at_repeat,
-                                    ),
-                                description = AppStrings.get(R.string.repeat),
-                                active = repeat != RepeatState.OFF,
-                                shape = RoundedCornerShape(10.dp),
-                                onClick = onRepeat,
-                                modifier = Modifier.weight(1f),
-                            )
-                            QueueKey(
-                                icon = at(R.drawable.at_all_inclusive),
-                                description = AppStrings.get(R.string.s_autoplay),
-                                active = autoplay,
-                                shape =
-                                    RoundedCornerShape(
-                                        topStart = 10.dp,
-                                        bottomStart = 10.dp,
-                                        topEnd = 36.dp,
-                                        bottomEnd = 36.dp,
-                                    ),
-                                onClick = onToggleAutoplay,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        Spacer(Modifier.height(18.dp))
-
-                        Column(Modifier.padding(horizontal = 16.dp)) {
-                            Text(
-                                stringResource(R.string.continue_playing),
-                                style = MaterialTheme.typography.headlineSmall,
-                            )
-                            Text(
-                                text =
-                                    if (autoplay) stringResource(R.string.autoplaying_similar_music)
-                                    else stringResource(R.string.playing_from_your_queue),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            HorizontalDivider(color = colors.outlineVariant)
-                        }
-                    }
-                }
-                items(items = visibleEntries, key = { it.value.uid }) { indexed ->
-                    val index = indexed.index
-                    val entry = indexed.value
-                    val beatmap = entry.beatmap
-                    val isCurrent = entry.uid == currentUid
-                    val isPast = !shuffle && index < currentIndex
-                    ReorderableItem(reorderableState, key = entry.uid) { isDragging ->
-                        val elevation by
-                            animateDpAsState(
-                                if (isDragging) 10.dp else 0.dp,
-                                label = "queueDragElevation",
-                            )
-                        val row: @Composable () -> Unit = {
-                            Surface(
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 3.5.dp)
-                                        .alpha(if (isPast && !isDragging) 0.55f else 1f)
-                                        .bounceClick(pressedScale = 0.98f) { onSkipTo(index) },
-                                shape = RoundedCornerShape(18.dp),
-                                shadowElevation = elevation,
-                                border =
-                                    androidx.compose.foundation.BorderStroke(
-                                        1.dp,
-                                        Color.White.copy(alpha = if (isCurrent) 0.35f else 0.12f),
-                                    ),
-                                color =
-                                    if (isCurrent) colors.primaryContainer
-                                    else sheetCardColor(),
-                            ) {
-                                Row(
-                                    modifier =
-                                        Modifier.padding(
-                                            start = 12.dp,
-                                            top = 10.dp,
-                                            bottom = 10.dp,
-                                            end = 4.dp,
-                                        ),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                        BeatmapArt(
-                                            beatmap,
-                                            Modifier.size(64.dp),
-                                            shape = RoundedCornerShape(18.dp),
-                                        )
-                                        if (isCurrent) {
-                                            EqualizerBars(
-                                                isPlaying = isPlaying,
-                                                color = Color.White,
-                                                modifier = Modifier.size(26.dp),
+                            SwipeToDismissBox(
+                                state = swipe,
+                                gesturesEnabled = !locked && !selecting && !isCurrent && !dragging,
+                                backgroundContent = {
+                                    if (swipe.dismissDirection != SwipeToDismissBoxValue.Settled) {
+                                        Box(
+                                            Modifier.fillMaxSize()
+                                                .clip(RoundedCornerShape(20.dp))
+                                                .background(colors.errorContainer)
+                                                .padding(16.dp),
+                                            contentAlignment =
+                                                if (
+                                                    swipe.dismissDirection ==
+                                                        SwipeToDismissBoxValue.StartToEnd
+                                                ) {
+                                                    Alignment.CenterStart
+                                                } else {
+                                                    Alignment.CenterEnd
+                                                },
+                                        ) {
+                                            Icon(
+                                                at(R.drawable.at_delete),
+                                                contentDescription = null,
+                                                tint = colors.onErrorContainer,
                                             )
                                         }
                                     }
-                                    Spacer(Modifier.width(16.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            beatmap.displayTitle(settings.preferUnicode),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color =
-                                                if (isCurrent) colors.onPrimaryContainer
-                                                else colors.onSurface,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Clip,
-                                            modifier = Modifier.loopingMarquee(),
-                                        )
-                                        Text(
-                                            beatmap.displayArtist(settings.preferUnicode) +
-                                                if (beatmap.mapper.isNotBlank())
-                                                    " • ${beatmap.mapper}"
-                                                else "",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color =
-                                                if (isCurrent)
-                                                    colors.onPrimaryContainer.copy(alpha = 0.8f)
-                                                else colors.onSurfaceVariant,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Clip,
-                                            modifier = Modifier.loopingMarquee(),
-                                        )
-                                    }
-                                    QueueRowMenu(
-                                        canRemove = !isCurrent,
-                                        onRemove = { removeEntryAt(index) },
-                                    )
-                                    if (!locked) {
-                                        Icon(
-                                            at(R.drawable.at_drag_handle),
-                                            contentDescription =
-                                                stringResource(R.string.reorder_song),
-                                            tint = colors.onSurfaceVariant,
-                                            modifier =
-                                                Modifier.draggableHandle(
-                                                        onDragStarted = {
-                                                            dragging = true
-                                                            haptics.press()
-                                                        },
-                                                        onDragStopped = {
-                                                            droppedAt = SystemClock.uptimeMillis()
-                                                            dragging = false
-                                                        },
-                                                    )
-                                                    .padding(horizontal = 12.dp, vertical = 14.dp)
-                                                    .size(28.dp),
-                                        )
-                                    }
-                                }
+                                },
+                            ) {
+                                QueueRow(
+                                    beatmap = entry.beatmap,
+                                    isCurrent = isCurrent,
+                                    isPlaying = isPlaying,
+                                    isFavorite = isFavorite,
+                                    isPast = !shuffle && index < currentIndex,
+                                    isDragging = isDragging,
+                                    isSelected = entry.uid in selected,
+                                    selecting = selecting,
+                                    locked = locked,
+                                    groupIndex = groupIndex,
+                                    groupCount = groupCount,
+                                    onClick = {
+                                        if (selecting) {
+                                            selected =
+                                                if (entry.uid in selected) selected - entry.uid
+                                                else selected + entry.uid
+                                        } else {
+                                            onSkipTo(index)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        haptics.press()
+                                        selected =
+                                            if (entry.uid in selected) selected - entry.uid
+                                            else selected + entry.uid
+                                    },
+                                    onFavorite = onFavorite,
+                                    onRemove = { removeEntryAt(index) },
+                                    handle =
+                                        Modifier.draggableHandle(
+                                            onDragStarted = {
+                                                dragging = true
+                                                haptics.press()
+                                            },
+                                            onDragStopped = {
+                                                droppedAt = SystemClock.uptimeMillis()
+                                                dragging = false
+                                            },
+                                        ),
+                                )
                             }
                         }
-                        row()
                     }
                 }
             }
+            if (selecting) {
+                QueueSelectionBar(
+                    count = selected.size,
+                    onClose = { selected = emptySet() },
+                    onSelectAll = { selected = visibleEntries.map { it.value.uid }.toSet() },
+                    onSave = {
+                        onSaveAsPlaylist(entries.filter { it.uid in selected }.map { it.beatmap })
+                        selected = emptySet()
+                    },
+                    onRemove = {
+                        entries
+                            .withIndex()
+                            .filter { it.value.uid in selected && it.value.uid != currentUid }
+                            .map { it.index }
+                            .sortedDescending()
+                            .forEach { removeEntryAt(it) }
+                        selected = emptySet()
+                    },
+                    modifier =
+                        Modifier.align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(8.dp),
+                )
+            }
         }
-      }
-      if (current != null) GlassArtScope(current, queueBody) else queueBody()
     }
 }
 
 @Composable
-private fun QueueKey(
+private fun QueueHeader(
+    count: Int,
+    locked: Boolean,
+    onToggleLock: () -> Unit,
+    onMore: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.queue),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onToggleLock) {
+                Icon(
+                    at(if (locked) R.drawable.at_lock else R.drawable.at_lock_open),
+                    contentDescription =
+                        if (locked) AppStrings.get(R.string.s_unlock_queue)
+                        else AppStrings.get(R.string.s_lock_queue),
+                    tint = if (locked) colors.onSurface else colors.primary,
+                )
+            }
+            IconButton(onClick = onMore) {
+                Icon(
+                    at(R.drawable.at_more_vert),
+                    contentDescription = stringResource(R.string.more_options),
+                )
+            }
+        }
+        Text(
+            text = pluralStringResource(R.plurals.song_count, count, count),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun QueueControls(
+    shuffle: Boolean,
+    repeat: RepeatState,
+    autoplay: Boolean,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+    onAutoplay: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        QueueToggle(
+            icon = at(R.drawable.at_shuffle),
+            description = AppStrings.get(R.string.shuffle),
+            checked = shuffle,
+            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp),
+            onClick = onShuffle,
+            modifier = Modifier.weight(1f),
+        )
+        QueueToggle(
+            icon = at(if (repeat == RepeatState.ONE) R.drawable.at_repeat_one else R.drawable.at_repeat),
+            description = AppStrings.get(R.string.repeat),
+            checked = repeat != RepeatState.OFF,
+            shape = RoundedCornerShape(6.dp),
+            onClick = onRepeat,
+            modifier = Modifier.weight(1f),
+        )
+        QueueToggle(
+            icon = at(R.drawable.at_all_inclusive),
+            description = AppStrings.get(R.string.s_autoplay),
+            checked = autoplay,
+            shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 28.dp, bottomEnd = 28.dp),
+            onClick = onAutoplay,
+            modifier = Modifier.weight(1f),
+            accent = true,
+        )
+    }
+}
+
+@Composable
+private fun QueueToggle(
     icon: ImageVector,
     description: String,
-    active: Boolean,
+    checked: Boolean,
     shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    accent: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = rememberHaptics()
-    Surface(
+    val glass = isGlassActive()
+    val container =
+        when {
+            glass && checked -> Color.White.copy(alpha = 0.22f)
+            glass -> Color.Transparent
+            checked && accent -> colors.primary
+            checked -> colors.primaryContainer
+            else -> colors.surfaceContainerHigh
+        }
+    val content =
+        when {
+            glass -> colors.onSurface
+            checked && accent -> colors.onPrimary
+            checked -> colors.onPrimaryContainer
+            else -> colors.onSurfaceVariant
+        }
+    androidx.compose.material3.Surface(
         modifier =
-            modifier.height(72.dp).bounceClick(pressedScale = 0.97f) {
-                haptics.tick()
-                onClick()
-            },
+            modifier
+                .height(56.dp)
+                .sheetRowGlass(shape, checked)
+                .bounceClick(pressedScale = 0.97f) {
+                    haptics.tick()
+                    onClick()
+                },
         shape = shape,
-        color = if (active) colors.primaryContainer else sheetCardColor(),
-        border = sheetCardBorder(),
-        contentColor = if (active) colors.onPrimaryContainer else colors.onSurface,
+        color = container,
+        contentColor = content,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, modifier = Modifier.size(30.dp))
+            Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun QueueRow(
+    beatmap: Beatmap,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    isFavorite: Boolean,
+    isPast: Boolean,
+    isDragging: Boolean,
+    isSelected: Boolean,
+    selecting: Boolean,
+    locked: Boolean,
+    groupIndex: Int,
+    groupCount: Int,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onFavorite: () -> Unit,
+    onRemove: () -> Unit,
+    handle: Modifier,
+) {
+    val settings = LocalAppSettings.current
+    val colors = MaterialTheme.colorScheme
+    val shapes = ListItemDefaults.segmentedShapes(index = groupIndex, count = groupCount)
+    val highlighted = isCurrent && !isDragging
+    val container =
+        when {
+            isDragging -> colors.surfaceContainerHighest
+            highlighted -> sheetRowContainer(true, colors.primaryContainer)
+            else -> sheetRowContainer(false, colors.surfaceContainerHigh)
+        }
+    val content =
+        if (highlighted) sheetRowContent(true, colors.onPrimaryContainer) else colors.onSurface
+    val secondary =
+        if (highlighted) sheetRowContent(true, colors.onPrimaryContainer) else colors.onSurfaceVariant
+    SegmentedListItem(
+        selected = isSelected,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        shapes = shapes,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier.fillMaxWidth()
+                .alpha(if (isPast && !isDragging) 0.6f else 1f)
+                .sheetRowGlass(shapes.shape, highlighted),
+        colors =
+            ListItemDefaults.segmentedColors(
+                containerColor = container,
+                contentColor = content,
+                leadingContentColor = secondary,
+                trailingContentColor = secondary,
+                overlineContentColor = secondary,
+                supportingContentColor = secondary,
+                selectedContainerColor = sheetRowContainer(true, colors.secondaryContainer),
+                selectedContentColor = sheetRowContent(true, colors.onSecondaryContainer),
+            ),
+        leadingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!locked) {
+                    Box(handle.size(40.dp), contentAlignment = Alignment.Center) {
+                        Icon(at(R.drawable.at_drag_handle), contentDescription = stringResource(R.string.reorder_song), modifier = Modifier.size(24.dp))
+                    }
+                }
+                Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                    BeatmapArt(beatmap, Modifier.size(56.dp), shape = RoundedCornerShape(14.dp))
+                    if (isCurrent) {
+                        EqualizerBars(
+                            isPlaying = isPlaying,
+                            color = Color.White,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+            }
+        },
+        overlineContent =
+            if (isCurrent) {
+                {
+                    Text(
+                        text =
+                            if (isPlaying) stringResource(R.string.queue_playing)
+                            else stringResource(R.string.queue_paused),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            } else {
+                null
+            },
+        supportingContent = {
+            Text(
+                text = beatmap.displayArtist(settings.preferUnicode),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selecting) {
+                    Checkbox(checked = isSelected, onCheckedChange = { onLongClick() })
+                } else {
+                    if (isCurrent) {
+                        IconButton(onClick = onFavorite) {
+                            Icon(
+                                at(if (isFavorite) R.drawable.at_favorite else R.drawable.at_favorite_border),
+                                contentDescription = AppStrings.get(R.string.s_favorite),
+                                tint = if (isFavorite) colors.error else secondary,
+                            )
+                        }
+                    }
+                    QueueRowMenu(canRemove = !isCurrent, onRemove = onRemove)
+                }
+            }
+        },
+    ) {
+        Text(
+            text = beatmap.displayTitle(settings.preferUnicode),
+            style =
+                if (isCurrent) MaterialTheme.typography.titleMedium
+                else MaterialTheme.typography.bodyLarge,
+            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun QueueSelectionBar(
+    count: Int,
+    onClose: () -> Unit,
+    onSelectAll: () -> Unit,
+    onSave: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SheetCardSurface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp)) {
+        Row(
+            Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onClose) {
+                Icon(at(R.drawable.at_close), contentDescription = stringResource(R.string.cancel))
+            }
+            Text(
+                text = stringResource(R.string.queue_selected_count, count),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onSelectAll) {
+                Icon(at(R.drawable.at_queue_music), contentDescription = stringResource(R.string.queue_select_all))
+            }
+            IconButton(onClick = onSave) {
+                Icon(at(R.drawable.at_playlist_play), contentDescription = stringResource(R.string.save_as_playlist))
+            }
+            IconButton(onClick = onRemove) {
+                Icon(
+                    at(R.drawable.at_delete),
+                    contentDescription = stringResource(R.string.remove_from_queue),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
 }
