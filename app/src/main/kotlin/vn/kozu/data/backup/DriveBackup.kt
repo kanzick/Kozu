@@ -42,28 +42,54 @@ sealed interface DriveAuth {
 class DriveBackup(context: Context, private val client: OkHttpClient) {
     private val appContext = context.applicationContext
 
-    suspend fun authorize(): DriveAuth = suspendCancellableCoroutine { continuation ->
-        val request =
-            AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE_APPDATA))).build()
-        Identity.getAuthorizationClient(appContext)
-            .authorize(request)
-            .addOnSuccessListener { result ->
-                val pending = result.pendingIntent
-                val token = result.accessToken
-                val outcome =
-                    when {
-                        result.hasResolution() && pending != null -> DriveAuth.NeedsConsent(pending)
-                        !token.isNullOrBlank() ->
-                            DriveAuth.Granted(token, result.toGoogleSignInAccount()?.email)
-                        else -> DriveAuth.Failed(AppStrings.get(R.string.drive_auth_failed))
+    suspend fun authorize(): DriveAuth {
+        val outcome =
+            suspendCancellableCoroutine<DriveAuth> { continuation ->
+                val request =
+                    AuthorizationRequest.builder()
+                        .setRequestedScopes(listOf(Scope(SCOPE_APPDATA)))
+                        .build()
+                Identity.getAuthorizationClient(appContext)
+                    .authorize(request)
+                    .addOnSuccessListener { result ->
+                        val pending = result.pendingIntent
+                        val token = result.accessToken
+                        val outcome =
+                            when {
+                                result.hasResolution() && pending != null ->
+                                    DriveAuth.NeedsConsent(pending)
+                                !token.isNullOrBlank() -> DriveAuth.Granted(token, null)
+                                else -> DriveAuth.Failed(AppStrings.get(R.string.drive_auth_failed))
+                            }
+                        if (continuation.isActive) continuation.resume(outcome)
                     }
-                if (continuation.isActive) continuation.resume(outcome)
+                    .addOnFailureListener { error ->
+                        val message = error.message ?: AppStrings.get(R.string.drive_auth_failed)
+                        if (continuation.isActive) continuation.resume(DriveAuth.Failed(message))
+                    }
             }
-            .addOnFailureListener { error ->
-                val message = error.message ?: AppStrings.get(R.string.drive_auth_failed)
-                if (continuation.isActive) continuation.resume(DriveAuth.Failed(message))
-            }
+        return if (outcome is DriveAuth.Granted) {
+            outcome.copy(email = accountEmail(outcome.token))
+        } else {
+            outcome
+        }
     }
+
+    private suspend fun accountEmail(token: String): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                    val body =
+                        execute(
+                            Request.Builder()
+                                .url("$ABOUT_URL?fields=user(emailAddress)")
+                                .header("Authorization", "Bearer $token")
+                                .build(),
+                        )
+                    JSONObject(body).optJSONObject("user")?.optString("emailAddress")
+                }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+        }
 
     suspend fun latest(token: String): DriveBackupFile? = list(token).firstOrNull()
 
@@ -174,6 +200,7 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
         const val FILE_PREFIX = "kozu-backup"
         private const val SCOPE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
         private const val FILES_URL = "https://www.googleapis.com/drive/v3/files"
+        private const val ABOUT_URL = "https://www.googleapis.com/drive/v3/about"
         private const val UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
         private const val KEEP_COUNT = 5
     }

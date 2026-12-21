@@ -69,7 +69,7 @@ fun SourcesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         onRefresh = {
             viewModel.testMirrors()
             delay(150)
-            viewModel.testing.first { !it }
+            val _ = viewModel.testing.first { !it }
         },
     ) {
         SettingsSection(title = null) {

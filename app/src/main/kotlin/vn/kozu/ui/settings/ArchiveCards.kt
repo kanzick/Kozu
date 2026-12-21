@@ -198,7 +198,7 @@ internal fun LimitSheet(
             Button(
                 onClick = {
                     onApply(pending)
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                    val _ = scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
                 },
                 modifier =
                     Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 20.dp).height(56.dp),

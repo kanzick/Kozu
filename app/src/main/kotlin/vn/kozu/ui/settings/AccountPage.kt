@@ -137,7 +137,7 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         onRefresh = {
             viewModel.refreshProfile()
             delay(150)
-            viewModel.profileLoading.first { !it }
+            val _ = viewModel.profileLoading.first { !it }
         },
     ) {
         val current = profile
