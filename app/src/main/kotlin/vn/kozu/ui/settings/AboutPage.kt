@@ -1,5 +1,6 @@
 package vn.kozu.ui.settings
 
+import androidx.compose.ui.res.painterResource
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -92,6 +93,10 @@ private const val ISSUES_URL = "https://github.com/kanzick/Kozu/issues"
 private const val CONTRIBUTORS_URL = "https://github.com/kanzick/Kozu/graphs/contributors"
 private const val OSU_URL = "https://osu.ppy.sh"
 private const val LEAD_LOGIN = "kanzick"
+
+// Contact links shown on the lead developer card. Edit these two lines to change them.
+private const val LEAD_GITHUB_URL = "https://github.com/kanzick"
+private const val LEAD_DISCORD_URL = "https://discord.com/users/1134460613192601610"
 private const val CONTRIBUTORS_SHOWN = 12
 
 private fun privacyText(): String =
@@ -245,7 +250,8 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
                 avatar =
                     contributors?.firstOrNull { it.login == LEAD_LOGIN }?.avatarUrl
                         ?: "https://github.com/$LEAD_LOGIN.png",
-                onGithub = { context.openLink("https://github.com/$LEAD_LOGIN") },
+                onGithub = { context.openLink(LEAD_GITHUB_URL) },
+                onDiscord = { context.openLink(LEAD_DISCORD_URL) },
                 modifier = Modifier.padding(top = 10.dp).hubReveal(reveal, "lead", 11),
             )
         }
@@ -512,7 +518,12 @@ private fun ProjectCard(
 }
 
 @Composable
-private fun LeadDeveloperCard(avatar: String, onGithub: () -> Unit, modifier: Modifier = Modifier) {
+private fun LeadDeveloperCard(
+    avatar: String,
+    onGithub: () -> Unit,
+    onDiscord: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val shape = remember { MorphShape(Morph(HubGlyphs.Burst, HubGlyphs.Burst), 0f) }
     SurfaceCard(modifier = modifier, container = colors.primaryContainer, padding = 22.dp) {
@@ -543,16 +554,25 @@ private fun LeadDeveloperCard(avatar: String, onGithub: () -> Unit, modifier: Mo
             }
         }
         Spacer(Modifier.height(16.dp))
-        Surface(
-            onClick = onGithub,
-            shape = CircleShape,
-            color = colors.onPrimaryContainer.copy(alpha = 0.14f),
-            contentColor = colors.onPrimaryContainer,
-            modifier = Modifier.size(52.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Code, contentDescription = "GitHub")
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LeadContactButton(R.drawable.at_github, "GitHub", onGithub)
+            LeadContactButton(R.drawable.at_discord, "Discord", onDiscord)
+        }
+    }
+}
+
+@Composable
+private fun LeadContactButton(icon: Int, label: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = colors.onPrimaryContainer.copy(alpha = 0.14f),
+        contentColor = colors.onPrimaryContainer,
+        modifier = Modifier.size(52.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(24.dp))
         }
     }
 }
