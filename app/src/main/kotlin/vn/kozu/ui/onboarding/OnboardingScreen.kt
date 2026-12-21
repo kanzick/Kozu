@@ -56,7 +56,6 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -117,7 +116,7 @@ import vn.kozu.util.AppLocaleManager
 
 val LocalReplayOnboarding = compositionLocalOf<(() -> Unit)?> { null }
 
-private const val LAST_STEP = 3
+private const val LAST_STEP = 2
 private const val GITHUB_URL = "https://github.com/kanzick/Kozu"
 private const val ISSUES_URL = "https://github.com/kanzick/Kozu/issues"
 private const val RELEASES_URL = "https://github.com/kanzick/Kozu/releases"
@@ -176,9 +175,8 @@ private fun OnboardingContent(container: AppContainer, onFinish: () -> Unit) {
                 when (currentStep) {
                     0 -> WelcomeStep(onNext = { step = 1 })
                     1 -> PermissionsStep(container = container, onNext = { step = 2 })
-                    2 -> CommunityStep(onNext = { step = LAST_STEP })
                     else ->
-                        DoneStep(
+                        CommunityStep(
                             onFinish = {
                                 container.settings.onboardingCompleted = true
                                 onFinish()
@@ -708,7 +706,7 @@ private fun Context.openInstallPermissionSettings() {
 }
 
 @Composable
-private fun CommunityStep(onNext: () -> Unit) {
+private fun CommunityStep(onFinish: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val sizeScale = minOf(maxHeight.value / 620f, maxWidth.value / 360f).coerceIn(0.62f, 1f)
@@ -718,7 +716,7 @@ private fun CommunityStep(onNext: () -> Unit) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(14.dp * sizeScale))
             Text(
-                text = stringResource(R.string.setup_community_title),
+                text = stringResource(R.string.setup_all_set_title),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 36.sp * textScale,
                 lineHeight = 40.sp * textScale,
@@ -760,7 +758,10 @@ private fun CommunityStep(onNext: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(14.dp * sizeScale))
-            SetupActionButton(text = stringResource(R.string.setup_btn_continue), onClick = onNext)
+            SetupActionButton(
+                text = stringResource(R.string.setup_btn_start_listening),
+                onClick = onFinish,
+            )
             Spacer(Modifier.height(12.dp * sizeScale))
         }
     }
@@ -805,89 +806,6 @@ private fun CommunityLinkRow(
             contentDescription = stringResource(R.string.setup_open_link),
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
-        )
-    }
-}
-
-@Composable
-private fun DoneStep(onFinish: () -> Unit) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val sizeScale = minOf(maxHeight.value / 620f, maxWidth.value / 360f).coerceIn(0.62f, 1f)
-        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.72f, 1f)
-        val rowHeight = (78.dp * sizeScale).coerceAtLeast(62.dp)
-
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-            Spacer(Modifier.height(14.dp * sizeScale))
-            Text(
-                text = stringResource(R.string.setup_all_set_title),
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 36.sp * textScale,
-                lineHeight = 40.sp * textScale,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(14.dp * sizeScale))
-            SetupCard {
-                FeatureRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.setup_feature_streaming_title),
-                    icon = Icons.Rounded.MusicNote,
-                    compactScale = sizeScale,
-                )
-                RowDivider()
-                FeatureRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.setup_feature_library_title),
-                    icon = Icons.Rounded.LibraryMusic,
-                    compactScale = sizeScale,
-                )
-                RowDivider()
-                FeatureRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.setup_feature_offline_title),
-                    icon = Icons.Rounded.CloudDownload,
-                    compactScale = sizeScale,
-                )
-            }
-            Spacer(Modifier.height(14.dp * sizeScale))
-            SetupActionButton(
-                text = stringResource(R.string.setup_btn_start_listening),
-                onClick = onFinish,
-            )
-            Spacer(Modifier.height(12.dp * sizeScale))
-        }
-    }
-}
-
-@Composable
-private fun FeatureRow(
-    modifier: Modifier = Modifier,
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    compactScale: Float,
-) {
-    val textScale = (compactScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = (10.dp * compactScale).coerceAtLeast(6.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
-        )
-        Spacer(Modifier.width((12.dp * compactScale).coerceAtLeast(9.dp)))
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 16.sp * textScale,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
