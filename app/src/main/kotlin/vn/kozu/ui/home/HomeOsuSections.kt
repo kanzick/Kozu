@@ -14,7 +14,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,24 +33,11 @@ import vn.kozu.ui.components.segmentedShape
 
 private const val OSU_ROW_ARTWORK_DP = 56
 
-internal fun dailyChallengePick(pools: List<List<Beatmap>>, nowMillis: Long): Beatmap? {
-    val candidates = pools.flatten().distinctBy { it.id }
-    if (candidates.isEmpty()) return null
-    val day = TimeUnit.MILLISECONDS.toDays(nowMillis)
-    return candidates[(day % candidates.size).toInt()]
-}
-
-internal fun hoursUntilDailyReset(nowMillis: Long): Long {
-    val dayMillis = TimeUnit.DAYS.toMillis(1)
-    return TimeUnit.MILLISECONDS.toHours(dayMillis - nowMillis % dayMillis).coerceAtLeast(1)
-}
-
 @Composable
 internal fun OsuDashboardSection(
     title: String,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
-    onSeeMore: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
@@ -67,11 +53,6 @@ internal fun OsuDashboardSection(
         }
         Spacer(Modifier.size(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { content() }
-        if (onSeeMore != null) {
-            TextButton(onClick = onSeeMore) {
-                Text(stringResource(R.string.osu_see_more), style = MaterialTheme.typography.labelLarge)
-            }
-        }
     }
 }
 

@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
-import java.util.Calendar
 import java.util.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -26,6 +25,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import vn.kozu.data.repository.DiscoverState
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.data.remote.osu.OsuFriend
 import vn.kozu.domain.model.ListeningStats
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.domain.model.QuickPicksSource
@@ -34,13 +34,13 @@ import vn.kozu.ui.containerFactory
 
 data class HomeUiState(
     val quickPicks: List<Beatmap> = emptyList(),
-    val mix: List<Beatmap> = emptyList(),
     val recent: List<Beatmap> = emptyList(),
     val madeForYou: List<Beatmap> = emptyList(),
     val newReleases: List<Beatmap> = emptyList(),
     val trending: List<Beatmap> = emptyList(),
     val stats: ListeningStats = ListeningStats(),
     val profile: OsuProfile? = null,
+    val friends: List<OsuFriend> = emptyList(),
     val isLoading: Boolean = true,
     val isSplashing: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -52,6 +52,7 @@ class HomeViewModel(
 ) : ViewModel() {
     private val quickPickSeed = MutableStateFlow(kotlin.random.Random.nextLong())
     private val splashing = MutableStateFlow(true)
+    private val friends = MutableStateFlow<List<OsuFriend>>(emptyList())
 
     private val discoverAndHistory =
         combine(
@@ -72,6 +73,11 @@ class HomeViewModel(
     init {
         viewModelScope.launch { reshuffleWhenRefreshed() }
         viewModelScope.launch { warmUp() }
+        viewModelScope.launch {
+            container.auth.loggedIn.collect { signedIn ->
+                friends.value = if (signedIn) container.osuHome.friends() else emptyList()
+            }
+        }
     }
 
     val ui: StateFlow<HomeUiState> =
@@ -87,14 +93,6 @@ class HomeViewModel(
                 val settings = settingsProfile.first
                 val profile = settingsProfile.second
 
-                val daySeed = Calendar.getInstance().get(Calendar.DAY_OF_YEAR).toLong()
-
-                val mix =
-                    discover.mix
-                        .distinctBy { it.id }
-                        .shuffled(Random(daySeed))
-                        .take(settings.mixSize.count)
-
                 HomeUiState(
                     quickPicks =
                         pickQuickPicks(
@@ -103,7 +101,6 @@ class HomeViewModel(
                             history.mostPlayed,
                             seed,
                         ),
-                    mix = mix,
                     recent = history.recent.take(12),
                     madeForYou = discover.newReleases.take(10),
                     newReleases = discover.newReleases,
@@ -116,6 +113,7 @@ class HomeViewModel(
                     error = discover.error,
                 )
             }
+            .combine(friends) { state, list -> state.copy(friends = list) }
             .flowOn(Dispatchers.Default)
             .stateIn(
                 viewModelScope,
@@ -146,15 +144,17 @@ class HomeViewModel(
                 !it.isLoading && System.currentTimeMillis() - it.loadedAt > STALE_AFTER_MS
             }
         if (stale) discover.refresh()
-        withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+        val _ = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
             discover.state.first { !it.isLoading && !it.isRefreshing }
         }
-        if (stale) withTimeoutOrNull(RESHUFFLE_WAIT_MS) { quickPickSeed.first { it != seedBefore } }
+        if (stale) {
+            val _ = withTimeoutOrNull(RESHUFFLE_WAIT_MS) { quickPickSeed.first { it != seedBefore } }
+        }
 
         val source = container.settings.settings.first().quickPicksSource
         val mostPlayed = container.history.history.first().mostPlayed
         val picks = pickQuickPicks(source, discover.state.value, mostPlayed, quickPickSeed.value)
-        withTimeoutOrNull(PRELOAD_TIMEOUT_MS) { preloadArtwork(picks.take(PRELOAD_COUNT)) }
+        val _ = withTimeoutOrNull(PRELOAD_TIMEOUT_MS) { preloadArtwork(picks.take(PRELOAD_COUNT)) }
 
         delay((MIN_SPLASH_MS - (SystemClock.elapsedRealtime() - startedAt)).coerceAtLeast(0L))
         splashing.value = false
