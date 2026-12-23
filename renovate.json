@@ -1,13 +1,14 @@
 {
   "$schema": "https://renovatebot.com",
   "baseBranches": ["dev"],
-  "extends": ["config:recommended", "group:all"],
+  "extends": ["config:recommended","group:all"],
   "ignoreUnstable": true,
   "respectLatest": true,
   "separateMajorMinor": false,
   "packageRules": [
     {
-      "matchManagers": ["gradle", "gradle-wrapper"],
+      "description": "Ignore pre-release versions",
+      "matchPackageNames": ["*"],
       "allowedVersions": "!/-(alpha|beta|rc|milestone|dev|snapshot|m\\d+)/i"
     },
     {
