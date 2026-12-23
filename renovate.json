@@ -4,11 +4,14 @@
   "extends": ["config:recommended", "group:all"],
   "ignoreUnstable": true,
   "respectLatest": true,
-  "separateMajorMinor": true,
+  "separateMajorMinor": false,
   "packageRules": [
     {
+      "matchManagers": ["gradle", "gradle-wrapper"],
       "matchPackageNames": ["*"],
-      "allowedVersions": "!/-(alpha|beta|rc|dev|snapshot)/i"
+      "ignoreUnstable": true,
+      "respectLatest": true,
+      "allowedVersions": "!/-(alpha|beta|rc|dev|snapshot|m\\d+)/i"
     },
     {
       "matchManagers": ["gradle"],
