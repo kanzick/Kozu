@@ -1,23 +1,21 @@
 {
   "$schema": "https://renovatebot.com",
   "baseBranches": ["dev"],
-  "extends": [
-    "config:recommended",
-    "group:all"
-  ],
-  "ignoreUnstable": false,
-  "respectLatest": false,
-  "separateMajorMinor": false,
+  "extends": ["config:recommended", "group:all"],
+  "ignoreUnstable": true,
+  "respectLatest": true,
+  "separateMajorMinor": true,
   "packageRules": [
     {
-      "matchManagers": ["gradle-wrapper"],
-      "matchPackageNames": ["gradle"],
-      "ignoreUnstable": true
+      "matchPackageNames": ["*"],
+      "allowedVersions": "!/-(alpha|beta|rc|dev|snapshot)/i"
     },
     {
-      "matchFileNames": ["gradle/libs.versions.toml"],
-      "matchDepNames": ["kotlin"],
-      "ignoreUnstable": true
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["/^androidx\\.compose\\./"],
+      "ignoreUnstable": false,
+      "respectLatest": false,
+      "allowedVersions": "/.*/"
     }
   ]
 }
