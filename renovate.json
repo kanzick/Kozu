@@ -7,9 +7,10 @@
   "separateMajorMinor": false,
   "packageRules": [
     {
-      "description": "Ignore pre-release versions",
-      "matchPackageNames": ["*"],
-      "allowedVersions": "!/-(alpha|beta|rc|milestone|dev|snapshot|m\\d+)/i"
+      "description": "Gradle and Kotlin versions",
+      "matchManagers": ["gradle", "gradle-wrapper"],
+      "matchPackageNames": ["/^(gradle|org\\.jetbrains\\.kotlin(?:[.:]|$))/"],
+      "allowedVersions": "/^\\d+(\\.\\d+)*$/"
     },
     {
       "matchManagers": ["gradle"],
