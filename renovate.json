@@ -1,5 +1,6 @@
 {
   "$schema": "https://renovatebot.com",
+  "baseBranches": ["dev"],
   "extends": [
     "config:recommended",
     "group:all"
