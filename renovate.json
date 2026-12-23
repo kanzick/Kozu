@@ -8,10 +8,7 @@
   "packageRules": [
     {
       "matchManagers": ["gradle", "gradle-wrapper"],
-      "matchPackageNames": ["*"],
-      "ignoreUnstable": true,
-      "respectLatest": true,
-      "allowedVersions": "!/-(alpha|beta|rc|dev|snapshot|m\\d+)/i"
+      "allowedVersions": "!/-(alpha|beta|rc|milestone|dev|snapshot|m\\d+)/i"
     },
     {
       "matchManagers": ["gradle"],
