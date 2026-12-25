@@ -1659,4 +1659,6 @@
     <string name="empty_liked_hint">Nhấn biểu tượng trái tim ở bài hát để lưu tại đây.</string>
     <string name="empty_history_hint">Mọi bài hát bạn nghe sẽ được lưu tại đây.</string>
     <string name="try_other_search">Thử bài hát, nghệ sĩ hoặc mapper khác, hoặc nới lỏng bộ lọc.</string>
+    <string name="edit_oauth_app">Sửa ứng dụng OAuth</string>
+    <string name="edit_oauth_app_desc">Sửa client ID, secret hoặc callback URL</string>
 </resources>

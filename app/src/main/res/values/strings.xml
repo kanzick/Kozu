@@ -523,7 +523,7 @@
     <string name="bundled_variable_font">Bundled variable font. Original font software and license notice are included in the app.</string>
     <string name="charts_not_loaded">Charts could not be loaded</string>
     <string name="check_new_release">Check for a new release when the app starts.</string>
-    <string name="check_for_updates">Updates</string>
+    <string name="check_for_updates">Check for updates</string>
     <string name="choose_default_game">Choose a default game mode.</string>
     <string name="app_looks_and_feels">Choose how Kozu looks and feels.</string>
     <string name="choose_default_beatmap">Statuses shown by default.</string>
@@ -615,7 +615,7 @@
     <string name="no_news_yet">No news yet.</string>
     <string name="no_scores_recorded">No scores have been recorded for this difficulty.</string>
     <string name="nothing_show_yet">Nothing to show yet. Listen to a few songs and your top tracks, artists and mappers will appear here.</string>
-    <string name="oauth_application_verified">OAuth application verified. Opening osu!…</string>
+    <string name="oauth_application_verified">OAuth application verified.</string>
     <string name="offline_beatmaps">Offline beatmaps</string>
     <string name="offline_sync_summary">Check for updated beatmaps. Last: %1$s</string>
     <string name="open_license_source">Open license source</string>
@@ -1668,4 +1668,6 @@
     <string name="empty_liked_hint">Tap the heart on any song and it will live here.</string>
     <string name="empty_history_hint">Everything you listen to will be collected here.</string>
     <string name="try_other_search">Try a different song, artist or mapper, or loosen the filters.</string>
+    <string name="edit_oauth_app">Edit OAuth app</string>
+    <string name="edit_oauth_app_desc">Fix the client ID, secret or callback URL</string>
 </resources>
