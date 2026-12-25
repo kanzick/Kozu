@@ -3,6 +3,7 @@ package vn.kozu.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface as MaterialSurface
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,7 +15,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import vn.kozu.ui.theme.Oklch
-import androidx.compose.material3.Surface as MaterialSurface
 
 private const val GlassMinAlpha = 0.04f
 private const val GlassMaxAlpha = 0.97f
@@ -37,9 +37,11 @@ fun Surface(
     tonalElevation: Dp = 0.dp,
     shadowElevation: Dp = 0.dp,
     border: BorderStroke? = null,
+    glassOutline: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val overlay = glassOverlay(color)
+    val surfaceBorder = if (glassOutline) border else null
     if (overlay == null) {
         MaterialSurface(
             modifier = modifier,
@@ -48,18 +50,18 @@ fun Surface(
             contentColor = contentColor,
             tonalElevation = tonalElevation,
             shadowElevation = shadowElevation,
-            border = border,
+            border = surfaceBorder,
             content = content,
         )
     } else {
         MaterialSurface(
-            modifier = modifier.glassSurface(shape),
+            modifier = modifier.glassSurface(shape, glassOutline),
             shape = shape,
             color = overlay,
             contentColor = contentColor,
             tonalElevation = 0.dp,
-            shadowElevation = shadowElevation,
-            border = border,
+            shadowElevation = 0.dp,
+            border = surfaceBorder,
         ) {
             CompositionLocalProvider(LocalGlassNested provides true, content = content)
         }
@@ -78,9 +80,11 @@ fun Surface(
     shadowElevation: Dp = 0.dp,
     border: BorderStroke? = null,
     interactionSource: MutableInteractionSource? = null,
+    glassOutline: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val overlay = glassOverlay(color)
+    val surfaceBorder = if (glassOutline) border else null
     if (overlay == null) {
         MaterialSurface(
             onClick = onClick,
@@ -91,21 +95,21 @@ fun Surface(
             contentColor = contentColor,
             tonalElevation = tonalElevation,
             shadowElevation = shadowElevation,
-            border = border,
+            border = surfaceBorder,
             interactionSource = interactionSource,
             content = content,
         )
     } else {
         MaterialSurface(
             onClick = onClick,
-            modifier = modifier.glassSurface(shape),
+            modifier = modifier.glassSurface(shape, glassOutline),
             enabled = enabled,
             shape = shape,
             color = overlay,
             contentColor = contentColor,
             tonalElevation = 0.dp,
-            shadowElevation = shadowElevation,
-            border = border,
+            shadowElevation = 0.dp,
+            border = surfaceBorder,
             interactionSource = interactionSource,
         ) {
             CompositionLocalProvider(LocalGlassNested provides true, content = content)

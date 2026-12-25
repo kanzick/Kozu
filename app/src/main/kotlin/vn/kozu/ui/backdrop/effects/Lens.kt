@@ -30,11 +30,16 @@ fun BackdropEffectScope.lens(
     if (!isRuntimeShaderSupported()) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
 
+    val cornerRadii = cornerRadii
+    val smallestCorner = cornerRadii?.filter { it > 0f }?.minOrNull() ?: 0f
+    val height = refractionHeight.fastCoerceAtMost(smallestCorner)
+    val amount = refractionAmount.fastCoerceAtMost(height)
+    if (cornerRadii != null && height <= 0f) return
+
     if (padding > 0f) {
-        padding = (padding - refractionHeight).fastCoerceAtLeast(0f)
+        padding = (padding - height).fastCoerceAtLeast(0f)
     }
 
-    val cornerRadii = cornerRadii
     val effect =
         if (cornerRadii != null) {
             val shader =
@@ -50,8 +55,8 @@ fun BackdropEffectScope.lens(
                 setFloatUniform("size", size.width, size.height)
                 setFloatUniform("offset", -padding, -padding)
                 setFloatUniform("cornerRadii", cornerRadii)
-                setFloatUniform("refractionHeight", refractionHeight)
-                setFloatUniform("refractionAmount", -refractionAmount)
+                setFloatUniform("refractionHeight", height)
+                setFloatUniform("refractionAmount", -amount)
                 setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
                 if (chromaticAberration) {
                     setFloatUniform("chromaticAberration", 1f)
@@ -76,10 +81,12 @@ private val BackdropEffectScope.cornerRadii: FloatArray?
             is AbsoluteRoundedCornerShape -> {
                 val size = size
                 val maxRadius = size.minDimension / 2f
-                val topLeft = shape.topStart.toPx(size, this)
-                val topRight = shape.topEnd.toPx(size, this)
-                val bottomRight = shape.bottomEnd.toPx(size, this)
-                val bottomLeft = shape.bottomStart.toPx(size, this)
+                val scale =
+                    (this as? vn.kozu.ui.backdrop.BackdropEffectScopeImpl)?.contentScale ?: 1f
+                val topLeft = shape.topStart.toPx(size, this) * scale
+                val topRight = shape.topEnd.toPx(size, this) * scale
+                val bottomRight = shape.bottomEnd.toPx(size, this) * scale
+                val bottomLeft = shape.bottomStart.toPx(size, this) * scale
                 buffer[0] = topLeft.fastCoerceAtMost(maxRadius)
                 buffer[1] = topRight.fastCoerceAtMost(maxRadius)
                 buffer[2] = bottomRight.fastCoerceAtMost(maxRadius)
@@ -89,17 +96,21 @@ private val BackdropEffectScope.cornerRadii: FloatArray?
             is CornerBasedShape -> {
                 val size = size
                 val maxRadius = size.minDimension / 2f
+                val scale =
+                    (this as? vn.kozu.ui.backdrop.BackdropEffectScopeImpl)?.contentScale ?: 1f
                 val isLtr = layoutDirection == LayoutDirection.Ltr
                 val topLeft =
-                    if (isLtr) shape.topStart.toPx(size, this) else shape.topEnd.toPx(size, this)
+                    if (isLtr) shape.topStart.toPx(size, this) * scale
+                    else shape.topEnd.toPx(size, this) * scale
                 val topRight =
-                    if (isLtr) shape.topEnd.toPx(size, this) else shape.topStart.toPx(size, this)
+                    if (isLtr) shape.topEnd.toPx(size, this) * scale
+                    else shape.topStart.toPx(size, this) * scale
                 val bottomRight =
-                    if (isLtr) shape.bottomEnd.toPx(size, this)
-                    else shape.bottomStart.toPx(size, this)
+                    if (isLtr) shape.bottomEnd.toPx(size, this) * scale
+                    else shape.bottomStart.toPx(size, this) * scale
                 val bottomLeft =
-                    if (isLtr) shape.bottomStart.toPx(size, this)
-                    else shape.bottomEnd.toPx(size, this)
+                    if (isLtr) shape.bottomStart.toPx(size, this) * scale
+                    else shape.bottomEnd.toPx(size, this) * scale
                 buffer[0] = topLeft.fastCoerceAtMost(maxRadius)
                 buffer[1] = topRight.fastCoerceAtMost(maxRadius)
                 buffer[2] = bottomRight.fastCoerceAtMost(maxRadius)

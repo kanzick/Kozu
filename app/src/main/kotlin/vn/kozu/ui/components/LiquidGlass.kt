@@ -2,89 +2,89 @@
 
 package vn.kozu.ui.components
 
-import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
-import androidx.compose.foundation.shape.CornerBasedShape
-import android.view.Window
-import android.view.View
-import android.content.ContextWrapper
 import android.app.Activity
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.window.Dialog
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Surface
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.draw.blur
-import vn.kozu.ui.backdrop.shadow.Shadow
 import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
 import android.os.PowerManager
+import android.view.View
+import android.view.Window
 import android.view.WindowManager
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import vn.kozu.domain.model.DefaultGlassTint
 import vn.kozu.ui.backdrop.Backdrop
 import vn.kozu.ui.backdrop.drawBackdrop
 import vn.kozu.ui.backdrop.effects.blur
-import vn.kozu.ui.backdrop.effects.lens
 import vn.kozu.ui.backdrop.effects.colorControls
+import vn.kozu.ui.backdrop.effects.lens
 import vn.kozu.ui.backdrop.highlight.Highlight
+
+fun glassTintFactor(tint: Int): Float = 0.6f + tint / 125f
 
 @Immutable
 data class GlassStyle(
     val blur: Int = 6,
     val lens: Int = 70,
-    val tint: Int = 20,
+    val tint: Int = DefaultGlassTint,
     val vibrancy: Int = 80,
     val nav: Boolean = true,
     val mini: Boolean = true,
@@ -95,7 +95,10 @@ data class GlassStyle(
 /** Backdrop used by every glass surface below it; null turns glass off for that subtree. */
 val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
-/** The app level backdrop, always present while liquid glass is on, even if the rest of the app is flat. */
+/**
+ * The app level backdrop, always present while liquid glass is on, even if the rest of the app is
+ * flat.
+ */
 val LocalChromeBackdrop = compositionLocalOf<Backdrop?> { null }
 
 val LocalGlassRich = staticCompositionLocalOf { false }
@@ -110,18 +113,23 @@ val LocalGlassStyle = staticCompositionLocalOf { GlassStyle() }
 private fun isDarkGlass(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
 /**
- * Glass for navigation, the mini player and sheets. When [enabled] they sample the app backdrop even
- * if whole-app glass is off; when disabled everything below renders flat.
+ * Glass for navigation, the mini player and sheets. When [enabled] they sample the app backdrop
+ * even if whole-app glass is off; when disabled everything below renders flat.
  */
 @Composable
 fun GlassChrome(enabled: Boolean, content: @Composable () -> Unit) {
     val chrome = LocalChromeBackdrop.current
     if (enabled && chrome != null) {
-        CompositionLocalProvider(LocalGlassBackdrop provides chrome, content = content)
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides chrome,
+            LocalGlassRich provides true,
+            content = content,
+        )
     } else {
         CompositionLocalProvider(
             LocalGlassBackdrop provides null,
             LocalGlassSurfaceBackdrop provides null,
+            LocalGlassRich provides false,
             content = content,
         )
     }
@@ -142,8 +150,12 @@ val LocalGlassNested = staticCompositionLocalOf { false }
 fun glassFill(color: Color): Color =
     when {
         !isGlassActive() -> color
-        isDarkGlass() -> Color.White.copy(alpha = 0.22f)
-        else -> Color.White.copy(alpha = 0.7f)
+        isDarkGlass() ->
+            Color.White.copy(alpha = 0.22f * glassTintFactor(LocalGlassStyle.current.tint))
+        else ->
+            Color.White.copy(
+                alpha = (0.7f * glassTintFactor(LocalGlassStyle.current.tint)).coerceAtMost(1f),
+            )
     }
 
 @Composable
@@ -162,7 +174,9 @@ fun popupContainerColor(): Color {
     val colors = MaterialTheme.colorScheme
     if (!popupGlassActive()) return colors.surfaceContainerHigh
     return if (rememberCrossWindowBlur()) {
-        colors.surfaceContainerHigh.copy(alpha = 0.74f)
+        colors.surfaceContainerHigh.copy(
+            alpha = 0.74f * glassTintFactor(LocalGlassStyle.current.tint),
+        )
     } else {
         colors.surfaceContainerHigh
     }
@@ -179,6 +193,7 @@ fun GlassAlertDialog(
     shape: Shape = AlertDialogDefaults.shape,
     containerColor: Color = AlertDialogDefaults.containerColor,
     properties: DialogProperties = DialogProperties(),
+    imeAnchorTop: Boolean = false,
 ) {
     val chrome = LocalChromeBackdrop.current
     val style = LocalGlassStyle.current
@@ -219,7 +234,10 @@ fun GlassAlertDialog(
                     .padding(24.dp)
                     .imePadding()
                     .navigationBarsPadding(),
-            contentAlignment = Alignment.Center,
+            contentAlignment =
+                if (imeAnchorTop && WindowInsets.ime.getBottom(LocalDensity.current) > 0) {
+                    Alignment.TopCenter
+                } else Alignment.Center,
         ) {
             GlassWindowBlur(radius = style.blur.dp)
             CompositionLocalProvider(
@@ -251,7 +269,8 @@ fun GlassAlertDialog(
                         if (text != null) {
                             Box(Modifier.weight(1f, fill = false)) {
                                 CompositionLocalProvider(
-                                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+                                    LocalContentColor provides
+                                        MaterialTheme.colorScheme.onSurfaceVariant,
                                 ) {
                                     ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
                                 }
@@ -336,7 +355,7 @@ fun GlassModalBottomSheet(
         minOf(screenHeight * SheetMaxScreenFraction, screenHeight - topInset - SheetTopMargin) -
             handleSpace
     val sheetInsets: @Composable () -> WindowInsets = {
-        if (fullScreen) WindowInsets(0) else BottomSheetDefaults.windowInsets
+        if (fullScreen) WindowInsets(0) else BottomSheetDefaults.modalWindowInsets
     }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -383,6 +402,9 @@ fun GlassModalBottomSheet(
 
 private const val SheetMaxScreenFraction = 0.9f
 private val SheetHandleSpace = 36.dp
+private const val CARD_SCALE = 0.75f
+private const val MIN_RESOLUTION_SCALE = 0.25f
+private const val MIN_BLUR_FOR_DOWNSCALE = 4f
 private val SheetTopMargin = 48.dp
 
 @Composable
@@ -393,12 +415,19 @@ private fun Modifier.glassBackdrop(
     opacityOverride: Float? = null,
     tintOverride: Color? = null,
     blurOverride: Float? = null,
+    dispersion: Boolean = true,
 ): Modifier {
     val style = LocalGlassStyle.current
     val density = LocalDensity.current
     val context = LocalContext.current
     val blurDp = blurOverride ?: style.blur.toFloat()
-    val resolutionScale = remember(blurDp, context) { glassResolutionScale(context, blurDp) }
+    val baseScale = remember(blurDp, context) { glassResolutionScale(context, blurDp) }
+    val resolutionScale =
+        if (!dispersion && blurDp >= MIN_BLUR_FOR_DOWNSCALE) {
+            (baseScale * CARD_SCALE).coerceAtLeast(MIN_RESOLUTION_SCALE)
+        } else {
+            baseScale
+        }
     val blurPx = with(density) { blurDp.dp.toPx() } * resolutionScale
     val saturation = 1f + 0.5f * (style.vibrancy / 100f).coerceIn(0f, 1f)
     val lensPx =
@@ -410,29 +439,44 @@ private fun Modifier.glassBackdrop(
     val lensShape = shape is CornerBasedShape || shape is AbsoluteRoundedCornerShape
     val useLens =
         rich && lensShape && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lensPx > 0f
-    return drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
-            if (saturation != 1f) colorControls(saturation = saturation)
-            if (blurPx > 0f) blur(blurPx)
-            if (useLens) {
-                lens(
-                    refractionHeight = lensPx,
-                    refractionAmount = lensPx,
-                    depthEffect = true,
-                    chromaticAberration = true,
-                )
-            }
-        },
-        highlight = if (rich) DefaultGlassHighlight else null,
-        shadow = if (rich) DefaultGlassShadow else null,
-        onDrawSurface = { if (opacity > 0f) drawRect(color = tint.copy(alpha = opacity)) },
-        backdropScale = resolutionScale,
-    )
+    val glass =
+        remember(
+            backdrop,
+            shape,
+            rich,
+            saturation,
+            blurPx,
+            lensPx,
+            useLens,
+            opacity,
+            tint,
+            resolutionScale,
+            dispersion,
+        ) {
+            Modifier.drawBackdrop(
+                backdrop = backdrop,
+                shape = { shape },
+                effects = {
+                    if (saturation != 1f) colorControls(saturation = saturation)
+                    if (blurPx > 0f) blur(blurPx)
+                    if (useLens) {
+                        lens(
+                            refractionHeight = lensPx,
+                            refractionAmount = lensPx,
+                            depthEffect = true,
+                            chromaticAberration = dispersion,
+                        )
+                    }
+                },
+                highlight = if (rich) DefaultGlassHighlight else null,
+                shadow = null,
+                onDrawSurface = { if (opacity > 0f) drawRect(color = tint.copy(alpha = opacity)) },
+                backdropScale = resolutionScale,
+            )
+        }
+    return then(glass)
 }
 
-private val DefaultGlassShadow: () -> Shadow? = { Shadow.Default }
 private val DefaultGlassHighlight: () -> Highlight? = { Highlight.Default }
 private const val LENS_MAX_DP = 48f
 
@@ -464,99 +508,51 @@ fun Modifier.liquidGlass(
 }
 
 @Composable
-fun Modifier.glassSurface(shape: Shape): Modifier {
+fun Modifier.glassSurface(shape: Shape, outline: Boolean = true): Modifier {
     if (!isGlassActive()) return this
     val backdrop = LocalGlassSurfaceBackdrop.current
-    if (backdrop != null) {
-        return glassBackdrop(backdrop, shape, LocalGlassRich.current).border(glassRim(), shape)
-    }
-    val dark = isDarkGlass()
-    val tint = LocalGlassStyle.current.tint
-    val fill = remember(dark, tint) { glassPanelBrush(dark, tint) }
-    return background(fill, shape).border(glassRim(), shape)
+    val surfaceModifier =
+        if (LocalGlassRich.current && backdrop != null) {
+            glassBackdrop(backdrop, shape, dispersion = false)
+        } else {
+            this
+        }
+    return if (outline) surfaceModifier.border(glassRim(), shape) else surfaceModifier
 }
 
-@Composable
-fun Modifier.glassEdge(shape: Shape): Modifier {
-    if (!isGlassActive()) return this
-    return border(glassRim(), shape)
-}
-
-/** Rim used by popups, sheets and dialogs: white at 30% on light themes and 12% on dark ones. */
 @Composable
 fun glassRim(): BorderStroke =
     BorderStroke(1.dp, Color.White.copy(alpha = if (isDarkGlass()) 0.12f else 0.30f))
 
-/** Slightly brighter rim for the pills and cards that sit inside a glass sheet. */
 @Composable
 fun glassPillRim(): BorderStroke =
     BorderStroke(1.dp, Color.White.copy(alpha = if (isDarkGlass()) 0.14f else 0.35f))
-
-private fun glassPanelBrush(dark: Boolean, tint: Int): Brush {
-    val k = (tint / 20f).coerceIn(0.35f, 3f)
-    return if (dark) {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = (0.15f * k).coerceAtMost(0.5f)),
-                Color.White.copy(alpha = (0.08f * k).coerceAtMost(0.35f)),
-            ),
-        )
-    } else {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = (0.7f * k).coerceAtMost(0.95f)),
-                Color.White.copy(alpha = (0.46f * k).coerceAtMost(0.85f)),
-            ),
-        )
-    }
-}
 
 @Composable
 fun sheetBaseColor(): Color =
     when {
         popupGlassActive() -> Color.Transparent
-        isDarkGlass() -> Color(0xFF0B0B0C)
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
 
-@Composable
-fun sheetCardColor(): Color =
-    if (isGlassActive()) MaterialTheme.colorScheme.surfaceContainerHigh
-    else MaterialTheme.colorScheme.surfaceContainerHighest
+@Composable fun sheetCardColor(): Color = MaterialTheme.colorScheme.surfaceContainerHigh
 
-@Composable
-fun sheetCardBorder(): BorderStroke =
-    if (isGlassActive()) glassPillRim()
-    else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+@Composable fun sheetCardBorder(): BorderStroke? = if (isGlassActive()) glassPillRim() else null
 
-private val vibrancyHsv = ThreadLocal.withInitial { FloatArray(3) }
-
-/** Same saturation boost sekai-tune applies to accent colours that sit on glass. */
-@Composable
-fun glassAccent(color: Color): Color {
-    val saturation = 1f + 0.5f * (LocalGlassStyle.current.vibrancy / 100f).coerceIn(0f, 1f)
-    val hsv = vibrancyHsv.get() ?: FloatArray(3)
-    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
-    hsv[1] = (hsv[1] * saturation).coerceIn(0f, 1f)
-    return Color(android.graphics.Color.HSVToColor((color.alpha * 255).toInt(), hsv))
-}
-
-/** Container for a selectable row in a glass sheet: clear when idle, tinted accent when selected. */
+/** Container for a selectable row in a glass sheet: transparent while glass is active. */
 @Composable
 fun sheetRowContainer(selected: Boolean, normal: Color, selectedNormal: Color = normal): Color =
     when {
         !isGlassActive() -> if (selected) selectedNormal else normal
-        selected -> glassAccent(MaterialTheme.colorScheme.primary).copy(alpha = 0.82f)
         else -> Color.Transparent
     }
 
 @Composable
 fun sheetRowContent(selected: Boolean, normal: Color, selectedNormal: Color = normal): Color =
-    if (isGlassActive() && selected) MaterialTheme.colorScheme.onPrimary
-    else if (selected) selectedNormal
-    else normal
+    if (isGlassActive()) MaterialTheme.colorScheme.onSurface
+    else if (selected) selectedNormal else normal
 
-/** Per-row liquid glass with a rim, as sekai-tune draws every card inside its popups. */
+/** Per-row liquid glass with a rim, as in sheet popups. */
 @Composable
 fun Modifier.sheetRowGlass(shape: Shape, selected: Boolean): Modifier {
     if (!isGlassActive()) return this
@@ -564,10 +560,7 @@ fun Modifier.sheetRowGlass(shape: Shape, selected: Boolean): Modifier {
     return liquidGlass(shape).border(rim, shape)
 }
 
-/**
- * Card used inside glass sheets and the queue. On glass it is clear with its own lens and a rim,
- * and the active state is a 22% white wash with the brighter rim, as in sekai-tune.
- */
+/** Card inside glass sheets and the queue. It stays clear while glass is active. */
 @Composable
 fun SheetCardSurface(
     modifier: Modifier = Modifier,
@@ -583,7 +576,7 @@ fun SheetCardSurface(
         androidx.compose.material3.Surface(
             modifier = modifier.liquidGlass(shape),
             shape = shape,
-            color = if (active) Color.White.copy(alpha = 0.22f) else Color.Transparent,
+            color = Color.Transparent,
             contentColor = contentColor,
             border =
                 if (active) BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)) else glassPillRim(),
