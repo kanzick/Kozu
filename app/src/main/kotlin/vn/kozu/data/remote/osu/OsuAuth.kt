@@ -63,7 +63,7 @@ class OsuAuth(
         if (expected == null || expected != state) {
             return Result.failure(
                 IllegalStateException(
-                    AppStrings.get(R.string.s_login_request_expired_please_try_again),
+                    AppStrings.get(R.string.login_request_expired),
                 ),
             )
         }
@@ -106,8 +106,7 @@ class OsuAuth(
         token: TokenDto,
         fallbackRefresh: String,
     ): String {
-        val access =
-            token.accessToken ?: error(AppStrings.get(R.string.s_osu_did_not_return_a_token))
+        val access = token.accessToken ?: error(AppStrings.get(R.string.no_osu_token))
         account.saveSession(
             OsuSession(
                 accessToken = access,
@@ -127,8 +126,7 @@ class OsuAuth(
         if (!force && cached != null && owner == clientOwner && now < clientExpiresAt) return cached
 
         val response = api.requestToken(current.osuClientId, current.osuClientSecret)
-        val value =
-            response.accessToken ?: error(AppStrings.get(R.string.s_osu_did_not_return_a_token))
+        val value = response.accessToken ?: error(AppStrings.get(R.string.no_osu_token))
         clientToken = value
         clientOwner = owner
         clientExpiresAt = now + (response.expiresIn - 60L).coerceAtLeast(60L) * 1000L

@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -45,8 +44,9 @@ import kotlinx.coroutines.delay
 import vn.kozu.R
 import vn.kozu.player.SleepTimer
 import vn.kozu.ui.components.GlassModalBottomSheet
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.SheetHandle
-import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.sheetContentMaxHeight
@@ -79,10 +79,9 @@ fun SleepTimerSheet(
     val customMinutes = custom.toIntOrNull()?.takeIf { it in 1..MAX_CUSTOM_MINUTES }
     val status =
         when {
-            timer == null -> AppStrings.get(R.string.s_music_stops_automatically_when_the_tim)
-            timer.atEndOfTrack -> AppStrings.get(R.string.s_stops_after_the_current_track)
-            else ->
-                AppStrings.get(R.string.s_stops_in, formatRemaining(timer.endsAtElapsedMs - now))
+            timer == null -> AppStrings.get(R.string.music_stops_automatically)
+            timer.atEndOfTrack -> AppStrings.get(R.string.stops_after_current)
+            else -> AppStrings.get(R.string.stops, formatRemaining(timer.endsAtElapsedMs - now))
         }
 
     GlassModalBottomSheet(
@@ -151,7 +150,7 @@ fun SleepTimerSheet(
             ) {
                 Presets.forEach { minutes ->
                     TimerChip(
-                        label = AppStrings.get(R.string.s_min, minutes),
+                        label = AppStrings.get(R.string.min, minutes),
                         selected = false,
                         onClick = {
                             haptics.confirm()
@@ -218,28 +217,7 @@ fun SleepTimerSheet(
 
 @Composable
 private fun TimerChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.bounceClick(onClick = onClick),
-        shape = CircleShape,
-        color =
-            if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHighest
-            },
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color =
-                if (selected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-        )
-    }
+    SelectChip(label = label, selected = selected, onClick = onClick)
 }
 
 private fun formatRemaining(remainingMs: Long): String {

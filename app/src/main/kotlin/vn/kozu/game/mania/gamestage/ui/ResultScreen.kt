@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +31,7 @@ import vn.kozu.game.mania.gamestage.SubmitOutcome
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.scoring.Judgement
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
+import vn.kozu.ui.components.Surface
 
 data class ResultData(
     val result: GameResult,

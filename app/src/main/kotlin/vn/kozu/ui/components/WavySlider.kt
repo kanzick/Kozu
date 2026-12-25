@@ -49,6 +49,19 @@ fun WavySlider(
     animated: Boolean = true,
     style: SliderStyle = LocalAppSettings.current.appearance.sliderStyle,
 ) {
+    if (style == SliderStyle.WAVY) {
+        WavySliderExpressive(
+            value = { progress },
+            onValueChange = onScrub,
+            onValueCommit = onScrubFinished,
+            modifier = modifier,
+            activeTrackColor = activeColor,
+            inactiveTrackColor = inactiveColor,
+            thumbColor = activeColor,
+            isPlaying = isPlaying && animated,
+        )
+        return
+    }
     var dragging by remember { mutableStateOf(false) }
     var lastFraction by remember { mutableFloatStateOf(0f) }
     var phase by remember { mutableFloatStateOf(0f) }
@@ -242,29 +255,6 @@ fun WavySlider(
                     )
                 }
                 drawHandle(activeColor, thumbX, centerY, 5.dp.toPx() * pressScale, 24.dp.toPx())
-            }
-
-            SliderStyle.LINE -> {
-                val stroke = 3.dp.toPx()
-                drawLine(
-                    inactiveColor,
-                    Offset(0f, centerY),
-                    Offset(size.width, centerY),
-                    stroke,
-                    StrokeCap.Round,
-                )
-                drawLine(
-                    activeColor,
-                    Offset(0f, centerY),
-                    Offset(thumbX, centerY),
-                    stroke,
-                    StrokeCap.Round,
-                )
-                drawCircle(
-                    activeColor,
-                    8.dp.toPx() * (0.75f + 0.25f * pressScale),
-                    Offset(thumbX, centerY),
-                )
             }
         }
     }

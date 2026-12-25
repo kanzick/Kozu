@@ -27,8 +27,10 @@ import vn.kozu.util.AppStrings
 data class DiscoverState(
     val trending: List<Beatmap> = emptyList(),
     val newReleases: List<Beatmap> = emptyList(),
-    val loved: List<Beatmap> = emptyList(),
     val mix: List<Beatmap> = emptyList(),
+    val daily: DailyChallenge? = null,
+    val latestRanked: List<Beatmap> = emptyList(),
+    val popular: List<List<Beatmap>> = emptyList(),
     val mixSource: CatalogSource = CatalogSource.NONE,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -73,6 +75,26 @@ class DiscoverFeed(
         refreshTrigger.tryEmit(Unit)
     }
 
+    fun refreshIfStale() {
+        val current = _state.value
+        if (
+            !current.isLoading &&
+                !current.isRefreshing &&
+                System.currentTimeMillis() - current.loadedAt > STALE_AFTER_MS
+        ) {
+            refresh()
+        }
+    }
+
+    private suspend fun <T> optional(block: suspend () -> T): T? =
+        try {
+            block()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+
     private suspend fun load() = coroutineScope {
         val manualRefresh = manualRefreshPending.getAndSet(false)
         catalog.clearMixCache()
@@ -86,12 +108,13 @@ class DiscoverFeed(
 
         try {
             val trending = async { catalog.trending() }
-            val loved = async { catalog.lovedPicks() }
             val newestMix = async { catalog.mixPage(null, "updated_desc") }
             val oldestMix = async { catalog.mixPage(null, "updated_asc") }
+            val daily = async { optional { catalog.dailyChallenge() } }
+            val latestRanked = async { optional { catalog.latestRanked() }.orEmpty() }
+            val popular = List(4) { mode -> async { optional { catalog.popular(mode) }.orEmpty() } }
 
             val t = trending.await()
-            val l = loved.await()
             val latest = newestMix.await()
             val archive = oldestMix.await()
 
@@ -102,8 +125,10 @@ class DiscoverFeed(
                 DiscoverState(
                     trending = t.items.filter { it.status.equals("ranked", true) },
                     newReleases = latest.items.filter { it.isRankedOrLoved() }.take(12),
-                    loved = l.items.filter { it.status.equals("loved", true) },
                     mix = mixItems,
+                    daily = daily.await(),
+                    latestRanked = latestRanked.await(),
+                    popular = popular.map { it.await() },
                     mixSource =
                         when {
                             latest.source == archive.source -> latest.source
@@ -113,7 +138,7 @@ class DiscoverFeed(
                         },
                     isLoading = false,
                     isRefreshing = false,
-                    error = t.error ?: l.error ?: latest.error ?: archive.error,
+                    error = t.error ?: latest.error ?: archive.error,
                     loadedAt = System.currentTimeMillis(),
                 )
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -123,8 +148,7 @@ class DiscoverFeed(
                 it.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    error =
-                        e.message ?: AppStrings.get(R.string.s_could_not_refresh_the_osu_catalog),
+                    error = e.message ?: AppStrings.get(R.string.not_refresh_osu),
                 )
             }
         }
@@ -133,3 +157,5 @@ class DiscoverFeed(
 
 private fun Beatmap.isRankedOrLoved(): Boolean =
     status.equals("ranked", ignoreCase = true) || status.equals("loved", ignoreCase = true)
+
+private const val STALE_AFTER_MS = 5 * 60 * 1000L

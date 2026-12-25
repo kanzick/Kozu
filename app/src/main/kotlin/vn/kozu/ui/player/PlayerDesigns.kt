@@ -6,16 +6,23 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,12 +47,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -95,6 +104,7 @@ import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.player.RepeatState
 import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.LocalAppSettings
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.WavySlider
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.loopingMarquee
@@ -140,6 +150,7 @@ class PlayerUi(
     val onArtist: () -> Unit,
     val onMapper: () -> Unit,
     val previewMode: Boolean = false,
+    val isBuffering: Boolean = false,
 )
 
 @Composable
@@ -158,6 +169,7 @@ fun PlayerDesignContent(
         PlayerLayoutStyle.IMMERSIVE_EXTENDED -> ImmersiveDesign(ui, extended = true)
         PlayerLayoutStyle.MATERIAL_EXTENDED -> MaterialExtendedDesign(ui)
         PlayerLayoutStyle.EDITORIAL -> EditorialDesign(ui)
+        PlayerLayoutStyle.KINETIC -> KineticDesign(ui)
     }
 }
 
@@ -165,7 +177,8 @@ fun PlayerLayoutStyle.drawsOwnBackground(): Boolean =
     this == PlayerLayoutStyle.IMMERSIVE ||
         this == PlayerLayoutStyle.IMMERSIVE_EXTENDED ||
         this == PlayerLayoutStyle.LITTLE ||
-        this == PlayerLayoutStyle.EDITORIAL
+        this == PlayerLayoutStyle.EDITORIAL ||
+        this == PlayerLayoutStyle.KINETIC
 
 @Composable
 private fun DesignColumn(
@@ -525,7 +538,7 @@ private fun PlayKey(
             Icon(
                 playIcon(ui),
                 contentDescription =
-                    if (ui.isPlaying) AppStrings.get(R.string.s_pause)
+                    if (ui.isPlaying) AppStrings.get(R.string.pause)
                     else AppStrings.get(R.string.play),
                 modifier = Modifier.size(iconSize),
             )
@@ -837,7 +850,7 @@ private fun ClassicDesign(ui: PlayerUi) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 PlainBtn(
                     favoriteIcon(ui),
-                    AppStrings.get(R.string.s_favorite),
+                    AppStrings.get(R.string.favorite),
                     ui.onFavorite,
                     size = 48.dp,
                     iconSize = 30.dp,
@@ -933,7 +946,7 @@ private fun ModernDesign(ui: PlayerUi) {
             Spacer(Modifier.width(12.dp))
             Btn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 42.dp,
                 container = p.cream,
@@ -1111,7 +1124,7 @@ private fun MinimalDesign(ui: PlayerUi) {
             )
             PlainBtn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 44.dp,
                 iconSize = 26.dp,
@@ -1219,7 +1232,7 @@ private fun CinematicDesign(ui: PlayerUi) {
             Spacer(Modifier.width(10.dp))
             Btn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 44.dp,
                 iconSize = 24.dp,
@@ -1537,7 +1550,7 @@ private fun LittleContent(
                 Spacer(Modifier.weight(1f))
                 Icon(
                     favoriteIcon(ui),
-                    contentDescription = AppStrings.get(R.string.s_favorite),
+                    contentDescription = AppStrings.get(R.string.favorite),
                     tint =
                         if (ui.isFavorite) colors.error.copy(alpha = 0.9f)
                         else text.copy(alpha = 0.78f),
@@ -1591,7 +1604,7 @@ private fun ExpressiveDesign(ui: PlayerUi) {
             Spacer(Modifier.width(8.dp))
             Btn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 42.dp,
                 iconSize = 22.dp,
@@ -1827,7 +1840,7 @@ private fun ImmersiveDesign(
                     Spacer(Modifier.width(12.dp))
                     Btn(
                         favoriteIcon(ui),
-                        AppStrings.get(R.string.s_favorite),
+                        AppStrings.get(R.string.favorite),
                         ui.onFavorite,
                         size = 48.dp,
                         iconSize = 24.dp,
@@ -1837,7 +1850,7 @@ private fun ImmersiveDesign(
                 } else {
                     PlainBtn(
                         favoriteIcon(ui),
-                        AppStrings.get(R.string.s_favorite),
+                        AppStrings.get(R.string.favorite),
                         ui.onFavorite,
                         size = 48.dp,
                         iconSize = 30.dp,
@@ -1899,7 +1912,7 @@ private fun ImmersiveDesign(
                 SkipKey(ui, false, white, size = 96.dp, iconSize = 48.dp)
                 PlainBtn(
                     playIcon(ui),
-                    if (ui.isPlaying) AppStrings.get(R.string.s_pause)
+                    if (ui.isPlaying) AppStrings.get(R.string.pause)
                     else AppStrings.get(R.string.play),
                     ui.onPlayPause,
                     size = 96.dp,
@@ -1967,9 +1980,9 @@ private fun ImmersiveDesign(
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 when (ui.repeat) {
-                                    RepeatState.OFF -> AppStrings.get(R.string.s_repeat_off)
-                                    RepeatState.ONE -> AppStrings.get(R.string.s_repeat_one)
-                                    else -> AppStrings.get(R.string.s_repeat_all)
+                                    RepeatState.OFF -> AppStrings.get(R.string.repeat_off)
+                                    RepeatState.ONE -> AppStrings.get(R.string.repeat_one)
+                                    else -> AppStrings.get(R.string.repeat_all)
                                 },
                                 fontSize = 16.sp,
                             )
@@ -2119,7 +2132,7 @@ private fun MaterialExtendedDesign(ui: PlayerUi) {
             Spacer(Modifier.width(8.dp))
             PlainBtn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 52.dp,
                 iconSize = 34.dp,
@@ -2430,7 +2443,7 @@ private fun EditorialDesign(ui: PlayerUi) {
                 val soft = accent.copy(alpha = 0.15f)
                 Btn(
                     favoriteIcon(ui),
-                    AppStrings.get(R.string.s_favorite),
+                    AppStrings.get(R.string.favorite),
                     ui.onFavorite,
                     size = 47.dp,
                     iconSize = 24.dp,
@@ -2449,5 +2462,314 @@ private fun EditorialDesign(ui: PlayerUi) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun KineticDesign(ui: PlayerUi) {
+    val scheme = MaterialTheme.colorScheme
+    val onField = scheme.onSurface
+    val accent = scheme.primary
+    val onAccent = scheme.onPrimary
+    val seek = rememberSeek(ui)
+    val spin = remember { Animatable(0f) }
+    LaunchedEffect(ui.isPlaying, ui.animated) {
+        if (!ui.isPlaying || !ui.animated) return@LaunchedEffect
+        while (true) {
+            spin.snapTo(spin.value % 360f)
+            spin.animateTo(spin.value + 360f, tween(32_000, easing = LinearEasing))
+        }
+    }
+    val softSpring = spring<Float>(Spring.DampingRatioNoBouncy, Spring.StiffnessLow)
+    val settled = ui.isPlaying && !ui.isBuffering
+    val haloScale by
+        animateFloatAsState(if (settled) 1f else 0.86f, softSpring, label = "haloScale")
+    val cardScale by animateFloatAsState(if (settled) 1f else 0.9f, softSpring, label = "cardScale")
+    val cornerFraction by
+        animateFloatAsState(if (settled) 0.1f else 0.2f, softSpring, label = "cardCorner")
+    val field = scheme.surfaceContainerLowest
+    Box(
+        Modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(listOf(field, lerp(field, scheme.secondaryContainer, 0.4f))),
+            ),
+    ) {
+        DesignColumn(
+            ui,
+            horizontal = 0.dp,
+            modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlainBtn(
+                    at(R.drawable.at_expand_more),
+                    stringResource(R.string.close_player),
+                    ui.onClose,
+                    size = 48.dp,
+                    tint = onField,
+                )
+                Column(
+                    Modifier.weight(1f).padding(horizontal = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(R.string.now_playing),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = accent,
+                        maxLines = 1,
+                    )
+                    ui.queueLabel
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { label ->
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = onField.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip,
+                                modifier = Modifier.loopingMarquee(),
+                            )
+                        }
+                }
+                PlainBtn(
+                    at(R.drawable.at_more_vert),
+                    stringResource(R.string.more),
+                    ui.onMore,
+                    size = 48.dp,
+                    tint = onField,
+                )
+            }
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().weight(1f).playerSwipe(ui),
+                contentAlignment = Alignment.Center,
+            ) {
+                val side = minOf(maxWidth - 64.dp, maxHeight * 0.86f, 400.dp).coerceAtLeast(96.dp)
+                Box(
+                    Modifier.size(side * 1.22f)
+                        .graphicsLayer {
+                            rotationZ = spin.value
+                            scaleX = haloScale
+                            scaleY = haloScale
+                        }
+                        .background(scheme.secondaryContainer.copy(alpha = 0.7f), Cookies.Flower8),
+                )
+                PlayerArt(
+                    ui,
+                    side,
+                    modifier =
+                        Modifier.graphicsLayer {
+                                scaleX = cardScale
+                                scaleY = cardScale
+                                shadowElevation = 20.dp.toPx()
+                                shape = RoundedCornerShape(side * cornerFraction)
+                                clip = true
+                            }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = ui.onPlayPause,
+                            ),
+                    shape = RoundedCornerShape(side * cornerFraction),
+                )
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+                TitleText(ui, if (ui.compact) 24.sp else 30.sp, onField, FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                SubLine(ui, accent, size = 18.sp)
+                Spacer(Modifier.height(if (ui.compact) 8.dp else 16.dp))
+                PlayerSeekBar(
+                    ui = ui,
+                    seek = seek,
+                    active = accent,
+                    inactive = onField.copy(alpha = 0.18f),
+                )
+                SeekTimes(seek, onField.copy(alpha = 0.78f), hPad = 0.dp)
+                Spacer(Modifier.height(if (ui.compact) 8.dp else 16.dp))
+                val keyHeight = if (ui.compact) 64.dp else 76.dp
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    KineticKey(
+                        icon = at(R.drawable.at_skip_previous),
+                        description = AppStrings.get(R.string.previous_track),
+                        onClick = ui.onPrevious,
+                        container = accent.copy(alpha = 0.18f),
+                        content = onField,
+                        height = keyHeight,
+                        round = true,
+                        weight = 1f,
+                    )
+                    KineticKey(
+                        icon = playIcon(ui),
+                        description =
+                            if (ui.isPlaying) AppStrings.get(R.string.pause)
+                            else AppStrings.get(R.string.play),
+                        onClick = ui.onPlayPause,
+                        container = accent,
+                        content = onAccent,
+                        height = keyHeight,
+                        round = !ui.isPlaying,
+                        weight = 1.7f,
+                        iconScale = 0.46f,
+                        loading = ui.isBuffering,
+                    )
+                    KineticKey(
+                        icon = at(R.drawable.at_skip_next),
+                        description = AppStrings.get(R.string.next_track),
+                        onClick = ui.onNext,
+                        container = accent.copy(alpha = 0.18f),
+                        content = onField,
+                        height = keyHeight,
+                        round = true,
+                        weight = 1f,
+                    )
+                }
+            }
+            Spacer(Modifier.height(if (ui.compact) 12.dp else 24.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Surface(shape = CircleShape, color = accent) {
+                    Row(
+                        Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        KineticTool(
+                            at(R.drawable.at_queue_music),
+                            stringResource(R.string.queue),
+                            false,
+                            accent,
+                            onAccent,
+                            ui.onQueue,
+                        )
+                        KineticTool(
+                            shuffleIcon(),
+                            AppStrings.get(R.string.shuffle),
+                            ui.shuffle,
+                            accent,
+                            onAccent,
+                            ui.onShuffle,
+                        )
+                        KineticTool(
+                            favoriteIcon(ui),
+                            AppStrings.get(R.string.favorite),
+                            ui.isFavorite,
+                            accent,
+                            onAccent,
+                            ui.onFavorite,
+                        )
+                        KineticTool(
+                            repeatIcon(ui),
+                            AppStrings.get(R.string.repeat),
+                            ui.repeat != RepeatState.OFF,
+                            accent,
+                            onAccent,
+                            ui.onRepeat,
+                        )
+                        KineticTool(
+                            at(R.drawable.at_bedtime),
+                            stringResource(R.string.sleep_timer),
+                            ui.sleepActive,
+                            accent,
+                            onAccent,
+                            ui.onSleep,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(if (ui.compact) 8.dp else 16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RowScope.KineticKey(
+    icon: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    container: Color,
+    content: Color,
+    height: Dp,
+    round: Boolean,
+    weight: Float,
+    iconScale: Float = 0.4f,
+    loading: Boolean = false,
+) {
+    val haptics = rememberHaptics()
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val corner by
+        animateDpAsState(
+            targetValue =
+                when {
+                    pressed -> height * 0.2f
+                    round -> height / 2
+                    else -> height * 0.3f
+                },
+            animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium),
+            label = "kineticCorner",
+        )
+    val animatedWeight by
+        animateFloatAsState(
+            targetValue = if (pressed) weight * 1.14f else weight,
+            animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+            label = "kineticWeight",
+        )
+    androidx.compose.material3.Surface(
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
+        shape = RoundedCornerShape(corner),
+        color = container,
+        contentColor = content,
+        interactionSource = source,
+        modifier = Modifier.weight(animatedWeight).height(height),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (loading) {
+                androidx.compose.material3.LoadingIndicator(
+                    modifier = Modifier.size(height * 0.56f),
+                    color = content,
+                )
+            } else {
+                Icon(
+                    icon,
+                    contentDescription = description,
+                    modifier = Modifier.size(height * iconScale),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun KineticTool(
+    icon: ImageVector,
+    description: String,
+    active: Boolean,
+    accent: Color,
+    onAccent: Color,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier.size(48.dp)
+            .clip(CircleShape)
+            .background(if (active) onAccent else Color.Transparent)
+            .bounceClick(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = if (active) accent else onAccent,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }

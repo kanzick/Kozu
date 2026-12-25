@@ -22,7 +22,7 @@ enum class SearchCategory(
     val emoji: String,
 ) {
     ANIME(R.string.search_category_anime, 3, "🌸"),
-    VIDEO_GAME(R.string.search_category_video_game, 2, "🎮"),
+    VIDEO_GAME(R.string.search_category_video, 2, "🎮"),
     ROCK(R.string.search_category_rock, 4, "🎸"),
     POP(R.string.search_category_pop, 5, "🎤"),
     ELECTRONIC(R.string.search_category_electronic, 10, "⚡"),

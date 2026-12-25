@@ -14,6 +14,20 @@ data class BeatmapsetSearchResponse(
     @SerializedName("cursor_string") val cursorString: String? = null,
 )
 
+data class RoomDto(
+    @SerializedName("ends_at") val endsAt: String? = null,
+    @SerializedName("current_playlist_item") val currentItem: PlaylistItemDto? = null,
+)
+
+data class PlaylistItemDto(
+    @SerializedName("beatmap") val beatmap: PlaylistBeatmapDto? = null,
+)
+
+data class PlaylistBeatmapDto(
+    @SerializedName("mode_int") val modeInt: Int? = null,
+    @SerializedName("beatmapset") val beatmapset: BeatmapsetDto? = null,
+)
+
 data class BeatmapsetDto(
     @SerializedName("id") val id: Long = 0L,
     @SerializedName("title") val title: String? = null,

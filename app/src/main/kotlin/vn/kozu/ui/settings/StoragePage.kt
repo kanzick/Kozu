@@ -19,40 +19,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -83,22 +71,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.kozu.R
-import vn.kozu.data.local.DownloadedSet
-import vn.kozu.data.local.History
 import vn.kozu.data.storage.StorageOption
 import vn.kozu.ui.components.GlassAlertDialog
-import vn.kozu.ui.components.GlassModalBottomSheet
-import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.popupContainerColor
-import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 
-private const val FORGOTTEN_DAYS = 60L
-private const val DAY_MS = 24L * 60L * 60L * 1000L
-
 private enum class StorageConfirm {
-    HISTORY,
-    FORGOTTEN,
     CLEAN_ALL,
     DOWNLOADS,
     MOVE,
@@ -123,12 +101,6 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val streamBytes by viewModel.cacheBytes.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
-    val history by
-        container.history.history.collectAsStateWithLifecycle(
-            initialValue = vn.kozu.data.local.History(),
-        )
-    val searches by
-        container.settings.recentSearches.collectAsStateWithLifecycle(initialValue = emptyList())
     val reveal = rememberHubRevealState()
 
     var tick by remember { mutableIntStateOf(0) }
@@ -155,21 +127,6 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     LaunchedEffect(Unit) { viewModel.refreshCacheSize() }
 
-    val lastPlayed =
-        remember(history) {
-            history.events
-                .groupBy { it.beatmapId }
-                .mapValues { entry -> entry.value.maxOf { it.at } }
-        }
-    val forgotten =
-        remember(downloads, lastPlayed) {
-            val cutoff = System.currentTimeMillis() - FORGOTTEN_DAYS * DAY_MS
-            downloads
-                .map { it to (lastPlayed[it.beatmap.id] ?: it.downloadedAt) }
-                .filter { it.second < cutoff }
-                .sortedBy { it.second }
-        }
-    val forgottenBytes = forgotten.sumOf { it.first.sizeBytes }
     val slimmableBytes by
         produceState(0L, downloads) {
             value = withContext(Dispatchers.IO) { container.downloads.slimmableBytes() }
@@ -181,12 +138,9 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     var confirm by remember { mutableStateOf<StorageConfirm?>(null) }
     var limit by remember { mutableStateOf<StorageLimit?>(null) }
-    var showForgotten by remember { mutableStateOf(false) }
     var pickLocation by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf<StorageOption?>(null) }
     var moveProgress by remember { mutableStateOf<Float?>(null) }
-    val moveFailed = stringResource(R.string.storage_move_failed)
-    val snackbar = remember { SnackbarHostState() }
 
     fun refreshSoon() {
         scope.launch {
@@ -213,7 +167,6 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         subtitle = volume.label,
         large = true,
         onBack = onBack,
-        snackbarHost = { SnackbarHost(snackbar) },
         onRefresh = {
             viewModel.refreshCacheSize()
             tick++
@@ -244,7 +197,7 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
         item(key = "usage_header") {
             HubSectionHeader(
-                title = stringResource(R.string.storage_whats_using_space),
+                title = stringResource(R.string.storage_whats_using),
                 modifier = Modifier.hubReveal(reveal, "usage_header", 2),
             )
         }
@@ -276,30 +229,10 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                 Modifier.size(ButtonDefaults.IconSize),
                             )
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                            Text(stringResource(R.string.s_slim_down))
+                            Text(stringResource(R.string.slim_down))
                         }
                     }
                 },
-            )
-        }
-        item(key = "forgotten") {
-            CategoryCard(
-                icon = Icons.Rounded.History,
-                glyph = HubGlyphs.Flower,
-                title = stringResource(R.string.forgotten_tracks),
-                description =
-                    stringResource(
-                        R.string.s_offline_songs_you_have_not_played_in_d,
-                        FORGOTTEN_DAYS,
-                    ),
-                bytes = forgottenBytes,
-                limitBytes = null,
-                onLimit = null,
-                onClear = { showForgotten = true },
-                clearLabel = stringResource(R.string.storage_review),
-                clearIcon = Icons.Rounded.Search,
-                clearEnabled = forgotten.isNotEmpty(),
-                modifier = Modifier.padding(bottom = 10.dp).hubReveal(reveal, "forgotten", 4),
             )
         }
         item(key = "stream") {
@@ -331,44 +264,6 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 onClear = { clearArtwork() },
                 clearEnabled = artworkBytes > 0L,
                 modifier = Modifier.padding(bottom = 10.dp).hubReveal(reveal, "image", 6),
-            )
-        }
-        item(key = "history") {
-            CategoryCard(
-                icon = Icons.Rounded.Timer,
-                glyph = HubGlyphs.Stats,
-                title = stringResource(R.string.listening_history),
-                description =
-                    AppStrings.plural(
-                        R.plurals.recorded_plays_stored,
-                        history.events.size,
-                        history.events.size,
-                    ),
-                bytes = null,
-                limitBytes = null,
-                onLimit = null,
-                onClear = { confirm = StorageConfirm.HISTORY },
-                clearEnabled = history.events.isNotEmpty() || history.dailyMs.isNotEmpty(),
-                modifier = Modifier.padding(bottom = 10.dp).hubReveal(reveal, "history", 7),
-            )
-        }
-        item(key = "searches") {
-            CategoryCard(
-                icon = Icons.Rounded.Search,
-                glyph = HubGlyphs.Library,
-                title = stringResource(R.string.clear_searches),
-                description =
-                    AppStrings.plural(
-                        R.plurals.saved_searches_stored,
-                        searches.size,
-                        searches.size,
-                    ),
-                bytes = null,
-                limitBytes = null,
-                onLimit = null,
-                onClear = { viewModel.clearSearches() },
-                clearEnabled = searches.isNotEmpty(),
-                modifier = Modifier.hubReveal(reveal, "searches", 8),
             )
         }
         item(key = "cleanup_header") {
@@ -416,12 +311,12 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         ),
                     description =
                         stringResource(
-                            R.string.when_a_new_download_would_exceed_the_limit_the_least,
+                            R.string.new_download_would,
                         ),
                     options = DownloadLimits,
                     selected = settings.downloadLimitMb,
                     label = {
-                        if (it == 0) context.getString(R.string.s_unlimited) else sizeLabel(it)
+                        if (it == 0) context.getString(R.string.unlimited) else sizeLabel(it)
                     },
                     onApply = { value -> viewModel.save { setDownloadLimitMb(value) } },
                     onDismiss = { limit = null },
@@ -459,15 +354,6 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    if (showForgotten) {
-        ForgottenSheet(
-            items = forgotten,
-            onDelete = { id -> scope.launch { container.downloads.delete(id) } },
-            onDeleteAll = { confirm = StorageConfirm.FORGOTTEN },
-            onDismiss = { showForgotten = false },
-        )
-    }
-
     moveProgress?.let { progress ->
         HubProgressDialog(
             title = stringResource(R.string.storage_move_title),
@@ -476,50 +362,16 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 
     when (confirm) {
-        StorageConfirm.HISTORY -> {
-            ConfirmDialog(
-                title = AppStrings.get(R.string.clear_listening_history_text),
-                text =
-                    AppStrings.get(R.string.every_recorded_play_and_your_listening_statistics_wi),
-                action = AppStrings.get(R.string.clear),
-                onConfirm = {
-                    viewModel.clearHistory()
-                    confirm = null
-                },
-                onDismiss = { confirm = null },
-            )
-        }
-
-        StorageConfirm.FORGOTTEN -> {
-            ConfirmDialog(
-                title = AppStrings.get(R.string.delete_forgotten_tracks),
-                text =
-                    AppStrings.get(
-                        R.string.s_offline_songs_will_be_removed_you_can,
-                        forgotten.size,
-                        formatBytes(forgottenBytes),
-                    ),
-                action = AppStrings.get(R.string.s_delete_all),
-                onConfirm = {
-                    val ids = forgotten.map { it.first.beatmap.id }
-                    scope.launch { ids.forEach { container.downloads.delete(it) } }
-                    confirm = null
-                    showForgotten = false
-                },
-                onDismiss = { confirm = null },
-            )
-        }
-
         StorageConfirm.DOWNLOADS -> {
             ConfirmDialog(
                 title = AppStrings.get(R.string.storage_delete_downloads),
                 text =
                     AppStrings.get(
-                        R.string.s_offline_songs_will_be_removed_you_can,
+                        R.string.offline_songs_removed_2,
                         downloads.size,
                         formatBytes(downloadBytes),
                     ),
-                action = AppStrings.get(R.string.s_delete_all),
+                action = AppStrings.get(R.string.delete_all),
                 onConfirm = {
                     val ids = downloads.map { it.beatmap.id }
                     scope.launch { ids.forEach { container.downloads.delete(it) } }
@@ -534,10 +386,10 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 title = AppStrings.get(R.string.clean_caches),
                 text =
                     AppStrings.get(
-                        R.string.s_of_cached_streams_and_artwork_will_be,
+                        R.string.cached_streams_artwork,
                         formatBytes(streamBytes + artworkBytes),
                     ),
-                action = AppStrings.get(R.string.s_clean),
+                action = AppStrings.get(R.string.clean),
                 onConfirm = {
                     viewModel.clearStreamCache()
                     clearArtwork()
@@ -559,10 +411,9 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         confirm = null
                         scope.launch {
                             moveProgress = 0f
-                            val moved = locations.move(destination) { moveProgress = it }
+                            val _ = locations.move(destination) { moveProgress = it }
                             moveProgress = null
                             tick++
-                            if (!moved) snackbar.showSnackbar(moveFailed)
                         }
                     },
                     onDismiss = { confirm = null },
@@ -895,106 +746,6 @@ private fun SmartTrimmerCard(
             Icon(Icons.Rounded.CleaningServices, null, Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text(stringResource(R.string.clean_all))
-        }
-    }
-}
-
-@Composable
-private fun ForgottenSheet(
-    items: List<Pair<DownloadedSet, Long>>,
-    onDelete: (Long) -> Unit,
-    onDeleteAll: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    GlassModalBottomSheet(
-        onDismissRequest = onDismiss,
-        dragHandle = { SheetHandle() },
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .navigationBarsPadding()
-                    .sheetContentMaxHeight()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
-        ) {
-            Text(
-                stringResource(R.string.forgotten_tracks),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
-            Text(
-                stringResource(R.string.offline_not_played, FORGOTTEN_DAYS),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(12.dp))
-            if (items.isEmpty()) {
-                Text(
-                    stringResource(R.string.nothing_to_review_every_offline_song_has_been_played),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
-            } else {
-                items.forEachIndexed { index, (set, played) ->
-                    ForgottenRow(
-                        shape = groupShape(index, items.size),
-                        set = set,
-                        daysAgo = ((System.currentTimeMillis() - played) / DAY_MS).toInt(),
-                        onDelete = { onDelete(set.beatmap.id) },
-                    )
-                    if (index < items.lastIndex) Spacer(Modifier.height(2.dp))
-                }
-                Spacer(Modifier.height(16.dp))
-                FilledTonalButton(onClick = onDeleteAll, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.delete_all_forgotten))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ForgottenRow(shape: Shape, set: DownloadedSet, daysAgo: Int, onDelete: () -> Unit) {
-    SettingCard(setting = null, shape = shape, onClick = null) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    set.beatmap.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    stringResource(
-                        R.string.storage_item_summary,
-                        set.beatmap.artist,
-                        formatBytes(set.sizeBytes),
-                        daysAgo,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Rounded.Delete,
-                    contentDescription = stringResource(R.string.delete_item, set.beatmap.title),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
         }
     }
 }

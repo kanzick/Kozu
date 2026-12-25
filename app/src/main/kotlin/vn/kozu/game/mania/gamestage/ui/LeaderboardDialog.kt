@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +33,7 @@ import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
 import vn.kozu.game.mania.previewstage.model.ScoringRule
 import vn.kozu.game.mania.previewstage.model.SongEntry
+import vn.kozu.ui.components.Surface
 
 @Composable
 fun LeaderboardDialog(
@@ -107,7 +107,7 @@ fun LeaderboardDialog(
                         list.isEmpty() -> {
                             Text(
                                 stringResource(
-                                    R.string.no_scores_have_been_recorded_for_this_difficulty,
+                                    R.string.no_scores_recorded,
                                 ),
                             )
                         }

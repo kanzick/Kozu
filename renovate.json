@@ -1,10 +1,21 @@
 {
-  "$schema": "https://renovatebot.com",
-  "extends": [
-    "config:recommended",
-    "group:all"
-  ],
-  "ignoreUnstable": false,
-  "respectLatest": false,
-  "separateMajorMinor": false
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "baseBranches": ["dev"],
+  "extends": ["config:recommended", "group:all"],
+  "ignoreUnstable": true,
+  "respectLatest": true,
+  "separateMajorMinor": false,
+  "packageRules": [
+    {
+      "matchPackageNames": ["*"],
+      "allowedVersions": "!/-(alpha|beta|rc|milestone|dev|snapshot|m\\d+)/i"
+    },
+    {
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["/^androidx\\.compose\\./"],
+      "ignoreUnstable": false,
+      "respectLatest": false,
+      "allowedVersions": "/.*/"
+    }
+  ]
 }

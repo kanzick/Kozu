@@ -41,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -93,11 +92,12 @@ import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.SearchField
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.sheetContentMaxHeight
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.FilterAction
 
@@ -414,10 +414,7 @@ fun NewsScreen(onBack: () -> Unit, container: AppContainer, modifier: Modifier =
                         ) {
                             LazyColumn(
                                 state = listState,
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .softTopEdge(listState)
-                                        .scrollMotionBlur(),
+                                modifier = Modifier.fillMaxSize().scrollMotionBlur(),
                                 contentPadding =
                                     PaddingValues(
                                         start = 16.dp,
@@ -655,23 +652,7 @@ private fun NewsYearFilterSheet(
 
 @Composable
 private fun NewsFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color =
-            if (selected) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor =
-            if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-    }
+    SelectChip(label = label, selected = selected, onClick = onClick)
 }
 
 @Composable
@@ -766,7 +747,7 @@ private fun NewsDetail(
     val listState = rememberLazyListState()
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
+        modifier = Modifier.fillMaxSize().scrollMotionBlur(),
         contentPadding =
             PaddingValues(
                 start = 16.dp,

@@ -36,7 +36,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -65,6 +64,9 @@ import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.Surface
+import vn.kozu.ui.components.glassSurface
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.ui.theme.Motion
@@ -198,7 +200,7 @@ internal fun LimitSheet(
             Button(
                 onClick = {
                     onApply(pending)
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                    val _ = scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
                 },
                 modifier =
                     Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 20.dp).height(56.dp),
@@ -225,6 +227,7 @@ internal fun SettingRow(
     setting: Setting? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val glass = isGlassActive()
     val highlighted = checked == true
     val container by
         animateColorAsState(
@@ -241,11 +244,13 @@ internal fun SettingRow(
         onClick = onClick,
         enabled = enabled,
         modifier =
-            modifier.fillMaxWidth().bringIntoViewRequester(bring).graphicsLayer {
-                alpha = if (enabled) 1f else 0.5f
-            },
+            modifier
+                .fillMaxWidth()
+                .then(if (glass) Modifier.glassSurface(groupShape(index, count)) else Modifier)
+                .bringIntoViewRequester(bring)
+                .graphicsLayer { alpha = if (enabled) 1f else 0.5f },
         shape = groupShape(index, count),
-        color = lerp(container, colors.primaryContainer, flash),
+        color = if (glass) Color.Transparent else lerp(container, colors.primaryContainer, flash),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),

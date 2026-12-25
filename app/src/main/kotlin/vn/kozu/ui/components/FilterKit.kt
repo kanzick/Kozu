@@ -1,5 +1,6 @@
 package vn.kozu.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -20,18 +22,21 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import vn.kozu.R
@@ -152,42 +157,76 @@ fun <T> MultiChoiceChips(
     }
 }
 
+/**
+ * The one chip used across the app: a Material 3 toggle button. Unselected is a tonal pill with no
+ * outline, selected is filled and slides a check in front of the label.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
+fun SelectChip(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    ToggleButton(
+        checked = selected,
+        onCheckedChange = { onClick() },
         enabled = enabled,
-        label = { Text(label) },
-        leadingIcon =
-            if (selected) {
-                {
+        modifier = modifier,
+        colors =
+            ToggleButtonDefaults.colors(
+                containerColor = scheme.onSurface.copy(alpha = 0.10f),
+                contentColor = scheme.onSurface,
+            ),
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                if (selected && trailingIcon == null) Icons.Rounded.Check else leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        } else {
+            AnimatedVisibility(visible = selected && trailingIcon == null) {
+                Row {
                     Icon(
                         Icons.Rounded.Check,
                         contentDescription = null,
-                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 }
-            } else {
-                null
-            },
-    )
+            }
+        }
+        Text(label, maxLines = 1)
+        if (trailingIcon != null) {
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Icon(
+                trailingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+        }
+    }
+}
+
+@Composable
+fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    SelectChip(label = label, selected = selected, enabled = enabled, onClick = onClick)
 }
 
 @Composable
 fun DirectionChip(label: String, selected: Boolean, ascending: Boolean, onClick: () -> Unit) {
-    FilterChip(
+    SelectChip(
+        label = label,
         selected = selected,
+        leadingIcon = if (ascending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
         onClick = onClick,
-        label = { Text(label) },
-        leadingIcon = {
-            Icon(
-                imageVector =
-                    if (ascending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
-                contentDescription = null,
-                modifier = Modifier.size(FilterChipDefaults.IconSize),
-            )
-        },
     )
 }
 

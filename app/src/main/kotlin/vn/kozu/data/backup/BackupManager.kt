@@ -39,28 +39,28 @@ enum class BackupSection(val key: String, val label: String, val description: St
     SETTINGS(
         "settings",
         "Settings",
-        AppStrings.get(R.string.s_preferences_and_appearance_credentials),
+        AppStrings.get(R.string.preferences_appearance_credentials),
     ),
     FAVORITES(
         "favorites",
-        AppStrings.get(R.string.s_favorites),
-        AppStrings.get(R.string.s_songs_you_have_liked),
+        AppStrings.get(R.string.favorites),
+        AppStrings.get(R.string.songs_liked),
     ),
-    PLAYLISTS("playlists", "Playlists", AppStrings.get(R.string.s_your_playlists_and_their_songs)),
+    PLAYLISTS("playlists", "Playlists", AppStrings.get(R.string.playlists_songs)),
     HISTORY(
         "history",
         AppStrings.get(R.string.listening_history),
-        AppStrings.get(R.string.s_plays_and_daily_listening_time),
+        AppStrings.get(R.string.plays_daily_listening),
     ),
     MUSIC_DOWNLOADS(
         "music_downloads",
-        AppStrings.get(R.string.s_downloaded_music),
-        AppStrings.get(R.string.s_offline_beatmaps_audio_artwork_and_lib),
+        AppStrings.get(R.string.downloaded_music),
+        AppStrings.get(R.string.offline_beatmaps_audio),
     ),
     GAME_DATA(
         "game_data",
-        AppStrings.get(R.string.s_game_data),
-        AppStrings.get(R.string.s_imported_charts_collections_scores_and),
+        AppStrings.get(R.string.game_data),
+        AppStrings.get(R.string.imported_charts_collections),
     ),
 }
 
@@ -91,8 +91,7 @@ class BackupManager(
         withContext(Dispatchers.IO) { createArchive(sections, output) }
 
     private suspend fun createArchive(sections: Set<BackupSection>, output: OutputStream) {
-        if (sections.isEmpty())
-            throw BackupException(AppStrings.get(R.string.s_select_at_least_one_section))
+        if (sections.isEmpty()) throw BackupException(AppStrings.get(R.string.select_one_section))
 
         val downloadedSets =
             if (BackupSection.MUSIC_DOWNLOADS in sections) {
@@ -148,7 +147,7 @@ class BackupManager(
             if (error is BackupException) throw error
             throw BackupException(
                 AppStrings.get(
-                    R.string.err_could_not_create_backup,
+                    R.string.backup_create_failed,
                     error.message ?: AppStrings.get(R.string.unknown_error_lc),
                 ),
             )
@@ -156,8 +155,7 @@ class BackupManager(
     }
 
     fun inspect(file: File): BackupInfo {
-        if (!file.isFile)
-            throw BackupException(AppStrings.get(R.string.s_the_backup_file_could_not_be_read))
+        if (!file.isFile) throw BackupException(AppStrings.get(R.string.backup_unreadable))
         if (isZip(file)) {
             try {
                 ZipFile(file).use { zip ->
@@ -168,12 +166,12 @@ class BackupManager(
                 throw error
             } catch (error: Exception) {
                 throw BackupException(
-                    AppStrings.get(R.string.s_this_is_not_a_valid_kozu_backup_archiv),
+                    AppStrings.get(R.string.not_valid_kozu),
                 )
             }
         }
         if (file.length() > MAX_LEGACY_CHARS.toLong())
-            throw BackupException(AppStrings.get(R.string.s_this_legacy_backup_file_is_too_large))
+            throw BackupException(AppStrings.get(R.string.legacy_backup_file))
         return inspectJson(file.readText(Charsets.UTF_8))
     }
 
@@ -184,12 +182,11 @@ class BackupManager(
 
     suspend fun restore(file: File, sections: Set<BackupSection>): String =
         withContext(Dispatchers.IO) {
-            if (!file.isFile)
-                throw BackupException(AppStrings.get(R.string.s_the_backup_file_could_not_be_read))
+            if (!file.isFile) throw BackupException(AppStrings.get(R.string.backup_unreadable))
             if (!isZip(file)) {
                 if (file.length() > MAX_LEGACY_CHARS.toLong())
                     throw BackupException(
-                        AppStrings.get(R.string.s_this_legacy_backup_file_is_too_large),
+                        AppStrings.get(R.string.legacy_backup_file),
                     )
                 return@withContext restoreJson(file.readText(Charsets.UTF_8), sections)
             }
@@ -229,7 +226,7 @@ class BackupManager(
                         val changed = downloads.importAll(restored)
                         lines +=
                             AppStrings.get(
-                                R.string.s_downloaded_music_restored_library_entr,
+                                R.string.downloaded_music_restored,
                                 restored.size,
                                 changed,
                             )
@@ -246,13 +243,12 @@ class BackupManager(
                             )
                         game.restoreDataFiles(gameFolder)
                         val count = gameFolder.listFiles()?.size ?: 0
-                        lines +=
-                            AppStrings.get(R.string.s_game_data_top_level_items_restored, count)
+                        lines += AppStrings.get(R.string.game_data_top, count)
                     }
 
                     if (lines.isEmpty())
                         throw BackupException(
-                            AppStrings.get(R.string.s_the_selected_sections_are_not_in_this),
+                            AppStrings.get(R.string.sections_missing),
                         )
                     lines.joinToString("\n")
                 }
@@ -266,8 +262,7 @@ class BackupManager(
         val body =
             root.optJSONObject("sections") ?: throw BackupException("This file has no backup data")
         val lines = restoreJsonSections(body, sections)
-        if (lines.isEmpty())
-            throw BackupException(AppStrings.get(R.string.s_the_selected_sections_are_not_in_this))
+        if (lines.isEmpty()) throw BackupException(AppStrings.get(R.string.sections_missing))
         return lines.joinToString("\n")
     }
 
@@ -282,7 +277,7 @@ class BackupManager(
                     body.optJSONObject(section.key)?.let {
                         val values = decodeSettings(it)
                         settings.importPreferences(values)
-                        lines += AppStrings.get(R.string.s_settings_values_restored, values.size)
+                        lines += AppStrings.get(R.string.settings_values_restored, values.size)
                     }
                 }
 
@@ -292,7 +287,7 @@ class BackupManager(
                         val added = favorites.importAll(items)
                         lines +=
                             AppStrings.get(
-                                R.string.s_favorites_added_already_saved,
+                                R.string.favorites_added_already,
                                 added,
                                 items.size - added,
                             )
@@ -305,7 +300,7 @@ class BackupManager(
                         val changed = playlists.importAll(items)
                         lines +=
                             AppStrings.get(
-                                R.string.s_playlists_processed_changes,
+                                R.string.playlists_processed_changes,
                                 items.size,
                                 changed,
                             )
@@ -316,7 +311,7 @@ class BackupManager(
                     body.optJSONObject(section.key)?.let {
                         val data = decodeHistory(it)
                         val added = history.importAll(data)
-                        lines += AppStrings.get(R.string.s_history_plays_added, added)
+                        lines += AppStrings.get(R.string.history_plays_added, added)
                     }
                 }
 
@@ -362,20 +357,19 @@ class BackupManager(
                     }
             }
         }
-        if (counts.isEmpty())
-            throw BackupException(AppStrings.get(R.string.s_this_file_contains_no_recognised_data))
+        if (counts.isEmpty()) throw BackupException(AppStrings.get(R.string.no_data_in_file))
         return BackupInfo(root.optInt("version"), root.optLong("createdAt"), counts)
     }
 
     private fun parseRoot(json: String): JSONObject {
         if (json.length > MAX_LEGACY_CHARS)
-            throw BackupException(AppStrings.get(R.string.s_this_file_is_too_large_to_be_a_kozu_ba))
+            throw BackupException(AppStrings.get(R.string.file_too_large))
         val root =
             try {
                 JSONObject(json)
             } catch (error: JSONException) {
                 throw BackupException(
-                    AppStrings.get(R.string.s_this_is_not_a_valid_kozu_backup_file),
+                    AppStrings.get(R.string.not_valid_kozu_backup),
                 )
             }
         validateRoot(root)
@@ -387,7 +381,7 @@ class BackupManager(
             throw BackupException("This file was not created by Kozu")
         val version = root.optInt("version", 0)
         if (version < 1 || version > FORMAT_VERSION)
-            throw BackupException(AppStrings.get(R.string.s_unsupported_backup_version))
+            throw BackupException(AppStrings.get(R.string.unsupported_backup_version))
     }
 
     private fun encodeSettings(values: Map<String, Any>): JSONObject {
@@ -587,10 +581,10 @@ class BackupManager(
         val entry =
             zip.getEntry(MANIFEST_PATH)
                 ?: throw BackupException(
-                    AppStrings.get(R.string.s_this_archive_has_no_kozu_backup_manife),
+                    AppStrings.get(R.string.archive_no_kozu),
                 )
         if (entry.size > MAX_MANIFEST_BYTES.toLong())
-            throw BackupException(AppStrings.get(R.string.s_the_backup_manifest_is_too_large))
+            throw BackupException(AppStrings.get(R.string.backup_manifest_too))
         val bytes =
             zip.getInputStream(entry).use { input -> input.readBytesLimited(MAX_MANIFEST_BYTES) }
         return parseRoot(bytes.toString(Charsets.UTF_8))
@@ -604,7 +598,7 @@ class BackupManager(
     ): Long {
         destination.deleteRecursively()
         if (!destination.mkdirs() && !destination.isDirectory)
-            throw BackupException(AppStrings.get(R.string.s_could_not_prepare_the_restore_folder))
+            throw BackupException(AppStrings.get(R.string.not_prepare_restore))
         val rootPath = destination.canonicalPath + File.separator
         var extractedBytes = 0L
         val entries = zip.entries()
@@ -620,14 +614,14 @@ class BackupManager(
             if (entry.isDirectory) {
                 if (!target.exists() && !target.mkdirs())
                     throw BackupException(
-                        AppStrings.get(R.string.s_could_not_create_a_restore_folder),
+                        AppStrings.get(R.string.not_create_restore),
                     )
                 continue
             }
             target.parentFile?.let {
                 if (!it.exists() && !it.mkdirs())
                     throw BackupException(
-                        AppStrings.get(R.string.s_could_not_create_a_restore_folder),
+                        AppStrings.get(R.string.not_create_restore),
                     )
             }
             zip.getInputStream(entry).buffered().use { input ->
@@ -639,7 +633,7 @@ class BackupManager(
                         extractedBytes += count
                         if (extractedBytes > maximumBytes)
                             throw BackupException(
-                                AppStrings.get(R.string.s_the_backup_expands_beyond_the_allowed),
+                                AppStrings.get(R.string.backup_expands_beyond),
                             )
                         output.write(buffer, 0, count)
                     }
@@ -654,7 +648,7 @@ class BackupManager(
         if (
             normalized.startsWith('/') || normalized.split('/').any { it == ".." || it.isEmpty() }
         ) {
-            throw BackupException(AppStrings.get(R.string.s_the_backup_contains_an_unsafe_file_pat))
+            throw BackupException(AppStrings.get(R.string.backup_contains_unsafe))
         }
     }
 
@@ -662,10 +656,10 @@ class BackupManager(
         val parent =
             destination.parentFile
                 ?: throw BackupException(
-                    AppStrings.get(R.string.s_the_download_folder_is_unavailable),
+                    AppStrings.get(R.string.download_folder_unavailable),
                 )
         if (!parent.exists() && !parent.mkdirs())
-            throw BackupException(AppStrings.get(R.string.s_could_not_prepare_the_download_folder))
+            throw BackupException(AppStrings.get(R.string.not_prepare_download))
         val stamp = System.nanoTime()
         val staging = File(parent, ".${destination.name}.restore-$stamp")
         val previous = File(parent, ".${destination.name}.previous-$stamp")
@@ -677,13 +671,13 @@ class BackupManager(
             if (destination.exists()) {
                 if (!destination.renameTo(previous))
                     throw BackupException(
-                        AppStrings.get(R.string.s_could_not_replace_an_existing_download),
+                        AppStrings.get(R.string.not_replace_existing),
                     )
                 previousMoved = true
             }
             if (!staging.renameTo(destination))
                 throw BackupException(
-                    AppStrings.get(R.string.s_could_not_restore_a_downloaded_song),
+                    AppStrings.get(R.string.not_restore_downloaded),
                 )
             restoredInstalled = true
             previous.deleteRecursively()
@@ -692,7 +686,7 @@ class BackupManager(
             if (previousMoved && previous.exists() && !previous.renameTo(destination)) {
                 error.addSuppressed(
                     BackupException(
-                        AppStrings.get(R.string.s_could_not_roll_back_the_previous_downl),
+                        AppStrings.get(R.string.not_roll_back),
                     ),
                 )
             }
@@ -714,7 +708,7 @@ class BackupManager(
             val count = read(buffer)
             if (count < 0) break
             if (output.size() + count > maximum)
-                throw BackupException(AppStrings.get(R.string.s_the_backup_manifest_is_too_large))
+                throw BackupException(AppStrings.get(R.string.backup_manifest_too))
             output.write(buffer, 0, count)
         }
         return output.toByteArray()
@@ -747,7 +741,6 @@ class BackupManager(
                     "blur_player",
                     "show_file_info",
                     "compact_navigation",
-                    "show_mix_card",
                     "keep_playing_after_close",
                     "resume_on_headset",
                     "pause_on_headset_disconnect",
@@ -766,7 +759,6 @@ class BackupManager(
                     "double_tap_search",
                     "prefer_unicode",
                     "show_mapper",
-                    "auto_sync_library",
                     "auto_clean_cache",
                     "auto_update_check",
                     "lazer_replace_existing",
@@ -784,7 +776,6 @@ class BackupManager(
                     "virtualizer",
                     "loudness",
                     "top_size",
-                    "mix_size",
                     "proxy_port",
                     "download_limit_mb",
                     "local_min_duration_sec",

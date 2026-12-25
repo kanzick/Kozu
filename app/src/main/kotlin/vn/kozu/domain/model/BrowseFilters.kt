@@ -9,7 +9,7 @@ enum class BrowseStatus(
     val apiValue: String?,
     val requiresLogin: Boolean = false,
 ) {
-    HAS_LEADERBOARD(R.string.browse_status_has_leaderboard, null),
+    HAS_LEADERBOARD(R.string.browse_status_leaderboard, null),
     RANKED(R.string.browse_status_ranked, "ranked"),
     QUALIFIED(R.string.browse_status_qualified, "qualified"),
     LOVED(R.string.browse_status_loved, "loved"),
@@ -108,7 +108,7 @@ enum class BrowseGeneral(
     CONVERTS("converts", R.string.browse_general_converts),
     FOLLOWS("follows", R.string.browse_general_follows, requiresLogin = true),
     SPOTLIGHTS("spotlights", R.string.browse_general_spotlights),
-    FEATURED_ARTISTS("featured_artists", R.string.browse_general_featured_artists);
+    FEATURED_ARTISTS("featured_artists", R.string.browse_general_featured);
 
     val label: String
         get() = AppStrings.get(labelRes)
@@ -149,7 +149,7 @@ enum class BrowseSortField(
 ) {
     TITLE("title", R.string.browse_sort_field_title),
     ARTIST("artist", R.string.browse_sort_field_artist),
-    DIFFICULTY("difficulty", R.string.browse_sort_field_difficulty),
+    DIFFICULTY("difficulty", R.string.browse_sort_field),
     RANKED("ranked", R.string.browse_sort_field_ranked),
     RATING("rating", R.string.browse_sort_field_rating),
     PLAYS("plays", R.string.browse_sort_field_plays),

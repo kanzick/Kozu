@@ -59,6 +59,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -66,6 +67,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.DragIndicator
+import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Folder
@@ -77,10 +79,8 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Draw
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shuffle
@@ -94,7 +94,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -149,21 +148,23 @@ import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.GlassModalBottomSheet
+import vn.kozu.ui.components.HeaderControlSize
+import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.MosaicCover
 import vn.kozu.ui.components.NamePlaylistDialog
-import vn.kozu.ui.components.NewsAction
 import vn.kozu.ui.components.RefreshIndicator
-import vn.kozu.ui.components.SettingsAction
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.glassSurface
+import vn.kozu.ui.components.headerTitleStyle
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.popupContainerColor
@@ -171,7 +172,6 @@ import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.sheetContentMaxHeight
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.settings.formatBytes
 import vn.kozu.ui.theme.Cookies
 import vn.kozu.ui.theme.Motion
@@ -434,8 +434,7 @@ fun LibraryScreen(
                                             emptyTitle = stringResource(R.string.nothing_liked_yet),
                                             emptyMessage =
                                                 stringResource(
-                                                    R.string
-                                                        .tap_the_heart_on_any_song_and_it_will_live_here,
+                                                    R.string.empty_liked_hint,
                                                 ),
                                             onReorder = { ids ->
                                                 viewModel.reorderTracks(LibraryTab.LIKED, ids)
@@ -455,8 +454,7 @@ fun LibraryScreen(
                                                 stringResource(R.string.no_songs_played_yet),
                                             emptyMessage =
                                                 stringResource(
-                                                    R.string
-                                                        .everything_you_listen_to_will_be_collected_here,
+                                                    R.string.empty_history_hint,
                                                 ),
                                             onReorder = { ids ->
                                                 viewModel.reorderTracks(LibraryTab.SONGS, ids)
@@ -469,7 +467,6 @@ fun LibraryScreen(
                                             playlists = ui.playlists,
                                             bottomPadding = bottomPadding,
                                             onOpen = viewModel::openPlaylist,
-                                            onCreate = { showCreate = true },
                                         )
                                     }
 
@@ -651,8 +648,7 @@ private fun LibraryHeader(
                 )
             }
         }
-        NewsAction(onOpenNews)
-        SettingsAction(onOpenSettings)
+        HeaderMenu(onOpenNews, onOpenSettings)
     }
 }
 
@@ -693,13 +689,14 @@ private fun SplitTitle(tab: LibraryTab, sheetOpen: Boolean, onClick: () -> Unit)
                 topEnd = titleInner,
                 bottomEnd = titleInner,
             )
-        Surface(
+        androidx.compose.material3.Surface(
             onClick = onClick,
             interactionSource = titleSource,
             shape = titleShape,
             color = glassFill(container),
             contentColor = content,
-            modifier = Modifier.heightIn(min = 52.dp).animateContentSize().glassSurface(titleShape),
+            modifier =
+                Modifier.height(HeaderControlSize).animateContentSize().glassSurface(titleShape),
         ) {
             AnimatedContent(
                 targetState = tab,
@@ -722,7 +719,7 @@ private fun SplitTitle(tab: LibraryTab, sheetOpen: Boolean, onClick: () -> Unit)
                     )
                     FitText(
                         stringResource(current.labelRes),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = headerTitleStyle(),
                         color = content,
                         minScale = 0.7f,
                     )
@@ -736,13 +733,13 @@ private fun SplitTitle(tab: LibraryTab, sheetOpen: Boolean, onClick: () -> Unit)
                 topEnd = 28.dp,
                 bottomEnd = 28.dp,
             )
-        Surface(
+        androidx.compose.material3.Surface(
             onClick = onClick,
             interactionSource = chevronSource,
             shape = chevronShape,
             color = glassFill(container),
             contentColor = content,
-            modifier = Modifier.size(width = 52.dp, height = 52.dp).glassSurface(chevronShape),
+            modifier = Modifier.size(HeaderControlSize).glassSurface(chevronShape),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -1136,7 +1133,7 @@ internal fun PillButton(
     compact: Boolean = false,
 ) {
     val pillShape = RoundedCornerShape(24.dp)
-    Surface(
+    androidx.compose.material3.Surface(
         modifier = Modifier.bounceClick(onClick = onClick).glassSurface(pillShape),
         shape = pillShape,
         color = glassFill(container),
@@ -1243,7 +1240,7 @@ private fun SortSheet(
                 }
             } else {
                 Text(
-                    stringResource(R.string.drag_songs_to_set_your_own_order),
+                    stringResource(R.string.drag_to_order),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1325,7 +1322,7 @@ private fun LibraryTabsSheet(
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
-                    stringResource(R.string.choose_a_tab_or_change_its_order),
+                    stringResource(R.string.choose_tab_change),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1477,7 +1474,7 @@ private fun ReorderLibraryTabsSheet(
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
-                    stringResource(R.string.drag_a_tab_to_change_its_order),
+                    stringResource(R.string.drag_tab_change),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1567,7 +1564,7 @@ private fun ReorderLibraryTabsSheet(
             containerColor = popupContainerColor(),
             onDismissRequest = { confirmReset = false },
             title = { Text(stringResource(R.string.reset_order)) },
-            text = { Text(stringResource(R.string.reset_tab_order_to_the_default)) },
+            text = { Text(stringResource(R.string.reset_tab_order_default)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -1630,7 +1627,7 @@ private fun LibraryTabTiles(
                     label = "tileCorner",
                 )
             val tileShape = RoundedCornerShape(corner)
-            Surface(
+            androidx.compose.material3.Surface(
                 modifier =
                     Modifier.bounceClick(onClick = { onSelect(tab) }).glassSurface(tileShape),
                 shape = tileShape,
@@ -1774,7 +1771,7 @@ private fun TrackCollection(
             )
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
+            modifier = Modifier.fillMaxSize().scrollMotionBlur(),
             contentPadding =
                 PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(if (compactRows) 4.dp else 10.dp),
@@ -1837,18 +1834,14 @@ private fun PlaylistGrid(
     playlists: List<Playlist>,
     bottomPadding: Dp,
     onOpen: (String) -> Unit,
-    onCreate: () -> Unit,
 ) {
     if (playlists.isEmpty()) {
         RefreshableEmptyState(
             icon = Icons.AutoMirrored.Rounded.QueueMusic,
             title = stringResource(R.string.no_playlists_yet),
-            message = stringResource(R.string.create_a_playlist_then_add_beatmaps_from_the_track_m),
+            message = stringResource(R.string.create_playlist_add),
             shape = Cookies.Bold6,
             modifier = Modifier.padding(top = 32.dp),
-            action = {
-                PillButton(Icons.Rounded.Add, stringResource(R.string.new_playlist), onCreate)
-            },
         )
         return
     }
@@ -2025,8 +2018,7 @@ private fun PlaylistDetail(
             RefreshableEmptyState(
                 icon = Icons.AutoMirrored.Rounded.QueueMusic,
                 title = stringResource(R.string.empty_playlist),
-                message =
-                    stringResource(R.string.use_the_menu_on_any_song_and_choose_add_to_playlist),
+                message = stringResource(R.string.add_from_menu_hint),
                 shape = Cookies.Flower8,
                 modifier = Modifier.padding(top = 24.dp),
             )
@@ -2176,7 +2168,7 @@ private fun DownloadsPane(
         RefreshableEmptyState(
             icon = Icons.Rounded.Download,
             title = stringResource(R.string.nothing_offline_yet),
-            message = stringResource(R.string.download_songs_from_the_menu_to_play_them_without_in),
+            message = stringResource(R.string.download_songs_menu),
             shape = Cookies.Clover4,
             modifier = Modifier.padding(top = 32.dp),
         )
@@ -2202,7 +2194,7 @@ private fun DownloadsPane(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().softTopEdge(listState).scrollMotionBlur(),
+        modifier = Modifier.fillMaxSize().scrollMotionBlur(),
         contentPadding =
             PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -2432,7 +2424,7 @@ private fun LocalScanningPanel(progress: LocalScanProgress) {
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                stringResource(R.string.local_scanning_description),
+                stringResource(R.string.local_scanning_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,

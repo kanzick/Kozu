@@ -53,7 +53,6 @@ import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshBox
 import vn.kozu.ui.components.TrackRow
-import vn.kozu.ui.components.softTopEdge
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.ActiveFilterChips
 import vn.kozu.ui.explore.BrowseFilterSheet
@@ -138,7 +137,7 @@ fun PersonScreen(
                         message =
                             ui.error?.let { it + "\n" + AppStrings.get(R.string.pull_to_retry) }
                                 ?: AppStrings.get(
-                                    R.string.s_nothing_in_the_catalog_is_credited_to,
+                                    R.string.nothing_catalog_credited,
                                     name,
                                 ),
                     )
@@ -147,8 +146,7 @@ fun PersonScreen(
                 else -> {
                     LazyColumn(
                         state = listState,
-                        modifier =
-                            Modifier.fillMaxSize().navigationBarsPadding().softTopEdge(listState),
+                        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                         contentPadding =
                             androidx.compose.foundation.layout.PaddingValues(
                                 start = 20.dp,

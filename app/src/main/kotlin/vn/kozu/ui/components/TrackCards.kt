@@ -91,7 +91,7 @@ fun CoverCard(
                         Icon(
                             imageVector =
                                 playbackIconVector(LocalAppSettings.current.playbackIcon, false),
-                            contentDescription = AppStrings.get(R.string.s_play, beatmap.title),
+                            contentDescription = AppStrings.get(R.string.play_2, beatmap.title),
                             tint = MaterialTheme.colorScheme.onPrimary,
                         )
                     }

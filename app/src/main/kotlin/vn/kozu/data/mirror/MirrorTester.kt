@@ -49,21 +49,21 @@ class MirrorTester(
                         206 -> {
                             reachable = true
                             range = true
-                            note = AppStrings.get(R.string.s_download_ok_partial_streaming_supporte)
+                            note = AppStrings.get(R.string.download_ok_partial)
                         }
 
                         200 -> {
                             reachable = true
-                            note = AppStrings.get(R.string.s_download_ok_no_partial_streaming)
+                            note = AppStrings.get(R.string.download_no_streaming)
                         }
 
                         else -> {
-                            note = AppStrings.get(R.string.s_http, response.code)
+                            note = AppStrings.get(R.string.http, response.code)
                         }
                     }
                 }
             } catch (e: IOException) {
-                note = e.message ?: AppStrings.get(R.string.s_unreachable)
+                note = e.message ?: AppStrings.get(R.string.unreachable)
             }
             val previewOk =
                 mirror.previewFor(Mirrors.PROBE_SET_ID)?.let {

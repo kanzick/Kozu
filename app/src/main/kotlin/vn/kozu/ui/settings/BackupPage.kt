@@ -1,6 +1,5 @@
 package vn.kozu.ui.settings
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -44,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -88,6 +86,7 @@ import vn.kozu.ui.components.ActionSheet
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 
@@ -168,19 +167,19 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                             val stream =
                                 context.contentResolver.openOutputStream(uri, "wt")
                                     ?: throw IOException(
-                                        AppStrings.get(R.string.s_could_not_open_the_selected_file),
+                                        AppStrings.get(R.string.not_open_selected),
                                     )
                             stream.use { backup.create(pending, it) }
                         }
                         BackupOutcome(
                             true,
                             AppStrings.get(
-                                R.string.s_backup_saved_with,
+                                R.string.backup_saved,
                                 pending.joinToString { it.label.lowercase() },
                             ),
                         )
                     } catch (e: Exception) {
-                        failure(e, R.string.err_could_not_save_backup)
+                        failure(e, R.string.err_not_save)
                     }
                 busy = false
             }
@@ -212,7 +211,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     val stream =
                         context.contentResolver.openInputStream(uri)
                             ?: throw IOException(
-                                AppStrings.get(R.string.s_could_not_open_the_selected_file),
+                                AppStrings.get(R.string.not_open_selected),
                             )
                     stream.use { input ->
                         temp.outputStream().buffered().use { output ->
@@ -224,7 +223,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                 total += count
                                 if (total > MAX_BACKUP_ARCHIVE_BYTES) {
                                     throw IOException(
-                                        AppStrings.get(R.string.s_the_backup_archive_is_too_large),
+                                        AppStrings.get(R.string.backup_archive_too),
                                     )
                                 }
                                 output.write(buffer, 0, count)
@@ -261,7 +260,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                     it.readBytes().toString(Charsets.UTF_8)
                                 }
                                     ?: throw IOException(
-                                        AppStrings.get(R.string.s_could_not_open_the_selected_file),
+                                        AppStrings.get(R.string.not_open_selected),
                                     )
                             label to body
                         }
@@ -321,12 +320,12 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                 it.write(data.toByteArray(Charsets.UTF_8))
                             }
                                 ?: throw IOException(
-                                    AppStrings.get(R.string.s_could_not_open_the_selected_file),
+                                    AppStrings.get(R.string.not_open_selected),
                                 )
                         }
                         BackupOutcome(true, AppStrings.get(R.string.export_playlists_done))
                     } catch (e: Exception) {
-                        failure(e, R.string.err_could_not_save_backup)
+                        failure(e, R.string.err_not_save)
                     }
                 busy = false
             }
@@ -335,15 +334,18 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val consentLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             result ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                scope.launch {
-                    val auth = drive.authorize()
-                    if (auth is DriveAuth.Granted) {
+            scope.launch {
+                when (val auth = drive.complete(result.data)) {
+                    is DriveAuth.Granted -> {
                         viewModel.save {
                             setDriveAccount(auth.email ?: AppStrings.get(R.string.drive_connected))
                         }
                         driveTick++
                     }
+
+                    is DriveAuth.Failed -> outcome = BackupOutcome(false, auth.message)
+
+                    is DriveAuth.NeedsConsent -> Unit
                 }
             }
         }
@@ -397,13 +399,12 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                             val stamp =
                                 SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(Date())
                             drive.upload(token, temp, "${DriveBackup.FILE_PREFIX}-$stamp.zip")
-                            viewModel.save { setLastDriveBackup(System.currentTimeMillis()) }
                             driveTick++
                             BackupOutcome(true, AppStrings.get(R.string.drive_backup_done))
                         }
                     }
                 } catch (e: Exception) {
-                    failure(e, R.string.err_could_not_save_backup)
+                    failure(e, R.string.err_not_save)
                 } finally {
                     temp.delete()
                 }
@@ -435,7 +436,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         onFailure = {
                             failure(
                                 (it as? Exception) ?: Exception(it),
-                                R.string.err_could_not_save_backup,
+                                R.string.err_not_save,
                             )
                         },
                     )
@@ -445,7 +446,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     val reveal = rememberHubRevealState()
     val pageTitle = stringResource(R.string.backup_and_restore_text)
-    val workingLabel = stringResource(R.string.s_working)
+    val workingLabel = stringResource(R.string.working)
     val scheduleLabels =
         BackupSchedule.entries.associateWith { entry ->
             when (entry) {
@@ -623,7 +624,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 subtitle =
                     when {
                         !driveConnected -> stringResource(R.string.drive_description)
-                        !driveLoaded -> stringResource(R.string.s_working)
+                        !driveLoaded -> stringResource(R.string.working)
                         driveInfo != null ->
                             stringResource(
                                 R.string.drive_last_backup_value,
@@ -863,7 +864,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         BackupPicker.Create -> {
             SectionSheet(
                 title = AppStrings.get(R.string.create_backup),
-                confirm = AppStrings.get(R.string.s_choose_file),
+                confirm = AppStrings.get(R.string.choose_file),
                 available = BackupSection.entries,
                 counts = emptyMap(),
                 onConfirm = { selected ->
@@ -879,12 +880,12 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         is BackupPicker.Restore -> {
             SectionSheet(
                 title = AppStrings.get(R.string.restore_backup),
-                confirm = AppStrings.get(R.string.s_restore),
+                confirm = AppStrings.get(R.string.restore),
                 available = BackupSection.entries.filter { it in current.info.sections },
                 counts = current.info.counts,
                 subtitle =
                     if (current.info.createdAt > 0L)
-                        AppStrings.get(R.string.s_created, formatDateTime(current.info.createdAt))
+                        AppStrings.get(R.string.created, formatDateTime(current.info.createdAt))
                     else null,
                 onConfirm = { selected ->
                     picker = null
@@ -895,7 +896,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                 try {
                                     BackupOutcome(true, backup.restore(current.file, selected))
                                 } catch (e: Exception) {
-                                    failure(e, R.string.err_restore_failed_detail)
+                                    failure(e, R.string.err_restore_failed)
                                 }
                         } finally {
                             current.file.delete()

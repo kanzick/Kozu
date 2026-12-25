@@ -1,18 +1,5 @@
 package vn.kozu.ui.settings
 
-import androidx.compose.ui.draw.clip
-import kotlin.math.roundToInt
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import vn.kozu.ui.components.Surface
-import vn.kozu.ui.components.BeatmapArt
-import vn.kozu.ui.components.bounceClick
-import vn.kozu.domain.model.Beatmap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +11,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,15 +27,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import vn.kozu.R
+import vn.kozu.domain.model.Beatmap
+import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.LocalTrackActions
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.TrackRow
+import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.theme.Motion
 import vn.kozu.util.AppStrings
 import vn.kozu.util.formatDuration
@@ -59,7 +59,7 @@ fun StatsPage(
 
     val periodTitle = stringResource(R.string.period)
     val topSongsTitle = stringResource(R.string.top_songs)
-    val emptyLabel = stringResource(R.string.nothing_to_show_yet_listen_to_a_few_songs_and_your_t)
+    val emptyLabel = stringResource(R.string.nothing_show_yet)
 
     SettingsScaffold(title = stringResource(R.string.listening_stats_text), onBack = onBack) {
         SettingsSection(title = null) {
@@ -81,9 +81,13 @@ fun StatsPage(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatsMiniTile(AppStrings.get(R.string.plays), formatInt(stats.plays), Modifier.weight(1f))
                 StatsMiniTile(
-                    AppStrings.get(R.string.s_active_days),
+                    AppStrings.get(R.string.plays),
+                    formatInt(stats.plays),
+                    Modifier.weight(1f),
+                )
+                StatsMiniTile(
+                    AppStrings.get(R.string.active_days),
                     stats.activeDays.toString(),
                     Modifier.weight(1f),
                 )
@@ -101,7 +105,11 @@ fun StatsPage(
                 )
             }
             stats.topArtists.firstOrNull()?.let { (name, count) ->
-                FavouriteArtistCard(name, count, stats.topTracks.firstOrNull { it.first.artist == name }?.first)
+                FavouriteArtistCard(
+                    name,
+                    count,
+                    stats.topTracks.firstOrNull { it.first.artist == name }?.first,
+                )
             }
             stats.topTracks.firstOrNull()?.let { (beatmap, count) ->
                 FavouriteSongCard(beatmap, count) { actions.play(listOf(beatmap), 0) }
@@ -160,9 +168,9 @@ fun StatsPage(
         }
 
         Spacer(Modifier.height(22.dp))
-        RankedList(AppStrings.get(R.string.s_top_artists), stats.topArtists)
+        RankedList(AppStrings.get(R.string.top_artists), stats.topArtists)
         Spacer(Modifier.height(22.dp))
-        RankedList(AppStrings.get(R.string.s_top_mappers), stats.topMappers)
+        RankedList(AppStrings.get(R.string.top_mappers), stats.topMappers)
     }
 }
 
@@ -264,7 +272,11 @@ private fun StatsMiniTile(label: String, value: String, modifier: Modifier) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(
+                value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,
@@ -350,7 +362,9 @@ private fun FavouriteSongCard(beatmap: Beatmap, count: Int, onPlay: () -> Unit) 
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    beatmap.artist + " · " + pluralStringResource(R.plurals.play_count, count, count),
+                    beatmap.artist +
+                        " · " +
+                        pluralStringResource(R.plurals.play_count, count, count),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -363,7 +377,10 @@ private fun FavouriteSongCard(beatmap: Beatmap, count: Int, onPlay: () -> Unit) 
                 contentColor = colors.onPrimary,
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.play))
+                    Icon(
+                        Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(R.string.play),
+                    )
                 }
             }
         }
@@ -373,7 +390,14 @@ private fun FavouriteSongCard(beatmap: Beatmap, count: Int, onPlay: () -> Unit) 
 @Composable
 private fun ArtistBreakdownCard(artists: List<Pair<String, Int>>) {
     val colors = MaterialTheme.colorScheme
-    val palette = listOf(colors.primary, colors.secondary, colors.tertiary, colors.primaryContainer, colors.secondaryContainer)
+    val palette =
+        listOf(
+            colors.primary,
+            colors.secondary,
+            colors.tertiary,
+            colors.primaryContainer,
+            colors.secondaryContainer,
+        )
     val top = artists.take(5)
     val total = artists.sumOf { it.second }.coerceAtLeast(1)
     Surface(

@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Icon
@@ -33,8 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import vn.kozu.R
 import vn.kozu.data.mirror.MirrorTestResult
 import vn.kozu.domain.model.Mirror
@@ -45,78 +42,34 @@ import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 
 @Composable
-fun SourcesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun AudioSourcesSection(viewModel: SettingsViewModel) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val results by viewModel.mirrorResults.collectAsStateWithLifecycle()
-    val testing by viewModel.testing.collectAsStateWithLifecycle()
-    val official by viewModel.officialPreview.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
 
     val mirrors = Mirrors.builtIn + settings.customMirrors
-    val findsAudioTitle = stringResource(R.string.how_kozu_finds_audio)
-    val findsAudioDesc = stringResource(R.string.full_song_mode_description)
-    val testLabel =
-        if (testing) stringResource(R.string.settings_testing)
-        else stringResource(R.string.settings_test_sources)
-    val reachableLabel = stringResource(R.string.osu_preview_reachable)
-    val unreachableLabel = stringResource(R.string.osu_preview_unreachable)
-    val addTitle = stringResource(R.string.settings_add_custom_mirror)
-    val addDesc = stringResource(R.string.settings_use_id_where_the_beatmapset_id_goes)
+    val addTitle = stringResource(R.string.add_custom_mirror)
+    val addDesc = stringResource(R.string.use_id_where)
 
-    SettingsScaffold(
-        title = stringResource(R.string.sources),
-        onBack = onBack,
-        onRefresh = {
-            viewModel.testMirrors()
-            delay(150)
-            viewModel.testing.first { !it }
-        },
-    ) {
-        SettingsSection(title = null) {
-            entry(
-                icon = Icons.Rounded.Cloud,
-                title = findsAudioTitle,
-                description = findsAudioDesc,
-                onClick = { if (!testing) viewModel.testMirrors() },
-                pill = testLabel,
-                pillEnabled = !testing,
-                content =
-                    if (official != null) {
-                        {
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = if (official == true) reachableLabel else unreachableLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color =
-                                    if (official == true) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-            )
-        }
-        SettingsSection(title = stringResource(R.string.mirrors)) {
-            mirrors.forEach { mirror ->
-                custom {
-                    MirrorEntry(
-                        mirror = mirror,
-                        enabled = mirror.id !in settings.disabledMirrors,
-                        result = results[mirror.id],
-                        onToggle = { viewModel.setMirrorEnabled(mirror.id, it) },
-                        onRemove =
-                            if (mirror.builtIn) null else ({ viewModel.removeMirror(mirror.id) }),
-                    )
-                }
+    SettingsSection(title = stringResource(R.string.audio_sources)) {
+        mirrors.forEach { mirror ->
+            custom {
+                MirrorEntry(
+                    mirror = mirror,
+                    enabled = mirror.id !in settings.disabledMirrors,
+                    result = results[mirror.id],
+                    onToggle = { viewModel.setMirrorEnabled(mirror.id, it) },
+                    onRemove =
+                        if (mirror.builtIn) null else ({ viewModel.removeMirror(mirror.id) }),
+                )
             }
-            entry(
-                icon = Icons.Rounded.Add,
-                title = addTitle,
-                description = addDesc,
-                onClick = { showAdd = true },
-            )
         }
+        entry(
+            icon = Icons.Rounded.Add,
+            title = addTitle,
+            description = addDesc,
+            onClick = { showAdd = true },
+        )
     }
 
     if (showAdd) {

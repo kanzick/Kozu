@@ -110,6 +110,14 @@ interface OsuApi {
         @Path("id") id: Long,
     ): BeatmapsetDto
 
+    @GET("rooms")
+    suspend fun rooms(
+        @Header("Authorization") authorization: String,
+        @Query("category") category: String = "daily_challenge",
+        @Query("type_group") typeGroup: String = "playlists",
+        @Query("mode") mode: String = "active",
+    ): List<RoomDto>
+
     @GET("beatmapsets/search")
     suspend fun searchBeatmapsets(
         @Header("Authorization") authorization: String,

@@ -66,7 +66,7 @@ class HitSoundPlayer {
             }
             if (withTimeoutOrNull(5000) { signal.await() } == null) {
                 throw IllegalStateException(
-                    AppStrings.get(R.string.s_timed_out_while_loading_gameplay_hit_s),
+                    AppStrings.get(R.string.timed_out_loading),
                 )
             }
         }

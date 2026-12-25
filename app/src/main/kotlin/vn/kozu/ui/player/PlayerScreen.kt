@@ -37,6 +37,7 @@ import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
 import vn.kozu.domain.model.isLocal
+import vn.kozu.player.AutoplayMix
 import vn.kozu.player.PlaybackState
 import vn.kozu.player.SleepTimer
 import vn.kozu.ui.components.LocalAppSettings
@@ -76,6 +77,9 @@ fun PlayerScreen(
     onMoveQueueItem: (from: Int, to: Int) -> Unit = { _, _ -> },
     onSaveAsPlaylist: (List<Beatmap>) -> Unit = {},
     onToggleAutoplay: () -> Unit = {},
+    autoplayMix: StateFlow<AutoplayMix>,
+    autoplayLoading: StateFlow<Boolean>,
+    onAutoplayMix: (AutoplayMix) -> Unit,
 ) {
     var showQueue by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
@@ -104,7 +108,11 @@ fun PlayerScreen(
 
     Box(
         modifier =
-            modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) { detectTapGestures {} },
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .tonalBackdrop()
+                .pointerInput(Unit) { detectTapGestures {} },
     ) {
         if (!design.drawsOwnBackground()) {
             if (blurRadius > 0) {
@@ -158,7 +166,7 @@ fun PlayerScreen(
             val playerArtShape = effectiveShape.toShape(RoundedCornerShape(24.dp))
             val queueLabel =
                 if (state.queue.size > 1)
-                    AppStrings.get(R.string.s_of, state.queueIndex + 1, state.queue.size)
+                    AppStrings.get(R.string.of, state.queueIndex + 1, state.queue.size)
                 else null
 
             val ui =
@@ -169,6 +177,7 @@ fun PlayerScreen(
                     mapper = beatmap.mapper,
                     queueLabel = queueLabel,
                     isPlaying = state.isPlaying,
+                    isBuffering = state.isBuffering,
                     isFavorite = isFavorite,
                     shuffle = state.shuffle,
                     repeat = state.repeat,
@@ -233,6 +242,9 @@ fun PlayerScreen(
             onShuffle = onShuffle,
             onRepeat = onRepeat,
             onToggleAutoplay = onToggleAutoplay,
+            autoplayMix = autoplayMix.collectAsStateWithLifecycle().value,
+            autoplayLoading = autoplayLoading.collectAsStateWithLifecycle().value,
+            onAutoplayMix = onAutoplayMix,
             onFavorite = onFavorite,
             onClear = onClearQueue,
             onMove = onMoveQueueItem,

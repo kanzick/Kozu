@@ -49,7 +49,7 @@ fun ActionSheet(title: String?, actions: List<SheetItem>, onDismiss: () -> Unit)
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     val dismiss: () -> Unit = {
-        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+        val _ = scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -88,6 +88,8 @@ fun ActionSheet(title: String?, actions: List<SheetItem>, onDismiss: () -> Unit)
             ) {
                 actions.forEachIndexed { index, action ->
                     val tint = if (action.destructive) scheme.error else scheme.onSurface
+                    val rowShapes =
+                        ListItemDefaults.segmentedShapes(index = index, count = actions.size)
                     SegmentedListItem(
                         selected = action.selected,
                         onClick = {
@@ -95,14 +97,25 @@ fun ActionSheet(title: String?, actions: List<SheetItem>, onDismiss: () -> Unit)
                             dismiss()
                         },
                         enabled = action.enabled,
-                        shapes =
-                            ListItemDefaults.segmentedShapes(index = index, count = actions.size),
+                        shapes = rowShapes,
+                        modifier = Modifier.sheetRowGlass(rowShapes.shape, action.selected),
                         colors =
                             ListItemDefaults.segmentedColors(
-                                containerColor = scheme.surfaceContainerHigh,
+                                containerColor =
+                                    sheetRowContainer(false, scheme.surfaceContainerHigh),
                                 contentColor = tint,
-                                selectedContainerColor = scheme.secondaryContainer,
-                                selectedContentColor = scheme.onSecondaryContainer,
+                                selectedContainerColor =
+                                    sheetRowContainer(
+                                        true,
+                                        scheme.surfaceContainerHigh,
+                                        scheme.secondaryContainer,
+                                    ),
+                                selectedContentColor =
+                                    sheetRowContent(
+                                        true,
+                                        scheme.onSurface,
+                                        scheme.onSecondaryContainer,
+                                    ),
                             ),
                         leadingContent =
                             action.icon?.let { vector ->

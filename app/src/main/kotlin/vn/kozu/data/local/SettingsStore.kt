@@ -24,11 +24,12 @@ import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkQuality
 import vn.kozu.domain.model.BackupSchedule
 import vn.kozu.domain.model.CrossfadeDuration
+import vn.kozu.domain.model.DefaultGlassTint
 import vn.kozu.domain.model.ImportSource
 import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
+import vn.kozu.domain.model.LiquidGlassSupported
 import vn.kozu.domain.model.Mirror
-import vn.kozu.domain.model.MixSize
 import vn.kozu.domain.model.ModeFilter
 import vn.kozu.domain.model.MotionBlurLevel
 import vn.kozu.domain.model.NavigationStyle
@@ -45,7 +46,6 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UpdateChannel
-import vn.kozu.domain.model.YourMixStyle
 
 class SettingsStore(context: Context) {
     private val appContext = context.applicationContext
@@ -96,7 +96,7 @@ class SettingsStore(context: Context) {
         get() = StartTab.fromKey(prefsCache.getString("start_tab", StartTab.HOME.key))
 
     val cachedAppFont: AppFont
-        get() = AppFont.fromKey(prefsCache.getString("app_font", AppFont.COMFORTAA.key))
+        get() = AppFont.fromKey(prefsCache.getString("app_font", AppFont.GOOGLE_SANS.key))
 
     val cachedAppearance: AppearancePrefs
         get() = AppearancePrefs.fromJson(prefsCache.getString("appearance_json", null))
@@ -109,7 +109,7 @@ class SettingsStore(context: Context) {
         get() = prefsCache.getBoolean("performance_mode", false)
 
     val cachedLiquidGlass: Boolean
-        get() = prefsCache.getBoolean("liquid_glass", false)
+        get() = prefsCache.getBoolean("liquid_glass", LiquidGlassSupported)
 
     private object Keys {
         val theme = stringPreferencesKey("theme_mode")
@@ -120,7 +120,6 @@ class SettingsStore(context: Context) {
         val artworkColors = booleanPreferencesKey("artwork_colors")
         val accent = stringPreferencesKey("accent")
         val themePreset = stringPreferencesKey("theme_preset")
-        val displayName = stringPreferencesKey("display_name")
         val clientId = stringPreferencesKey("osu_client_id")
         val clientSecret = stringPreferencesKey("osu_client_secret")
         val recentSearches = stringPreferencesKey("recent_searches")
@@ -140,6 +139,8 @@ class SettingsStore(context: Context) {
         val statusFilter = stringPreferencesKey("status_filter")
         val lastSync = longPreferencesKey("last_sync_at")
         val appFont = stringPreferencesKey("app_font")
+        val customFontName = stringPreferencesKey("custom_font_name")
+        val customFontStamp = longPreferencesKey("custom_font_stamp")
         val libraryNavigationMode = stringPreferencesKey("library_navigation_mode")
         val libraryDensity = stringPreferencesKey("library_density")
         val libraryGrid = booleanPreferencesKey("library_grid")
@@ -151,10 +152,10 @@ class SettingsStore(context: Context) {
         val glassLens = intPreferencesKey("glass_lens")
         val glassTint = intPreferencesKey("glass_tint")
         val glassVibrancy = intPreferencesKey("glass_vibrancy")
-        val glassDispersion = booleanPreferencesKey("glass_dispersion")
         val glassNav = booleanPreferencesKey("glass_nav")
         val glassMini = booleanPreferencesKey("glass_mini")
         val glassPopups = booleanPreferencesKey("glass_popups")
+        val glassApp = booleanPreferencesKey("glass_app")
         val pauseListenHistory = booleanPreferencesKey("pause_listen_history")
         val pauseSearchHistory = booleanPreferencesKey("pause_search_history")
         val disableScreenshot = booleanPreferencesKey("disable_screenshot")
@@ -163,8 +164,6 @@ class SettingsStore(context: Context) {
         val showFileInfo = booleanPreferencesKey("show_file_info")
         val compactNavigation = booleanPreferencesKey("compact_navigation")
         val navCornerRadius = intPreferencesKey("nav_corner_radius")
-        val showMixCard = booleanPreferencesKey("show_mix_card")
-        val mixSize = intPreferencesKey("mix_size")
         val artworkQualityWifi = stringPreferencesKey("artwork_quality_wifi")
         val artworkQualityMobile = stringPreferencesKey("artwork_quality_mobile")
         val imageCacheMb = intPreferencesKey("image_cache_mb")
@@ -192,7 +191,6 @@ class SettingsStore(context: Context) {
         val showMapper = booleanPreferencesKey("show_mapper")
         val quickPicksSource = stringPreferencesKey("quick_picks_source")
         val quickPicksLayout = stringPreferencesKey("quick_picks_layout")
-        val yourMixStyle = stringPreferencesKey("your_mix_style")
         val motionBlur = stringPreferencesKey("motion_blur")
         val topSize = intPreferencesKey("top_size")
         val proxyType = stringPreferencesKey("proxy_type")
@@ -200,7 +198,6 @@ class SettingsStore(context: Context) {
         val proxyPort = intPreferencesKey("proxy_port")
         val proxyUser = stringPreferencesKey("proxy_user")
         val proxyPass = stringPreferencesKey("proxy_pass")
-        val autoSyncLibrary = booleanPreferencesKey("auto_sync_library")
         val downloadLimitMb = intPreferencesKey("download_limit_mb")
         val autoCleanCache = booleanPreferencesKey("auto_clean_cache")
         val showQuickPicks = booleanPreferencesKey("show_quick_picks")
@@ -221,7 +218,6 @@ class SettingsStore(context: Context) {
         val lastScheduledBackup = longPreferencesKey("last_scheduled_backup")
         val driveAccount = stringPreferencesKey("drive_account")
         val driveWifiOnly = booleanPreferencesKey("drive_wifi_only")
-        val lastDriveBackup = longPreferencesKey("last_drive_backup")
         val importSource = stringPreferencesKey("import_source")
         val libraryTabOrder = stringPreferencesKey("library_tab_order")
         val libraryCustomOrder = stringPreferencesKey("library_custom_order_v1")
@@ -323,7 +319,6 @@ class SettingsStore(context: Context) {
                             prefs[Keys.themePreset]?.let(ThemePreset::fromKey)
                                 ?: if (prefs[Keys.accent] != null) ThemePreset.CUSTOM
                                 else ThemePreset.DYNAMIC,
-                        displayName = prefs[Keys.displayName].orEmpty(),
                         osuClientId = prefs[Keys.clientId].orEmpty(),
                         osuClientSecret = prefs[Keys.clientSecret].orEmpty(),
                         streamMode = StreamMode.fromKey(prefs[Keys.streamMode]),
@@ -347,6 +342,8 @@ class SettingsStore(context: Context) {
                         statusFilters = StatusFilter.fromStored(prefs[Keys.statusFilter]),
                         lastSyncAt = prefs[Keys.lastSync] ?: 0L,
                         appFont = AppFont.fromKey(prefs[Keys.appFont]),
+                        customFontName = prefs[Keys.customFontName].orEmpty(),
+                        customFontStamp = prefs[Keys.customFontStamp] ?: 0L,
                         appearance = AppearancePrefs.fromJson(prefs[Keys.appearance]),
                         libraryNavigationMode =
                             LibraryNavigationMode.fromKey(prefs[Keys.libraryNavigationMode]),
@@ -355,15 +352,15 @@ class SettingsStore(context: Context) {
                         playbackIcon = PlaybackIcon.fromKey(prefs[Keys.playbackIcon]),
                         paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
                         performanceMode = prefs[Keys.performanceMode] ?: false,
-                        liquidGlass = prefs[Keys.liquidGlass] ?: false,
+                        liquidGlass = prefs[Keys.liquidGlass] ?: LiquidGlassSupported,
                         glassBlur = (prefs[Keys.glassBlur] ?: 6).coerceIn(0, 24),
                         glassLens = (prefs[Keys.glassLens] ?: 70).coerceIn(0, 100),
-                        glassTint = (prefs[Keys.glassTint] ?: 20).coerceIn(0, 60),
+                        glassTint = (prefs[Keys.glassTint] ?: DefaultGlassTint).coerceIn(0, 60),
                         glassVibrancy = (prefs[Keys.glassVibrancy] ?: 80).coerceIn(0, 100),
-                        glassDispersion = prefs[Keys.glassDispersion] ?: true,
                         glassNav = prefs[Keys.glassNav] ?: true,
                         glassMini = prefs[Keys.glassMini] ?: true,
                         glassPopups = prefs[Keys.glassPopups] ?: true,
+                        glassApp = prefs[Keys.glassApp] ?: true,
                         pauseListenHistory = prefs[Keys.pauseListenHistory] ?: false,
                         pauseSearchHistory = prefs[Keys.pauseSearchHistory] ?: false,
                         disableScreenshot = prefs[Keys.disableScreenshot] ?: false,
@@ -372,15 +369,13 @@ class SettingsStore(context: Context) {
                         showFileInfo = prefs[Keys.showFileInfo] ?: false,
                         compactNavigation = prefs[Keys.compactNavigation] ?: false,
                         navCornerRadius = (prefs[Keys.navCornerRadius] ?: 32).coerceIn(0, 32),
-                        showMixCard = prefs[Keys.showMixCard] ?: true,
-                        mixSize = MixSize.fromCount(prefs[Keys.mixSize]),
                         artworkQualityWifi =
                             ArtworkQuality.fromKey(
                                 prefs[Keys.artworkQualityWifi] ?: ArtworkQuality.MEDIUM.key,
                             ),
                         artworkQualityMobile =
                             ArtworkQuality.fromKey(prefs[Keys.artworkQualityMobile]),
-                        imageCacheMb = (prefs[Keys.imageCacheMb] ?: 24).coerceIn(16, 256),
+                        imageCacheMb = (prefs[Keys.imageCacheMb] ?: 16).coerceIn(16, 256),
                         keepPlayingAfterClose = prefs[Keys.keepPlayingAfterClose] ?: true,
                         resumeOnHeadset = prefs[Keys.resumeOnHeadset] ?: false,
                         pauseOnHeadsetDisconnect = prefs[Keys.pauseOnHeadsetDisconnect] ?: true,
@@ -405,7 +400,6 @@ class SettingsStore(context: Context) {
                         showMapper = prefs[Keys.showMapper] ?: true,
                         quickPicksSource = QuickPicksSource.fromKey(prefs[Keys.quickPicksSource]),
                         quickPicksLayout = QuickPicksLayout.fromKey(prefs[Keys.quickPicksLayout]),
-                        yourMixStyle = YourMixStyle.fromKey(prefs[Keys.yourMixStyle]),
                         motionBlur = MotionBlurLevel.fromKey(prefs[Keys.motionBlur]),
                         topSize = TopSize.fromCount(prefs[Keys.topSize]),
                         proxy =
@@ -416,7 +410,6 @@ class SettingsStore(context: Context) {
                                 username = prefs[Keys.proxyUser].orEmpty(),
                                 password = prefs[Keys.proxyPass].orEmpty(),
                             ),
-                        autoSyncLibrary = prefs[Keys.autoSyncLibrary] ?: true,
                         downloadLimitMb = prefs[Keys.downloadLimitMb] ?: 0,
                         autoCleanCache = prefs[Keys.autoCleanCache] ?: true,
                         autoUpdateCheck = prefs[Keys.autoUpdateCheck] ?: true,
@@ -432,7 +425,6 @@ class SettingsStore(context: Context) {
                         lastScheduledBackupAt = prefs[Keys.lastScheduledBackup] ?: 0L,
                         driveAccount = prefs[Keys.driveAccount] ?: "",
                         driveWifiOnly = prefs[Keys.driveWifiOnly] ?: true,
-                        lastDriveBackupAt = prefs[Keys.lastDriveBackup] ?: 0L,
                         importSource = ImportSource.fromKey(prefs[Keys.importSource]),
                         showQuickPicks = prefs[Keys.showQuickPicks] ?: true,
                         localAutoScan = prefs[Keys.localAutoScan] ?: true,
@@ -537,10 +529,6 @@ class SettingsStore(context: Context) {
         store.edit { it[Keys.themePreset] = preset.key }
     }
 
-    suspend fun setDisplayName(name: String) = store.edit {
-        it[Keys.displayName] = name.trim().take(24)
-    }
-
     suspend fun setStreamMode(mode: StreamMode) = store.edit { it[Keys.streamMode] = mode.key }
 
     suspend fun setWifiOnlyStreaming(enabled: Boolean) = store.edit {
@@ -593,6 +581,17 @@ class SettingsStore(context: Context) {
     suspend fun setStatusFilter(filter: StatusFilter) = setStatusFilters(setOf(filter))
 
     suspend fun setLastSync(timeMillis: Long) = store.edit { it[Keys.lastSync] = timeMillis }
+
+    suspend fun setCustomFont(name: String, stamp: Long) {
+        store.edit {
+            it[Keys.customFontName] = name
+            it[Keys.customFontStamp] = stamp
+            it[Keys.appFont] = AppFont.CUSTOM.key
+        }
+        withContext(Dispatchers.IO) {
+            prefsCache.edit().putString("app_font", AppFont.CUSTOM.key).commit()
+        }
+    }
 
     suspend fun setAppFont(font: AppFont) {
         withContext(Dispatchers.IO) { prefsCache.edit().putString("app_font", font.key).commit() }
@@ -660,15 +659,13 @@ class SettingsStore(context: Context) {
         it[Keys.glassVibrancy] = value.coerceIn(0, 100)
     }
 
-    suspend fun setGlassDispersion(enabled: Boolean) = store.edit {
-        it[Keys.glassDispersion] = enabled
-    }
-
     suspend fun setGlassNav(enabled: Boolean) = store.edit { it[Keys.glassNav] = enabled }
 
     suspend fun setGlassMini(enabled: Boolean) = store.edit { it[Keys.glassMini] = enabled }
 
     suspend fun setGlassPopups(enabled: Boolean) = store.edit { it[Keys.glassPopups] = enabled }
+
+    suspend fun setGlassApp(enabled: Boolean) = store.edit { it[Keys.glassApp] = enabled }
 
     suspend fun setPauseListenHistory(enabled: Boolean) = store.edit {
         it[Keys.pauseListenHistory] = enabled
@@ -697,10 +694,6 @@ class SettingsStore(context: Context) {
     suspend fun setNavCornerRadius(value: Int) = store.edit {
         it[Keys.navCornerRadius] = value.coerceIn(0, 32)
     }
-
-    suspend fun setShowMixCard(enabled: Boolean) = store.edit { it[Keys.showMixCard] = enabled }
-
-    suspend fun setMixSize(size: MixSize) = store.edit { it[Keys.mixSize] = size.count }
 
     suspend fun setArtworkQualityWifi(quality: ArtworkQuality) = store.edit {
         it[Keys.artworkQualityWifi] = quality.key
@@ -808,19 +801,11 @@ class SettingsStore(context: Context) {
         it[Keys.quickPicksLayout] = layout.key
     }
 
-    suspend fun setYourMixStyle(style: YourMixStyle) = store.edit {
-        it[Keys.yourMixStyle] = style.key
-    }
-
     suspend fun setMotionBlur(level: MotionBlurLevel) = store.edit {
         it[Keys.motionBlur] = level.key
     }
 
     suspend fun setTopSize(size: TopSize) = store.edit { it[Keys.topSize] = size.count }
-
-    suspend fun setAutoSyncLibrary(enabled: Boolean) = store.edit {
-        it[Keys.autoSyncLibrary] = enabled
-    }
 
     suspend fun setDownloadLimitMb(value: Int) = store.edit {
         it[Keys.downloadLimitMb] = value.coerceAtLeast(0)
@@ -890,10 +875,6 @@ class SettingsStore(context: Context) {
 
     suspend fun setDriveWifiOnly(enabled: Boolean) = store.edit {
         it[Keys.driveWifiOnly] = enabled
-    }
-
-    suspend fun setLastDriveBackup(timeMillis: Long) = store.edit {
-        it[Keys.lastDriveBackup] = timeMillis
     }
 
     suspend fun setImportSource(source: ImportSource) = store.edit {
@@ -1066,7 +1047,6 @@ class SettingsStore(context: Context) {
                 "backup_directory",
                 "drive_account",
                 "last_scheduled_backup",
-                "last_drive_backup",
                 "last_notified_version",
             )
 

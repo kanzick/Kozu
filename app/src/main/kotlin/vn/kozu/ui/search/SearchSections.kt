@@ -1,15 +1,5 @@
 package vn.kozu.ui.search
 
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Draw
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.vector.ImageVector
-import vn.kozu.ui.theme.Cookies
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,13 +17,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -43,10 +41,14 @@ import vn.kozu.domain.model.Beatmap
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.theme.Cookies
 
 internal class SearchPerson(val name: String, val cover: Beatmap, val count: Int)
 
-internal fun searchPeople(results: List<Beatmap>, selector: (Beatmap) -> String): List<SearchPerson> {
+internal fun searchPeople(
+    results: List<Beatmap>,
+    selector: (Beatmap) -> String,
+): List<SearchPerson> {
     val groups = LinkedHashMap<String, MutableList<Beatmap>>()
     results.forEach { beatmap ->
         val name = selector(beatmap).trim()
@@ -142,8 +144,9 @@ internal fun SearchPeopleRow(
             items(people, key = { it.name.lowercase() }) { person ->
                 Column(
                     modifier =
-                        Modifier.width(88.dp)
-                            .bounceClick(pressedScale = 0.95f) { onPick(person.name) },
+                        Modifier.width(88.dp).bounceClick(pressedScale = 0.95f) {
+                            onPick(person.name)
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     BeatmapArt(
@@ -170,26 +173,23 @@ internal val SearchScopeLabels =
     listOf(R.string.search_scope_all, R.string.search_songs, R.string.artists, R.string.mappers)
 
 @Composable
-internal fun SearchScopeChips(selected: Int, onSelect: (Int) -> Unit) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+internal fun SearchSeeAllHeader(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        itemsIndexed(SearchScopeLabels) { index, label ->
-            FilterChip(
-                selected = selected == index,
-                onClick = { onSelect(index) },
-                label = { Text(stringResource(label)) },
-                leadingIcon = {
-                    Icon(
-                        SearchScopeIcons[index],
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                shape = CircleShape,
+        androidx.compose.material3.IconButton(onClick = onBack) {
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.back),
             )
         }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 4.dp),
+        )
     }
 }
 
@@ -265,4 +265,9 @@ internal fun SearchSectionHeader(
 }
 
 internal val SearchScopeIcons =
-    listOf(Icons.Rounded.AutoAwesome, Icons.Rounded.MusicNote, Icons.Rounded.Person, Icons.Rounded.Draw)
+    listOf(
+        Icons.Rounded.AutoAwesome,
+        Icons.Rounded.MusicNote,
+        Icons.Rounded.Person,
+        Icons.Rounded.Draw,
+    )

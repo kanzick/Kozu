@@ -1,15 +1,12 @@
 package vn.kozu.ui.settings
 
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -17,10 +14,8 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import vn.kozu.R
-import vn.kozu.ui.components.LocalOverlayBottomInset
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.bounceClick
 
 class SettingsSearchHistory(
@@ -73,64 +68,54 @@ class SettingsSearchHistory(
     }
 }
 
-@Composable
-fun SettingsSearchHistoryList(
+internal fun LazyListScope.settingsSearchHistoryItems(
     history: SettingsSearchHistory,
     onSelect: (String) -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val items = history.items
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier =
-            Modifier.navigationBarsPadding().padding(bottom = LocalOverlayBottomInset.current),
-    ) {
-        item(key = "header") {
+    val items = history.items.toList()
+    item(key = "header") {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.recent_searches),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = history::clear) { Text(stringResource(R.string.clear_all)) }
+        }
+    }
+    itemsIndexed(items, key = { _, item -> item }) { index, item ->
+        Surface(
+            modifier =
+                Modifier.fillMaxWidth().bounceClick(pressedScale = 0.985f) { onSelect(item) },
+            shape = groupShape(index, items.size),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    Icons.Rounded.History,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(14.dp))
                 Text(
-                    text = stringResource(R.string.recent_searches),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.primary,
+                    text = item,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = history::clear) { Text(stringResource(R.string.clear_all)) }
-            }
-        }
-        itemsIndexed(items, key = { _, item -> item }) { index, item ->
-            Surface(
-                modifier =
-                    Modifier.fillMaxWidth().bounceClick(pressedScale = 0.985f) { onSelect(item) },
-                shape = groupShape(index, items.size),
-                color = colors.surfaceContainer,
-            ) {
-                Row(
-                    modifier =
-                        Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                IconButton(onClick = { history.remove(item) }) {
                     Icon(
-                        Icons.Rounded.History,
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.remove),
                     )
-                    Spacer(Modifier.width(14.dp))
-                    Text(
-                        text = item,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = { history.remove(item) }) {
-                        Icon(
-                            Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.remove),
-                        )
-                    }
                 }
             }
         }

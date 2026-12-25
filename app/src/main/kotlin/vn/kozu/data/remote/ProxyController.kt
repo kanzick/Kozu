@@ -87,7 +87,7 @@ object ProxyController {
             val settings = proposed.normalized()
             if (!settings.isActive)
                 return@withContext ProxyTestResult.Failure(
-                    AppStrings.get(R.string.s_enter_a_valid_host_and_port_first),
+                    AppStrings.get(R.string.enter_valid_host_port),
                 )
             candidate = settings
             val client =
@@ -116,7 +116,7 @@ object ProxyController {
                     val elapsed = (System.nanoTime() - started) / 1_000_000L
                     if (response.code == 407) {
                         ProxyTestResult.Failure(
-                            AppStrings.get(R.string.s_the_proxy_rejected_the_credentials),
+                            AppStrings.get(R.string.proxy_rejected_credentials),
                         )
                     } else {
                         ProxyTestResult.Success(elapsed, response.code)
@@ -133,12 +133,9 @@ object ProxyController {
     fun describe(error: Throwable): String {
         val message = error.message?.takeIf { it.isNotBlank() }
         return when (error) {
-            is java.net.SocketTimeoutException ->
-                AppStrings.get(R.string.s_timed_out_while_reaching_the_proxy)
-            is java.net.UnknownHostException ->
-                AppStrings.get(R.string.s_could_not_resolve_the_proxy_host)
-            is java.net.ConnectException ->
-                AppStrings.get(R.string.s_connection_refused_by_the_proxy)
+            is java.net.SocketTimeoutException -> AppStrings.get(R.string.timed_out_reaching)
+            is java.net.UnknownHostException -> AppStrings.get(R.string.not_resolve_proxy)
+            is java.net.ConnectException -> AppStrings.get(R.string.connection_refused_proxy)
             else -> message ?: error.javaClass.simpleName
         }
     }

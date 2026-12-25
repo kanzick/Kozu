@@ -29,7 +29,7 @@ class AudioEffectsController(
     @Suppress("DEPRECATION")
     private val virtualizer =
         Slot(
-            labelRes = R.string.s_virtualizer,
+            labelRes = R.string.virtualizer,
             create = { Virtualizer(0, it) },
             configure = { effect, value ->
                 if (!effect.strengthSupported) {
@@ -134,7 +134,7 @@ class AudioEffectsController(
                 reported = true
                 onUnsupported(
                     AppStrings.get(
-                        R.string.s_isn_t_supported_by_this_device,
+                        R.string.isn_t_supported,
                         AppStrings.get(labelRes),
                     ),
                 )

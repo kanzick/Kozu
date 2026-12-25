@@ -154,7 +154,7 @@ fun ProxySettingsDialog(
                     isError = hostError,
                     supportingText =
                         if (hostError) {
-                            { Text(stringResource(R.string.enter_a_valid_host_name_or_ip_address)) }
+                            { Text(stringResource(R.string.enter_valid_host)) }
                         } else {
                             null
                         },
@@ -170,7 +170,7 @@ fun ProxySettingsDialog(
                     isError = portError,
                     supportingText =
                         if (portError) {
-                            { Text(stringResource(R.string.port_must_be_between_1_and_65535)) }
+                            { Text(stringResource(R.string.port_must_between)) }
                         } else {
                             null
                         },
@@ -205,8 +205,8 @@ fun ProxySettingsDialog(
                                 if (showPassword) Icons.Rounded.VisibilityOff
                                 else Icons.Rounded.Visibility,
                                 contentDescription =
-                                    if (showPassword) AppStrings.get(R.string.s_hide_password)
-                                    else AppStrings.get(R.string.s_show_password),
+                                    if (showPassword) AppStrings.get(R.string.hide_password)
+                                    else AppStrings.get(R.string.show_password),
                             )
                         }
                     },
@@ -253,9 +253,9 @@ fun ProxySettingsDialog(
                 }
                 Text(
                     if (enabled) {
-                        AppStrings.get(R.string.s_credentials_are_stored_on_this_device)
+                        AppStrings.get(R.string.credentials_stored_device)
                     } else {
-                        AppStrings.get(R.string.s_kozu_connects_directly_to_the_internet)
+                        AppStrings.get(R.string.kozu_connects_directly)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

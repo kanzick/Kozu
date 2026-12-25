@@ -43,65 +43,6 @@ enum class UiDensity(
     }
 }
 
-enum class MiniPlayerStyle(
-    override val key: String,
-    @param:StringRes private val labelRes: Int,
-    @param:StringRes private val descriptionRes: Int,
-) : KeyedOption {
-    FLOATING(
-        "floating",
-        R.string.mini_player_style_floating,
-        R.string.mini_player_style_floating_desc,
-    ),
-    DOCKED("docked", R.string.mini_player_style_docked, R.string.mini_player_style_docked_desc),
-    CARD("card", R.string.mini_player_style_card, R.string.mini_player_style_card_desc),
-    MINIMAL("minimal", R.string.mini_player_style_minimal, R.string.mini_player_style_minimal_desc);
-
-    override val label: String
-        get() = AppStrings.get(labelRes)
-
-    val description: String
-        get() = AppStrings.get(descriptionRes)
-
-    companion object {
-        fun fromKey(key: String?): MiniPlayerStyle = entries.byKey(key, FLOATING)
-    }
-}
-
-enum class MiniPlayerColors(
-    override val key: String,
-    @param:StringRes private val labelRes: Int,
-) : KeyedOption {
-    GRADIENT("gradient", R.string.mini_player_colors_gradient),
-    TONAL("tonal", R.string.mini_player_colors_tonal),
-    ACCENT("accent", R.string.mini_player_colors_accent),
-    NEUTRAL("neutral", R.string.mini_player_colors_neutral);
-
-    override val label: String
-        get() = AppStrings.get(labelRes)
-
-    companion object {
-        fun fromKey(key: String?): MiniPlayerColors = entries.byKey(key, GRADIENT)
-    }
-}
-
-enum class MiniPlayerProgress(
-    override val key: String,
-    @param:StringRes private val labelRes: Int,
-) : KeyedOption {
-    RING("ring", R.string.mini_player_progress_ring),
-    LINE("line", R.string.mini_player_progress_line),
-    WAVY("wavy", R.string.mini_player_progress_wavy),
-    NONE("none", R.string.mini_player_progress_none);
-
-    override val label: String
-        get() = AppStrings.get(labelRes)
-
-    companion object {
-        fun fromKey(key: String?): MiniPlayerProgress = entries.byKey(key, RING)
-    }
-}
-
 enum class ArtworkShape(
     override val key: String,
     @param:StringRes private val labelRes: Int,
@@ -129,8 +70,7 @@ enum class SliderStyle(
     EXPRESSIVE("expressive", R.string.slider_style_expressive),
     WAVY("wavy", R.string.slider_style_wavy),
     CLASSIC("classic", R.string.slider_style_classic),
-    FLAT("flat", R.string.slider_style_flat),
-    LINE("line", R.string.slider_style_line);
+    FLAT("flat", R.string.slider_style_flat);
 
     override val label: String
         get() = AppStrings.get(labelRes)
@@ -138,9 +78,10 @@ enum class SliderStyle(
     companion object {
         fun fromKey(key: String?): SliderStyle =
             when (key) {
-                "thin" -> LINE
+                "thin",
+                "line" -> CLASSIC
 
-                else -> entries.byKey(key, EXPRESSIVE)
+                else -> entries.byKey(key, WAVY)
             }
     }
 }
@@ -184,8 +125,8 @@ enum class PlayerLayoutStyle(
 ) : KeyedOption {
     CLASSIC(
         "classic",
-        R.string.player_layout_style_classic,
-        R.string.player_layout_style_classic_desc,
+        R.string.player_layout_style,
+        R.string.player_layout_style_desc,
     ),
     MODERN("modern", R.string.player_layout_style_modern, R.string.player_layout_style_modern_desc),
     MINIMAL(
@@ -216,13 +157,18 @@ enum class PlayerLayoutStyle(
     ),
     MATERIAL_EXTENDED(
         "material_extended",
-        R.string.player_layout_style_material_extended,
-        R.string.player_layout_style_material_extended_desc,
+        R.string.player_layout_style_material,
+        R.string.player_layout_style_material_desc,
     ),
     EDITORIAL(
         "editorial",
         R.string.player_layout_style_editorial,
         R.string.player_layout_style_editorial_desc,
+    ),
+    KINETIC(
+        "kinetic",
+        R.string.player_layout_style_kinetic,
+        R.string.player_layout_style_kinetic_desc,
     );
 
     override val label: String
@@ -239,7 +185,7 @@ enum class PlayerLayoutStyle(
             when (key) {
                 "balanced" -> CLASSIC
                 "compact" -> LITTLE
-                else -> entries.byKey(key, CLASSIC)
+                else -> entries.byKey(key, KINETIC)
             }
     }
 }
@@ -248,17 +194,12 @@ data class AppearancePrefs(
     val density: UiDensity = UiDensity.COMFORTABLE,
     val artworkShape: ArtworkShape = ArtworkShape.DEFAULT,
     val iconStyle: IconStyle = IconStyle.ROUNDED,
-    val sliderStyle: SliderStyle = SliderStyle.EXPRESSIVE,
-    val miniStyle: MiniPlayerStyle = MiniPlayerStyle.FLOATING,
-    val miniColors: MiniPlayerColors = MiniPlayerColors.GRADIENT,
-    val miniProgress: MiniPlayerProgress = MiniPlayerProgress.RING,
-    val miniArtShape: ArtworkShape = ArtworkShape.CIRCLE,
-    val miniCorner: Int = 32,
+    val sliderStyle: SliderStyle = SliderStyle.WAVY,
     val miniShowControls: Boolean = true,
     val miniShowArtist: Boolean = true,
     val miniSpinArtwork: Boolean = true,
     val miniSwipeToSkip: Boolean = true,
-    val playerLayoutStyle: PlayerLayoutStyle = PlayerLayoutStyle.CLASSIC,
+    val playerLayoutStyle: PlayerLayoutStyle = PlayerLayoutStyle.KINETIC,
     val playerArtShape: ArtworkShape = ArtworkShape.DEFAULT,
     val transportShape: TransportShape = TransportShape.PILL,
     val showToggleRow: Boolean = true,
@@ -270,11 +211,6 @@ data class AppearancePrefs(
             .put("artworkShape", artworkShape.key)
             .put("iconStyle", iconStyle.key)
             .put("sliderStyle", sliderStyle.key)
-            .put("miniStyle", miniStyle.key)
-            .put("miniColors", miniColors.key)
-            .put("miniProgress", miniProgress.key)
-            .put("miniArtShape", miniArtShape.key)
-            .put("miniCorner", miniCorner.coerceIn(0, MINI_CORNER_MAX))
             .put("miniShowControls", miniShowControls)
             .put("miniShowArtist", miniShowArtist)
             .put("miniSpinArtwork", miniSpinArtwork)
@@ -287,7 +223,6 @@ data class AppearancePrefs(
             .toString()
 
     companion object {
-        const val MINI_CORNER_MAX = 40
 
         private fun parseSliderStyle(
             o: JSONObject,
@@ -319,14 +254,6 @@ data class AppearancePrefs(
                     artworkShape = ArtworkShape.fromKey(o.optString("artworkShape")),
                     iconStyle = IconStyle.fromKey(o.optString("iconStyle")),
                     sliderStyle = parseSliderStyle(o, d),
-                    miniStyle = MiniPlayerStyle.fromKey(o.optString("miniStyle")),
-                    miniColors = MiniPlayerColors.fromKey(o.optString("miniColors")),
-                    miniProgress = MiniPlayerProgress.fromKey(o.optString("miniProgress")),
-                    miniArtShape =
-                        o.optString("miniArtShape").let { key ->
-                            if (key.isBlank()) d.miniArtShape else ArtworkShape.fromKey(key)
-                        },
-                    miniCorner = o.optInt("miniCorner", d.miniCorner).coerceIn(0, MINI_CORNER_MAX),
                     miniShowControls = o.optBoolean("miniShowControls", d.miniShowControls),
                     miniShowArtist = o.optBoolean("miniShowArtist", d.miniShowArtist),
                     miniSpinArtwork = o.optBoolean("miniSpinArtwork", d.miniSpinArtwork),

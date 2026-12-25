@@ -107,7 +107,6 @@ object BackupScheduler {
         val drive = DriveBackup(context, container.httpClient)
         val auth = drive.authorize() as? DriveAuth.Granted ?: return
         drive.upload(auth.token, file, name)
-        container.settings.setLastDriveBackup(System.currentTimeMillis())
     }
 
     fun isMetered(context: Context): Boolean {

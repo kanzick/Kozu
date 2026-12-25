@@ -10,8 +10,12 @@ import vn.kozu.domain.model.Beatmap
 
 private const val KEY_TITLE_UNICODE = "title_unicode"
 private const val KEY_ARTIST_UNICODE = "artist_unicode"
+private const val KEY_RECOMMENDED = "recommended"
 
-internal fun Beatmap.toMediaItem(): MediaItem {
+internal val MediaItem.isRecommended: Boolean
+    get() = mediaMetadata.extras?.getBoolean(KEY_RECOMMENDED) == true
+
+internal fun Beatmap.toMediaItem(recommended: Boolean = false): MediaItem {
     val extras =
         Bundle().apply {
             putLong(PlaybackController.KEY_ID, id)
@@ -21,6 +25,7 @@ internal fun Beatmap.toMediaItem(): MediaItem {
             putIntArray(PlaybackController.KEY_MODES, modes.toIntArray())
             putString(KEY_TITLE_UNICODE, titleUnicode)
             putString(KEY_ARTIST_UNICODE, artistUnicode)
+            putBoolean(KEY_RECOMMENDED, recommended)
         }
     val metadata =
         MediaMetadata.Builder()

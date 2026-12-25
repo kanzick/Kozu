@@ -21,15 +21,15 @@ class HttpRangeSource(
         client.newCall(build("bytes=0-0")).execute().use { response ->
             if (response.code != 206) {
                 throw IOException(
-                    AppStrings.get(R.string.s_range_requests_not_supported_http, response.code),
+                    AppStrings.get(R.string.range_unsupported, response.code),
                 )
             }
             val header =
                 response.header("Content-Range")
-                    ?: throw IOException(AppStrings.get(R.string.s_missing_content_range))
+                    ?: throw IOException(AppStrings.get(R.string.missing_content_range))
             total =
                 header.substringAfter('/').trim().toLongOrNull()
-                    ?: throw IOException(AppStrings.get(R.string.s_unknown_archive_size))
+                    ?: throw IOException(AppStrings.get(R.string.unknown_archive_size))
         }
         return total
     }
@@ -64,13 +64,13 @@ class HttpRangeSource(
         val response = client.newCall(build("bytes=$offset-$endInclusive")).execute()
         if (response.code != 206) {
             response.close()
-            throw IOException(AppStrings.get(R.string.s_range_request_failed_http, response.code))
+            throw IOException(AppStrings.get(R.string.range_request_failed, response.code))
         }
         val contentRange = response.header("Content-Range")
         val actualStart = contentRange?.removePrefix("bytes ")?.substringBefore('-')?.toLongOrNull()
         if (actualStart != offset) {
             response.close()
-            throw IOException(AppStrings.get(R.string.s_mirror_returned_an_unexpected_byte_ran))
+            throw IOException(AppStrings.get(R.string.mirror_returned_unexpected))
         }
         val body = response.body
         return object : FilterInputStream(body.byteStream()) {

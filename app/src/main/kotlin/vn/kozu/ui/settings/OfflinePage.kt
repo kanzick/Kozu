@@ -65,21 +65,19 @@ fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         } else {
             stringResource(R.string.everything_is_up_to_date)
         }
-    val deleteAllTitle = stringResource(R.string.settings_delete_all_downloads)
-    val deleteAllDesc =
-        stringResource(R.string.settings_removes_every_offline_song_from_this_device)
+    val deleteAllTitle = stringResource(R.string.delete_all_downloads_2)
+    val deleteAllDesc = stringResource(R.string.removes_every_offline)
     val deleteLabel = stringResource(R.string.delete)
     val wifiTitle = stringResource(R.string.wi_fi_only)
-    val wifiDesc = stringResource(R.string.wait_for_wi_fi_before_downloading_songs)
+    val wifiDesc = stringResource(R.string.wait_wi_fi)
     val mirrorTitle = stringResource(R.string.public_mirror_downloads)
-    val mirrorDesc = stringResource(R.string.downloads_use_the_same_public_mirror_sources_for_gue)
+    val mirrorDesc = stringResource(R.string.downloads_use_same)
     val keepFullTitle = stringResource(R.string.keep_full_beatmap)
-    val keepFullDesc = stringResource(R.string.store_charts_hitsounds_and_images_needed_for_play_as)
+    val keepFullDesc = stringResource(R.string.store_charts_hitsounds)
     val syncTitle = stringResource(R.string.sync_library)
     val syncDesc = stringResource(R.string.offline_sync_summary, lastSync)
     val autoUpdateTitle = stringResource(R.string.auto_update_downloads)
-    val autoUpdateDesc =
-        stringResource(R.string.re_download_offline_songs_automatically_when_a_newer)
+    val autoUpdateDesc = stringResource(R.string.re_download_offline)
     val localCountTitle = pluralStringResource(R.plurals.local_track_count, localCount, localCount)
     val autoScanTitle = stringResource(R.string.local_auto_scan)
     val autoScanDesc = stringResource(R.string.local_auto_scan_desc)
@@ -197,7 +195,7 @@ fun OfflinePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.delete_all_downloads)) },
             text = {
-                Text(stringResource(R.string.offline_songs_will_be_removed_from_this_device_you_c))
+                Text(stringResource(R.string.offline_songs_removed))
             },
             confirmButton = {
                 TextButton(

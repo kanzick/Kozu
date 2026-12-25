@@ -6,9 +6,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -39,9 +36,6 @@ class AccountRepository(
 
     @Volatile private var lastAutoRefresh = 0L
 
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val events: SharedFlow<String> = _events.asSharedFlow()
-
     suspend fun beginLogin(): String? = auth.beginLogin()
 
     fun onCallback(
@@ -57,38 +51,11 @@ class AccountRepository(
         state: String?,
         error: String?,
     ) {
-        if (!error.isNullOrBlank() || code.isNullOrBlank()) {
-            _events.tryEmit(AppStrings.get(R.string.s_osu_sign_in_was_cancelled))
-            return
-        }
-        auth
-            .completeLogin(code, state)
-            .fold(
-                onSuccess = {
-                    refreshProfile()
-                        .fold(
-                            onSuccess = {
-                                _events.tryEmit(
-                                    AppStrings.get(R.string.s_signed_in_as, it.username),
-                                )
-                                Unit
-                            },
-                            onFailure = {
-                                _events.tryEmit(
-                                    AppStrings.get(
-                                        R.string.s_signed_in_but_the_profile_could_not_be,
-                                    ),
-                                )
-                                Unit
-                            },
-                        )
-                    Unit
-                },
-                onFailure = {
-                    _events.tryEmit(it.message ?: AppStrings.get(R.string.s_osu_sign_in_failed))
-                    Unit
-                },
-            )
+        if (!error.isNullOrBlank() || code.isNullOrBlank()) return
+        val _ =
+            auth.completeLogin(code, state).onSuccess {
+                val _ = refreshProfile()
+            }
     }
 
     suspend fun refreshProfile(forceRankHistory: Boolean = false): Result<OsuProfile> {
@@ -96,7 +63,7 @@ class AccountRepository(
             val bearer =
                 auth.userBearer()
                     ?: return Result.failure(
-                        IllegalStateException(AppStrings.get(R.string.s_not_signed_in)),
+                        IllegalStateException(AppStrings.get(R.string.not_signed)),
                     )
             val authorization = "Bearer $bearer"
             val user = api.me(authorization)
@@ -123,9 +90,6 @@ class AccountRepository(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        _events.tryEmit(
-                            AppStrings.get(R.string.s_osu_profile_updated_but_rank_history_c),
-                        )
                         previousHistory
                     }
                 }
@@ -137,7 +101,7 @@ class AccountRepository(
             throw e
         } catch (e: IOException) {
             Result.failure(
-                IllegalStateException(AppStrings.get(R.string.s_no_connection_to_osu), e),
+                IllegalStateException(AppStrings.get(R.string.no_connection_osu), e),
             )
         } catch (e: Exception) {
             Result.failure(e)
@@ -148,16 +112,10 @@ class AccountRepository(
         if (!force && System.currentTimeMillis() - lastAutoRefresh < AUTO_REFRESH_INTERVAL_MS)
             return
         if (!auth.loggedIn.first()) return
-        refreshProfile(forceRankHistory = force)
-            .fold(
-                onSuccess = { lastAutoRefresh = System.currentTimeMillis() },
-                onFailure = {
-                    _events.tryEmit(
-                        it.message ?: AppStrings.get(R.string.s_osu_profile_could_not_be_refreshed),
-                    )
-                    Unit
-                },
-            )
+        val _ =
+            refreshProfile(forceRankHistory = force).onSuccess {
+                lastAutoRefresh = System.currentTimeMillis()
+            }
     }
 
     suspend fun logout() {

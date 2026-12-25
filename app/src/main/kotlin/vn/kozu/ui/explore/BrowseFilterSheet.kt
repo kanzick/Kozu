@@ -95,7 +95,7 @@ fun BrowseFilterSheet(
                     )
             }
         }
-        FilterSection(AppStrings.get(R.string.s_genre)) {
+        FilterSection(AppStrings.get(R.string.genre)) {
             SingleChoiceChips(BrowseGenre.entries, draft.genre, { it.label }) {
                 draft = draft.copy(genre = it)
             }
@@ -105,12 +105,12 @@ fun BrowseFilterSheet(
                 draft = draft.copy(language = it)
             }
         }
-        FilterSection(AppStrings.get(R.string.s_extra)) {
+        FilterSection(AppStrings.get(R.string.extra)) {
             MultiChoiceChips(BrowseExtra.entries, draft.extras, { it.label }) {
                 draft = draft.copy(extras = draft.extras.toggled(it))
             }
         }
-        FilterSection(AppStrings.get(R.string.s_general)) {
+        FilterSection(AppStrings.get(R.string.general)) {
             MultiChoiceChips(
                 options = BrowseGeneral.entries.filter { isLoggedIn || !it.requiresLogin },
                 selected = draft.general,
@@ -122,7 +122,7 @@ fun BrowseFilterSheet(
         if (isLoggedIn) {
             FilterSection(
                 title = AppStrings.get(R.string.played),
-                hint = if (isSupporter) null else AppStrings.get(R.string.s_osu_supporter_feature),
+                hint = if (isSupporter) null else AppStrings.get(R.string.osu_supporter_feature),
             ) {
                 SingleChoiceChips(BrowsePlayed.entries, draft.played, { it.label }) {
                     draft = draft.copy(played = it)
@@ -130,7 +130,7 @@ fun BrowseFilterSheet(
             }
             FilterSection(
                 title = AppStrings.get(R.string.rank_achieved),
-                hint = if (isSupporter) null else AppStrings.get(R.string.s_osu_supporter_feature),
+                hint = if (isSupporter) null else AppStrings.get(R.string.osu_supporter_feature),
             ) {
                 MultiChoiceChips(BrowseRank.entries, draft.ranks, { it.label }) {
                     draft = draft.copy(ranks = draft.ranks.toggled(it))

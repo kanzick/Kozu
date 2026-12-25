@@ -145,14 +145,14 @@ fun BeatmapInfoSheet(
                 }
                 if (shown.hasVideo) {
                     InfoPill(
-                        AppStrings.get(R.string.s_video),
+                        AppStrings.get(R.string.video),
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
                 if (shown.hasStoryboard) {
                     InfoPill(
-                        AppStrings.get(R.string.s_storyboard),
+                        AppStrings.get(R.string.storyboard),
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.colorScheme.onSecondaryContainer,
                     )
@@ -196,11 +196,11 @@ fun BeatmapInfoSheet(
                 if (shown.rankedAt > 0L)
                     add(AppStrings.get(R.string.ranked) to formatDate(shown.rankedAt))
                 if (shown.submittedAt > 0L)
-                    add(AppStrings.get(R.string.s_submitted) to formatDate(shown.submittedAt))
+                    add(AppStrings.get(R.string.submitted) to formatDate(shown.submittedAt))
                 if (shown.updatedAt > 0L)
-                    add(AppStrings.get(R.string.s_last_updated) to formatDate(shown.updatedAt))
+                    add(AppStrings.get(R.string.last_updated) to formatDate(shown.updatedAt))
                 BrowseGenre.labelFor(shown.genreId)?.let {
-                    add(AppStrings.get(R.string.s_genre) to it)
+                    add(AppStrings.get(R.string.genre) to it)
                 }
                 BrowseLanguage.labelFor(shown.languageId)?.let {
                     add(AppStrings.get(R.string.language) to it)
@@ -209,10 +209,9 @@ fun BeatmapInfoSheet(
                     add(AppStrings.get(R.string.lazer_filter_origin) to shown.source)
             }
             if (rows.isNotEmpty()) {
-                Surface(
+                SheetCardSurface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -257,8 +256,8 @@ fun BeatmapInfoSheet(
 
             Text(
                 text =
-                    if (difficulties.isEmpty()) AppStrings.get(R.string.s_difficulties_2)
-                    else AppStrings.get(R.string.s_difficulties_4, difficulties.size),
+                    if (difficulties.isEmpty()) AppStrings.get(R.string.difficulties_2)
+                    else AppStrings.get(R.string.difficulties_4, difficulties.size),
                 style = MaterialTheme.typography.titleMedium,
             )
             if (difficulties.isNotEmpty()) {
@@ -297,7 +296,7 @@ fun BeatmapInfoSheet(
                 info != null -> {
                     Text(
                         stringResource(
-                            R.string.no_difficulty_details_are_available_for_this_beatmap,
+                            R.string.no_difficulty_details_available,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -310,7 +309,7 @@ fun BeatmapInfoSheet(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            stringResource(R.string.could_not_load_beatmap_details),
+                            stringResource(R.string.not_load_beatmap),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -324,7 +323,7 @@ fun BeatmapInfoSheet(
             }
             if (info?.isReduced == true) {
                 Text(
-                    stringResource(R.string.limited_details_from_the_public_mirror_add_osu_api_c),
+                    stringResource(R.string.limited_details_public),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -362,10 +361,9 @@ private fun InfoPill(text: String, container: Color, content: Color) {
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
+    SheetCardSurface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(
@@ -395,10 +393,9 @@ private fun ModeHeader(mode: Int, count: Int) {
 
 @Composable
 private fun DifficultyRow(difficulty: BeatmapDifficultyInfo, shape: Shape) {
-    Surface(
+    SheetCardSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -436,7 +433,7 @@ private fun timingLine(d: BeatmapDifficultyInfo): String = buildList {
     if (d.lengthSeconds > 0) add(formatTime(d.lengthSeconds * 1000L))
     if (d.bpm > 0.0) add("${compact(d.bpm)} BPM")
     if (d.maxCombo > 0) add("${d.maxCombo}x combo")
-    if (d.isConvert) add(AppStrings.get(R.string.s_convert))
+    if (d.isConvert) add(AppStrings.get(R.string.convert))
 }
     .joinToString(" · ")
     .ifBlank { "—" }

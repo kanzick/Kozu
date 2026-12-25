@@ -36,7 +36,6 @@ import vn.kozu.player.RepeatState
 import vn.kozu.ui.components.AppIcons
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.bounceClick
-import vn.kozu.ui.components.glassEdge
 import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.playbackIconVector
@@ -109,7 +108,7 @@ fun TransportControls(
         TransportButton(
             icon = playbackIconVector(LocalAppSettings.current.playbackIcon, isPlaying),
             description =
-                if (isPlaying) AppStrings.get(R.string.s_pause) else AppStrings.get(R.string.play),
+                if (isPlaying) AppStrings.get(R.string.pause) else AppStrings.get(R.string.play),
             weight = playWeight,
             shape = RoundedCornerShape(playRadius),
             container = glassFill(MaterialTheme.colorScheme.primary),
@@ -160,7 +159,6 @@ private fun RowScope.TransportButton(
                 .height(buttonHeight)
                 .clip(shape)
                 .background(container)
-                .glassEdge(shape)
                 .clickable(interactionSource = source, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -191,7 +189,7 @@ fun PlayerToggleRow(
     val outer: Shape = if (square) RoundedCornerShape(26.dp) else CircleShape
     val segmentShape: Shape = if (square) RoundedCornerShape(20.dp) else CircleShape
     Surface(
-        modifier = modifier.fillMaxWidth().glassEdge(outer),
+        modifier = modifier.fillMaxWidth(),
         shape = outer,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -245,8 +243,7 @@ private fun RowScope.ToggleSegment(
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier =
-            Modifier.weight(1f).height(height).bounceClick(onClick = onClick).glassEdge(shape),
+        modifier = Modifier.weight(1f).height(height).bounceClick(onClick = onClick),
         shape = shape,
         color =
             if (active) MaterialTheme.colorScheme.primaryContainer

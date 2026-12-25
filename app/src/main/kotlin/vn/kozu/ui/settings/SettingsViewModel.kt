@@ -57,8 +57,8 @@ enum class StatsRange(
     val days: Int,
     val label: String,
 ) {
-    WEEK(7, AppStrings.get(R.string.s_7_days)),
-    MONTH(30, AppStrings.get(R.string.s_30_days)),
+    WEEK(7, AppStrings.get(R.string.days_7)),
+    MONTH(30, AppStrings.get(R.string.days_30)),
     QUARTER(90, AppStrings.get(R.string.text_90_days)),
 }
 
@@ -103,7 +103,6 @@ class SettingsViewModel(
             emptyList(),
         )
 
-    val syncing: StateFlow<Boolean> = container.sync.running
     val catalog = container.discover.state
 
     private val _verify = MutableStateFlow<VerifyState>(VerifyState.Idle)
@@ -201,10 +200,6 @@ class SettingsViewModel(
         container.settings.setAccent(accent)
     }
 
-    fun setDisplayName(name: String) = viewModelScope.launch {
-        container.settings.setDisplayName(name)
-    }
-
     fun setStreamMode(mode: StreamMode) = viewModelScope.launch {
         container.settings.setStreamMode(mode)
     }
@@ -255,6 +250,8 @@ class SettingsViewModel(
 
     fun setStatusFilter(filter: StatusFilter) = setStatusFilters(setOf(filter))
 
+    val syncing: StateFlow<Boolean> = container.sync.running
+
     fun refreshCatalog() = container.discover.refresh()
 
     fun updateAppearance(
@@ -289,8 +286,6 @@ class SettingsViewModel(
     }
 
     fun deleteAllDownloads() = viewModelScope.launch { container.downloads.deleteAll() }
-
-    fun syncNow() = viewModelScope.launch { container.sync.run() }
 
     val localTrackCount: StateFlow<Int> =
         container.localMusic.tracks
@@ -330,7 +325,7 @@ class SettingsViewModel(
                         VerifyState.Failure(
                             result.exceptionOrNull()?.message
                                 ?: AppStrings.get(
-                                    R.string.s_could_not_verify_the_oauth_application,
+                                    R.string.not_verify_oauth,
                                 ),
                         )
                 }
@@ -341,8 +336,7 @@ class SettingsViewModel(
                 container.settings.setOsuCredentials(previous.osuClientId, previous.osuClientSecret)
                 _verify.value =
                     VerifyState.Failure(
-                        error.message
-                            ?: AppStrings.get(R.string.s_could_not_verify_the_oauth_application),
+                        error.message ?: AppStrings.get(R.string.not_verify_oauth),
                     )
             }
         }

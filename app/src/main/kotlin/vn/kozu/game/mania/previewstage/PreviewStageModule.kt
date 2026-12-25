@@ -65,7 +65,7 @@ private constructor(
             withContext(Dispatchers.IO) { doStart() }.also { report = it }
         }
 
-        val kozu = kozuDb ?: error(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
+        val kozu = kozuDb ?: error(AppStrings.get(R.string.chart_db_not_ready))
         val t0 = System.currentTimeMillis()
         val summary =
             withContext(Dispatchers.IO) {
@@ -103,18 +103,16 @@ private constructor(
     }
 
     suspend fun restoreDataFiles(source: File) = startLock.withLock {
-        if (!source.isDirectory)
-            throw IOException(AppStrings.get(R.string.s_the_game_backup_is_missing_its_data_fo))
+        if (!source.isDirectory) throw IOException(AppStrings.get(R.string.game_backup_missing))
         val wasStarted = kozuDb != null || scoreDb != null
         stopPreview()
         closeDatabases()
 
         val parent =
-            paths.root.parentFile
-                ?: throw IOException(AppStrings.get(R.string.s_the_game_data_folder_is_unavailable))
+            paths.root.parentFile ?: throw IOException(AppStrings.get(R.string.game_data_folder))
         if (!parent.exists() && !parent.mkdirs()) {
             if (wasStarted) openDatabases()
-            throw IOException(AppStrings.get(R.string.s_could_not_prepare_the_game_data_folder))
+            throw IOException(AppStrings.get(R.string.not_prepare_game))
         }
         val stamp = System.currentTimeMillis()
         val staging = File(parent, ".${paths.root.name}.restore-$stamp")
@@ -129,12 +127,12 @@ private constructor(
             if (paths.root.exists()) {
                 if (!paths.root.renameTo(previous))
                     throw IOException(
-                        AppStrings.get(R.string.s_could_not_stage_the_current_game_data),
+                        AppStrings.get(R.string.not_stage_current),
                     )
                 previousMoved = true
             }
             if (!staging.renameTo(paths.root))
-                throw IOException(AppStrings.get(R.string.s_could_not_install_the_restored_game_da))
+                throw IOException(AppStrings.get(R.string.not_install_restored))
             restoredInstalled = true
 
             if (wasStarted) report = doStart()
@@ -144,7 +142,7 @@ private constructor(
             if (restoredInstalled) paths.root.deleteRecursively()
             if (previousMoved && previous.exists() && !previous.renameTo(paths.root)) {
                 error.addSuppressed(
-                    IOException(AppStrings.get(R.string.s_could_not_roll_back_the_previous_game)),
+                    IOException(AppStrings.get(R.string.not_roll_back_previous)),
                 )
             }
             if (wasStarted) {
@@ -174,8 +172,7 @@ private constructor(
     }
 
     suspend fun collectionNames(): List<String> = startLock.withLock {
-        val kozu =
-            kozuDb ?: throw IOException(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
+        val kozu = kozuDb ?: throw IOException(AppStrings.get(R.string.chart_db_not_ready))
         withContext(Dispatchers.IO) { kozu.collectionNames() }
     }
 
@@ -183,8 +180,7 @@ private constructor(
         songId: Long,
         names: List<String>,
     ) = startLock.withLock {
-        val kozu =
-            kozuDb ?: throw IOException(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
+        val kozu = kozuDb ?: throw IOException(AppStrings.get(R.string.chart_db_not_ready))
         withContext(Dispatchers.IO) {
             kozu.setSongCollections(songId, names)
             kozu.loadSong(songId, paths.songs)?.let(catalog::upsert)
@@ -195,36 +191,34 @@ private constructor(
         songId: Long,
         ratings: Map<Long, Double>,
     ): Int = startLock.withLock {
-        val kozu =
-            kozuDb ?: throw IOException(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
+        val kozu = kozuDb ?: throw IOException(AppStrings.get(R.string.chart_db_not_ready))
         val updated = withContext(Dispatchers.IO) { kozu.updateStarRatings(songId, ratings) }
         if (updated > 0) kozu.loadSong(songId, paths.songs)?.let(catalog::upsert)
         updated
     }
 
     suspend fun deleteSong(songId: Long) = startLock.withLock {
-        val kozu =
-            kozuDb ?: throw IOException(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
+        val kozu = kozuDb ?: throw IOException(AppStrings.get(R.string.chart_db_not_ready))
         val songDir = paths.songDir(songId)
         val stagedDir = File(paths.songs, "${ModulePaths.TMP_PREFIX}delete_${UUID.randomUUID()}")
         val staged =
             withContext(Dispatchers.IO) {
                 if (songDir.exists() && !songDir.renameTo(stagedDir)) {
                     throw IOException(
-                        AppStrings.get(R.string.s_could_not_stage_the_chart_files_for_de),
+                        AppStrings.get(R.string.not_stage_chart),
                     )
                 }
                 try {
                     if (!kozu.deleteSong(songId)) {
                         throw IOException(
-                            AppStrings.get(R.string.s_this_chart_is_no_longer_in_the_library),
+                            AppStrings.get(R.string.chart_no_longer),
                         )
                     }
                 } catch (e: Exception) {
                     if (stagedDir.exists() && !stagedDir.renameTo(songDir)) {
                         e.addSuppressed(
                             IOException(
-                                AppStrings.get(R.string.s_could_not_restore_chart_files_after_de),
+                                AppStrings.get(R.string.not_restore_chart),
                             ),
                         )
                     }
@@ -275,7 +269,7 @@ private constructor(
 
     private fun refreshCatalog(): StartupReport {
         paths.ensureLayout()
-        val kozu = kozuDb ?: error(AppStrings.get(R.string.s_the_chart_database_is_not_ready))
+        val kozu = kozuDb ?: error(AppStrings.get(R.string.chart_db_not_ready))
         val t0 = System.currentTimeMillis()
         val summary =
             SongImporter(
@@ -315,7 +309,7 @@ private constructor(
         val diff =
             song.defaultPreview
                 ?: return onError(
-                    AppStrings.get(R.string.s_no_audio_file_is_available_for_chart, song.songId),
+                    AppStrings.get(R.string.no_audio_file_available, song.songId),
                 )
         playPreview(song, diff, onError)
     }
@@ -329,7 +323,7 @@ private constructor(
             difficulty.audioFile(song.folder)
                 ?: return onError(
                     AppStrings.get(
-                        R.string.s_audio_file_could_not_be_found,
+                        R.string.audio_file_missing,
                         difficulty.audioFilename,
                     ),
                 )

@@ -69,6 +69,7 @@ import vn.kozu.util.AppStrings
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private var mediaCache: SimpleCache? = null
+    private val queueShuffle = QueueShuffle()
     private var mediaEvictor: DynamicLruEvictor? = null
     private var streamResolver: StreamResolver? = null
     private var player: ExoPlayer? = null
@@ -234,7 +235,7 @@ class PlaybackService : MediaSessionService() {
                         val id =
                             dataSpec.uri.host?.toLongOrNull()
                                 ?: throw IOException(
-                                    AppStrings.get(R.string.s_invalid_song_reference),
+                                    AppStrings.get(R.string.invalid_song_reference),
                                 )
 
                         return dataSpec.withUri(streams.resolve(id).uri)
@@ -259,12 +260,13 @@ class PlaybackService : MediaSessionService() {
         this.player = player
 
         SleepFade.gain = 1f
-        val effects = AudioEffectsController { PlaybackEvents.report(it) }
+        val effects = AudioEffectsController { Log.w(TAG, it) }
         audioEffects = effects
         crossfade = CrossfadeController(player) { SleepFade.gain }
 
         player.addListener(playerListener)
         restorePlaybackSession(player, initialSettings.rememberShuffle)
+        queueShuffle.attach(player)
         applySettings(player, initialSettings)
 
         scope.launch {
@@ -419,6 +421,7 @@ class PlaybackService : MediaSessionService() {
             next.setMediaItems(items, index, position)
             next.prepare()
         }
+        queueShuffle.attach(next)
         next.playWhenReady = resume
         hiFiAtBuild = hiFi
         applySettings(next, currentSettings)
@@ -532,7 +535,7 @@ class PlaybackService : MediaSessionService() {
     private fun reportEqualizerFailure(error: RuntimeException) {
         Log.e(TAG, "Could not apply the device equalizer", error)
         if (!equalizerErrorReported) {
-            PlaybackEvents.report(AppStrings.get(R.string.s_the_equalizer_is_not_supported_by_this))
+            Log.w(TAG, "The equalizer is not supported by this device")
             equalizerErrorReported = true
         }
     }
@@ -681,7 +684,7 @@ class PlaybackService : MediaSessionService() {
         private const val TAG = "PlaybackService"
         private const val MEDIA_CACHE_DIRECTORY = "kozu-media3-cache"
         private const val MIN_CACHE_MB = 64
-        private const val STALE_CACHE_MS = 14L * 24L * 60L * 60L * 1000L
+        private const val STALE_CACHE_MS = 3L * 24L * 60L * 60L * 1000L
         private const val MAX_CACHE_MB = 2048
         private const val BYTES_PER_MEGABYTE = 1024L * 1024L
         private const val MEDIA_CACHE_SHARE_PERCENT = 25L

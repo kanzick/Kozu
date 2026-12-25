@@ -110,7 +110,7 @@ class SettingsStore(
         file.parentFile?.let {
             if (!it.isDirectory && !it.mkdirs() && !it.isDirectory)
                 throw IOException(
-                    AppStrings.get(R.string.s_could_not_create_settings_folder, it.path),
+                    AppStrings.get(R.string.not_create_settings, it.path),
                 )
         }
         val tmp = File(file.parentFile, file.name + ".tmp")

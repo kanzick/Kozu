@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -43,6 +42,7 @@ import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.ui.theme.appColorScheme
@@ -122,7 +122,7 @@ fun ThemePresetRow(
                 Text(preset.label, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text =
-                        if (unavailable) AppStrings.get(R.string.s_requires_android_12_or_newer)
+                        if (unavailable) AppStrings.get(R.string.requires_android_12)
                         else preset.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color =

@@ -14,10 +14,10 @@ object EqualizerProfile {
     val presets: Map<String, List<Float>>
         get() =
             linkedMapOf(
-                AppStrings.get(R.string.s_flat) to flat,
-                AppStrings.get(R.string.s_bass) to listOf(0.75f, 0.55f, 0f, -0.15f, 0.1f),
-                AppStrings.get(R.string.s_vocal) to listOf(-0.2f, 0.1f, 0.55f, 0.35f, 0f),
-                AppStrings.get(R.string.s_treble) to listOf(-0.15f, -0.1f, 0.1f, 0.45f, 0.7f),
+                AppStrings.get(R.string.flat) to flat,
+                AppStrings.get(R.string.bass) to listOf(0.75f, 0.55f, 0f, -0.15f, 0.1f),
+                AppStrings.get(R.string.vocal) to listOf(-0.2f, 0.1f, 0.55f, 0.35f, 0f),
+                AppStrings.get(R.string.treble) to listOf(-0.15f, -0.1f, 0.1f, 0.45f, 0.7f),
             )
 
     fun gainAt(

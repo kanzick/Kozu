@@ -1,34 +1,5 @@
 package vn.kozu.ui
 
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.runtime.mutableFloatStateOf
-import vn.kozu.ui.components.rememberBackdropArt
-import vn.kozu.ui.components.LocalBackdropArt
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.graphics.TransformOrigin
-import kotlinx.coroutines.CoroutineScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.requiredSize
-import kotlin.math.roundToInt
-import androidx.compose.runtime.derivedStateOf
-import vn.kozu.ui.components.LocalNavCollapse
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -36,14 +7,21 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,26 +31,29 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,12 +62,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -105,6 +100,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collect
@@ -116,7 +112,6 @@ import vn.kozu.MainApplication
 import vn.kozu.R
 import vn.kozu.data.local.DownloadedSet
 import vn.kozu.data.news.NewsReadState
-import vn.kozu.data.update.UpdateResult
 import vn.kozu.data.update.checkIfDue
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.AppSettings
@@ -131,21 +126,27 @@ import vn.kozu.game.mania.previewstage.audio.PreviewPlayer
 import vn.kozu.game.ui.game.GameViewModel
 import vn.kozu.ui.backdrop.backdrops.layerBackdrop
 import vn.kozu.ui.backdrop.backdrops.rememberLayerBackdrop
+import vn.kozu.ui.components.BackdropArtLayer
 import vn.kozu.ui.components.BeatmapInfoSheet
 import vn.kozu.ui.components.DownloadInfo
-import vn.kozu.ui.components.GlassScope
+import vn.kozu.ui.components.GlassChrome
 import vn.kozu.ui.components.GlassStyle
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalBackgroundResolver
+import vn.kozu.ui.components.LocalChromeBackdrop
 import vn.kozu.ui.components.LocalDownloads
 import vn.kozu.ui.components.LocalFavoriteIds
 import vn.kozu.ui.components.LocalGlassBackdrop
+import vn.kozu.ui.components.LocalGlassRich
 import vn.kozu.ui.components.LocalGlassStyle
 import vn.kozu.ui.components.LocalGlassSurfaceBackdrop
+import vn.kozu.ui.components.LocalHeaderProfile
 import vn.kozu.ui.components.LocalIsSupporter
 import vn.kozu.ui.components.LocalMetered
 import vn.kozu.ui.components.LocalMotionBlurIntensity
+import vn.kozu.ui.components.LocalNavCollapse
 import vn.kozu.ui.components.LocalNowPlaying
+import vn.kozu.ui.components.LocalOpenAccount
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.LocalTrackActions
@@ -153,11 +154,11 @@ import vn.kozu.ui.components.NowPlayingInfo
 import vn.kozu.ui.components.PlaylistPickerSheet
 import vn.kozu.ui.components.TrackActions
 import vn.kozu.ui.components.TrackMenuSheet
+import vn.kozu.ui.components.rememberBackdropArt
 import vn.kozu.ui.components.rememberIsMetered
 import vn.kozu.ui.components.rememberTonalGlow
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.explore.AllBeatmapsScreen
-import vn.kozu.ui.explore.ExploreScreen
 import vn.kozu.ui.game.GameScreen
 import vn.kozu.ui.home.HomeScreen
 import vn.kozu.ui.library.LibraryScreen
@@ -170,6 +171,7 @@ import vn.kozu.ui.person.PersonScreen
 import vn.kozu.ui.player.MiniPlayer
 import vn.kozu.ui.player.PlayerScreen
 import vn.kozu.ui.search.SearchScreen
+import vn.kozu.ui.settings.SettingsPage
 import vn.kozu.ui.settings.SettingsScreen
 import vn.kozu.ui.theme.AppTheme
 import vn.kozu.ui.theme.ArtworkPalette
@@ -273,9 +275,11 @@ private fun AppContent() {
         darkTheme = dark,
         amoled = settings.amoled,
         glass = glassEnabled,
+        glassTint = settings.glassTint,
         animateColors = true,
         appStyle = settings.appStyle,
         appFont = settings.appFont,
+        customFontStamp = settings.customFontStamp,
         appearance = settings.appearance,
         paletteStyle = paletteStyle,
         secondarySeed = if (fixedPreset) preset.secondary else null,
@@ -298,14 +302,6 @@ private fun AppContent() {
             } else {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             }
-            val switchingLanguage by AppLocaleManager.switching.collectAsStateWithLifecycle()
-            AnimatedVisibility(
-                visible = switchingLanguage,
-                enter = fadeIn(tween(140)),
-                exit = fadeOut(tween(360)),
-            ) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            }
         }
     }
 }
@@ -320,7 +316,6 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
     val context = LocalContext.current
     val playback = container.playback
     val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
 
     val state by playback.state.collectAsStateWithLifecycle()
     val favoriteIds by
@@ -348,10 +343,24 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
 
     var tab by rememberSaveable { mutableStateOf(settings.startTab.toNavigationTab()) }
     val navCollapsed = remember { mutableStateOf(false) }
+    val headerProfile by container.accounts.profile.collectAsStateWithLifecycle(initialValue = null)
     val navHide = remember { Animatable(0f) }
     var navHeightPx by remember { mutableFloatStateOf(0f) }
     val navInteractive by remember { derivedStateOf { navHide.value < 0.9f } }
     LaunchedEffect(tab) { navCollapsed.value = false }
+    val chromeScroll =
+        remember(navCollapsed) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y < -6f) {
+                        if (!navCollapsed.value) navCollapsed.value = true
+                    } else if (available.y > 6f) {
+                        if (navCollapsed.value) navCollapsed.value = false
+                    }
+                    return Offset.Zero
+                }
+            }
+        }
     LaunchedEffect(navCollapsed.value) {
         navHide.animateTo(
             if (navCollapsed.value) 1f else 0f,
@@ -364,8 +373,20 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
     LaunchedEffect(tab) { if (tab != NavigationTab.SEARCH) lastMainTab = tab }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsStartPage by rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
+    val openSettings: () -> Unit = {
+        settingsStartPage = SettingsPage.ROOT
+        settingsOpen = true
+    }
+    val openAccount: () -> Unit = {
+        settingsStartPage = SettingsPage.ACCOUNT
+        settingsOpen = true
+    }
     var statsOpen by rememberSaveable { mutableStateOf(false) }
     var newsOpen by rememberSaveable { mutableStateOf(false) }
+    var rankPicksOpen by rememberSaveable { mutableStateOf(false) }
+    var rankPicks by remember { mutableStateOf<List<Beatmap>>(emptyList()) }
+    var rankTarget by remember { mutableStateOf(0.0) }
     var personName by rememberSaveable { mutableStateOf<String?>(null) }
     var personKindKey by rememberSaveable { mutableStateOf(PersonKind.ARTIST.name) }
     var personOnTopOfPlayer by rememberSaveable { mutableStateOf(false) }
@@ -400,19 +421,23 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         MutableTransitionState(newsOpen)
     }
         .apply { targetState = newsOpen }
+    val rankPicksVisibility = remember {
+        MutableTransitionState(rankPicksOpen)
+    }
+        .apply { targetState = rankPicksOpen }
     val playerVisibility = remember {
         MutableTransitionState(false)
     }
         .apply { targetState = playerOpen && state.current != null && !personOnTopOfPlayer }
     val playerProgress = remember { Animatable(0f) }
-    val playerOvershoot = remember { Animatable(1f) }
     var miniBounds by remember { mutableStateOf<Rect?>(null) }
     var playerDragging by remember { mutableStateOf(false) }
     var playerWarm by remember { mutableStateOf(false) }
     var gestureSettled by remember { mutableStateOf(false) }
     val playerShown = playerOpen && state.current != null && !personOnTopOfPlayer
-    val playerContainerVisible by
-        remember { derivedStateOf { playerWarm || playerProgress.value > 0.001f } }
+    val playerContainerVisible by remember {
+        derivedStateOf { playerWarm || playerProgress.value > 0.001f }
+    }
     LaunchedEffect(playerShown) {
         if (gestureSettled) {
             gestureSettled = false
@@ -424,26 +449,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
             withFrameNanos {}
             withFrameNanos {}
         }
-        launch {
-            playerOvershoot.snapTo(if (playerShown) 1f else 0.96f)
-            playerOvershoot.animateTo(
-                1f,
-                if (playerShown) {
-                    keyframes {
-                        durationMillis = 250
-                        1f at 0
-                        1.02f at 125
-                        1f at 250
-                    }
-                } else {
-                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
-                },
-            )
-        }
-        playerProgress.animateTo(
-            if (playerShown) 1f else 0f,
-            tween(PLAYER_SHEET_MS, easing = FastOutSlowInEasing),
-        )
+        playerProgress.animateTo(if (playerShown) 1f else 0f, PlayerSheetSoftSpec)
         if (!playerShown) playerWarm = false
     }
     val settleSheet: (Boolean, Float, Float) -> Unit = { open, velocity, range ->
@@ -452,18 +458,9 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         personOnTopOfPlayer = false
         playerOpen = open
         scope.launch {
-            if (!open) {
-                launch {
-                    playerOvershoot.snapTo(0.96f)
-                    playerOvershoot.animateTo(
-                        1f,
-                        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessVeryLow),
-                    )
-                }
-            }
             playerProgress.animateTo(
                 if (open) 1f else 0f,
-                spring(dampingRatio = if (open) 0.9f else 0.7f, stiffness = Spring.StiffnessLow),
+                PlayerSheetSpec,
                 initialVelocity = -velocity / range,
             )
             if (!open) playerWarm = false
@@ -492,12 +489,21 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
     var infoTarget by remember { mutableStateOf<Beatmap?>(null) }
     var isAppRefreshing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(settingsOpen, allBeatmapsOpen, statsOpen, newsOpen, personName, onboardingOpen) {
+    LaunchedEffect(
+        settingsOpen,
+        allBeatmapsOpen,
+        statsOpen,
+        newsOpen,
+        rankPicksOpen,
+        personName,
+        onboardingOpen,
+    ) {
         if (
             settingsOpen ||
                 allBeatmapsOpen ||
                 statsOpen ||
                 newsOpen ||
+                rankPicksOpen ||
                 personName != null ||
                 onboardingOpen
         ) {
@@ -512,7 +518,8 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
     val bottomPadding = with(density) { chromeHeightPx.toDp() } + 16.dp
 
     var overlayMiniPx by remember { mutableIntStateOf(0) }
-    val overlayScreenOpen = settingsOpen || allBeatmapsOpen || statsOpen || newsOpen
+    val overlayScreenOpen =
+        settingsOpen || allBeatmapsOpen || statsOpen || newsOpen || rankPicksOpen
     val pageDepth by
         animateFloatAsState(
             targetValue =
@@ -521,6 +528,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                         allBeatmapsVisibility.targetState ||
                         statsVisibility.targetState ||
                         newsVisibility.targetState ||
+                        rankPicksVisibility.targetState ||
                         personVisibility.targetState
                 ) {
                     1f
@@ -535,6 +543,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
             allBeatmapsVisibility.isFullyShown() ||
             statsVisibility.isFullyShown() ||
             newsVisibility.isFullyShown() ||
+            rankPicksVisibility.isFullyShown() ||
             playerVisibility.isFullyShown() ||
             personVisibility.isFullyShown() ||
             onboardingVisibility.currentState ||
@@ -553,15 +562,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
     }
 
     val homeList = rememberLazyListState()
-    val exploreList = rememberLazyListState()
     val libraryList = rememberLazyListState()
-
-    fun notify(message: String) {
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(message)
-        }
-    }
 
     fun refreshApp() {
         if (isAppRefreshing) return
@@ -576,14 +577,12 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                     val profileUpdate = async { container.accounts.refreshIfSignedIn(force = true) }
                     val libraryUpdate = async { container.sync.run() }
                     profileUpdate.await()
-                    libraryUpdate.await()
-                    catalogUpdate.await()
+                    val _ = libraryUpdate.await()
+                    val _ = catalogUpdate.await()
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                notify(AppStrings.get(R.string.s_some_app_data_could_not_be_refreshed))
-            } finally {
+            } catch (_: Exception) {} finally {
                 isAppRefreshing = false
             }
         }
@@ -644,8 +643,6 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
 
                 override fun downloadAll(beatmaps: List<Beatmap>) {
                     container.downloads.enqueueAll(beatmaps)
-                    if (beatmaps.isNotEmpty())
-                        notify(AppStrings.get(R.string.s_downloading_songs, beatmaps.size))
                 }
 
                 override fun removeDownload(id: Long) {
@@ -659,6 +656,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
                 NewsReadState.initialize(context)
+                container.discover.refreshIfStale()
                 scope.launch {
                     runCatching { container.news.load() }
                         .onSuccess { page -> NewsReadState.updateLatest(context, page.posts) }
@@ -668,15 +666,8 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(playback) { playback.messages.collect { notify(it) } }
-    LaunchedEffect(container) { container.downloads.events.collect { notify(it) } }
-    LaunchedEffect(container) { container.lazerImporter.events.collect { notify(it) } }
-    LaunchedEffect(container) { container.accounts.events.collect { notify(it) } }
     LaunchedEffect(container) {
-        container.settings.settings
-            .map { it.autoSyncLibrary }
-            .distinctUntilChanged()
-            .collect { enabled -> if (enabled) container.sync.runIfStale() }
+        val _ = runCatching { container.sync.run() }
     }
     LaunchedEffect(container) { container.accounts.refreshIfSignedIn() }
     LaunchedEffect(container) {
@@ -684,12 +675,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
             .map { it.autoUpdateCheck }
             .distinctUntilChanged()
             .collect {
-                val result = runCatching {
-                    container.updates.checkIfDue(container.settings)
-                }
-                    .getOrNull()
-                if (result is UpdateResult.Available)
-                    notify(AppStrings.get(R.string.s_kozu_is_available, result.version))
+                val _ = runCatching { container.updates.checkIfDue(container.settings) }
             }
     }
 
@@ -732,25 +718,26 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
             settings.glassLens,
             settings.glassTint,
             settings.glassVibrancy,
-            settings.glassDispersion,
             settings.glassNav,
             settings.glassMini,
             settings.glassPopups,
+            settings.glassApp,
         ) {
             GlassStyle(
                 blur = settings.glassBlur,
                 lens = settings.glassLens,
                 tint = settings.glassTint,
                 vibrancy = settings.glassVibrancy,
-                dispersion = settings.glassDispersion,
                 nav = settings.glassNav,
                 mini = settings.glassMini,
                 popups = settings.glassPopups,
+                app = settings.glassApp,
             )
         }
     val glassBackdrop = rememberLayerBackdrop()
-    val backdropArt =
-        if (glassEnabled && !settings.performanceMode) rememberBackdropArt(state.current) else null
+    val playerBackdrop = rememberLayerBackdrop()
+    val overlayBackdrop = rememberLayerBackdrop()
+    val backdropArt = if (settings.performanceMode) null else rememberBackdropArt(state.current)
     val tonalGlow = rememberTonalGlow(backdropArt)
     val surfaceBackdrop =
         rememberLayerBackdrop(onDraw = remember(tonalGlow) { { tonalGlow.drawSurface(this) } })
@@ -763,18 +750,29 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         LocalPerformanceMode provides settings.performanceMode,
         LocalMotionBlurIntensity provides
             if (settings.performanceMode) 0f else settings.motionBlur.intensity,
-        LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled },
+        LocalGlassBackdrop provides glassBackdrop.takeIf { glassEnabled && settings.glassApp },
+        LocalGlassRich provides (glassEnabled && settings.glassApp),
+        LocalChromeBackdrop provides
+            when {
+                playerShown -> playerBackdrop
+                settingsOpen || allBeatmapsOpen || statsOpen || newsOpen || rankPicksOpen ->
+                    overlayBackdrop
+                else -> glassBackdrop
+            }.takeIf { glassEnabled },
         LocalGlassSurfaceBackdrop provides surfaceBackdrop.takeIf { glassEnabled },
         LocalGlassStyle provides glassStyle,
-        LocalBackdropArt provides backdropArt,
         LocalTrackActions provides actions,
         LocalNavCollapse provides navCollapsed,
+        LocalHeaderProfile provides headerProfile,
+        LocalOpenAccount provides openAccount,
         LocalNowPlaying provides NowPlayingInfo(state.current?.id, state.isPlaying),
         LocalFavoriteIds provides favoriteIds,
         LocalIsSupporter provides isSupporter,
         LocalDownloads provides downloadInfo,
     ) {
-        Box(Modifier.fillMaxSize().tonalBackdrop()) {
+        Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).tonalBackdrop(),
+        ) {
             if (mainPageVisible) {
                 Box(
                     Modifier.fillMaxSize()
@@ -784,38 +782,31 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                             scaleY = depth
                             alpha = 1f - 0.3f * pageDepth
                         }
+                        .nestedScroll(chromeScroll)
                         .then(
                             if (glassEnabled) Modifier.tonalBackdrop().layerBackdrop(glassBackdrop)
                             else Modifier,
                         ),
                 ) {
+                    BackdropArtLayer(backdropArt)
                     TabHost(selected = tab) { current ->
                         when (current) {
                             NavigationTab.HOME -> {
                                 HomeScreen(
                                     listState = homeList,
                                     bottomPadding = bottomPadding,
-                                    onOpenSettings = { settingsOpen = true },
-                                    onOpenExplore = { tab = NavigationTab.EXPLORE },
-                                    onOpenLibrary = { tab = NavigationTab.LIBRARY },
-                                    onOpenStats = { statsOpen = true },
-                                    onOpenNews = { newsOpen = true },
-                                    onRefresh = ::refreshApp,
-                                    isAppRefreshing = isAppRefreshing,
-                                )
-                            }
-
-                            NavigationTab.EXPLORE -> {
-                                ExploreScreen(
-                                    listState = exploreList,
-                                    bottomPadding = bottomPadding,
-                                    onOpenSettings = { settingsOpen = true },
-                                    onOpenNews = { newsOpen = true },
-                                    onOpenLibrary = { tab = NavigationTab.LIBRARY },
-                                    onOpenSearch = { tab = NavigationTab.SEARCH },
+                                    onOpenSettings = openSettings,
                                     onOpenAllBeatmaps = {
                                         formgamepage = false
                                         allBeatmapsOpen = true
+                                    },
+                                    onOpenLibrary = { tab = NavigationTab.LIBRARY },
+                                    onOpenStats = { statsOpen = true },
+                                    onOpenNews = { newsOpen = true },
+                                    onOpenRankPicks = { list, target ->
+                                        rankPicks = list
+                                        rankTarget = target
+                                        rankPicksOpen = true
                                     },
                                     onRefresh = ::refreshApp,
                                     isAppRefreshing = isAppRefreshing,
@@ -826,9 +817,11 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                                 LibraryScreen(
                                     listState = libraryList,
                                     bottomPadding = bottomPadding,
-                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenSettings = openSettings,
                                     onOpenNews = { newsOpen = true },
-                                    onSyncError = ::notify,
+                                    onSyncError = { message ->
+                                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                    },
                                 )
                             }
 
@@ -836,7 +829,8 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                                 SearchScreen(
                                     focusSignal = searchFocusSignal,
                                     bottomPadding = bottomPadding,
-                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenSettings = openSettings,
+                                    onOpenNews = { newsOpen = true },
                                     onRefresh = ::refreshApp,
                                     isAppRefreshing = isAppRefreshing,
                                 )
@@ -846,7 +840,7 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                                 GameScreen(
                                     isSelected = tab == NavigationTab.GAME,
                                     bottomPadding = bottomPadding,
-                                    onOpenSettings = { settingsOpen = true },
+                                    onOpenSettings = openSettings,
                                     onOpenNews = { newsOpen = true },
                                     onGameplayChanged = { active ->
                                         if (active != gamePlayActive) {
@@ -868,43 +862,24 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                 if (!gamePlayActive) {
                     Column(
                         modifier =
-                            Modifier.align(Alignment.BottomCenter)
-                                .then(
-                                    if (glassEnabled) {
-                                        Modifier
-                                    } else {
-                                        Modifier.background(
-                                            Brush.verticalGradient(
-                                                0f to Color.Transparent,
-                                                0.3f to
-                                                    MaterialTheme.colorScheme.surface.copy(
-                                                        alpha = 0.92f,
-                                                    ),
-                                                0.5f to MaterialTheme.colorScheme.surface,
-                                            ),
-                                        )
-                                    },
-                                )
-                                .onSizeChanged { chromeHeightPx = it.height },
+                            Modifier.align(Alignment.BottomCenter).onSizeChanged {
+                                chromeHeightPx = it.height
+                            },
                     ) {
                         AnimatedVisibility(
-                            visible = state.current != null,
+                            visible = state.current != null && !allBeatmapsVisibility.targetState,
                             enter = slideInVertically(Motion.spatial()) { it } + fadeIn(),
                             exit = slideOutVertically { it } + fadeOut(),
                         ) {
                             state.current?.let { beatmap ->
-                                val dragRange =
-                                    with(density) {
-                                        (LocalConfiguration.current.screenHeightDp.dp.toPx() -
-                                                (miniBounds?.height ?: 0f))
-                                            .coerceAtLeast(1f)
-                                    }
+                                val dragRange = (miniBounds?.top ?: 1f).coerceAtLeast(1f)
                                 Box(
-                                    Modifier.graphicsLayer {
-                                            alpha = 1f - (playerProgress.value * 4f).coerceAtMost(1f)
+                                    Modifier.onGloballyPositioned { miniBounds = it.boundsInRoot() }
+                                        .graphicsLayer {
+                                            alpha =
+                                                1f - (playerProgress.value * 4f).coerceAtMost(1f)
                                             translationY = navHeightPx * navHide.value
                                         }
-                                        .onGloballyPositioned { miniBounds = it.boundsInRoot() }
                                         .sheetDrag(
                                             key = beatmap.id,
                                             range = dragRange,
@@ -917,10 +892,11 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                                             onSettle = settleSheet,
                                         ),
                                 ) {
-                                    GlassScope(settings.glassMini) {
+                                    GlassChrome(settings.glassMini) {
                                         MiniPlayer(
                                             beatmap = beatmap,
                                             isPlaying = state.isPlaying,
+                                            isBuffering = state.isBuffering,
                                             position = playback.position,
                                             duration = playback.duration,
                                             onOpen = {
@@ -958,25 +934,25 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                                     }
                                 },
                         ) {
-                        GlassScope(settings.glassNav) {
-                            FloatingNavBar(
-                                selected = tab,
-                                style = settings.navigationStyle,
-                                compact = settings.compactNavigation,
-                                cornerRadius = settings.navCornerRadius,
-                                onSelect = { target ->
-                                    if (
-                                        target == NavigationTab.SEARCH &&
-                                            latestSettings.doubleTapSearch
-                                    ) {
-                                        val now = SystemClock.elapsedRealtime()
-                                        if (now - lastSearchTap <= 380L) searchFocusSignal++
-                                        lastSearchTap = now
-                                    }
-                                    tab = target
-                                },
-                            )
-                        }
+                            GlassChrome(settings.glassNav) {
+                                FloatingNavBar(
+                                    selected = tab,
+                                    style = settings.navigationStyle,
+                                    compact = settings.compactNavigation,
+                                    cornerRadius = settings.navCornerRadius,
+                                    onSelect = { target ->
+                                        if (
+                                            target == NavigationTab.SEARCH &&
+                                                latestSettings.doubleTapSearch
+                                        ) {
+                                            val now = SystemClock.elapsedRealtime()
+                                            if (now - lastSearchTap <= 380L) searchFocusSignal++
+                                            lastSearchTap = now
+                                        }
+                                        tab = target
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -994,64 +970,109 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                         onboardingOpen = true
                     },
             ) {
-                AnimatedVisibility(
-                    visibleState = settingsVisibility,
-                    enter =
-                        slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 6 } +
-                            fadeIn(tween(180)),
-                    exit =
-                        slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 6 } +
-                            fadeOut(tween(150)),
+                Box(
+                    Modifier.fillMaxSize()
+                        .drawWithContent {
+                            if (!personVisibility.isFullyShown()) drawContent()
+                        }
+                        .then(
+                            if (glassEnabled) Modifier.layerBackdrop(overlayBackdrop) else Modifier,
+                        ),
                 ) {
-                    SettingsScreen(onBack = { settingsOpen = false })
-                }
-
-                AnimatedVisibility(
-                    visibleState = allBeatmapsVisibility,
-                    enter = Transitions.pageEnter,
-                    exit = Transitions.pageExit,
-                ) {
-                    AllBeatmapsScreen(
-                        onBack = ::closeAllBeatmaps,
-                        onRetry = ::refreshApp,
-                        isAppRefreshing = isAppRefreshing,
-                        formgamepage = formgamepage,
-                        gameViewModel = if (formgamepage) gameMapPickerViewModel else null,
-                        onPlayGameMap = { beatmapSetId ->
-                            gameMapPickerViewModel?.requestOpenMap(beatmapSetId)
-                            closeAllBeatmaps()
-                        },
-                    )
-                }
-
-                AnimatedVisibility(
-                    visibleState = statsVisibility,
-                    enter = Transitions.pageEnter,
-                    exit = Transitions.pageExit,
-                ) {
-                    val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
-                        androidx.lifecycle.viewmodel.compose.viewModel(
-                            factory = vn.kozu.ui.settings.SettingsViewModel.Factory,
-                        )
-                    Box(
-                        Modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) {
-                            detectTapGestures {}
-                        },
+                    AnimatedVisibility(
+                        visibleState = allBeatmapsVisibility,
+                        enter = Transitions.pageEnter,
+                        exit = Transitions.pageExit,
                     ) {
-                        vn.kozu.ui.settings.StatsPage(settingsViewModel) { statsOpen = false }
+                        OpaquePage(backdropArt.takeIf { glassEnabled }) {
+                            AllBeatmapsScreen(
+                                onBack = ::closeAllBeatmaps,
+                                onRetry = ::refreshApp,
+                                isAppRefreshing = isAppRefreshing,
+                                formgamepage = formgamepage,
+                                gameViewModel = if (formgamepage) gameMapPickerViewModel else null,
+                                onPlayGameMap = { beatmapSetId ->
+                                    gameMapPickerViewModel?.requestOpenMap(beatmapSetId)
+                                    closeAllBeatmaps()
+                                },
+                            )
+                        }
                     }
-                }
 
-                AnimatedVisibility(
-                    visibleState = newsVisibility,
-                    enter = Transitions.pageEnter,
-                    exit = Transitions.pageExit,
-                ) {
-                    vn.kozu.ui.news.NewsScreen(onBack = { newsOpen = false }, container = container)
+                    AnimatedVisibility(
+                        visibleState = statsVisibility,
+                        enter = Transitions.pageEnter,
+                        exit = Transitions.pageExit,
+                    ) {
+                        val settingsViewModel: vn.kozu.ui.settings.SettingsViewModel =
+                            androidx.lifecycle.viewmodel.compose.viewModel(
+                                factory = vn.kozu.ui.settings.SettingsViewModel.Factory,
+                            )
+                        OpaquePage(backdropArt.takeIf { glassEnabled }) {
+                            Box(
+                                Modifier.fillMaxSize().tonalBackdrop().pointerInput(Unit) {
+                                    detectTapGestures {}
+                                },
+                            ) {
+                                vn.kozu.ui.settings.StatsPage(settingsViewModel) {
+                                    statsOpen = false
+                                }
+                            }
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visibleState = newsVisibility,
+                        enter = Transitions.pageEnter,
+                        exit = Transitions.pageExit,
+                    ) {
+                        OpaquePage(backdropArt.takeIf { glassEnabled }) {
+                            vn.kozu.ui.news.NewsScreen(
+                                onBack = { newsOpen = false },
+                                container = container,
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visibleState = rankPicksVisibility,
+                        enter = Transitions.pageEnter,
+                        exit = Transitions.pageExit,
+                    ) {
+                        OpaquePage(backdropArt.takeIf { glassEnabled }) {
+                            vn.kozu.ui.home.RankPicksScreen(
+                                picks = rankPicks,
+                                targetStars = rankTarget,
+                                onBack = { rankPicksOpen = false },
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visibleState = settingsVisibility,
+                        enter =
+                            slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) {
+                                it / 6
+                            } + fadeIn(tween(180)),
+                        exit =
+                            slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) {
+                                it / 6
+                            } + fadeOut(tween(150)),
+                    ) {
+                        OpaquePage(backdropArt.takeIf { glassEnabled }) {
+                            SettingsScreen(
+                                onBack = {
+                                    settingsOpen = false
+                                },
+                                initialPage = settingsStartPage,
+                            )
+                        }
+                    }
                 }
             }
             if (allBeatmapsOpen && !settingsOpen && !statsOpen) BackHandler { closeAllBeatmaps() }
             if (statsOpen && !settingsOpen) BackHandler { statsOpen = false }
+            if (rankPicksOpen && !settingsOpen) BackHandler { rankPicksOpen = false }
 
             AnimatedVisibility(
                 visibleState = playerVisibility,
@@ -1060,17 +1081,10 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
             ) {}
             if (playerContainerVisible) {
                 state.current?.let { beatmap ->
-                    val expandedDragRange =
-                        with(density) {
-                            (LocalConfiguration.current.screenHeightDp.dp.toPx() -
-                                    (miniBounds?.height ?: 0f))
-                                .coerceAtLeast(1f)
-                        }
+                    val expandedDragRange = (miniBounds?.top ?: 1f).coerceAtLeast(1f)
                     PlayerContainer(
                         progress = { playerProgress.value },
-                        overshoot = { playerOvershoot.value },
                         miniBounds = miniBounds,
-                        miniCorner = settings.appearance.miniCorner.dp,
                         dragModifier =
                             Modifier.sheetDrag(
                                 key = beatmap.id,
@@ -1081,63 +1095,70 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                                 onSettle = settleSheet,
                             ),
                     ) {
-                        PlayerScreen(
-                        beatmap = beatmap,
-                        state = state,
-                        position = playback.position,
-                        duration = playback.duration,
-                        isFavorite = beatmap.id in favoriteIds,
-                        onClose = { playerOpen = false },
-                        onPlayPause = playback::togglePlayPause,
-                        onPrevious = playback::previous,
-                        onNext = playback::next,
-                        onSeek = playback::seekTo,
-                        onToggleAutoplay = {
-                            scope.launch { container.settings.setAutoplay(!settings.autoplay) }
-                        },
-                        onShuffle = playback::toggleShuffle,
-                        onRepeat = playback::cycleRepeat,
-                        onFavorite = { actions.toggleFavorite(beatmap) },
-                        onMore = { menuTarget = beatmap },
-                        onArtistClick = { artist ->
-                            if (artist.isNotBlank()) {
-                                personKindKey = PersonKind.ARTIST.name
-                                personOnTopOfPlayer = true
-                                personName = artist
-                            }
-                        },
-                        onMapperClick = { mapper ->
-                            if (mapper.isNotBlank()) {
-                                personKindKey = PersonKind.MAPPER.name
-                                personOnTopOfPlayer = true
-                                personName = mapper
-                            }
-                        },
-                        onSkipToQueueItem = playback::skipToQueueItem,
-                        onRemoveFromQueue = playback::removeFromQueue,
-                        audioInfo = playback.audioInfo,
-                        sleepTimer = playback.sleepTimer,
-                        onSetSleepTimer = playback::setSleepTimer,
-                        onSleepAtEndOfTrack = playback::sleepAtEndOfTrack,
-                        onCancelSleepTimer = playback::cancelSleepTimer,
-                        onClearQueue = playback::clearQueue,
-                        onMoveQueueItem = playback::moveQueueItem,
-                        onSaveAsPlaylist = { tracks ->
-                            val unique = tracks.distinctBy { it.id }
-                            if (unique.isNotEmpty()) {
-                                scope.launch {
-                                    val id =
-                                        container.playlists.create(
-                                            AppStrings.get(R.string.s_queue_tracks, unique.size),
-                                        )
-                                    unique.forEach { container.playlists.addTrack(id, it) }
-                                    snackbar.showSnackbar(
-                                        context.getString(R.string.saved_playlist, unique.size),
-                                    )
-                                }
-                            }
-                        },
-                    )
+                        Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
+                            PlayerScreen(
+                                beatmap = beatmap,
+                                state = state,
+                                position = playback.position,
+                                duration = playback.duration,
+                                isFavorite = beatmap.id in favoriteIds,
+                                onClose = { playerOpen = false },
+                                onPlayPause = playback::togglePlayPause,
+                                onPrevious = playback::previous,
+                                onNext = playback::next,
+                                onSeek = playback::seekTo,
+                                onToggleAutoplay = {
+                                    scope.launch {
+                                        container.settings.setAutoplay(!settings.autoplay)
+                                    }
+                                },
+                                autoplayMix = playback.autoplayMix,
+                                autoplayLoading = playback.autoplayLoading,
+                                onAutoplayMix = playback::setAutoplayMix,
+                                onShuffle = playback::toggleShuffle,
+                                onRepeat = playback::cycleRepeat,
+                                onFavorite = { actions.toggleFavorite(beatmap) },
+                                onMore = { menuTarget = beatmap },
+                                onArtistClick = { artist ->
+                                    if (artist.isNotBlank()) {
+                                        personKindKey = PersonKind.ARTIST.name
+                                        personOnTopOfPlayer = true
+                                        personName = artist
+                                    }
+                                },
+                                onMapperClick = { mapper ->
+                                    if (mapper.isNotBlank()) {
+                                        personKindKey = PersonKind.MAPPER.name
+                                        personOnTopOfPlayer = true
+                                        personName = mapper
+                                    }
+                                },
+                                onSkipToQueueItem = playback::skipToQueueItem,
+                                onRemoveFromQueue = playback::removeFromQueue,
+                                audioInfo = playback.audioInfo,
+                                sleepTimer = playback.sleepTimer,
+                                onSetSleepTimer = playback::setSleepTimer,
+                                onSleepAtEndOfTrack = playback::sleepAtEndOfTrack,
+                                onCancelSleepTimer = playback::cancelSleepTimer,
+                                onClearQueue = playback::clearQueue,
+                                onMoveQueueItem = playback::moveQueueItem,
+                                onSaveAsPlaylist = { tracks ->
+                                    val unique = tracks.distinctBy { it.id }
+                                    if (unique.isNotEmpty()) {
+                                        scope.launch {
+                                            val id =
+                                                container.playlists.create(
+                                                    AppStrings.get(
+                                                        R.string.queue_tracks,
+                                                        unique.size,
+                                                    ),
+                                                )
+                                            unique.forEach { container.playlists.addTrack(id, it) }
+                                        }
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -1149,12 +1170,15 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                 exit = Transitions.pageExit,
             ) {
                 CompositionLocalProvider(LocalOverlayBottomInset provides overlayMiniInset) {
-                    PersonScreen(
-                        kind =
-                            personName?.let { PersonKind.valueOf(personKindKey) } ?: lastPersonKind,
-                        name = personName ?: lastPersonName,
-                        onBack = ::closePerson,
-                    )
+                    OpaquePage(backdropArt.takeIf { glassEnabled }) {
+                        PersonScreen(
+                            kind =
+                                personName?.let { PersonKind.valueOf(personKindKey) }
+                                    ?: lastPersonKind,
+                            name = personName ?: lastPersonName,
+                            onBack = ::closePerson,
+                        )
+                    }
                 }
             }
             if (personName != null && (!playerOpen || personOnTopOfPlayer))
@@ -1170,24 +1194,21 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                 exit = fadeOut(tween(120)) + slideOutVertically { it / 2 },
             ) {
                 Column(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to Color.Transparent,
-                                    0.3f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                    0.5f to MaterialTheme.colorScheme.surface,
-                                ),
-                            )
-                            .navigationBarsPadding(),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                 ) {
                     Spacer(Modifier.height(20.dp))
-                    Box(Modifier.onSizeChanged { overlayMiniPx = it.height }) {
+                    Box(
+                        Modifier.onSizeChanged { overlayMiniPx = it.height }
+                            .onGloballyPositioned {
+                                if (!playerShown) miniBounds = it.boundsInRoot()
+                            },
+                    ) {
                         state.current?.let { beatmap ->
-                            GlassScope(settings.glassMini) {
+                            GlassChrome(settings.glassMini) {
                                 MiniPlayer(
                                     beatmap = beatmap,
                                     isPlaying = state.isPlaying,
+                                    isBuffering = state.isBuffering,
                                     position = playback.position,
                                     duration = playback.duration,
                                     onOpen = {
@@ -1204,23 +1225,6 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                     }
                 }
             }
-
-            val overlayOpen = settingsOpen || playerOpen || allBeatmapsOpen || statsOpen || newsOpen
-            SnackbarHost(
-                hostState = snackbar,
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .then(
-                            if (overlayOpen) {
-                                Modifier.navigationBarsPadding()
-                                    .padding(
-                                        bottom = 16.dp + if (playerOpen) 0.dp else overlayMiniInset,
-                                    )
-                            } else {
-                                Modifier.padding(bottom = bottomPadding)
-                            },
-                        ),
-            )
 
             AnimatedVisibility(
                 visibleState = onboardingVisibility,
@@ -1247,12 +1251,10 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                 onPlayNext = {
                     playback.playNext(beatmap)
                     menuTarget = null
-                    notify(AppStrings.get(R.string.will_play_next))
                 },
                 onAddToQueue = {
                     playback.addToQueue(beatmap)
                     menuTarget = null
-                    notify(AppStrings.get(R.string.added_to_queue))
                 },
                 onToggleFavorite = {
                     actions.toggleFavorite(beatmap)
@@ -1265,12 +1267,10 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                 onDownload = {
                     actions.download(beatmap, beatmap.id in downloadInfo.outdated)
                     menuTarget = null
-                    notify(AppStrings.get(R.string.s_downloading, beatmap.title))
                 },
                 onRemoveDownload = {
                     actions.removeDownload(beatmap.id)
                     menuTarget = null
-                    notify(AppStrings.get(R.string.removed_offline_copy))
                 },
                 onInfo = {
                     infoTarget = beatmap
@@ -1312,12 +1312,10 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                 onPick = { playlist ->
                     scope.launch { container.playlists.addTrack(playlist.id, beatmap) }
                     playlistTarget = null
-                    notify(AppStrings.get(R.string.s_added_to, playlist.name))
                 },
                 onCreate = { name ->
                     scope.launch { container.playlists.create(name, beatmap) }
                     playlistTarget = null
-                    notify(AppStrings.get(R.string.s_added_to_2, name))
                 },
             )
         }
@@ -1335,7 +1333,6 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
 private fun StartTab.toNavigationTab(): NavigationTab =
     when (this) {
         StartTab.HOME -> NavigationTab.HOME
-        StartTab.EXPLORE -> NavigationTab.EXPLORE
         StartTab.LIBRARY -> NavigationTab.LIBRARY
         StartTab.GAME -> NavigationTab.GAME
     }
@@ -1354,7 +1351,10 @@ private fun TabHost(selected: NavigationTab, content: @Composable (NavigationTab
     }
 }
 
-private const val PLAYER_SHEET_MS = 255
+private val PlayerSheetSpec =
+    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+private val PlayerSheetSoftSpec =
+    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
 
 private fun Modifier.sheetDrag(
     key: Any?,
@@ -1395,54 +1395,54 @@ private fun Modifier.sheetDrag(
         )
     }
 
+/**
+ * The full player as a ViMusic style bottom sheet, the way ArchiveTune builds it: the sheet's top
+ * edge slides from the mini player's real position to the top of the screen, its background fades
+ * in with progress and its content fades in over the last three quarters of the drag.
+ */
+@Composable
+private fun OpaquePage(art: Painter?, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        BackdropArtLayer(art)
+        content()
+    }
+}
+
 @Composable
 private fun PlayerContainer(
     progress: () -> Float,
-    overshoot: () -> Float,
     miniBounds: Rect?,
-    miniCorner: Dp,
     dragModifier: Modifier,
     content: @Composable () -> Unit,
 ) {
     val container = MaterialTheme.colorScheme.surfaceContainerHigh
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val fullW = constraints.maxWidth
-        val fullH = constraints.maxHeight
-        val density = LocalDensity.current
-        val bounds = miniBounds ?: Rect(0f, fullH.toFloat() - 1f, fullW.toFloat(), fullH.toFloat())
-        val startCorner = with(density) { miniCorner.coerceAtLeast(24.dp).toPx() }
-        val offsetY = with(density) { 24.dp.toPx() }
+        val fullH = constraints.maxHeight.toFloat()
+        val restingTop = (miniBounds?.top ?: (fullH - 1f)).coerceIn(0f, fullH)
         Box(
-            Modifier.layout { measurable, _ ->
-                    val p = progress()
-                    val width = (bounds.width + (fullW - bounds.width) * p).roundToInt().coerceAtLeast(1)
-                    val height =
-                        (bounds.height + (fullH - bounds.height) * p).roundToInt().coerceAtLeast(1)
-                    val x = (bounds.left * (1f - p)).roundToInt()
-                    val y = (bounds.top * (1f - p)).roundToInt()
-                    val placeable = measurable.measure(Constraints.fixed(width, height))
-                    layout(fullW, fullH) { placeable.place(x, y) }
-                }
+            Modifier.fillMaxSize()
                 .graphicsLayer {
-                    val p = progress()
-                    shape = RoundedCornerShape(startCorner * (1f - p))
+                    val p = progress().coerceIn(0f, 1f)
+                    translationY = restingTop * (1f - p)
+                    val radius = if (p >= 1f) 0f else 16.dp.toPx()
+                    shape =
+                        RoundedCornerShape(
+                            topStart = CornerSize(radius),
+                            topEnd = CornerSize(radius),
+                            bottomEnd = CornerSize(0f),
+                            bottomStart = CornerSize(0f),
+                        )
                     clip = true
-                    scaleY = overshoot()
-                    transformOrigin = TransformOrigin(0.5f, 1f)
                 }
-                .background(container)
+                .drawBehind {
+                    drawRect(container.copy(alpha = container.alpha * progress().coerceIn(0f, 1f)))
+                }
                 .then(dragModifier),
         ) {
             Box(
-                Modifier.requiredSize(
-                        with(density) { fullW.toDp() },
-                        with(density) { fullH.toDp() },
-                    )
-                    .graphicsLayer {
-                        val alpha = ((progress() - 0.25f).coerceIn(0f, 0.75f)) / 0.75f
-                        this.alpha = alpha
-                        translationY = offsetY * (1f - alpha)
-                    },
+                Modifier.fillMaxSize().graphicsLayer {
+                    alpha = ((progress() - 0.25f) * 4f).coerceIn(0f, 1f)
+                },
             ) {
                 content()
             }

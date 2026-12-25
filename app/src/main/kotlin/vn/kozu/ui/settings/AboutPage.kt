@@ -46,7 +46,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,24 +82,30 @@ import vn.kozu.data.update.UpdateChecker
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.LocalPerformanceMode
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.onboarding.LocalReplayOnboarding
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.util.AppStrings
 
+private const val OSU_CREATOR_AVATAR_URL = "https://a.ppy.sh/2"
 private const val GITHUB_URL = "https://github.com/kanzick/Kozu"
 private const val ISSUES_URL = "https://github.com/kanzick/Kozu/issues"
 private const val CONTRIBUTORS_URL = "https://github.com/kanzick/Kozu/graphs/contributors"
 private const val OSU_URL = "https://osu.ppy.sh"
 private const val LEAD_LOGIN = "kanzick"
+
+// Contact links shown on the lead developer card. Edit these two lines to change them.
+private const val LEAD_GITHUB_URL = "https://github.com/kanzick"
+private const val LEAD_DISCORD_URL = "https://discord.com/users/1134460613192601610"
 private const val CONTRIBUTORS_SHOWN = 12
 
 private fun privacyText(): String =
-    AppStrings.get(R.string.s_kozu_does_not_include_ads_analytics_or) +
-        AppStrings.get(R.string.s_your_settings_favorites_playlists_list) +
-        AppStrings.get(R.string.s_osu_osu_ppy_sh_and_assets_ppy_sh_for_t) +
-        AppStrings.get(R.string.s_if_you_sign_in_with_osu_the_access_tok) +
-        AppStrings.get(R.string.s_uninstalling_app_removes_all_of_its_lo)
+    AppStrings.get(R.string.kozu_not_include) +
+        AppStrings.get(R.string.settings_favorites_playlists) +
+        AppStrings.get(R.string.osu_osu_ppy) +
+        AppStrings.get(R.string.sign_osu_access) +
+        AppStrings.get(R.string.uninstalling_app_removes)
 
 private enum class LinkTone {
     PRIMARY,
@@ -222,8 +228,8 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
                     ProjectCard(
                         icon = Icons.Rounded.AutoAwesome,
                         glyph = HubGlyphs.Appearance,
-                        title = stringResource(R.string.s_setup_guide),
-                        subtitle = stringResource(R.string.s_run_the_welcome_wizard_again),
+                        title = stringResource(R.string.setup_guide),
+                        subtitle = stringResource(R.string.run_welcome_wizard),
                         onClick = { replayOnboarding() },
                         modifier =
                             Modifier.weight(1f).fillMaxHeight().hubReveal(reveal, "guide", 9),
@@ -233,7 +239,7 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
                     icon = Icons.Rounded.Layers,
                     glyph = HubGlyphs.Burst,
                     title = stringResource(R.string.licenses),
-                    subtitle = stringResource(R.string.s_libraries_and_fonts),
+                    subtitle = stringResource(R.string.libraries_fonts),
                     onClick = onOpenLicenses,
                     modifier =
                         Modifier.weight(1f).fillMaxHeight().hubReveal(reveal, "licenses", 10),
@@ -245,7 +251,8 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
                 avatar =
                     contributors?.firstOrNull { it.login == LEAD_LOGIN }?.avatarUrl
                         ?: "https://github.com/$LEAD_LOGIN.png",
-                onGithub = { context.openLink("https://github.com/$LEAD_LOGIN") },
+                onGithub = { context.openLink(LEAD_GITHUB_URL) },
+                onDiscord = { context.openLink(LEAD_DISCORD_URL) },
                 modifier = Modifier.padding(top = 10.dp).hubReveal(reveal, "lead", 11),
             )
         }
@@ -276,7 +283,7 @@ fun AboutPage(onOpenLicenses: () -> Unit, onBack: () -> Unit) {
         }
         item(key = "disclaimer") {
             Text(
-                text = stringResource(R.string.app_is_an_unofficial_fan_project_and_is_not_affilia),
+                text = stringResource(R.string.app_unofficial_fan),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -512,7 +519,12 @@ private fun ProjectCard(
 }
 
 @Composable
-private fun LeadDeveloperCard(avatar: String, onGithub: () -> Unit, modifier: Modifier = Modifier) {
+private fun LeadDeveloperCard(
+    avatar: String,
+    onGithub: () -> Unit,
+    onDiscord: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val shape = remember { MorphShape(Morph(HubGlyphs.Burst, HubGlyphs.Burst), 0f) }
     SurfaceCard(modifier = modifier, container = colors.primaryContainer, padding = 22.dp) {
@@ -543,16 +555,25 @@ private fun LeadDeveloperCard(avatar: String, onGithub: () -> Unit, modifier: Mo
             }
         }
         Spacer(Modifier.height(16.dp))
-        Surface(
-            onClick = onGithub,
-            shape = CircleShape,
-            color = colors.onPrimaryContainer.copy(alpha = 0.14f),
-            contentColor = colors.onPrimaryContainer,
-            modifier = Modifier.size(52.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Code, contentDescription = "GitHub")
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LeadContactButton(R.drawable.at_github, "GitHub", onGithub)
+            LeadContactButton(R.drawable.at_discord, "Discord", onDiscord)
+        }
+    }
+}
+
+@Composable
+private fun LeadContactButton(icon: Int, label: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = colors.onPrimaryContainer.copy(alpha = 0.14f),
+        contentColor = colors.onPrimaryContainer,
+        modifier = Modifier.size(52.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -643,7 +664,7 @@ private fun ContributorsCard(
                     }
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         OutlinedButton(onClick = onSeeAll) {
-                            Text(stringResource(R.string.about_see_all_contributors))
+                            Text(stringResource(R.string.about_see_all))
                             Spacer(Modifier.width(8.dp))
                             Icon(
                                 Icons.AutoMirrored.Rounded.ArrowForward,
@@ -696,12 +717,20 @@ private fun RespecterRow(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlyphBadge(
-                icon = Icons.Rounded.MusicNote,
-                glyph = HubGlyphs.Flower,
-                container = colors.tertiaryContainer,
-                content = colors.onTertiaryContainer,
-            )
+            Box {
+                GlyphBadge(
+                    icon = Icons.Rounded.MusicNote,
+                    glyph = HubGlyphs.Flower,
+                    container = colors.tertiaryContainer,
+                    content = colors.onTertiaryContainer,
+                )
+                AsyncImage(
+                    model = OSU_CREATOR_AVATAR_URL,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize().clip(CircleShape),
+                )
+            }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(text = name, style = MaterialTheme.typography.titleMedium)

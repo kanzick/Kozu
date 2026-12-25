@@ -49,8 +49,12 @@ object OszExtractor {
         var failure: Exception? = null
         for (charset in charsets) {
             try {
-                destination.deleteRecursively()
-                destination.mkdirs()
+                if (destination.exists() && !destination.deleteRecursively()) {
+                    throw IOException(AppStrings.get(R.string.not_store_beatmap))
+                }
+                if (!destination.mkdirs() && !destination.isDirectory) {
+                    throw IOException(AppStrings.get(R.string.not_store_beatmap))
+                }
                 return extractWith(osz, destination, keepFull, charset, maxExtractBytes)
             } catch (e: IllegalArgumentException) {
                 failure = e
@@ -58,7 +62,7 @@ object OszExtractor {
                 failure = e
             }
         }
-        throw IOException(AppStrings.get(R.string.s_could_not_read_beatmap_archive), failure)
+        throw IOException(AppStrings.get(R.string.not_read_beatmap), failure)
     }
 
     private fun extractWith(
@@ -70,7 +74,7 @@ object OszExtractor {
     ): ExtractResult {
         ZipFile(osz, charset).use { zip ->
             val entries = zip.entries().asSequence().filter { !it.isDirectory }.toList()
-            if (entries.isEmpty()) throw IOException(AppStrings.get(R.string.s_empty_archive))
+            if (entries.isEmpty()) throw IOException(AppStrings.get(R.string.empty_archive))
 
             val osuEntries = entries.filter { it.name.lowercase().endsWith(".osu") }
             var audioName = ""
@@ -91,7 +95,7 @@ object OszExtractor {
                     ?: entries
                         .filter { extension(it.name) in audioExtensions }
                         .maxByOrNull { it.size }
-                    ?: throw IOException(AppStrings.get(R.string.s_no_audio_file_in_beatmap))
+                    ?: throw IOException(AppStrings.get(R.string.no_audio_file))
             val backgroundEntry =
                 findEntry(entries, backgroundName)
                     ?: entries
@@ -115,7 +119,7 @@ object OszExtractor {
                 if (!target.canonicalPath.startsWith(canonicalRoot)) continue
                 if (entry.size > maxExtractBytes - total) {
                     throw IOException(
-                        AppStrings.get(R.string.s_beatmap_archive_exceeds_the_extraction),
+                        AppStrings.get(R.string.beatmap_archive_exceeds_extraction),
                     )
                 }
                 target.parentFile?.mkdirs()
@@ -128,7 +132,7 @@ object OszExtractor {
                             if (count.toLong() > maxExtractBytes - total) {
                                 throw IOException(
                                     AppStrings.get(
-                                        R.string.s_beatmap_archive_exceeds_the_extraction,
+                                        R.string.beatmap_archive_exceeds_extraction,
                                     ),
                                 )
                             }
@@ -154,8 +158,7 @@ object OszExtractor {
             val count = input.read(buffer)
             if (count < 0) break
             total += count
-            if (total > maxBytes)
-                throw IOException(AppStrings.get(R.string.s_beatmap_metadata_file_is_too_large))
+            if (total > maxBytes) throw IOException(AppStrings.get(R.string.beatmap_metadata_file))
             output.write(buffer, 0, count)
         }
         return output.toString(Charsets.UTF_8.name())

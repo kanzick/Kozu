@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import java.io.File
 import vn.kozu.R
 import vn.kozu.domain.model.AppFont
 
@@ -43,8 +44,27 @@ private fun variableFont(
 }
 
 @OptIn(ExperimentalTextApi::class)
-private fun resolveFont(font: AppFont): ResolvedFont =
+private fun customFont(file: File?): ResolvedFont {
+    if (file == null) return ResolvedFont(FontFamily.Default, 100, 900, 0)
+    if (!CustomFont.isVariable(file)) {
+        return ResolvedFont(FontFamily(Font(file, FontWeight.Normal)), 300, 700, 0)
+    }
+    val fonts =
+        (100..900 step WEIGHT_STEP).map { weight ->
+            Font(
+                file = file,
+                weight = FontWeight(weight),
+                variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+            )
+        }
+    return ResolvedFont(FontFamily(fonts), 100, 900, 0)
+}
+
+@OptIn(ExperimentalTextApi::class)
+private fun resolveFont(font: AppFont, customFile: File?): ResolvedFont =
     when (font) {
+        AppFont.CUSTOM -> customFont(customFile)
+
         AppFont.GOOGLE_SANS_FLEX -> {
             variableFont(R.font.google_sans_flex, 100, 1000, 0) { weight ->
                 FontVariation.Settings(
@@ -57,12 +77,6 @@ private fun resolveFont(font: AppFont): ResolvedFont =
 
         AppFont.GOOGLE_SANS -> {
             variableFont(R.font.google_sans, 400, 700, 0) { weight ->
-                FontVariation.Settings(FontVariation.weight(weight))
-            }
-        }
-
-        AppFont.KOZU -> {
-            variableFont(R.font.quicksand, 300, 700, 100) { weight ->
                 FontVariation.Settings(FontVariation.weight(weight))
             }
         }
@@ -97,8 +111,8 @@ private fun style(
     )
 }
 
-fun typographyFor(font: AppFont): Typography {
-    val f = resolveFont(font)
+fun typographyFor(font: AppFont, customFile: File? = null): Typography {
+    val f = resolveFont(font, customFile)
     return Typography(
         displayLarge = style(f, 700, 48f, 56f, -0.25f),
         displayMedium = style(f, 700, 40f, 48f),

@@ -1,6 +1,8 @@
 package vn.kozu.di
 
 import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,7 +51,6 @@ class AppContainer(context: Context) {
     private val api = OsuApiFactory.create(httpClient)
     val auth = OsuAuth(api, settings, accountStore)
     val news = NewsFeed(api) { auth.clientBearer() }
-
     val accounts = AccountRepository(auth, api, accountStore)
     val catalog = BeatmapRepository(api, auth, settings, httpClient)
     val discover = DiscoverFeed(catalog, settings, auth)
@@ -87,7 +88,7 @@ class AppContainer(context: Context) {
 
     val updates = UpdateChecker(appContext, httpClient)
     val backup = BackupManager(appContext, settings, favorites, playlists, history, downloadsStore)
-    val cacheCleaner = CacheCleaner(appContext, streams, settings)
+    val cacheCleaner = CacheCleaner(appContext, streams, settings, downloadsStore)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -103,21 +104,47 @@ class AppContainer(context: Context) {
                 .map { it.autoCleanCache to it.streamCacheMb }
                 .distinctUntilChanged()
                 .collect {
-                    runCatching { cacheCleaner.cleanIfNeeded() }
-                        .fold(onSuccess = {}, onFailure = {})
+                    try {
+                        cacheCleaner.cleanIfNeeded()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Log.e(TAG, "Could not trim media caches", error)
+                    }
                 }
         }
         streams.localAudio = localMusic::uriFor
         streams.localArtwork = localMusic::artworkFor
         scope.launch {
-            runCatching { cacheCleaner.purgeTemporary() }.fold(onSuccess = {}, onFailure = {})
+            try {
+                cacheCleaner.purgeTemporary()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not clean temporary storage", error)
+            }
         }
         scope.launch {
-            runCatching { lazerExporter.cleanup(maxAgeMs = 24L * 60L * 60L * 1000L) }
-                .fold(onSuccess = {}, onFailure = {})
+            try {
+                lazerExporter.cleanup(maxAgeMs = 24L * 60L * 60L * 1000L)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not clean temporary osu!lazer exports", error)
+            }
         }
         scope.launch {
-            runCatching { localMusic.autoScanIfNeeded() }.fold(onSuccess = {}, onFailure = {})
+            try {
+                localMusic.autoScanIfNeeded()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not scan local music", error)
+            }
         }
+    }
+
+    private companion object {
+        const val TAG = "AppContainer"
     }
 }
