@@ -1,0 +1,127 @@
+package vn.kozu.game.mania.gamestage.render
+
+import vn.kozu.game.mania.gamestage.chart.ChartNote
+import vn.kozu.game.mania.gamestage.chart.ChartTimingPoint
+import vn.kozu.game.mania.gamestage.chart.ManiaChart
+import vn.kozu.game.mania.gamestage.chart.NoteSample
+import vn.kozu.game.mania.gamestage.engine.JudgementEngine
+import vn.kozu.game.mania.gamestage.scoring.Judgement
+import vn.kozu.game.mania.gamestage.scoring.ScoreTracker
+import vn.kozu.game.mania.gamestage.playtype.HoldInterval
+import vn.kozu.game.mania.gamestage.playtype.holdBodySource
+import vn.kozu.game.mania.gamestage.playtype.pinHoldHead
+import vn.kozu.game.mania.skin.ManiaSkinConfig
+
+fun main() {
+    val interval = HoldInterval()
+    check(interval.clip(-100f, 300f, 0f, 200f))
+    check(interval.start == 0f && interval.end == 200f)
+    check(interval.sourceStart == 0.25f && interval.sourceEnd == 0.75f)
+    check(!interval.clip(-20f, -10f, 0f, 100f))
+    check(!interval.clip(10f, 10f, 0f, 100f))
+    check(!pinHoldHead(true, false, 99f, 100f))
+    check(pinHoldHead(true, false, 100f, 100f))
+    check(!pinHoldHead(true, true, 120f, 100f))
+    check(!pinHoldHead(false, false, 120f, 100f))
+    check(holdBodySource(0.25f, 400f, 20, 40, 100f, true) == 10f)
+    check(holdBodySource(0.75f, 400f, 20, 40, 100f, false) == 60f)
+    check(ManiaSkinConfig.parse("[Mania]\nKeys: 4\nNoteBodyStyle: 0", 4).stretchHoldBody)
+    check(!ManiaSkinConfig.parse("[Mania]\nKeys: 4\nNoteBodyStyle: 2", 4).stretchHoldBody)
+    val sample = NoteSample(1, 1, 1, 100, 0, null)
+    val notes = listOf(
+        ChartNote(0, 0, 100, 10000, sample),
+        ChartNote(1, 0, 5000, 5000, sample),
+        ChartNote(2, 1, 5000, 5000, sample),
+        ChartNote(3, 0, 5500, 5500, sample),
+        ChartNote(4, 0, 11000, 11000, sample),
+    )
+    val chart = ManiaChart(
+        4, 5.0, 5.0, "", 0, 120.0, notes,
+        timingPoints = listOf(
+            ChartTimingPoint(0.0, 500.0, 4, 1, 1, 100, true, 0),
+            ChartTimingPoint(3000.0, -50.0, 4, 1, 1, 100, false, 0),
+        ),
+    )
+    val engine = JudgementEngine(chart, ScoreTracker(chart.scoringParts), object : JudgementEngine.Listener {
+        override fun onJudgement(note: ChartNote, judgement: Judgement, errorMs: Double) = Unit
+        override fun onHit(note: ChartNote) = Unit
+    })
+    val publisher = RenderSnapshotPublisher(chart)
+    engine.keyDown[0] = true
+    engine.state[0] = JudgementEngine.STATE_HOLDING
+    engine.broken[0] = true
+    val first = publisher.capture(engine, 5000.0, 1000.0, 7)
+    check(first.isPressed(0) && first.combo == 7 && first.timeMs == 5000.0)
+    val firstIds = (first.start(0) until first.end(0)).map(first::noteId)
+    check(firstIds == listOf(0, 1, 3))
+    check(first.state(first.start(0)) == JudgementEngine.STATE_HOLDING && first.isBroken(first.start(0)))
+    engine.keyDown[0] = false
+    engine.state[0] = JudgementEngine.STATE_DONE
+    engine.broken[0] = false
+    val second = publisher.capture(engine, 5000.0, 1000.0, 8)
+    check(first.isPressed(0) && first.state(first.start(0)) == JudgementEngine.STATE_HOLDING)
+    check(!second.isPressed(0) && (second.start(0) until second.end(0)).map(second::noteId) == listOf(1, 3))
+    check(engine.state[0] == JudgementEngine.STATE_DONE && !engine.keyDown[0])
+
+    for (time in listOf(-2000.0, 0.0, 100.0, 2500.0, 5000.0, 10000.0, 15000.0)) {
+        val travel = 1000.0
+        val snapshot = publisher.capture(engine, time, travel, 0)
+        val minTime = minOf(chart.scrollTimeline.timeAtDistance(time, -4000.0), time - 2000.0)
+        val maxTime = chart.scrollTimeline.timeAtDistance(time, travel + 50.0)
+        for (lane in 0 until chart.keys) {
+            val actual = (snapshot.start(lane) until snapshot.end(lane)).map(snapshot::noteId)
+            val expected = chart.columns[lane].filter {
+                val note = notes[it]
+                engine.state[it] != JudgementEngine.STATE_DONE &&
+                    note.timeMs <= maxTime && note.endTimeMs >= minTime
+            }
+            check(actual == expected) { "Incorrect visible notes at $time in lane $lane: $actual vs $expected" }
+        }
+    }
+    check(runCatching { publisher.capture(engine, 0.0, 0.0, 0) }.isFailure)
+
+    val fast = ManiaChart(
+        4, 5.0, 5.0, "", 0, 120.0,
+        listOf(ChartNote(0, 0, 0, 1000, sample)),
+        timingPoints = listOf(
+            ChartTimingPoint(0.0, -10.0, 4, 1, 1, 100, false, 0),
+        ),
+    )
+    val heldEngine = JudgementEngine(fast, ScoreTracker(fast.scoringParts), object : JudgementEngine.Listener {
+        override fun onJudgement(note: ChartNote, judgement: Judgement, errorMs: Double) = Unit
+        override fun onHit(note: ChartNote) = Unit
+    })
+    heldEngine.state[0] = JudgementEngine.STATE_HOLDING
+    val held = RenderSnapshotPublisher(fast).capture(heldEngine, 1500.0, 1000.0, 0)
+    check((held.start(0) until held.end(0)).map(held::noteId) == listOf(0))
+
+    fun completedScore(withRender: Boolean): vn.kozu.game.mania.gamestage.scoring.GameResult {
+        val playable = ManiaChart(
+            4, 5.0, 5.0, "", 0, 120.0,
+            listOf(ChartNote(0, 0, 1000, 1000, sample), ChartNote(1, 1, 1500, 2500, sample)),
+        )
+        val tracker = ScoreTracker(playable.scoringParts)
+        val judge = JudgementEngine(playable, tracker, object : JudgementEngine.Listener {
+            override fun onJudgement(note: ChartNote, judgement: Judgement, errorMs: Double) = Unit
+            override fun onHit(note: ChartNote) = Unit
+        })
+        val snapshots = RenderSnapshotPublisher(playable)
+        fun capture(time: Double) {
+            if (withRender) snapshots.capture(judge, time, 1000.0, tracker.combo)
+        }
+        capture(900.0)
+        judge.press(0, 1000.0)
+        capture(1000.0)
+        judge.release(0, 1000.0)
+        judge.press(1, 1500.0)
+        capture(2000.0)
+        judge.release(1, 2500.0)
+        capture(2600.0)
+        check(judge.isFinished)
+        return tracker.result()
+    }
+    val renderedResult = completedScore(true)
+    val baselineResult = completedScore(false)
+    check(renderedResult.copy(mods = baselineResult.mods) == baselineResult)
+    println("M4 render snapshot regression passed: culling, long holds, state isolation and SV")
+}

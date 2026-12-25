@@ -166,6 +166,87 @@ object M2Regression {
             val core = GameCore(chart, GameSettings(), listener = listener, mods = GameMods(setOf(mod)))
             check(abs(core.travelMs / rate - 750.0) < 0.001)
         }
+        val syncChart = ManiaChartParser.parse(
+            """
+            [General]
+            Mode:3
+            [Difficulty]
+            CircleSize:4
+            [HitObjects]
+            64,192,0,1,0,0:0:0:0:
+            """.trimIndent(),
+        )
+        nano = 0L
+        val starting = GameCore(syncChart, GameSettings(), nanoSource = { nano }, listener = listener)
+        starting.clock.start(-100.0)
+        nano = 90_000_000L
+        starting.frame()
+        nano = 120_000_000L
+        check(starting.clock.isWaitingForAudio && starting.clock.now() == 0.0)
+        check(starting.press(0, nano))
+        nano += 10_000_000L
+        check(starting.release(0, nano))
+        check(starting.tracker.judged == 0)
+        check(starting.clock.onAudioAnchor(AudioAnchor(30.0, nano)))
+        nano += 100_000_000L
+        starting.frame()
+        check(starting.tracker.result().perfect == 1 && !starting.engine.keyDown[0])
+
+        val syncHoldChart = ManiaChartParser.parse(
+            """
+            [General]
+            Mode:3
+            [Difficulty]
+            CircleSize:4
+            [HitObjects]
+            64,192,0,128,0,400:0:0:0:0:
+            """.trimIndent(),
+        )
+        nano = 0L
+        val held = GameCore(syncHoldChart, GameSettings(), nanoSource = { nano }, listener = listener)
+        held.clock.start(-100.0)
+        nano = 30_000_000L
+        check(held.press(0, nano))
+        nano = 90_000_000L
+        held.frame()
+        check(held.engine.keyDown[0])
+        nano = 120_000_000L
+        check(held.clock.isWaitingForAudio && held.release(0, nano))
+        check(held.engine.keyDown[0])
+        check(held.clock.onAudioAnchor(AudioAnchor(20.0, nano)))
+        nano += 100_000_000L
+        held.frame()
+        check(!held.engine.keyDown[0] && held.engine.broken[0])
+
+        val resumeChart = ManiaChartParser.parse(
+            """
+            [General]
+            Mode:3
+            [Difficulty]
+            CircleSize:4
+            [HitObjects]
+            64,192,1000,1,0,0:0:0:0:
+            """.trimIndent(),
+        )
+        nano = 0L
+        val resuming = GameCore(resumeChart, GameSettings(), nanoSource = { nano }, listener = listener)
+        resuming.clock.start(0.0)
+        check(resuming.clock.onAudioAnchor(AudioAnchor(0.0, nano)))
+        nano = 1_000_000_000L
+        check(!resuming.resetInput(nano))
+        resuming.clock.pause()
+        nano += 100_000_000L
+        resuming.clock.resume(waitForAudio = true)
+        check(resuming.clock.isWaitingForAudio)
+        check(!resuming.press(0, nano - 101_000_000L))
+        check(resuming.press(0, nano))
+        check(resuming.release(0, nano))
+        check(resuming.clock.onAudioAnchor(AudioAnchor(1000.0, nano)))
+        nano += 100_000_000L
+        resuming.frame()
+        check(resuming.tracker.result().perfect == 1 && !resuming.engine.keyDown[0])
+        check(!resuming.press(0, nano - 50_000_000L))
+
         nano = 0L
         val oldSettings = GameSettings(nodeOffsetMs = 20, judgmentOffsetMs = -10)
         val oldCore = GameCore(chart, oldSettings, nanoSource = { nano }, listener = listener)

@@ -42,6 +42,7 @@ $m2Fixture = Join-Path $runDirectory 'M2Regression.kt'
 $m2AudioFixture = Join-Path $runDirectory 'M2AndroidAudio.kt'
 $m3DatabaseFixture = Join-Path $runDirectory 'M3AndroidDatabase.kt'
 $m3DatabaseStub = Join-Path $runDirectory 'M3DatabaseTransactionStub.kt'
+$m4HoldFixture = Join-Path $runDirectory 'M4HoldAndroidRegression.kt'
 $settingsStub = Join-Path $runDirectory 'M1SettingsStub.kt'
 $classJar = Join-Path $runDirectory 'test-classes.jar'
 $dex = Join-Path $runDirectory 'classes.dex'
@@ -54,6 +55,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M2AndroidAudio.kt.txt') -Destination $m2AudioFixture
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M3AndroidDatabase.kt.txt') -Destination $m3DatabaseFixture
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M3DatabaseTransactionStub.kt.txt') -Destination $m3DatabaseStub
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M4HoldAndroidRegression.kt.txt') -Destination $m4HoldFixture
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M1SettingsStub.kt.txt') -Destination $settingsStub
     & java -cp "$compiler;$stdlib;$reflect;$coroutines;$annotations" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler `
         -no-stdlib -no-reflect -classpath "$stdlib;$annotations;$androidJar" -d $classJar `
@@ -68,10 +70,12 @@ try {
         (Join-Path $stage 'engine\GameClock.kt') `
         (Join-Path $stage 'engine\GameCore.kt') `
         (Join-Path $stage 'engine\NoteScroll.kt') `
+        (Join-Path $stage 'playtype\HoldGeometry.kt') `
+        (Join-Path $stage 'playtype\HoldPainter.kt') `
         (Join-Path $stage 'scoring\Judgement.kt') `
         (Join-Path $stage 'scoring\ScoreTracker.kt') $fixture $m2Fixture $m2AudioFixture $settingsStub `
         (Join-Path $game 'mania\previewstage\model\Models.kt') `
-        (Join-Path $game 'mania\previewstage\storage\ScoreDatabase.kt') $m3DatabaseFixture $m3DatabaseStub
+        (Join-Path $game 'mania\previewstage\storage\ScoreDatabase.kt') $m3DatabaseFixture $m3DatabaseStub $m4HoldFixture
     if ($LASTEXITCODE -ne 0) { throw "Kotlin compilation failed: $LASTEXITCODE" }
     & $d8 --min-api 28 --lib $androidJar --output $runDirectory $classJar $stdlib
     if ($LASTEXITCODE -ne 0) { throw "D8 failed: $LASTEXITCODE" }
@@ -93,7 +97,7 @@ try {
             ' && rm -f test.jar audio.wav m3-scores.db m3-scores.db-journal m3-scores.db-wal m3-scores.db-shm && cd .. && rmdir ' + $remoteDirectory)
         if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove temporary device directory: $remoteDirectory" }
     }
-    foreach ($path in @($fixture, $m2Fixture, $m2AudioFixture, $m3DatabaseFixture, $m3DatabaseStub, $settingsStub, $classJar, $dex, $archive)) {
+    foreach ($path in @($fixture, $m2Fixture, $m2AudioFixture, $m3DatabaseFixture, $m3DatabaseStub, $m4HoldFixture, $settingsStub, $classJar, $dex, $archive)) {
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }
     Remove-Item -LiteralPath $runDirectory

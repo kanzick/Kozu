@@ -13,10 +13,12 @@ internal class InputScheduler(private val engine: JudgementEngine) {
     private val events = PriorityQueue(compareBy<Event> { it.timeMs }.thenBy { it.sequence })
     private var sequence = 0L
     private var watermark = Double.NEGATIVE_INFINITY
+    private var acceptAtWatermark = false
 
     fun enqueue(column: Int, timeMs: Double, pressed: Boolean): Boolean {
         if (column !in engine.keyDown.indices || !timeMs.isFinite() ||
-            timeMs <= watermark || events.size >= MAX_PENDING_EVENTS
+            timeMs < watermark || (timeMs == watermark && !acceptAtWatermark) ||
+            events.size >= MAX_PENDING_EVENTS
         ) return false
         events.add(Event(column, timeMs, pressed, sequence++))
         return true
@@ -36,12 +38,14 @@ internal class InputScheduler(private val engine: JudgementEngine) {
         }
         engine.advance(timeMs)
         watermark = timeMs
+        acceptAtWatermark = false
     }
 
     fun reset(timeMs: Double): Boolean {
         advance(timeMs)
         val discardedPendingInput = events.isNotEmpty()
         events.clear()
+        acceptAtWatermark = true
         return engine.resetInput() || discardedPendingInput
     }
 

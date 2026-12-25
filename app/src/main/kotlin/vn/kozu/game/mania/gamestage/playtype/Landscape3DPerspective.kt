@@ -13,6 +13,7 @@ import kotlin.math.sqrt
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
 import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.game.mania.gamestage.render.RenderSnapshot
 import vn.kozu.game.mania.gamestage.ui.PlayColors
 import vn.kozu.game.mania.gamestage.ui.PlayfieldLayout
 import vn.kozu.game.mania.gamestage.ui.drawJudgmentXLine
@@ -26,21 +27,21 @@ object Landscape3DPerspective :
 
 internal fun DrawScope.drawPerspectivePlayfield(
     chart: ManiaChart,
-    engine: JudgementEngine,
+    snapshot: RenderSnapshot,
     layout: PlayfieldLayout,
+    projection: LandscapeProjection,
     nowMs: Double,
     travelMs: Double,
-    firstVisible: IntArray,
     primary: Color,
     tertiary: Color,
     onSurface: Color,
     surface: Color,
     judgementLineHeight: Float,
     skin: ManiaSkin?,
+    skinDrawingCache: SkinDrawingCache,
     mods: GameMods = GameMods(),
     combo: Int = 0,
 ) {
-    val projection = LandscapeProjection(layout, size.width)
     val height = size.height
     val bottomProgress = projection.progressAtY(height)
     val keyY = projection.keyYRange(height)
@@ -55,6 +56,20 @@ internal fun DrawScope.drawPerspectivePlayfield(
         }
     drawPath(field, surface.copy(alpha = 0.78f))
 
+    for (column in 0 until chart.keys) {
+        if (snapshot.isPressed(column)) {
+            val activeLane =
+                skinDrawingCache.path.apply {
+                    reset()
+                    moveTo(projection.boundaryAt(column, 0f), projection.topY)
+                    lineTo(projection.boundaryAt(column + 1, 0f), projection.topY)
+                    lineTo(projection.boundaryAt(column + 1, bottomProgress), height)
+                    lineTo(projection.boundaryAt(column, bottomProgress), height)
+                    close()
+                }
+            drawPath(activeLane, primary.copy(alpha = 0.22f))
+        }
+    }
     for (boundary in 0..chart.keys) {
         val thickness = 2f
         val top = Offset(projection.boundaryAt(boundary, 0f), projection.topY)
@@ -83,28 +98,14 @@ internal fun DrawScope.drawPerspectivePlayfield(
     }
 
     for (column in 0 until chart.keys) {
-        if (engine.keyDown[column]) {
-            val topProgress = 0.75f
-            val activeLane =
-                Path().apply {
-                    moveTo(projection.boundaryAt(column, topProgress), projection.yAt(topProgress))
-                    lineTo(
-                        projection.boundaryAt(column + 1, topProgress),
-                        projection.yAt(topProgress),
-                    )
-                    lineTo(projection.boundaryAt(column + 1, 1f), layout.judgeY)
-                    lineTo(projection.boundaryAt(column, 1f), layout.judgeY)
-                    close()
-                }
-            drawPath(activeLane, primary.copy(alpha = 0.22f))
-        }
         val left = projection.boundaryAt(column, 1f)
         val right = projection.boundaryAt(column + 1, 1f)
         val image =
-            skin?.columns?.get(column)?.let { if (engine.keyDown[column]) it.keyDown else it.key }
+            skin?.columns?.get(column)?.let { if (snapshot.isPressed(column)) it.keyDown else it.key }
         if (image != null) {
             val frame = skin.frame(image, nowMs)
             drawPerspectiveSkin(
+                skinDrawingCache,
                 frame,
                 projection,
                 column,
@@ -124,20 +125,15 @@ internal fun DrawScope.drawPerspectivePlayfield(
         layout.judgeY,
         chart.breaks.any { nowMs >= it.startMs && nowMs <= it.endMs },
     ) {
-        for (column in 0 until chart.keys) {
-            val ids = chart.columns[column]
+        for (pass in 0..1) for (column in 0 until chart.keys) {
+            val bodyPass = pass == 0
             val color = PlayColors.noteColor(column, chart.keys, primary, tertiary)
             val skinColumn = skin?.columns?.get(column)
-            var index = firstVisible[column]
-            while (index < ids.size) {
-                val id = ids[index]
+            var index = snapshot.start(column)
+            while (index < snapshot.end(column)) {
+                val id = snapshot.noteId(index)
                 val note = chart.notes[id]
-                val state = engine.state[id]
-                if (state == JudgementEngine.STATE_DONE) {
-                    if (index == firstVisible[column]) firstVisible[column]++
-                    index++
-                    continue
-                }
+                val state = snapshot.state(index)
                 val headDistance = chart.scrollTimeline.distanceBetween(nowMs, note.timeMs.toDouble())
                 if (headDistance > travelMs) break
 
@@ -149,77 +145,29 @@ internal fun DrawScope.drawPerspectivePlayfield(
                 }
                 val headY = projection.yAt(headProgress)
                 val headHeight = projection.noteHeight(headProgress)
-                val tailProgress =
-                    projection.acceleratedProgressAt(
-                        chart.scrollTimeline.distanceBetween(nowMs, note.endTimeMs.toDouble()),
-                        0.0,
-                        travelMs,
-                    )
-                val tailY = projection.yAt(tailProgress)
                 if (!note.isHold) {
+                    if (bodyPass) {
+                        index++
+                        continue
+                    }
                     val image = skinColumn?.note?.let { skin.frame(it, nowMs) }
                     val imageHeight = headHeight
                     if (headY - imageHeight < height && headY > projection.topY) {
-                        drawPerspectiveNote(image, projection, column, headProgress, color)
+                        drawPerspectiveNote(skinDrawingCache, image, projection, column, headProgress, color)
                     }
                 } else {
                     val holding = state == JudgementEngine.STATE_HOLDING
-                    val drawHeadProgress = if (holding) 1f else headProgress
-                    val headDrawY = projection.yAt(drawHeadProgress)
-                    val bodyColor = if (engine.broken[id]) PlayColors.broken else color
-                    val image = skinColumn?.note?.let { skin.frame(it, nowMs) }
-                    val appearance = image?.let { skin.noteAppearance(it) }
-                    val leftFraction =
-                        if (image != null && appearance != null)
-                            appearance.bounds.left.toFloat() / image.width
-                        else 0f
-                    val rightFraction =
-                        if (image != null && appearance != null)
-                            appearance.bounds.right.toFloat() / image.width
-                        else 1f
-                    val visibleCenter =
-                        if (image != null && appearance != null) {
-                            (appearance.bounds.top.toFloat() + appearance.bounds.bottom) /
-                                (2f * image.height)
-                        } else 0.5f
-                    val headCenter =
-                        projection.noteCenterY(drawHeadProgress, visibleCenter, image != null)
-                    val tailCenter =
-                        projection.noteCenterY(tailProgress, visibleCenter, image != null)
-                    val headOffset = min(HOLD_BODY_OFFSET_PX, headDrawY - headCenter)
-                    val tailOffset = max(HOLD_BODY_OFFSET_PX, tailY - tailCenter)
-                    val bodyRange =
-                        perspectiveHoldBodyRange(
-                            headDrawY,
-                            tailY,
-                            projection.topY,
-                            height,
-                            headOffset,
-                            tailOffset,
-                        )
-                    if (bodyRange.endInclusive > bodyRange.start) {
-                        drawPerspectiveHoldBody(
-                            projection,
-                            column,
-                            bodyRange.start,
-                            bodyRange.endInclusive,
-                            (appearance?.color ?: bodyColor).copy(
-                                alpha = if (engine.broken[id]) 0.5f else 1f,
-                            ),
-                            leftFraction,
-                            rightFraction,
-                        )
-                    }
-
-                    val alpha = if (engine.broken[id]) 0.5f else 1f
-                    drawPerspectiveNote(image, projection, column, tailProgress, bodyColor, alpha)
-                    drawPerspectiveNote(
-                        image,
-                        projection,
-                        column,
-                        drawHeadProgress,
-                        bodyColor,
-                        alpha,
+                    val broken = snapshot.isBroken(index)
+                    val tailDistance = chart.scrollTimeline.distanceBetween(nowMs, note.endTimeMs.toDouble())
+                    drawPerspectiveHold(
+                        skinDrawingCache.holds, projection, column,
+                        (1.0 - headDistance / travelMs).toFloat(),
+                        (1.0 - tailDistance / travelMs).toFloat(),
+                        holding, broken, bodyPass,
+                        skinColumn?.head?.let { skin.frame(it, nowMs) },
+                        skinColumn?.body?.let { skin.frame(it, if (holding) nowMs else 0.0) },
+                        skinColumn?.tail?.let { skin.frame(it, nowMs) },
+                        skin?.config?.stretchHoldBody == true, color,
                     )
                 }
                 index++
@@ -228,50 +176,8 @@ internal fun DrawScope.drawPerspectivePlayfield(
     }
 }
 
-internal fun perspectiveHoldBodyRange(
-    headY: Float,
-    tailY: Float,
-    topY: Float,
-    height: Float,
-    headOffset: Float,
-    tailOffset: Float,
-): ClosedFloatingPointRange<Float> =
-    max(topY, min(headY, tailY) - tailOffset)..min(height, max(headY, tailY) - headOffset)
-
-private fun DrawScope.drawPerspectiveHoldBody(
-    projection: LandscapeProjection,
-    column: Int,
-    top: Float,
-    bottom: Float,
-    color: Color,
-    leftFraction: Float,
-    rightFraction: Float,
-) {
-    if (bottom <= top) return
-    val topProgress = projection.progressAtY(top)
-    val bottomProgress = projection.progressAtY(bottom)
-    fun edges(progress: Float): Pair<Float, Float> {
-        val left = projection.boundaryAt(column, progress)
-        val right = projection.boundaryAt(column + 1, progress)
-        val inset = (right - left) * NOTE_INSET
-        val noteLeft = left + inset
-        val noteWidth = right - left - 2f * inset
-        return (noteLeft + noteWidth * leftFraction) to (noteLeft + noteWidth * rightFraction)
-    }
-    val (topLeft, topRight) = edges(topProgress)
-    val (bottomLeft, bottomRight) = edges(bottomProgress)
-    val body =
-        Path().apply {
-            moveTo(topLeft, top)
-            lineTo(topRight, top)
-            lineTo(bottomRight, bottom)
-            lineTo(bottomLeft, bottom)
-            close()
-        }
-    drawPath(body, color)
-}
-
 private fun DrawScope.drawPerspectiveNote(
+    skinDrawingCache: SkinDrawingCache,
     image: Bitmap?,
     projection: LandscapeProjection,
     column: Int,
@@ -284,6 +190,7 @@ private fun DrawScope.drawPerspectiveNote(
     if (image != null) {
         clipRect(top = projection.topY) {
             drawPerspectiveSkin(
+                skinDrawingCache,
                 image,
                 projection,
                 column,
@@ -295,10 +202,10 @@ private fun DrawScope.drawPerspectiveNote(
         }
     } else {
         val noteShape = projection.notePath(column, progress)
-        drawPath(noteShape, color)
+        drawPath(noteShape, color.copy(alpha = color.alpha * alpha))
         drawPath(
             noteShape,
-            Color.White.copy(alpha = 0.2f),
+            Color.White.copy(alpha = 0.2f * alpha),
             style = Stroke(width = (projection.noteWidth(progress) * 0.025f).coerceAtLeast(1f)),
         )
     }
@@ -374,16 +281,6 @@ internal class LandscapeProjection(
 
     fun noteHeight(progress: Float): Float = layout.noteHeight * scale(progress) / scale(1f)
 
-    fun noteCenterY(progress: Float, sourceY: Float, textured: Boolean): Float {
-        val bottom = yAt(progress)
-        val top = max(topY, bottom - noteHeight(progress))
-        if (!textured || bottom <= top) return (top + bottom) / 2f
-        val topWidth = scale(progressAtY(top))
-        val bottomWidth = scale(progressAtY(bottom))
-        val projectedY = sourceY * topWidth / (bottomWidth * (1f - sourceY) + topWidth * sourceY)
-        return top + (bottom - top) * projectedY
-    }
-
     fun keyYRange(screenHeight: Float): ClosedFloatingPointRange<Float> {
         val halfHeight =
             minOf(noteHeight(1f) / 2f, layout.judgeY - topY, screenHeight - layout.judgeY)
@@ -442,4 +339,3 @@ private fun progressAt(
 ): Float = (1.0 - (eventTimeMs - nowMs) / travelMs).toFloat()
 
 private const val NOTE_INSET = 0.08f
-private const val HOLD_BODY_OFFSET_PX = 0.2f

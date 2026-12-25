@@ -8,12 +8,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import kotlin.math.max
 import kotlin.math.min
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
 import vn.kozu.game.mania.gamestage.engine.NoteScroll
 import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.game.mania.gamestage.render.RenderSnapshot
 import vn.kozu.game.mania.gamestage.ui.PlayColors
 import vn.kozu.game.mania.gamestage.ui.PlayfieldLayout
 import vn.kozu.game.mania.gamestage.ui.drawJudgmentXLine
@@ -28,17 +28,17 @@ object Portrait :
 
 internal fun DrawScope.drawPortraitPlayfield(
     chart: ManiaChart,
-    engine: JudgementEngine,
+    snapshot: RenderSnapshot,
     layout: PlayfieldLayout,
     nowMs: Double,
     travelMs: Double,
-    firstVisible: IntArray,
     primary: Color,
     tertiary: Color,
     onSurface: Color,
     surface: Color,
     judgementLineHeight: Float,
     skin: ManiaSkin?,
+    skinDrawingCache: SkinDrawingCache,
     circularNotes: Boolean = true,
     mods: GameMods = GameMods(),
     combo: Int = 0,
@@ -50,6 +50,15 @@ internal fun DrawScope.drawPortraitPlayfield(
         size = Size(layout.right - layout.left, height),
         cornerRadius = CornerRadius(layout.columnWidth * 0.12f),
     )
+    for (column in 0 until chart.keys) {
+        if (snapshot.isPressed(column)) {
+            drawRect(
+                primary.copy(alpha = 0.22f),
+                Offset(layout.columnX(column), 0f),
+                Size(layout.columnWidth, height),
+            )
+        }
+    }
     for (boundary in 0..chart.keys) {
         val x = layout.left + boundary * layout.columnWidth
         drawRect(onSurface.copy(alpha = 0.3f), Offset(x - 1f, 0f), Size(2f, height))
@@ -69,20 +78,13 @@ internal fun DrawScope.drawPortraitPlayfield(
     }
 
     for (column in 0 until chart.keys) {
-        if (engine.keyDown[column]) {
-            drawRect(
-                primary.copy(alpha = 0.22f),
-                Offset(layout.columnX(column), layout.judgeY - height * 0.2f),
-                Size(layout.columnWidth, height * 0.2f),
-            )
-        }
         val left = layout.columnX(column)
         val image =
-            skin?.columns?.get(column)?.let { if (engine.keyDown[column]) it.keyDown else it.key }
+            skin?.columns?.get(column)?.let { if (snapshot.isPressed(column)) it.keyDown else it.key }
         if (image != null) {
             val bounds = judgementKeyBounds(left, layout.columnWidth, layout.judgeY, height)
             val frame = skin.frame(image, nowMs)
-            drawSkinKey(frame, skin.keyBounds(frame), bounds)
+            drawSkinKey(skinDrawingCache, frame, skin.keyBounds(frame), bounds)
         } else {
             drawJudgmentXLine(
                 left,
@@ -102,37 +104,36 @@ internal fun DrawScope.drawPortraitPlayfield(
     ) {
         val pad = layout.columnWidth * NOTE_PADDING
         val noteWidth = layout.columnWidth - pad * 2
-        for (column in 0 until chart.keys) {
-            val ids = chart.columns[column]
+        for (pass in 0..1) for (column in 0 until chart.keys) {
+            val bodyPass = pass == 0
             val x = layout.columnX(column) + pad
             val color = PlayColors.noteColor(column, chart.keys, primary, tertiary)
             val skinColumn = skin?.columns?.get(column)
-            var index = firstVisible[column]
-            while (index < ids.size) {
-                val id = ids[index]
+            var index = snapshot.start(column)
+            while (index < snapshot.end(column)) {
+                val id = snapshot.noteId(index)
                 val note = chart.notes[id]
-                val state = engine.state[id]
+                val state = snapshot.state(index)
                 val noteHeight = if (circularNotes) noteWidth else layout.noteHeight
                 val radius =
                     CornerRadius(
                         if (circularNotes) noteWidth / 2f
                         else min(noteWidth * 0.28f, noteHeight * 0.45f),
                     )
-                if (state == JudgementEngine.STATE_DONE) {
-                    if (index == firstVisible[column]) firstVisible[column]++
-                    index++
-                    continue
-                }
                 val headDistance = chart.scrollTimeline.distanceBetween(nowMs, note.timeMs.toDouble())
-                if (headDistance > travelMs + 50) break
 
                 val headY =
                     NoteScroll.yAt(headDistance, 0.0, travelMs, layout.judgmentXlineY)
                 if (!note.isHold) {
+                    if (bodyPass) {
+                        index++
+                        continue
+                    }
                     val image = skinColumn?.note?.let { skin.frame(it, nowMs) }
                     val noteTop = if (circularNotes) headY - noteHeight / 2f else headY - noteHeight
                     if (noteTop < height && noteTop + noteHeight > 0f) {
                         drawFlatNote(
+                            skinDrawingCache,
                             image,
                             x,
                             noteTop,
@@ -153,56 +154,14 @@ internal fun DrawScope.drawPortraitPlayfield(
                             travelMs,
                             layout.judgmentXlineY,
                         )
-                    val headDrawY = if (holding) min(headY, layout.judgmentXlineY) else headY
-                    val bodyColor = if (engine.broken[id]) PlayColors.broken else color
-                    val image = skinColumn?.note?.let { skin.frame(it, nowMs) }
-                    val appearance = image?.let { skin.noteAppearance(it) }
-                    val fill = appearance?.color ?: bodyColor
-                    val bodyLeft =
-                        if (image != null && appearance != null)
-                            x + appearance.bounds.left.toFloat() / image.width * noteWidth
-                        else x
-                    val bodyRight =
-                        if (image != null && appearance != null)
-                            x + appearance.bounds.right.toFloat() / image.width * noteWidth
-                        else x + noteWidth
-                    val top = tailY
-                    val defaultTop = max(top, 0f)
-                    val defaultBottom = min(headDrawY, height)
-                    if (defaultBottom > defaultTop) {
-                        drawRect(
-                            color = fill.copy(alpha = if (engine.broken[id]) 0.5f else 1f),
-                            topLeft = Offset(bodyLeft, defaultTop),
-                            size = Size(bodyRight - bodyLeft, defaultBottom - defaultTop),
-                        )
-                    }
-                    val alpha = if (engine.broken[id]) 0.5f else 1f
-                    val tailTop = if (circularNotes) tailY - noteHeight / 2f else tailY - noteHeight
-                    val headTop =
-                        if (circularNotes) headDrawY - noteHeight / 2f else headDrawY - noteHeight
-                    drawFlatNote(
-                        image,
-                        x,
-                        tailTop,
-                        noteWidth,
-                        noteHeight,
-                        radius,
-                        circularNotes,
-                        bodyColor,
-                        layout.columnWidth,
-                        alpha,
-                    )
-                    drawFlatNote(
-                        image,
-                        x,
-                        headTop,
-                        noteWidth,
-                        noteHeight,
-                        radius,
-                        circularNotes,
-                        bodyColor,
-                        layout.columnWidth,
-                        alpha,
+                    val broken = snapshot.isBroken(index)
+                    drawFlatHold(
+                        skinDrawingCache.holds, x, noteWidth, headY, tailY,
+                        layout.judgmentXlineY, holding, broken, bodyPass,
+                        skinColumn?.head?.let { skin.frame(it, nowMs) },
+                        skinColumn?.body?.let { skin.frame(it, if (holding) nowMs else 0.0) },
+                        skinColumn?.tail?.let { skin.frame(it, nowMs) },
+                        skin?.config?.stretchHoldBody == true, color, layout.noteHeight,
                     )
                 }
                 index++
@@ -212,6 +171,7 @@ internal fun DrawScope.drawPortraitPlayfield(
 }
 
 private fun DrawScope.drawFlatNote(
+    skinDrawingCache: SkinDrawingCache,
     image: Bitmap?,
     x: Float,
     top: Float,
@@ -224,14 +184,14 @@ private fun DrawScope.drawFlatNote(
     alpha: Float = 1f,
 ) {
     if (image != null) {
-        if (circular) drawCircularSkin(image, Rect(x, top, x + width, top + height), alpha)
-        else drawSkinRect(image, x, top, x + width, top + height, alpha)
+        if (circular) drawCircularSkin(skinDrawingCache, image, Rect(x, top, x + width, top + height), alpha)
+        else drawSkinRect(skinDrawingCache, image, x, top, x + width, top + height, alpha)
     } else {
         val topLeft = Offset(x, top)
         val noteSize = Size(width, height)
-        drawRoundRect(color, topLeft, noteSize, radius)
+        drawRoundRect(color.copy(alpha = color.alpha * alpha), topLeft, noteSize, radius)
         drawRoundRect(
-            Color.White.copy(alpha = 0.32f),
+            Color.White.copy(alpha = 0.32f * alpha),
             topLeft,
             noteSize,
             radius,

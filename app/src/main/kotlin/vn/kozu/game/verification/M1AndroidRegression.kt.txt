@@ -2,11 +2,13 @@ package vn.kozu.game.mania.gamestage.ui
 
 import android.view.InputDevice
 import android.view.MotionEvent
+import vn.kozu.game.mania.gamestage.playtype.M4HoldAndroidRegression
 
 object M1AndroidRegression {
     @JvmStatic
     fun main(args: Array<String>) {
         M2Regression.run()
+        M4HoldAndroidRegression.run()
         if ("audio" in args) M2AndroidAudio.run()
         if ("database" in args) M3AndroidDatabase.run()
         val router = MotionEventRouter(TouchInputRouter(4, 100f, 20f, 60f, 100f))

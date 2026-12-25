@@ -3,7 +3,6 @@ package vn.kozu.game.mania.skin
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Rect
-import androidx.compose.ui.graphics.Color
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -18,8 +17,6 @@ internal data class SkinColumn(
     val keyDown: Bitmap?,
 )
 
-internal data class NoteAppearance(val bounds: Rect, val color: Color?)
-
 internal class ManiaSkin(
     val columns: List<SkinColumn>,
     val config: ManiaSkinConfig,
@@ -28,7 +25,6 @@ internal class ManiaSkin(
     val judgements: Map<Judgement, Bitmap>,
     private val animations: Map<Bitmap, List<Bitmap>>,
     private val keyBounds: Map<Bitmap, Rect>,
-    private val noteAppearances: Map<Bitmap, NoteAppearance>,
 ) {
     fun frame(bitmap: Bitmap, timeMs: Double, fps: Int = config.animationFps): Bitmap {
         val frames = animations[bitmap] ?: return bitmap
@@ -37,8 +33,6 @@ internal class ManiaSkin(
     }
 
     fun keyBounds(bitmap: Bitmap): Rect = keyBounds.getValue(bitmap)
-
-    fun noteAppearance(bitmap: Bitmap): NoteAppearance = noteAppearances.getValue(bitmap)
 
     companion object {
         fun load(directory: File, keys: Int): ManiaSkin {
@@ -162,8 +156,6 @@ internal class ManiaSkin(
                     .flatMap { listOfNotNull(it.key, it.keyDown) }
                     .flatMap { animations[it] ?: listOf(it) }
                     .distinct()
-            val noteFrames =
-                columns.mapNotNull { it.note }.flatMap { animations[it] ?: listOf(it) }.distinct()
             return ManiaSkin(
                 columns,
                 config,
@@ -172,31 +164,7 @@ internal class ManiaSkin(
                 judgements,
                 animations,
                 keyFrames.associateWith(::visibleBounds),
-                noteFrames.associateWith(::noteAppearance),
             )
-        }
-
-        internal fun noteAppearance(bitmap: Bitmap): NoteAppearance {
-            val bounds = visibleBounds(bitmap)
-            val centerX = bitmap.width / 2
-            val centerY = bitmap.height / 2
-            var nearestDistance = Long.MAX_VALUE
-            var nearestColor: Int? = null
-            val row = IntArray(bitmap.width)
-            for (y in bounds.top until bounds.bottom) {
-                bitmap.getPixels(row, 0, bitmap.width, 0, y, bitmap.width, 1)
-                for (x in bounds.left until bounds.right) {
-                    if (row[x] ushr 24 < 128) continue
-                    val dx = x.toLong() - centerX
-                    val dy = y.toLong() - centerY
-                    val distance = dx * dx + dy * dy
-                    if (distance < nearestDistance) {
-                        nearestDistance = distance
-                        nearestColor = row[x]
-                    }
-                }
-            }
-            return NoteAppearance(bounds, nearestColor?.let { Color(it or -0x1000000) })
         }
 
         internal fun visibleBounds(bitmap: Bitmap): Rect {

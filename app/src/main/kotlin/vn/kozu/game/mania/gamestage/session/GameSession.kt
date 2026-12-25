@@ -74,6 +74,9 @@ class GameSession(
     var interruptedByAudio by mutableStateOf(false)
         private set
 
+    var synchronizingAudio by mutableStateOf(false)
+        private set
+
     var error by mutableStateOf<String?>(null)
         private set
 
@@ -214,6 +217,7 @@ class GameSession(
         hitSounds.stopActive()
         audioFocus?.abandon()
         interruptedByAudio = false
+        synchronizingAudio = false
         pauseRequiresRestart = restartRequired
         phase = Phase.PAUSED
     }
@@ -230,6 +234,7 @@ class GameSession(
         }
         audio.resume()
         interruptedByAudio = false
+        synchronizingAudio = core.clock.isWaitingForAudio
         phase = Phase.PLAYING
     }
 
@@ -342,15 +347,17 @@ class GameSession(
             audioRequestNano = System.nanoTime()
             audio.start()
         }
+        val waitingForAudio = core.clock.isWaitingForAudio
+        synchronizingAudio = waitingForAudio
         if (
-            core.clock.isWaitingForAudio &&
+            waitingForAudio &&
                 audioRequestNano != 0L &&
                 System.nanoTime() - audioRequestNano > 3_000_000_000L
         ) {
             failAudio(AppStrings.get(R.string.game_audio_sync_timeout))
             return core.chartTimeNow()
         }
-        if (core.clock.isWaitingForAudio) return core.chartTimeNow()
+        if (waitingForAudio) return core.chartTimeNow()
         if (lastValidAnchorNano != 0L && !audio.completed &&
             System.nanoTime() - lastValidAnchorNano > AUDIO_ANCHOR_TIMEOUT_NANO
         ) {
@@ -364,6 +371,7 @@ class GameSession(
     }
 
     private fun failAudio(message: String) {
+        synchronizingAudio = false
         error = message
         phase = Phase.FAILED
         release()
@@ -375,10 +383,6 @@ class GameSession(
         column: Int,
         uptimeMillis: Long,
     ) {
-        if (phase == Phase.PLAYING && core.clock.isWaitingForAudio) {
-            pauseForInputError("Input arrived while waiting for audio synchronization")
-            return
-        }
         if (phase == Phase.PLAYING && !core.press(column, eventNano(uptimeMillis))) {
             rejectInput()
         }
@@ -388,10 +392,6 @@ class GameSession(
         column: Int,
         uptimeMillis: Long,
     ) {
-        if (phase == Phase.PLAYING && core.clock.isWaitingForAudio) {
-            pauseForInputError("Input arrived while waiting for audio synchronization")
-            return
-        }
         if (phase == Phase.PLAYING && !core.release(column, eventNano(uptimeMillis))) {
             rejectInput()
         }

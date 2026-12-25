@@ -15,6 +15,9 @@ private constructor(
 
     fun showJudgementLine(): Boolean = value("JudgementLine") != "0"
 
+    val stretchHoldBody: Boolean
+        get() = value("NoteBodyStyle")?.toIntOrNull() == 0
+
     fun columnLineWidth(boundary: Int): Float? =
         value("ColumnLineWidth")
             ?.split(',')
