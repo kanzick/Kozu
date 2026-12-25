@@ -2,8 +2,11 @@ package vn.kozu.data.backup
 
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import java.io.File
 import java.io.IOException
@@ -64,7 +67,7 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
                         if (continuation.isActive) continuation.resume(outcome)
                     }
                     .addOnFailureListener { error ->
-                        val message = error.message ?: AppStrings.get(R.string.drive_auth_failed)
+                        val message = describe(error)
                         if (continuation.isActive) continuation.resume(DriveAuth.Failed(message))
                     }
             }
@@ -75,18 +78,43 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
         }
     }
 
+    suspend fun complete(data: Intent?): DriveAuth =
+        try {
+            val token =
+                Identity.getAuthorizationClient(appContext)
+                    .getAuthorizationResultFromIntent(data)
+                    .accessToken
+            if (token.isNullOrBlank()) {
+                DriveAuth.Failed(AppStrings.get(R.string.drive_auth_failed))
+            } else {
+                DriveAuth.Granted(token, accountEmail(token))
+            }
+        } catch (e: ApiException) {
+            DriveAuth.Failed(describe(e))
+        }
+
+    private fun describe(error: Throwable): String {
+        val code = (error as? ApiException)?.statusCode
+        return when (code) {
+            CommonStatusCodes.DEVELOPER_ERROR ->
+                AppStrings.get(R.string.drive_setup_required, appContext.packageName)
+            CommonStatusCodes.CANCELED -> AppStrings.get(R.string.drive_auth_cancelled)
+            else -> error.message ?: AppStrings.get(R.string.drive_auth_failed)
+        }
+    }
+
     private suspend fun accountEmail(token: String): String? =
         withContext(Dispatchers.IO) {
             runCatching {
-                    val body =
-                        execute(
-                            Request.Builder()
-                                .url("$ABOUT_URL?fields=user(emailAddress)")
-                                .header("Authorization", "Bearer $token")
-                                .build(),
-                        )
-                    JSONObject(body).optJSONObject("user")?.optString("emailAddress")
-                }
+                val body =
+                    execute(
+                        Request.Builder()
+                            .url("$ABOUT_URL?fields=user(emailAddress)")
+                            .header("Authorization", "Bearer $token")
+                            .build(),
+                    )
+                JSONObject(body).optJSONObject("user")?.optString("emailAddress")
+            }
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
         }
