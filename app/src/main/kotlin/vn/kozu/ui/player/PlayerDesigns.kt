@@ -1,31 +1,28 @@
 package vn.kozu.ui.player
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.Animatable
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,12 +47,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -105,6 +104,7 @@ import vn.kozu.domain.model.PlayerLayoutStyle
 import vn.kozu.player.RepeatState
 import vn.kozu.ui.components.FullBeatmapArt
 import vn.kozu.ui.components.LocalAppSettings
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.WavySlider
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.loopingMarquee
@@ -538,7 +538,7 @@ private fun PlayKey(
             Icon(
                 playIcon(ui),
                 contentDescription =
-                    if (ui.isPlaying) AppStrings.get(R.string.s_pause)
+                    if (ui.isPlaying) AppStrings.get(R.string.pause)
                     else AppStrings.get(R.string.play),
                 modifier = Modifier.size(iconSize),
             )
@@ -850,7 +850,7 @@ private fun ClassicDesign(ui: PlayerUi) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 PlainBtn(
                     favoriteIcon(ui),
-                    AppStrings.get(R.string.s_favorite),
+                    AppStrings.get(R.string.favorite),
                     ui.onFavorite,
                     size = 48.dp,
                     iconSize = 30.dp,
@@ -946,7 +946,7 @@ private fun ModernDesign(ui: PlayerUi) {
             Spacer(Modifier.width(12.dp))
             Btn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 42.dp,
                 container = p.cream,
@@ -1124,7 +1124,7 @@ private fun MinimalDesign(ui: PlayerUi) {
             )
             PlainBtn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 44.dp,
                 iconSize = 26.dp,
@@ -1232,7 +1232,7 @@ private fun CinematicDesign(ui: PlayerUi) {
             Spacer(Modifier.width(10.dp))
             Btn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 44.dp,
                 iconSize = 24.dp,
@@ -1550,7 +1550,7 @@ private fun LittleContent(
                 Spacer(Modifier.weight(1f))
                 Icon(
                     favoriteIcon(ui),
-                    contentDescription = AppStrings.get(R.string.s_favorite),
+                    contentDescription = AppStrings.get(R.string.favorite),
                     tint =
                         if (ui.isFavorite) colors.error.copy(alpha = 0.9f)
                         else text.copy(alpha = 0.78f),
@@ -1604,7 +1604,7 @@ private fun ExpressiveDesign(ui: PlayerUi) {
             Spacer(Modifier.width(8.dp))
             Btn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 42.dp,
                 iconSize = 22.dp,
@@ -1840,7 +1840,7 @@ private fun ImmersiveDesign(
                     Spacer(Modifier.width(12.dp))
                     Btn(
                         favoriteIcon(ui),
-                        AppStrings.get(R.string.s_favorite),
+                        AppStrings.get(R.string.favorite),
                         ui.onFavorite,
                         size = 48.dp,
                         iconSize = 24.dp,
@@ -1850,7 +1850,7 @@ private fun ImmersiveDesign(
                 } else {
                     PlainBtn(
                         favoriteIcon(ui),
-                        AppStrings.get(R.string.s_favorite),
+                        AppStrings.get(R.string.favorite),
                         ui.onFavorite,
                         size = 48.dp,
                         iconSize = 30.dp,
@@ -1912,7 +1912,7 @@ private fun ImmersiveDesign(
                 SkipKey(ui, false, white, size = 96.dp, iconSize = 48.dp)
                 PlainBtn(
                     playIcon(ui),
-                    if (ui.isPlaying) AppStrings.get(R.string.s_pause)
+                    if (ui.isPlaying) AppStrings.get(R.string.pause)
                     else AppStrings.get(R.string.play),
                     ui.onPlayPause,
                     size = 96.dp,
@@ -1980,9 +1980,9 @@ private fun ImmersiveDesign(
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 when (ui.repeat) {
-                                    RepeatState.OFF -> AppStrings.get(R.string.s_repeat_off)
-                                    RepeatState.ONE -> AppStrings.get(R.string.s_repeat_one)
-                                    else -> AppStrings.get(R.string.s_repeat_all)
+                                    RepeatState.OFF -> AppStrings.get(R.string.repeat_off)
+                                    RepeatState.ONE -> AppStrings.get(R.string.repeat_one)
+                                    else -> AppStrings.get(R.string.repeat_all)
                                 },
                                 fontSize = 16.sp,
                             )
@@ -2132,7 +2132,7 @@ private fun MaterialExtendedDesign(ui: PlayerUi) {
             Spacer(Modifier.width(8.dp))
             PlainBtn(
                 favoriteIcon(ui),
-                AppStrings.get(R.string.s_favorite),
+                AppStrings.get(R.string.favorite),
                 ui.onFavorite,
                 size = 52.dp,
                 iconSize = 34.dp,
@@ -2443,7 +2443,7 @@ private fun EditorialDesign(ui: PlayerUi) {
                 val soft = accent.copy(alpha = 0.15f)
                 Btn(
                     favoriteIcon(ui),
-                    AppStrings.get(R.string.s_favorite),
+                    AppStrings.get(R.string.favorite),
                     ui.onFavorite,
                     size = 47.dp,
                     iconSize = 24.dp,
@@ -2482,9 +2482,11 @@ private fun KineticDesign(ui: PlayerUi) {
     }
     val softSpring = spring<Float>(Spring.DampingRatioNoBouncy, Spring.StiffnessLow)
     val settled = ui.isPlaying && !ui.isBuffering
-    val haloScale by animateFloatAsState(if (settled) 1f else 0.86f, softSpring, label = "haloScale")
+    val haloScale by
+        animateFloatAsState(if (settled) 1f else 0.86f, softSpring, label = "haloScale")
     val cardScale by animateFloatAsState(if (settled) 1f else 0.9f, softSpring, label = "cardScale")
-    val cornerFraction by animateFloatAsState(if (settled) 0.1f else 0.2f, softSpring, label = "cardCorner")
+    val cornerFraction by
+        animateFloatAsState(if (settled) 0.1f else 0.2f, softSpring, label = "cardCorner")
     val field = scheme.surfaceContainerLowest
     Box(
         Modifier.fillMaxSize()
@@ -2492,7 +2494,11 @@ private fun KineticDesign(ui: PlayerUi) {
                 Brush.verticalGradient(listOf(field, lerp(field, scheme.secondaryContainer, 0.4f))),
             ),
     ) {
-        DesignColumn(ui, horizontal = 0.dp, modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp)) {
+        DesignColumn(
+            ui,
+            horizontal = 0.dp,
+            modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp),
+        ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2515,17 +2521,19 @@ private fun KineticDesign(ui: PlayerUi) {
                         color = accent,
                         maxLines = 1,
                     )
-                    ui.queueLabel?.takeIf { it.isNotBlank() }?.let { label ->
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = onField.copy(alpha = 0.72f),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Clip,
-                            modifier = Modifier.loopingMarquee(),
-                        )
-                    }
+                    ui.queueLabel
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { label ->
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = onField.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip,
+                                modifier = Modifier.loopingMarquee(),
+                            )
+                        }
                 }
                 PlainBtn(
                     at(R.drawable.at_more_vert),
@@ -2589,7 +2597,7 @@ private fun KineticDesign(ui: PlayerUi) {
                 ) {
                     KineticKey(
                         icon = at(R.drawable.at_skip_previous),
-                        description = AppStrings.get(R.string.s_previous_track),
+                        description = AppStrings.get(R.string.previous_track),
                         onClick = ui.onPrevious,
                         container = accent.copy(alpha = 0.18f),
                         content = onField,
@@ -2600,7 +2608,7 @@ private fun KineticDesign(ui: PlayerUi) {
                     KineticKey(
                         icon = playIcon(ui),
                         description =
-                            if (ui.isPlaying) AppStrings.get(R.string.s_pause)
+                            if (ui.isPlaying) AppStrings.get(R.string.pause)
                             else AppStrings.get(R.string.play),
                         onClick = ui.onPlayPause,
                         container = accent,
@@ -2613,7 +2621,7 @@ private fun KineticDesign(ui: PlayerUi) {
                     )
                     KineticKey(
                         icon = at(R.drawable.at_skip_next),
-                        description = AppStrings.get(R.string.s_next_track),
+                        description = AppStrings.get(R.string.next_track),
                         onClick = ui.onNext,
                         container = accent.copy(alpha = 0.18f),
                         content = onField,
@@ -2631,11 +2639,46 @@ private fun KineticDesign(ui: PlayerUi) {
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        KineticTool(at(R.drawable.at_queue_music), stringResource(R.string.queue), false, accent, onAccent, ui.onQueue)
-                        KineticTool(shuffleIcon(), AppStrings.get(R.string.shuffle), ui.shuffle, accent, onAccent, ui.onShuffle)
-                        KineticTool(favoriteIcon(ui), AppStrings.get(R.string.s_favorite), ui.isFavorite, accent, onAccent, ui.onFavorite)
-                        KineticTool(repeatIcon(ui), AppStrings.get(R.string.repeat), ui.repeat != RepeatState.OFF, accent, onAccent, ui.onRepeat)
-                        KineticTool(at(R.drawable.at_bedtime), stringResource(R.string.sleep_timer), ui.sleepActive, accent, onAccent, ui.onSleep)
+                        KineticTool(
+                            at(R.drawable.at_queue_music),
+                            stringResource(R.string.queue),
+                            false,
+                            accent,
+                            onAccent,
+                            ui.onQueue,
+                        )
+                        KineticTool(
+                            shuffleIcon(),
+                            AppStrings.get(R.string.shuffle),
+                            ui.shuffle,
+                            accent,
+                            onAccent,
+                            ui.onShuffle,
+                        )
+                        KineticTool(
+                            favoriteIcon(ui),
+                            AppStrings.get(R.string.favorite),
+                            ui.isFavorite,
+                            accent,
+                            onAccent,
+                            ui.onFavorite,
+                        )
+                        KineticTool(
+                            repeatIcon(ui),
+                            AppStrings.get(R.string.repeat),
+                            ui.repeat != RepeatState.OFF,
+                            accent,
+                            onAccent,
+                            ui.onRepeat,
+                        )
+                        KineticTool(
+                            at(R.drawable.at_bedtime),
+                            stringResource(R.string.sleep_timer),
+                            ui.sleepActive,
+                            accent,
+                            onAccent,
+                            ui.onSleep,
+                        )
                     }
                 }
             }
@@ -2696,7 +2739,11 @@ private fun RowScope.KineticKey(
                     color = content,
                 )
             } else {
-                Icon(icon, contentDescription = description, modifier = Modifier.size(height * iconScale))
+                Icon(
+                    icon,
+                    contentDescription = description,
+                    modifier = Modifier.size(height * iconScale),
+                )
             }
         }
     }

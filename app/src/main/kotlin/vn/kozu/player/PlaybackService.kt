@@ -69,6 +69,7 @@ import vn.kozu.util.AppStrings
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private var mediaCache: SimpleCache? = null
+    private val queueShuffle = QueueShuffle()
     private var mediaEvictor: DynamicLruEvictor? = null
     private var streamResolver: StreamResolver? = null
     private var player: ExoPlayer? = null
@@ -234,7 +235,7 @@ class PlaybackService : MediaSessionService() {
                         val id =
                             dataSpec.uri.host?.toLongOrNull()
                                 ?: throw IOException(
-                                    AppStrings.get(R.string.s_invalid_song_reference),
+                                    AppStrings.get(R.string.invalid_song_reference),
                                 )
 
                         return dataSpec.withUri(streams.resolve(id).uri)
@@ -265,6 +266,7 @@ class PlaybackService : MediaSessionService() {
 
         player.addListener(playerListener)
         restorePlaybackSession(player, initialSettings.rememberShuffle)
+        queueShuffle.attach(player)
         applySettings(player, initialSettings)
 
         scope.launch {
@@ -419,6 +421,7 @@ class PlaybackService : MediaSessionService() {
             next.setMediaItems(items, index, position)
             next.prepare()
         }
+        queueShuffle.attach(next)
         next.playWhenReady = resume
         hiFiAtBuild = hiFi
         applySettings(next, currentSettings)

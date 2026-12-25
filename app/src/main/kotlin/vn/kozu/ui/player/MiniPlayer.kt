@@ -1,25 +1,20 @@
 package vn.kozu.ui.player
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,13 +22,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,8 +47,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +65,6 @@ import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
-import vn.kozu.ui.components.glassEdge
 import vn.kozu.ui.components.liquidGlass
 import vn.kozu.ui.components.loopingMarquee
 import vn.kozu.ui.components.playbackIconVector
@@ -140,7 +139,7 @@ fun MiniPlayer(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .padding(horizontal = 12.dp, vertical = 2.dp)
                 .height(MiniHeight)
                 .graphicsLayer {
                     translationX = offsetX
@@ -187,58 +186,60 @@ fun MiniPlayer(
                             val width = size.width.toFloat().coerceAtLeast(1f)
                             val height = size.height.toFloat().coerceAtLeast(1f)
                             val flingY = tracker.calculateVelocity().y
-                            gestureAnimation =
-                                scope.launch {
-                                    when {
-                                        axis == 1 && abs(dx) > skipThreshold -> {
-                                            val forward = dx < 0f
-                                            haptics.tick()
-                                            animate(
-                                                initialValue = offsetX,
-                                                targetValue = if (forward) -width * 0.42f else width * 0.42f,
-                                                animationSpec = tween(120),
-                                            ) { value, _ ->
-                                                offsetX = value
-                                            }
-                                            if (forward) currentOnNext() else currentOnPrevious()
-                                            offsetX = if (forward) width * 0.36f else -width * 0.36f
-                                            animate(offsetX, 0f, animationSpec = settle) { value, _ ->
-                                                offsetX = value
-                                            }
+                            gestureAnimation = scope.launch {
+                                when {
+                                    axis == 1 && abs(dx) > skipThreshold -> {
+                                        val forward = dx < 0f
+                                        haptics.tick()
+                                        animate(
+                                            initialValue = offsetX,
+                                            targetValue =
+                                                if (forward) -width * 0.42f else width * 0.42f,
+                                            animationSpec = tween(120),
+                                        ) { value, _ ->
+                                            offsetX = value
                                         }
-                                        axis == 2 &&
-                                            (dy > dismissThreshold ||
-                                                (dy > 12.dp.toPx() && flingY > flingThreshold)) -> {
-                                            animate(offsetY, height, animationSpec = tween(190)) { value, _ ->
-                                                offsetY = value
-                                            }
-                                            currentOnDismiss()
-                                        }
-                                        else -> {
-                                            launch {
-                                                animate(offsetX, 0f, animationSpec = settle) { value, _ ->
-                                                    offsetX = value
-                                                }
-                                            }
-                                            animate(offsetY, 0f, animationSpec = settle) { value, _ ->
-                                                offsetY = value
-                                            }
-                                        }
-                                    }
-                                }
-                        },
-                        onDragCancel = {
-                            gestureAnimation =
-                                scope.launch {
-                                    launch {
+                                        if (forward) currentOnNext() else currentOnPrevious()
+                                        offsetX = if (forward) width * 0.36f else -width * 0.36f
                                         animate(offsetX, 0f, animationSpec = settle) { value, _ ->
                                             offsetX = value
                                         }
                                     }
-                                    animate(offsetY, 0f, animationSpec = settle) { value, _ ->
-                                        offsetY = value
+                                    axis == 2 &&
+                                        (dy > dismissThreshold ||
+                                            (dy > 12.dp.toPx() && flingY > flingThreshold)) -> {
+                                        animate(offsetY, height, animationSpec = tween(190)) {
+                                            value,
+                                            _ ->
+                                            offsetY = value
+                                        }
+                                        currentOnDismiss()
+                                    }
+                                    else -> {
+                                        launch {
+                                            animate(offsetX, 0f, animationSpec = settle) { value, _
+                                                ->
+                                                offsetX = value
+                                            }
+                                        }
+                                        animate(offsetY, 0f, animationSpec = settle) { value, _ ->
+                                            offsetY = value
+                                        }
                                     }
                                 }
+                            }
+                        },
+                        onDragCancel = {
+                            gestureAnimation = scope.launch {
+                                launch {
+                                    animate(offsetX, 0f, animationSpec = settle) { value, _ ->
+                                        offsetX = value
+                                    }
+                                }
+                                animate(offsetY, 0f, animationSpec = settle) { value, _ ->
+                                    offsetY = value
+                                }
+                            }
                         },
                     )
                 },
@@ -247,7 +248,9 @@ fun MiniPlayer(
         contentColor = colors.onSurface,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MiniArtwork(beatmap, progress, spin.value, canSpin, isBuffering)
@@ -348,11 +351,14 @@ private fun MiniTransport(
     val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
     val playIcon = playbackIconVector(LocalAppSettings.current.playbackIcon, isPlaying)
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (showSkip) {
             MiniKey(
                 AppIcons.skipPrevious(iconStyle),
-                AppStrings.get(R.string.s_previous_track),
+                AppStrings.get(R.string.previous_track),
                 container = colors.surfaceContainerHighest,
                 content = colors.onSurface,
             ) {
@@ -362,7 +368,7 @@ private fun MiniTransport(
         }
         MiniKey(
             playIcon,
-            if (isPlaying) AppStrings.get(R.string.s_pause) else AppStrings.get(R.string.play),
+            if (isPlaying) AppStrings.get(R.string.pause) else AppStrings.get(R.string.play),
             container = colors.primary,
             content = colors.onPrimary,
             iconSize = 24,
@@ -374,7 +380,7 @@ private fun MiniTransport(
         if (showSkip) {
             MiniKey(
                 AppIcons.skipNext(iconStyle),
-                AppStrings.get(R.string.s_next_track),
+                AppStrings.get(R.string.next_track),
                 container = colors.surfaceContainerHighest,
                 content = colors.onSurface,
             ) {
@@ -397,7 +403,7 @@ private fun MiniKey(
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.size(48.dp).bounceClick(onClick = onClick).glassEdge(CircleShape),
+        modifier = Modifier.size(48.dp).bounceClick(onClick = onClick),
         shape = CircleShape,
         color = container,
         contentColor = content,
