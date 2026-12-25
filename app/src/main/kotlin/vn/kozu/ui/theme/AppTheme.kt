@@ -24,7 +24,9 @@ import androidx.compose.ui.platform.LocalContext
 import vn.kozu.domain.model.AppFont
 import vn.kozu.domain.model.AppStyle
 import vn.kozu.domain.model.AppearancePrefs
+import vn.kozu.domain.model.DefaultGlassTint
 import vn.kozu.domain.model.PaletteStyle
+import vn.kozu.ui.components.glassTintFactor
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -41,6 +43,7 @@ fun AppTheme(
     tertiarySeed: Color? = null,
     useSystemDynamic: Boolean = false,
     glass: Boolean = false,
+    glassTint: Int = DefaultGlassTint,
     animateColors: Boolean = true,
     content: @Composable () -> Unit,
 ) {
@@ -56,6 +59,7 @@ fun AppTheme(
             tertiarySeed,
             dynamicAvailable,
             glass,
+            glassTint,
         ) {
             val scheme =
                 if (dynamicAvailable) {
@@ -70,7 +74,7 @@ fun AppTheme(
                         tertiarySeed,
                     )
                 }
-            if (glass) scheme.translucent(darkTheme) else scheme
+            if (glass) scheme.translucent(darkTheme, glassTintFactor(glassTint)) else scheme
         }
     val typography =
         remember(appFont, customFontStamp) {
@@ -208,16 +212,17 @@ private fun ColorScheme.liftedDark(): ColorScheme {
     )
 }
 
-private fun ColorScheme.translucent(dark: Boolean): ColorScheme {
+private fun ColorScheme.translucent(dark: Boolean, factor: Float): ColorScheme {
+    fun Color.glass(alpha: Float) = copy(alpha = (alpha * factor).coerceAtMost(0.96f))
     val tonal = if (dark) 0.3f else 0.55f
     return copy(
-        surfaceContainerLow = surface.copy(alpha = 0.9f),
-        surfaceContainer = surfaceContainer.copy(alpha = if (dark) 0.34f else 0.5f),
-        surfaceContainerHigh = surfaceContainerHigh.copy(alpha = if (dark) 0.42f else 0.58f),
-        surfaceContainerHighest = surfaceContainerHighest.copy(alpha = if (dark) 0.5f else 0.66f),
-        primaryContainer = primaryContainer.copy(alpha = tonal + 0.1f),
-        secondaryContainer = secondaryContainer.copy(alpha = tonal),
-        tertiaryContainer = tertiaryContainer.copy(alpha = tonal + 0.05f),
-        errorContainer = errorContainer.copy(alpha = tonal + 0.1f),
+        surfaceContainerLow = surface.glass(0.9f),
+        surfaceContainer = surfaceContainer.glass(if (dark) 0.34f else 0.5f),
+        surfaceContainerHigh = surfaceContainerHigh.glass(if (dark) 0.42f else 0.58f),
+        surfaceContainerHighest = surfaceContainerHighest.glass(if (dark) 0.5f else 0.66f),
+        primaryContainer = primaryContainer.glass(tonal + 0.1f),
+        secondaryContainer = secondaryContainer.glass(tonal),
+        tertiaryContainer = tertiaryContainer.glass(tonal + 0.05f),
+        errorContainer = errorContainer.glass(tonal + 0.1f),
     )
 }

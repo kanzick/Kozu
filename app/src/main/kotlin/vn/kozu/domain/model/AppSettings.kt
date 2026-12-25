@@ -1,9 +1,14 @@
 package vn.kozu.domain.model
 
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import vn.kozu.R
 import vn.kozu.util.AppStrings
+
+val LiquidGlassSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+const val DefaultGlassTint = 50
 
 enum class ThemeMode(val key: String, @param:StringRes private val labelRes: Int) {
     SYSTEM("system", R.string.theme_mode_system),
@@ -47,7 +52,6 @@ enum class NavigationStyle(val key: String, @param:StringRes private val labelRe
 
 enum class StartTab(val key: String, @param:StringRes private val labelRes: Int) {
     HOME("home", R.string.start_tab_home),
-    EXPLORE("explore", R.string.start_tab_explore),
     LIBRARY("library", R.string.start_tab_library),
     GAME("game", R.string.start_tab_game);
 
@@ -113,7 +117,7 @@ enum class ModeFilter(
 }
 
 enum class StatusFilter(val key: String, @param:StringRes private val labelRes: Int) {
-    HAS_LEADERBOARD("has_leaderboard", R.string.status_filter_has_leaderboard),
+    HAS_LEADERBOARD("has_leaderboard", R.string.status_filter_leaderboard),
     RANKED("ranked", R.string.status_filter_ranked),
     QUALIFIED("qualified", R.string.status_filter_qualified),
     LOVED("loved", R.string.status_filter_loved),
@@ -201,7 +205,7 @@ enum class StatusFilter(val key: String, @param:StringRes private val labelRes: 
 
 enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) {
     GOOGLE_SANS("google_sans", R.string.app_font_google_sans),
-    GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google_sans_flex),
+    GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google),
     COMFORTAA("comfortaa", R.string.app_font_comfortaa),
     SYSTEM("system", R.string.app_font_system),
     CUSTOM("custom", R.string.app_font_custom);
@@ -210,14 +214,13 @@ enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) 
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): AppFont =
-            entries.firstOrNull { it.key == key } ?: GOOGLE_SANS
+        fun fromKey(key: String?): AppFont = entries.firstOrNull { it.key == key } ?: GOOGLE_SANS
     }
 }
 
 enum class LibraryNavigationMode(val key: String, @param:StringRes private val labelRes: Int) {
-    COMPACT("compact", R.string.library_navigation_mode_compact),
-    TAB_ROW("tab_row", R.string.library_navigation_mode_tab_row);
+    COMPACT("compact", R.string.library_navigation_mode),
+    TAB_ROW("tab_row", R.string.library_navigation_mode_tab);
 
     val label: String
         get() = AppStrings.get(labelRes)
@@ -262,7 +265,7 @@ enum class PaletteStyle(
     TONAL_SPOT(
         "tonal_spot",
         R.string.palette_style_tonal_spot,
-        R.string.palette_style_tonal_spot_desc,
+        R.string.palette_style_tonal_desc,
     ),
     VIBRANT("vibrant", R.string.palette_style_vibrant, R.string.palette_style_vibrant_desc),
     EXPRESSIVE(
@@ -298,7 +301,7 @@ enum class CrossfadeDuration(
     SHORT("3", R.string.crossfade_duration_short, 3_000),
     MEDIUM("5", R.string.crossfade_duration_medium, 5_000),
     LONG("8", R.string.crossfade_duration_long, 8_000),
-    EXTRA_LONG("12", R.string.crossfade_duration_extra_long, 12_000);
+    EXTRA_LONG("12", R.string.crossfade_duration_extra, 12_000);
 
     val label: String
         get() = AppStrings.get(labelRes)
@@ -311,8 +314,7 @@ enum class CrossfadeDuration(
 enum class QuickPicksSource(val key: String, @param:StringRes private val labelRes: Int) {
     MIX("mix", R.string.quick_picks_source_mix),
     TRENDING("trending", R.string.quick_picks_source_trending),
-    NEW_RELEASES("new", R.string.quick_picks_source_new_releases),
-    LOVED("loved", R.string.quick_picks_source_loved);
+    NEW_RELEASES("new", R.string.quick_picks_source_new);
 
     val label: String
         get() = AppStrings.get(labelRes)
@@ -350,8 +352,7 @@ enum class QuickPicksLayout(val key: String, @param:StringRes private val labelR
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): QuickPicksLayout =
-            entries.firstOrNull { it.key == key } ?: PIXEL
+        fun fromKey(key: String?): QuickPicksLayout = entries.firstOrNull { it.key == key } ?: PIXEL
     }
 }
 
@@ -476,15 +477,15 @@ data class AppSettings(
     val playbackIcon: PlaybackIcon = PlaybackIcon.ARROW,
     val paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
     val performanceMode: Boolean = false,
-    val liquidGlass: Boolean = false,
+    val liquidGlass: Boolean = LiquidGlassSupported,
     val glassBlur: Int = 6,
     val glassLens: Int = 70,
-    val glassTint: Int = 20,
+    val glassTint: Int = DefaultGlassTint,
     val glassVibrancy: Int = 80,
     val glassNav: Boolean = true,
     val glassMini: Boolean = true,
     val glassPopups: Boolean = true,
-    val glassApp: Boolean = false,
+    val glassApp: Boolean = true,
     val pauseListenHistory: Boolean = false,
     val pauseSearchHistory: Boolean = false,
     val disableScreenshot: Boolean = false,
@@ -523,7 +524,6 @@ data class AppSettings(
     val motionBlur: MotionBlurLevel = MotionBlurLevel.LOW,
     val topSize: TopSize = TopSize.FIFTY,
     val proxy: ProxySettings = ProxySettings(),
-    val autoSyncLibrary: Boolean = true,
     val downloadLimitMb: Int = 0,
     val autoCleanCache: Boolean = true,
     val autoUpdateCheck: Boolean = true,

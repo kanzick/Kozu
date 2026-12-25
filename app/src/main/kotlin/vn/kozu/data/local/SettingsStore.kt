@@ -24,9 +24,11 @@ import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkQuality
 import vn.kozu.domain.model.BackupSchedule
 import vn.kozu.domain.model.CrossfadeDuration
+import vn.kozu.domain.model.DefaultGlassTint
 import vn.kozu.domain.model.ImportSource
 import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
+import vn.kozu.domain.model.LiquidGlassSupported
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.ModeFilter
 import vn.kozu.domain.model.MotionBlurLevel
@@ -107,7 +109,7 @@ class SettingsStore(context: Context) {
         get() = prefsCache.getBoolean("performance_mode", false)
 
     val cachedLiquidGlass: Boolean
-        get() = prefsCache.getBoolean("liquid_glass", false)
+        get() = prefsCache.getBoolean("liquid_glass", LiquidGlassSupported)
 
     private object Keys {
         val theme = stringPreferencesKey("theme_mode")
@@ -196,7 +198,6 @@ class SettingsStore(context: Context) {
         val proxyPort = intPreferencesKey("proxy_port")
         val proxyUser = stringPreferencesKey("proxy_user")
         val proxyPass = stringPreferencesKey("proxy_pass")
-        val autoSyncLibrary = booleanPreferencesKey("auto_sync_library")
         val downloadLimitMb = intPreferencesKey("download_limit_mb")
         val autoCleanCache = booleanPreferencesKey("auto_clean_cache")
         val showQuickPicks = booleanPreferencesKey("show_quick_picks")
@@ -351,15 +352,15 @@ class SettingsStore(context: Context) {
                         playbackIcon = PlaybackIcon.fromKey(prefs[Keys.playbackIcon]),
                         paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
                         performanceMode = prefs[Keys.performanceMode] ?: false,
-                        liquidGlass = prefs[Keys.liquidGlass] ?: false,
+                        liquidGlass = prefs[Keys.liquidGlass] ?: LiquidGlassSupported,
                         glassBlur = (prefs[Keys.glassBlur] ?: 6).coerceIn(0, 24),
                         glassLens = (prefs[Keys.glassLens] ?: 70).coerceIn(0, 100),
-                        glassTint = (prefs[Keys.glassTint] ?: 20).coerceIn(0, 60),
+                        glassTint = (prefs[Keys.glassTint] ?: DefaultGlassTint).coerceIn(0, 60),
                         glassVibrancy = (prefs[Keys.glassVibrancy] ?: 80).coerceIn(0, 100),
                         glassNav = prefs[Keys.glassNav] ?: true,
                         glassMini = prefs[Keys.glassMini] ?: true,
                         glassPopups = prefs[Keys.glassPopups] ?: true,
-                        glassApp = prefs[Keys.glassApp] ?: false,
+                        glassApp = prefs[Keys.glassApp] ?: true,
                         pauseListenHistory = prefs[Keys.pauseListenHistory] ?: false,
                         pauseSearchHistory = prefs[Keys.pauseSearchHistory] ?: false,
                         disableScreenshot = prefs[Keys.disableScreenshot] ?: false,
@@ -409,7 +410,6 @@ class SettingsStore(context: Context) {
                                 username = prefs[Keys.proxyUser].orEmpty(),
                                 password = prefs[Keys.proxyPass].orEmpty(),
                             ),
-                        autoSyncLibrary = prefs[Keys.autoSyncLibrary] ?: true,
                         downloadLimitMb = prefs[Keys.downloadLimitMb] ?: 0,
                         autoCleanCache = prefs[Keys.autoCleanCache] ?: true,
                         autoUpdateCheck = prefs[Keys.autoUpdateCheck] ?: true,
@@ -806,10 +806,6 @@ class SettingsStore(context: Context) {
     }
 
     suspend fun setTopSize(size: TopSize) = store.edit { it[Keys.topSize] = size.count }
-
-    suspend fun setAutoSyncLibrary(enabled: Boolean) = store.edit {
-        it[Keys.autoSyncLibrary] = enabled
-    }
 
     suspend fun setDownloadLimitMb(value: Int) = store.edit {
         it[Keys.downloadLimitMb] = value.coerceAtLeast(0)
