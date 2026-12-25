@@ -447,7 +447,7 @@ fun PlayScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            stringResource(R.string.unable_to_start_this_chart),
+                            stringResource(R.string.unable_start_chart),
                             color = Color.White,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
@@ -534,7 +534,7 @@ private fun PreparationPanel(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
-                    Text(AppStrings.get(R.string.s_start), fontWeight = FontWeight.Bold)
+                    Text(AppStrings.get(R.string.start_2), fontWeight = FontWeight.Bold)
                 }
             } else {
                 Spacer(Modifier.height(16.dp))
@@ -640,14 +640,14 @@ private fun ErrorHitMeter(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                AppStrings.get(R.string.s_early),
+                AppStrings.get(R.string.early),
                 color = labelsColor,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text("0 ms", color = labelsColor, fontSize = 9.sp, textAlign = TextAlign.Center)
             Text(
-                AppStrings.get(R.string.s_late),
+                AppStrings.get(R.string.late),
                 color = labelsColor,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.SemiBold,

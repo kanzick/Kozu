@@ -93,8 +93,7 @@ fun GameStageHost(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            initializationError =
-                e.message ?: AppStrings.get(R.string.s_could_not_initialize_the_game)
+            initializationError = e.message ?: AppStrings.get(R.string.not_initialize_game)
         }
     }
 
@@ -111,7 +110,7 @@ fun GameStageHost(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            settingsError = e.message ?: AppStrings.get(R.string.s_could_not_save_game_settings)
+            settingsError = e.message ?: AppStrings.get(R.string.not_save_game)
         }
     }
 
@@ -299,7 +298,7 @@ fun GameStageHost(
                                     settingsError =
                                         e.message
                                             ?: AppStrings.get(
-                                                R.string.s_could_not_save_game_settings,
+                                                R.string.not_save_game,
                                             )
                                 }
                             }
@@ -316,7 +315,7 @@ fun GameStageHost(
                                     initializationError =
                                         e.message
                                             ?: AppStrings.get(
-                                                R.string.s_could_not_initialize_the_game,
+                                                R.string.not_initialize_game,
                                             )
                                 }
                             }

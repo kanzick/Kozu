@@ -45,7 +45,7 @@ object ManiaChartParser {
         }
 
         val mode = general["Mode"]?.let { finiteNumber(it, "Mode") } ?: 0.0
-        if (mode != 3.0) throw ChartParseException("This is not a Mania chart (Mode=$mode)")
+        if (mode != 3.0) throw ChartParseException("This is not a Mania beatmaps (Mode=$mode)")
         val roundedKeys =
             round(difficulty["CircleSize"]?.let { finiteNumber(it, "CircleSize") } ?: 4.0)
         if (roundedKeys < 1 || roundedKeys > MAX_KEYS) {
@@ -69,7 +69,7 @@ object ManiaChartParser {
 
         val timings = parseTimings(timingLines, defaultSet)
         val notes = parseObjects(objectLines, keys, timings, defaultSet)
-        if (notes.isEmpty()) throw ChartParseException("This chart contains no notes")
+        if (notes.isEmpty()) throw ChartParseException("This beatmaps contains no notes")
         val firstBpmPoint = timings.firstOrNull { it.uninherited && it.beatLength > 0 }
         return ManiaChart(
             keys = keys,

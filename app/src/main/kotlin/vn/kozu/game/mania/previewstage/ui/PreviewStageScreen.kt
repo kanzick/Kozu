@@ -41,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -86,6 +85,7 @@ import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.SearchField
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.formatStarRating
 import vn.kozu.ui.components.popupContainerColor
@@ -514,7 +514,7 @@ fun PreviewStageScreen(
                 throw e
             } catch (e: Exception) {
                 failures[song.songId] =
-                    e.message ?: context.getString(R.string.game_load_ranked_date_failed)
+                    e.message ?: context.getString(R.string.game_load_ranked_failed)
             }
         }
         if (loaded.isNotEmpty()) {
@@ -586,11 +586,11 @@ fun PreviewStageScreen(
                         Text(
                             report?.let {
                                 stringResource(
-                                    R.string.game_maps_and_difficulties,
+                                    R.string.game_maps_difficulties,
                                     songs.size,
                                     it.loadedDifficulties,
                                 )
-                            } ?: stringResource(R.string.loading_your_mania_charts),
+                            } ?: stringResource(R.string.loading_mania_charts),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -775,7 +775,7 @@ fun PreviewStageScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
-                                    stringResource(R.string.some_archives_could_not_be_imported),
+                                    stringResource(R.string.some_imports_failed),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                                 failures.forEach { failure ->
@@ -794,7 +794,7 @@ fun PreviewStageScreen(
                     item(key = "error") {
                         EmptyState(
                             icon = Icons.Rounded.SportsEsports,
-                            title = stringResource(R.string.charts_could_not_be_loaded),
+                            title = stringResource(R.string.charts_not_loaded),
                             message = error.orEmpty(),
                             modifier = Modifier.padding(horizontal = 20.dp),
                         )
@@ -843,7 +843,7 @@ fun PreviewStageScreen(
                             title = stringResource(R.string.game_no_matching_maps),
                             message =
                                 stringResource(
-                                    R.string.try_another_title_artist_mapper_or_difficulty_name,
+                                    R.string.try_another_title,
                                 ),
                             modifier = Modifier.padding(horizontal = 20.dp),
                         )
@@ -993,8 +993,7 @@ fun PreviewStageScreen(
                                 throw e
                             } catch (e: Exception) {
                                 deleteError =
-                                    e.message
-                                        ?: context.getString(R.string.game_could_not_delete_map)
+                                    e.message ?: context.getString(R.string.game_not_delete)
                             } finally {
                                 deletingSongId = null
                             }

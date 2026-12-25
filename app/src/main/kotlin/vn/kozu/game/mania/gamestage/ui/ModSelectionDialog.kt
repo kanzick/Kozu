@@ -45,7 +45,7 @@ internal fun ModSelectionDialog(
                     }
                 }
                 Text(
-                    stringResource(R.string.game_mod_easy_description),
+                    stringResource(R.string.game_mod_easy_desc),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
@@ -62,12 +62,12 @@ internal fun ModSelectionDialog(
                     }
                 }
                 Text(
-                    stringResource(R.string.game_mod_hard_description),
+                    stringResource(R.string.game_mod_hard_desc),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (GameMod.HD in mods.enabled && GameMod.FL in mods.enabled) {
                     Text(
-                        stringResource(R.string.game_mod_hidden_combination),
+                        stringResource(R.string.game_mod_hidden),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }

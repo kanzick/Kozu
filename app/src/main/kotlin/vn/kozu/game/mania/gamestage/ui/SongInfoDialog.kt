@@ -24,8 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import vn.kozu.ui.components.SelectChip
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,7 +62,9 @@ import vn.kozu.game.mania.previewstage.model.DifficultyRecord
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
 import vn.kozu.game.mania.previewstage.model.ScoringRule
 import vn.kozu.game.mania.previewstage.model.SongEntry
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.Slider
+import vn.kozu.ui.components.Surface
 import vn.kozu.util.AppStrings
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -130,7 +130,7 @@ fun SongInfoDialog(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            bestError = e.message ?: AppStrings.get(R.string.s_could_not_load_personal_best)
+            bestError = e.message ?: AppStrings.get(R.string.not_load_personal)
         }
         bestLoaded = true
     }
@@ -380,7 +380,7 @@ private fun SettingsPanel(
         onFinished = { onCommit(s) },
     )
     SettingSlider(
-        AppStrings.get(R.string.s_hitsound),
+        AppStrings.get(R.string.hitsound),
         "${s.hitsoundVolume}",
         s.hitsoundVolume.toFloat(),
         0f..100f,
@@ -390,7 +390,7 @@ private fun SettingsPanel(
     )
 
     SettingSlider(
-        AppStrings.get(R.string.s_background_dim_0_clear_100_dark),
+        AppStrings.get(R.string.background_dim_0),
         "${s.backgroundDim}%",
         s.backgroundDim.toFloat(),
         0f..100f,
@@ -405,7 +405,7 @@ private fun SettingsPanel(
         modifier = Modifier.padding(top = 8.dp),
     )
     SettingSlider(
-        AppStrings.get(R.string.s_note_speed),
+        AppStrings.get(R.string.note_speed),
         fmt1(s.speed),
         s.speed.toFloat(),
         NoteScroll.MIN_SPEED.toFloat()..NoteScroll.MAX_SPEED.toFloat(),
@@ -421,7 +421,7 @@ private fun SettingsPanel(
         modifier = Modifier.padding(top = 8.dp),
     )
     SettingSlider(
-        AppStrings.get(R.string.s_note_offset_later),
+        AppStrings.get(R.string.note_offset_later),
         "${s.nodeOffsetMs} ms",
         s.nodeOffsetMs.toFloat(),
         GameSettings.OFFSET_MIN.toFloat()..GameSettings.OFFSET_MAX.toFloat(),
@@ -433,7 +433,7 @@ private fun SettingsPanel(
         },
     )
     SettingSlider(
-        AppStrings.get(R.string.s_judgment_offset_later),
+        AppStrings.get(R.string.judgment_offset_later),
         "${s.judgmentOffsetMs} ms",
         s.judgmentOffsetMs.toFloat(),
         GameSettings.OFFSET_MIN.toFloat()..GameSettings.OFFSET_MAX.toFloat(),

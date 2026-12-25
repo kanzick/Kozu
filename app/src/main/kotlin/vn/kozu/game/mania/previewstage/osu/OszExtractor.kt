@@ -31,7 +31,7 @@ object OszExtractor {
         if (dest.exists()) dest.deleteRecursively()
         if (!dest.mkdirs())
             throw IOException(
-                AppStrings.get(R.string.s_could_not_create_extraction_folder, dest.path),
+                AppStrings.get(R.string.extract_folder_failed, dest.path),
             )
         val destRoot = dest.canonicalFile
         val rootPrefix = destRoot.path + File.separator
@@ -47,7 +47,7 @@ object OszExtractor {
                 if (name.isEmpty()) continue
                 if (name.startsWith('/') || DRIVE_PATH.matches(name)) {
                     throw IOException(
-                        AppStrings.get(R.string.s_archive_entry_is_not_a_relative_path, entry.name),
+                        AppStrings.get(R.string.entry_not_relative, entry.name),
                     )
                 }
 
@@ -55,14 +55,14 @@ object OszExtractor {
                 if (!out.path.startsWith(rootPrefix)) {
                     if (entry.isDirectory && out == destRoot) continue
                     throw IOException(
-                        AppStrings.get(R.string.s_unsafe_archive_entry_was_rejected, entry.name),
+                        AppStrings.get(R.string.unsafe_archive_entry, entry.name),
                     )
                 }
                 if (entry.isDirectory) {
                     if (!out.isDirectory && !out.mkdirs() && !out.isDirectory) {
                         throw IOException(
                             AppStrings.get(
-                                R.string.s_could_not_create_extraction_folder_2,
+                                R.string.not_create_extraction_folder,
                                 out.path,
                             ),
                         )
@@ -78,7 +78,7 @@ object OszExtractor {
                         if (total > maxBytes)
                             throw IOException(
                                 AppStrings.get(
-                                    R.string.s_the_extracted_archive_exceeds_the_byte,
+                                    R.string.extracted_archive_exceeds,
                                     maxBytes,
                                 ),
                             )

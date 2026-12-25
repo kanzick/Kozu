@@ -85,7 +85,7 @@ class PreviewPlayer(
                         mainHandler.post {
                             onError(
                                 AppStrings.get(
-                                    R.string.s_mediaplayer_error_what_extra_while_pla,
+                                    R.string.mediaplayer_error_what,
                                     what,
                                     extra,
                                     sourceName,

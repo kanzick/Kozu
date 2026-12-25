@@ -68,10 +68,9 @@ private constructor(
     ): ManiaChart =
         withContext(Dispatchers.IO) {
             val chartFile = File(song.folder, difficulty.osuFile)
-            if (!chartFile.isFile)
-                throw IOException(AppStrings.get(R.string.s_the_selected_chart_file_could_not_be_f))
+            if (!chartFile.isFile) throw IOException(AppStrings.get(R.string.selected_chart_file))
             if (chartFile.length() > MAX_CHART_FILE_BYTES)
-                throw IOException(AppStrings.get(R.string.s_the_selected_chart_file_is_too_large))
+                throw IOException(AppStrings.get(R.string.selected_chart_file_too))
             ManiaChartParser.parse(readChartText(chartFile))
         }
 
@@ -86,7 +85,7 @@ private constructor(
                 total += count
                 if (total > MAX_CHART_FILE_BYTES)
                     throw IOException(
-                        AppStrings.get(R.string.s_the_selected_chart_file_is_too_large),
+                        AppStrings.get(R.string.selected_chart_file_too),
                     )
                 output.write(buffer, 0, count)
             }
@@ -103,7 +102,7 @@ private constructor(
 
     private suspend fun scoreDb(): ScoreDatabase {
         preview.start()
-        return preview.scores ?: error(AppStrings.get(R.string.s_the_score_database_is_not_ready))
+        return preview.scores ?: error(AppStrings.get(R.string.score_db_not_ready))
     }
 
     suspend fun bestScore(

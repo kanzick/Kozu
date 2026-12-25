@@ -20,7 +20,7 @@ class ModulePaths(
         for (dir in listOf(root, downloads, songs, importState)) {
             if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
                 throw IOException(
-                    AppStrings.get(R.string.s_could_not_create_directory, dir.absolutePath),
+                    AppStrings.get(R.string.not_create_directory, dir.absolutePath),
                 )
             }
         }

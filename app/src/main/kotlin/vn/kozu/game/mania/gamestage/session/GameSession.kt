@@ -110,11 +110,11 @@ class GameSession(
 
     suspend fun prepare() {
         try {
-            logPreparation(AppStrings.get(R.string.s_chart, difficulty.title, difficulty.version))
+            logPreparation(AppStrings.get(R.string.chart, difficulty.title, difficulty.version))
             logPreparation(
-                AppStrings.get(R.string.s_mode_mania_keys_notes, chart.keys, chart.notes.size),
+                AppStrings.get(R.string.mode_mania_keys, chart.keys, chart.notes.size),
             )
-            logPreparation(AppStrings.get(R.string.s_audio_file, difficulty.audioFilename))
+            logPreparation(AppStrings.get(R.string.audio_file, difficulty.audioFilename))
 
             val recovery =
                 withContext(Dispatchers.Default) { ManiaHealth.recoveryMultiplier(chart) }
@@ -127,15 +127,15 @@ class GameSession(
                 difficulty.audioFile(song.folder)
                     ?: throw IOException(
                         AppStrings.get(
-                            R.string.s_audio_file_could_not_be_found,
+                            R.string.audio_file_missing,
                             difficulty.audioFilename,
                         ),
                     )
-            logPreparation(AppStrings.get(R.string.s_preparing_hit_sounds))
+            logPreparation(AppStrings.get(R.string.preparing_hit_sounds))
             val loadedSounds = buildSounds()
-            logPreparation(AppStrings.get(R.string.s_hit_sounds_ready_files, loadedSounds))
+            logPreparation(AppStrings.get(R.string.hit_sounds_ready, loadedSounds))
 
-            logPreparation(AppStrings.get(R.string.s_preparing_audio))
+            logPreparation(AppStrings.get(R.string.preparing_audio))
             val err =
                 suspendCancellableCoroutine<String?> { cont ->
                     audio.prepare(audioFile, settings.musicVolume / 100f, mods.rate.toFloat()) {
@@ -143,15 +143,15 @@ class GameSession(
                     }
                 }
             if (err != null) throw IOException(err)
-            logPreparation(AppStrings.get(R.string.s_audio_ready))
-            logPreparation(AppStrings.get(R.string.s_preparation_complete))
+            logPreparation(AppStrings.get(R.string.audio_ready))
+            logPreparation(AppStrings.get(R.string.preparation_complete))
             phase = Phase.READY
         } catch (e: CancellationException) {
             release()
             throw e
         } catch (e: Exception) {
             logPreparation(
-                AppStrings.get(R.string.s_preparation_failed, e.message ?: e.javaClass.simpleName),
+                AppStrings.get(R.string.preparation_failed, e.message ?: e.javaClass.simpleName),
             )
             error = e.message ?: e.javaClass.simpleName
             phase = Phase.FAILED
