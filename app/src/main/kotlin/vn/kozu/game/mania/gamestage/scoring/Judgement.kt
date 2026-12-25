@@ -14,6 +14,7 @@ enum class Judgement(val label: String, val baseScore: Int) {
 
 class HitWindows(overallDifficulty: Double, private val speedMultiplier: Double = 1.0) {
     init {
+        require(overallDifficulty.isFinite())
         require(speedMultiplier.isFinite() && speedMultiplier > 0.0)
     }
 

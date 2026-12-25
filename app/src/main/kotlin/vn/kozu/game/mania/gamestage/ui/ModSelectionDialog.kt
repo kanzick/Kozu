@@ -65,12 +65,6 @@ internal fun ModSelectionDialog(
                     stringResource(R.string.game_mod_hard_desc),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                if (GameMod.HD in mods.enabled && GameMod.FL in mods.enabled) {
-                    Text(
-                        stringResource(R.string.game_mod_hidden),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
                 Text(
                     stringResource(R.string.game_mod_multiplier, mods.scoreMultiplier),
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

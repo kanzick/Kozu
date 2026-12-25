@@ -1,0 +1,7 @@
+package vn.kozu.game.mania.gamestage.settings
+
+data class GameSettings(
+    val speed: Double = 8.0,
+    val nodeOffsetMs: Int = 0,
+    val judgmentOffsetMs: Int = 0,
+)

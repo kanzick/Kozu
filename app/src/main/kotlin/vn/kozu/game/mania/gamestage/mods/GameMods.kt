@@ -15,6 +15,9 @@ class GameMods(enabled: Set<GameMod> = emptySet()) {
         require(!(GameMod.HT in this.enabled && GameMod.DT in this.enabled)) {
             "HT and DT cannot be combined"
         }
+        require(!(GameMod.HD in this.enabled && GameMod.FL in this.enabled)) {
+            "HD and FL cannot be combined"
+        }
     }
 
     val rate: Double
@@ -39,6 +42,8 @@ class GameMods(enabled: Set<GameMod> = emptySet()) {
         if (!result.remove(mod)) {
             if (mod == GameMod.HT) result.remove(GameMod.DT)
             if (mod == GameMod.DT) result.remove(GameMod.HT)
+            if (mod == GameMod.HD) result.remove(GameMod.FL)
+            if (mod == GameMod.FL) result.remove(GameMod.HD)
             result.add(mod)
         }
         return GameMods(result.toSet())

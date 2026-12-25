@@ -51,14 +51,16 @@ class ManiaChart(
     val audioFilename: String,
     val audioLeadInMs: Int,
     val bpm: Double,
-    val notes: List<ChartNote>,
+    notes: List<ChartNote>,
     val breaks: List<ChartBreak> = emptyList(),
 ) {
+    val notes: List<ChartNote> = notes.toList()
     val columns: Array<IntArray>
 
     val lastEventTimeMs: Int
 
     val holdCount: Int
+    val scoringParts: Int
 
     val totalNotes: Int
         get() = notes.size
@@ -75,5 +77,6 @@ class ManiaChart(
         columns = Array(keys) { lists[it].toIntArray() }
         lastEventTimeMs = last
         holdCount = holds
+        scoringParts = Math.addExact(notes.size, holds)
     }
 }

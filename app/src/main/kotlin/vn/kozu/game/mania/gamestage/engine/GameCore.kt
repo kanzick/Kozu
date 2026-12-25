@@ -18,9 +18,10 @@ class GameCore(
     val mods: GameMods = GameMods(),
 ) {
     val clock = GameClock(mods.rate, nanoSource)
-    val tracker = ScoreTracker(chart.totalNotes + chart.holdCount)
+    val tracker = ScoreTracker(chart.scoringParts)
     val engine =
         JudgementEngine(chart, tracker, listener, HitWindows(chart.overallDifficulty, mods.rate))
+    private val inputScheduler = InputScheduler(engine)
 
     val travelMs: Double = NoteScroll.travelTimeMs(settings.speed)
 
@@ -39,31 +40,29 @@ class GameCore(
 
     fun frame(): Double {
         val judgmentTime = clock.now() - nodeOffsetMs - judgmentOffsetMs
-        engine.advance(judgmentTime - EVENT_GRACE_MS * mods.rate)
+        inputScheduler.advance(judgmentTime - EVENT_GRACE_MS * mods.rate)
         return chartTimeNow()
     }
 
     fun press(
         column: Int,
         eventNano: Long,
-    ) = engine.press(column, judgmentTimeAt(eventNano))
+    ): Boolean = inputScheduler.enqueue(column, judgmentTimeAt(eventNano), true)
 
     fun release(
         column: Int,
         eventNano: Long,
-    ) = engine.release(column, judgmentTimeAt(eventNano))
+    ): Boolean = inputScheduler.enqueue(column, judgmentTimeAt(eventNano), false)
+
+    fun resetInput(eventNano: Long): Boolean =
+        inputScheduler.reset(judgmentTimeAt(eventNano))
 
     fun isFinished(chartTimeMs: Double = clock.now() - nodeOffsetMs - judgmentOffsetMs): Boolean {
-        if (engine.isFinished) return chartTimeMs > chart.lastEventTimeMs + END_HOLD_MS
-        if (chartTimeMs > chart.lastEventTimeMs + engine.windows.ok + END_HOLD_MS) {
-            engine.finish()
-            return true
-        }
-        return false
+        return engine.isFinished && chartTimeMs > chart.lastEventTimeMs + END_HOLD_MS
     }
 
     fun result(): GameResult {
-        engine.finish()
+        check(engine.isFinished) { "Cannot produce a completed result before all notes are judged" }
         val result = tracker.result()
         val rank =
             if (GameMod.HD in mods.enabled || GameMod.FL in mods.enabled) {

@@ -1,0 +1,91 @@
+package vn.kozu.game.mania.gamestage.ui
+
+import android.view.InputDevice
+import android.view.MotionEvent
+
+object M1AndroidRegression {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val router = MotionEventRouter(TouchInputRouter(4, 100f, 20f, 60f, 100f))
+        val events = mutableListOf<Triple<Int, Boolean, Long>>()
+        var cancels = 0
+        fun dispatch(event: MotionEvent) {
+            try {
+                check(router.dispatch(event, { lane, down, time -> events += Triple(lane, down, time) }) {
+                    cancels++
+                })
+            } finally {
+                event.recycle()
+            }
+        }
+        fun pointer(id: Int) = MotionEvent.PointerProperties().apply {
+            this.id = id
+            toolType = MotionEvent.TOOL_TYPE_FINGER
+        }
+        fun coordinates(x: Float, y: Float) = MotionEvent.PointerCoords().apply {
+            this.x = x
+            this.y = y
+            pressure = 1f
+            size = 1f
+        }
+        fun event(
+            time: Long, action: Int, ids: IntArray, xs: FloatArray,
+            ys: FloatArray = FloatArray(ids.size) { 80f },
+        ): MotionEvent =
+            MotionEvent.obtain(
+                1000L, time, action, ids.size,
+                Array(ids.size) { pointer(ids[it]) },
+                Array(ids.size) { coordinates(xs[it], ys[it]) },
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
+            )
+
+        dispatch(event(1000, MotionEvent.ACTION_DOWN, intArrayOf(11), floatArrayOf(110f)))
+        dispatch(event(
+            1001, MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+            intArrayOf(11, 19), floatArrayOf(110f, 130f),
+        ))
+        val move = event(1010, MotionEvent.ACTION_MOVE, intArrayOf(11, 19), floatArrayOf(130f, 110f))
+        move.addBatch(1020, arrayOf(coordinates(150f, 80f), coordinates(110f, 80f)), 0)
+        dispatch(move)
+        check(events == listOf(
+            Triple(0, true, 1000L), Triple(1, true, 1001L),
+            Triple(1, false, 1020L), Triple(2, true, 1020L),
+        ))
+        dispatch(event(1030, MotionEvent.ACTION_CANCEL, intArrayOf(11, 19), floatArrayOf(150f, 110f)))
+        check(cancels == 1 && events.size == 4 && !router.hasPointers)
+
+        dispatch(event(1040, MotionEvent.ACTION_DOWN, intArrayOf(7), floatArrayOf(99f)))
+        dispatch(event(1041, MotionEvent.ACTION_UP, intArrayOf(7), floatArrayOf(99f)))
+        check(events.size == 4)
+
+        dispatch(event(1050, MotionEvent.ACTION_DOWN, intArrayOf(2), floatArrayOf(110f)))
+        dispatch(event(
+            1051, MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+            intArrayOf(2, 4), floatArrayOf(110f, 115f),
+        ))
+        dispatch(event(
+            1052, MotionEvent.ACTION_POINTER_UP,
+            intArrayOf(2, 4), floatArrayOf(110f, 115f),
+        ))
+        dispatch(event(1053, MotionEvent.ACTION_UP, intArrayOf(4), floatArrayOf(115f)))
+        check(events.takeLast(2) == listOf(Triple(0, true, 1050L), Triple(0, false, 1053L)))
+        check(events.size == 6 && !router.hasPointers)
+
+        dispatch(event(1060, MotionEvent.ACTION_DOWN, intArrayOf(3), floatArrayOf(110f), floatArrayOf(59f)))
+        dispatch(event(1061, MotionEvent.ACTION_UP, intArrayOf(3), floatArrayOf(110f), floatArrayOf(59f)))
+        check(events.size == 6)
+
+        dispatch(event(1070, MotionEvent.ACTION_DOWN, intArrayOf(6), floatArrayOf(110f)))
+        val duplicate = event(1071, MotionEvent.ACTION_DOWN, intArrayOf(6), floatArrayOf(110f))
+        try {
+            check(!router.dispatch(duplicate, { _, _, _ -> error("Duplicate produced input") }) {
+                error("Duplicate produced cancellation")
+            })
+        } finally {
+            duplicate.recycle()
+        }
+        router.reset()
+        check(!router.hasPointers && events.size == 7)
+        println("M1 Android MotionEvent regression passed: multitouch, history, refcounts, bounds, cancel and invalid input")
+    }
+}

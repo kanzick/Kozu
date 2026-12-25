@@ -51,7 +51,7 @@ object ManiaChartParser {
         if (roundedKeys < 1 || roundedKeys > MAX_KEYS) {
             throw ChartParseException("Unsupported Mania key count: $roundedKeys")
         }
-        val keys = roundedKeys.toInt().let { if (it > 10) (it / 2) * 2 else it }
+        val keys = roundedKeys.toInt()
         val od =
             (difficulty["OverallDifficulty"]?.let { finiteNumber(it, "OverallDifficulty") } ?: 5.0)
                 .coerceIn(0.0, 10.0)
@@ -155,6 +155,8 @@ object ManiaChartParser {
             val p = line.text.split(',')
             if (p.size < 5) throw ChartParseException("Invalid hit object at line ${line.number}")
             val x = finiteNumber(p[0], "hit object x at line ${line.number}")
+            if (x < 0.0 || x > 512.0)
+                throw ChartParseException("Hit object x outside playfield at line ${line.number}")
             val time = intTime(p[2], "hit object time at line ${line.number}")
             val type =
                 p[3].trim().toIntOrNull()
@@ -209,6 +211,16 @@ object ManiaChartParser {
         }
 
         raws.sortWith(compareBy<RawNote>({ it.time }, { it.column }))
+        val previous = arrayOfNulls<RawNote>(keys)
+        for (note in raws) {
+            val prior = previous[note.column]
+            if (prior != null && (note.time == prior.time || note.time < prior.end)) {
+                throw ChartParseException(
+                    "Overlapping hit objects in lane ${note.column + 1} at ${note.time}ms",
+                )
+            }
+            previous[note.column] = note
+        }
         return raws.mapIndexed { i, r -> ChartNote(i, r.column, r.time, r.end, r.sample) }
     }
 

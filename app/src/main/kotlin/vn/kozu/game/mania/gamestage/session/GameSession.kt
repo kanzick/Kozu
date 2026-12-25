@@ -1,6 +1,7 @@
 package vn.kozu.game.mania.gamestage.session
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,6 +66,8 @@ class GameSession(
 
     var phase by mutableStateOf(Phase.LOADING)
         private set
+    var pauseRequiresRestart by mutableStateOf(false)
+        private set
 
     var error by mutableStateOf<String?>(null)
         private set
@@ -106,6 +109,7 @@ class GameSession(
     private var lastAnchor: Any? = null
     private var audioRequestNano = 0L
     private var released = false
+    private val uptimeToNanoOffset = System.nanoTime() - SystemClock.uptimeMillis() * 1_000_000L
     private lateinit var healthProcessor: ManiaHealth
 
     suspend fun prepare() {
@@ -167,13 +171,16 @@ class GameSession(
 
     fun pause() {
         if (phase != Phase.PLAYING) return
+        val restartRequired = core.resetInput(System.nanoTime())
+        if (phase != Phase.PLAYING) return
         core.clock.pause()
         audio.pause()
+        pauseRequiresRestart = restartRequired
         phase = Phase.PAUSED
     }
 
     fun resume() {
-        if (phase != Phase.PAUSED) return
+        if (phase != Phase.PAUSED || pauseRequiresRestart) return
         lastAnchor = audio.anchor
         core.clock.resume()
         audio.resume()
@@ -235,6 +242,8 @@ class GameSession(
         for (id in noteSounds[note.id]) hitSounds.play(id, volume)
     }
 
+    override fun shouldContinue(): Boolean = phase == Phase.PLAYING
+
     override fun onJudgement(
         note: ChartNote,
         judgement: Judgement,
@@ -246,8 +255,10 @@ class GameSession(
         combo = core.tracker.combo
         accuracy = core.tracker.accuracy
         lastJudgement = judgement
-        hitErrorSamples.add(HitErrorSample(errorMs, judgement))
-        if (hitErrorSamples.size > MAX_HIT_ERROR_SAMPLES) hitErrorSamples.removeAt(0)
+        if (errorMs.isFinite()) {
+            hitErrorSamples.add(HitErrorSample(errorMs, judgement))
+            if (hitErrorSamples.size > MAX_HIT_ERROR_SAMPLES) hitErrorSamples.removeAt(0)
+        }
         judgementSeq++
         if (health <= 0.0 && GameMod.NF !in mods.enabled) {
             failedHealth = true
@@ -303,21 +314,41 @@ class GameSession(
         release()
     }
 
-    fun eventNano(uptimeMillis: Long): Long =
-        System.nanoTime() - (SystemClock.uptimeMillis() - uptimeMillis) * 1_000_000L
+    fun eventNano(uptimeMillis: Long): Long = uptimeToNanoOffset + uptimeMillis * 1_000_000L
 
     fun press(
         column: Int,
         uptimeMillis: Long,
     ) {
-        if (phase == Phase.PLAYING) core.press(column, eventNano(uptimeMillis))
+        if (phase == Phase.PLAYING && !core.press(column, eventNano(uptimeMillis))) {
+            rejectInput()
+        }
     }
 
     fun release(
         column: Int,
         uptimeMillis: Long,
     ) {
-        if (phase == Phase.PLAYING) core.release(column, eventNano(uptimeMillis))
+        if (phase == Phase.PLAYING && !core.release(column, eventNano(uptimeMillis))) {
+            rejectInput()
+        }
+    }
+
+    private fun rejectInput() {
+        pauseForInputError("Input arrived after the scheduling watermark or queue capacity was exceeded")
+    }
+
+    internal fun rejectTouchSequence() {
+        pauseForInputError("Touch pointer sequence was invalid or exceeded the pointer limit")
+    }
+
+    private fun pauseForInputError(message: String) {
+        Log.w(
+            "GameSession",
+            message,
+        )
+        pause()
+        if (phase == Phase.PAUSED) pauseRequiresRestart = true
     }
 
     private fun finish() {

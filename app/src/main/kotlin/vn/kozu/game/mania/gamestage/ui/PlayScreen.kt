@@ -3,9 +3,7 @@ package vn.kozu.game.mania.gamestage.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.SystemClock
 import android.util.Log
-import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -64,7 +62,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +89,7 @@ import vn.kozu.game.mania.gamestage.playtype.drawPortraitPlayfield
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.scoring.Judgement
 import vn.kozu.game.mania.gamestage.session.GameSession
+import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
 
 private tailrec fun Context.findActivity(): Activity? =
@@ -108,6 +107,16 @@ fun PlayScreen(
     onFinished: (GameResult) -> Unit,
 ) {
     val view = LocalView.current
+    val context = LocalContext.current
+    val touchRouter = remember(session) { arrayOfNulls<MotionEventRouter>(1) }
+    fun pauseGameplay() {
+        session.pause()
+        touchRouter[0]?.reset()
+    }
+    fun resumeGameplay() {
+        touchRouter[0]?.reset()
+        session.resume()
+    }
     DisposableEffect(view) {
         val window = view.context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
@@ -124,9 +133,9 @@ fun PlayScreen(
 
     BackHandler {
         if (session.phase == GameSession.Phase.PAUSED) {
-            session.resume()
+            resumeGameplay()
         } else if (session.phase == GameSession.Phase.PLAYING) {
-            session.pause()
+            pauseGameplay()
         } else {
             session.abort()
             onQuit()
@@ -162,8 +171,6 @@ fun PlayScreen(
     val laneLine = Color.White
     val laneBackground = Color(0xFF181C24)
     val firstVisible = remember(session) { IntArray(chart.keys) }
-    val touchRouter = remember(session) { arrayOfNulls<TouchInputRouter>(1) }
-    val touchRadiusPx = with(LocalDensity.current) { 24.dp.toPx() }
     var backgroundSize by remember(session) { mutableStateOf(IntSize.Zero) }
     var background by
         remember(session) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -208,9 +215,8 @@ fun PlayScreen(
         Canvas(
             Modifier.fillMaxSize()
                 .onSizeChanged { size ->
-                    val timestamp = SystemClock.uptimeMillis()
-                    touchRouter[0]?.releaseAll()?.released?.forEach { column ->
-                        session.release(column, timestamp)
+                    if (touchRouter[0]?.hasPointers == true) {
+                        pauseGameplay()
                     }
                     val layout =
                         PlayfieldLayout(size.width.toFloat(), size.height.toFloat(), chart.keys)
@@ -221,56 +227,28 @@ fun PlayScreen(
                             null
                         }
                     touchRouter[0] =
-                        TouchInputRouter(
-                            keys = chart.keys,
-                            left = projection?.baseLeft ?: layout.left,
-                            columnWidth = projection?.baseColumnWidth ?: layout.columnWidth,
-                            touchRadius = touchRadiusPx,
+                        MotionEventRouter(
+                            TouchInputRouter(
+                                keys = chart.keys,
+                                left = projection?.baseLeft ?: layout.left,
+                                columnWidth = projection?.baseColumnWidth ?: layout.columnWidth,
+                                top = (layout.judgeY - size.height * 0.22f).coerceAtLeast(0f),
+                                bottom = size.height.toFloat(),
+                            ),
                         )
                 }
                 .pointerInteropFilter { event ->
                     val router = touchRouter[0] ?: return@pointerInteropFilter false
-                    val eventTime = event.eventTime
-                    when (event.actionMasked) {
-                        MotionEvent.ACTION_DOWN,
-                        MotionEvent.ACTION_POINTER_DOWN -> {
-                            val index = event.actionIndex
-                            router
-                                .press(event.getPointerId(index).toLong(), event.getX(index))
-                                ?.pressed
-                                ?.forEach { column -> session.press(column, eventTime) }
-                        }
-
-                        MotionEvent.ACTION_MOVE -> {
-                            for (index in 0 until event.pointerCount) {
-                                val changes =
-                                    router.move(
-                                        event.getPointerId(index).toLong(),
-                                        event.getX(index),
-                                    )
-                                changes.released.forEach { column ->
-                                    session.release(column, eventTime)
-                                }
-                                changes.pressed.forEach { column ->
-                                    session.press(column, eventTime)
-                                }
-                            }
-                        }
-
-                        MotionEvent.ACTION_POINTER_UP,
-                        MotionEvent.ACTION_UP -> {
-                            val index = event.actionIndex
-                            router.release(event.getPointerId(index).toLong()).released.forEach {
-                                column ->
-                                session.release(column, eventTime)
-                            }
-                        }
-
-                        MotionEvent.ACTION_CANCEL -> {
-                            router.releaseAll().released.forEach { column ->
-                                session.release(column, eventTime)
-                            }
-                        }
+                    if (session.phase != GameSession.Phase.PLAYING) {
+                        return@pointerInteropFilter true
+                    }
+                    val valid =
+                        router.dispatch(event, { column, pressed, time ->
+                            if (pressed) session.press(column, time) else session.release(column, time)
+                        }, ::pauseGameplay)
+                    if (!valid) {
+                        router.reset()
+                        session.rejectTouchSequence()
                     }
                     true
                 },
@@ -351,7 +329,7 @@ fun PlayScreen(
                 trackColor = Color(0xAA333333),
             )
             IconButton(
-                onClick = session::pause,
+                onClick = ::pauseGameplay,
                 modifier =
                     Modifier.align(Alignment.TopStart)
                         .padding(8.dp)
@@ -386,10 +364,21 @@ fun PlayScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(Modifier.height(20.dp))
-                        Button(onClick = session::resume, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.resume))
+                        if (session.pauseRequiresRestart) {
+                            val language =
+                                AppLocaleManager.wrapContext(context)
+                                    .resources.configuration.locales[0].language
+                            Text(
+                                if (language == "vi")
+                                    "Cần chơi lại vì thao tác giữ hoặc đầu vào bị gián đoạn."
+                                else "Restart is required because a hold or input was interrupted.",
+                            )
+                        } else {
+                            Button(onClick = ::resumeGameplay, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.resume))
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {

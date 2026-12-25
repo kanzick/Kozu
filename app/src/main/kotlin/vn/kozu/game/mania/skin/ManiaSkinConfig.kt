@@ -27,7 +27,7 @@ private constructor(
 
     companion object {
         fun fallbackColumnIndex(column: Int, keys: Int): String {
-            val stageKeys = if (keys > 10) keys / 2 else keys
+            val stageKeys = keys
             val inStage = column % stageKeys
             if (stageKeys % 2 == 1 && inStage == stageKeys / 2) return "S"
             val edge = minOf(inStage, stageKeys - 1 - inStage)
@@ -55,7 +55,7 @@ private constructor(
                 }
             }
             if (current != null) sections += current
-            val stageKeys = if (keys > 10) keys / 2 else keys
+            val stageKeys = keys
             return ManiaSkinConfig(
                 sections.firstOrNull { it["keys"]?.toIntOrNull() == stageKeys }.orEmpty(),
                 general,
