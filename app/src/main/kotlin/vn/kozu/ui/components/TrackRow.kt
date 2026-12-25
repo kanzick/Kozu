@@ -1,6 +1,7 @@
 package vn.kozu.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -82,7 +82,17 @@ fun TrackRow(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(artworkSize)) {
+            Box(
+                Modifier.size(artworkSize)
+                    .clip(artworkShape)
+                    .then(
+                        if (onArtworkClick != null) {
+                            Modifier.clickable(onClick = onArtworkClick)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
                 BeatmapArt(beatmap, Modifier.size(artworkSize), shape = artworkShape)
                 if (isCurrent) {
                     Box(
@@ -96,23 +106,6 @@ fun TrackRow(
                             color = Color.White,
                             modifier = Modifier.size(20.dp),
                         )
-                    }
-                }
-                if (onArtworkClick != null) {
-                    Surface(
-                        onClick = onArtworkClick,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(24.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = AppStrings.get(R.string.s_play_beatmap),
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
                     }
                 }
             }
@@ -191,8 +184,8 @@ fun TrackRow(
                                     if (isFavorite) Icons.Rounded.Favorite
                                     else Icons.Rounded.FavoriteBorder,
                                 contentDescription =
-                                    if (isFavorite) AppStrings.get(R.string.s_remove_from_liked)
-                                    else AppStrings.get(R.string.s_add_to_liked),
+                                    if (isFavorite) AppStrings.get(R.string.remove_liked)
+                                    else AppStrings.get(R.string.add_liked),
                                 tint =
                                     if (isFavorite) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
