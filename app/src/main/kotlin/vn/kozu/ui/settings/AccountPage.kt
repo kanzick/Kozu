@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,7 +36,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,6 +66,7 @@ import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.InlineLoading
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
@@ -108,18 +107,16 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     val signOutLabel = stringResource(R.string.sign_out)
     val signedInLabel = stringResource(R.string.signed_in)
-    val profileLoadingDesc =
-        stringResource(R.string.your_osu_profile_is_loading_refresh_it_if_it_takes_t)
+    val profileLoadingDesc = stringResource(R.string.osu_profile_loading)
     val signInLabel = stringResource(R.string.sign_in_with_osu)
     val signInAction =
         if (verify == VerifyState.Checking) {
-            stringResource(R.string.settings_checking_oauth_application)
+            stringResource(R.string.checking_oauth_application)
         } else {
             stringResource(R.string.sign_in_with_osu)
         }
-    val connectDesc = stringResource(R.string.connect_your_osu_profile_to_show_your_avatar_ranks_a)
-    val credentialsNote =
-        stringResource(R.string.your_oauth_application_details_will_be_requested_in)
+    val connectDesc = stringResource(R.string.connect_osu_profile)
+    val credentialsNote = stringResource(R.string.oauth_application_details)
     val startLogin: () -> Unit = {
         if (verify != VerifyState.Checking) {
             continueLoginAfterVerify = true
@@ -246,7 +243,7 @@ private fun OAuthCredentialsDialog(
     GlassAlertDialog(
         containerColor = popupContainerColor(),
         onDismissRequest = onDismiss,
-        modifier = Modifier.imePadding(),
+        imeAnchorTop = true,
         title = { Text(text = stringResource(R.string.connect_your_osu_account)) },
         text = {
             Column(
@@ -256,7 +253,7 @@ private fun OAuthCredentialsDialog(
                 Text(
                     text =
                         stringResource(
-                            R.string.enter_the_client_id_and_client_secret_from_your_osu,
+                            R.string.enter_client_id,
                         ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -333,7 +330,7 @@ private fun OAuthCredentialsDialog(
 
                     VerifyState.Success -> {
                         Text(
-                            text = stringResource(R.string.oauth_application_verified_opening_osu),
+                            text = stringResource(R.string.oauth_application_verified),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -355,8 +352,8 @@ private fun OAuthCredentialsDialog(
             TextButton(onClick = { onSave(clientId, clientSecret) }, enabled = canSave) {
                 Text(
                     text =
-                        if (verify == VerifyState.Checking) AppStrings.get(R.string.s_checking)
-                        else AppStrings.get(R.string.s_save_continue),
+                        if (verify == VerifyState.Checking) AppStrings.get(R.string.checking_2)
+                        else AppStrings.get(R.string.save_continue),
                 )
             }
         },
@@ -528,19 +525,19 @@ private fun ProfileStats(profile: OsuProfile) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(
-                AppStrings.get(R.string.s_performance),
+                AppStrings.get(R.string.performance),
                 "${formatInt(profile.pp.toLong())} pp",
                 Modifier.weight(1f),
             )
             StatTile(
-                AppStrings.get(R.string.s_accuracy),
+                AppStrings.get(R.string.accuracy),
                 "%.2f%%".format(profile.accuracy),
                 Modifier.weight(1f),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(
-                AppStrings.get(R.string.s_play_count),
+                AppStrings.get(R.string.play_count_2),
                 formatInt(profile.playCount),
                 Modifier.weight(1f),
             )
@@ -604,7 +601,7 @@ private fun ProfileStats(profile: OsuProfile) {
 
 @Composable
 private fun GradeTile(label: String, count: Int, color: Color, modifier: Modifier) {
-    Surface(
+    androidx.compose.material3.Surface(
         modifier = modifier.glassSurface(RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
         color = color.copy(alpha = 0.22f),

@@ -4,21 +4,20 @@ package vn.kozu.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,17 +34,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ManageSearch
+import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -63,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -70,13 +73,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import vn.kozu.R
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.ui.components.LocalOverlayBottomInset
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.tonalBackdrop
@@ -115,6 +118,10 @@ fun SettingsScreen(
                 searchOpen = false
             }
 
+            initialPage != SettingsPage.ROOT && page == initialPage -> {
+                onBack()
+            }
+
             page != SettingsPage.ROOT -> {
                 page = parentOf(page)
                 highlight = null
@@ -127,150 +134,175 @@ fun SettingsScreen(
     }
 
     val close = {
-        page = parentOf(page)
-        highlight = null
+        if (initialPage != SettingsPage.ROOT && page == initialPage) {
+            onBack()
+        } else {
+            page = parentOf(page)
+            highlight = null
+        }
     }
 
     Box(modifier.fillMaxSize().tonalBackdrop()) {
         CompositionLocalProvider(LocalSettingsHighlight provides highlight) {
             AnimatedContent(
-                targetState = page,
+                targetState = searchOpen,
                 modifier = Modifier.fillMaxSize(),
                 transitionSpec = {
-                    val forward =
-                        (initialState == SettingsPage.ROOT && targetState != SettingsPage.ROOT) ||
-                            targetState == SettingsPage.LICENSES ||
-                            targetState == SettingsPage.CHANGELOG
-                    if (forward) {
-                        (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 10 } +
-                            fadeIn(tween(180))) togetherWith
-                            (slideOutHorizontally(tween(160, easing = FastOutSlowInEasing)) {
-                                -it / 20
-                            } + fadeOut(tween(120)))
+                    val origin = TransformOrigin(0.5f, 0.12f)
+                    if (targetState) {
+                        (fadeIn(tween(240, delayMillis = 60)) +
+                            scaleIn(
+                                tween(300, delayMillis = 60, easing = FastOutSlowInEasing),
+                                initialScale = 0.92f,
+                                transformOrigin = origin,
+                            ) +
+                            slideInVertically(tween(300, delayMillis = 60)) {
+                                it / 16
+                            }) togetherWith fadeOut(tween(90))
                     } else {
-                        (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) {
-                            -it / 20
-                        } + fadeIn(tween(180))) togetherWith
-                            (slideOutHorizontally(tween(160, easing = FastOutSlowInEasing)) {
-                                it / 10
-                            } + fadeOut(tween(120)))
+                        fadeIn(tween(220, delayMillis = 90)) togetherWith
+                            (fadeOut(tween(120)) +
+                                scaleOut(
+                                    tween(180),
+                                    targetScale = 0.94f,
+                                    transformOrigin = origin,
+                                ))
                     }
                 },
-                label = "settingsPages",
-            ) { current ->
-                pageStateHolder.SaveableStateProvider(current.name) {
-                    when (current) {
-                        SettingsPage.ROOT -> {
-                            SettingsRoot(
-                                viewModel = viewModel,
-                                onBack = onBack,
-                                onOpen = { page = it },
-                                onSearch = { searchOpen = true },
-                            )
-                        }
+                label = "settingsSearch",
+            ) { searching ->
+                if (searching) {
+                    SettingsSearchOverlay(
+                        onClose = { searchOpen = false },
+                        onPick = { setting ->
+                            highlight = setting.name
+                            page = setting.page
+                            searchOpen = false
+                        },
+                    )
+                } else {
+                    AnimatedContent(
+                        targetState = page,
+                        modifier = Modifier.fillMaxSize(),
+                        transitionSpec = {
+                            val forward =
+                                (initialState == SettingsPage.ROOT &&
+                                    targetState != SettingsPage.ROOT) ||
+                                    targetState == SettingsPage.LICENSES ||
+                                    targetState == SettingsPage.CHANGELOG
+                            if (forward) {
+                                (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) {
+                                    it / 10
+                                } + fadeIn(tween(180))) togetherWith
+                                    (slideOutHorizontally(
+                                        tween(160, easing = FastOutSlowInEasing),
+                                    ) {
+                                        -it / 20
+                                    } + fadeOut(tween(120)))
+                            } else {
+                                (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) {
+                                    -it / 20
+                                } + fadeIn(tween(180))) togetherWith
+                                    (slideOutHorizontally(
+                                        tween(160, easing = FastOutSlowInEasing),
+                                    ) {
+                                        it / 10
+                                    } + fadeOut(tween(120)))
+                            }
+                        },
+                        label = "settingsPages",
+                    ) { current ->
+                        pageStateHolder.SaveableStateProvider(current.name) {
+                            when (current) {
+                                SettingsPage.ROOT -> {
+                                    SettingsRoot(
+                                        viewModel = viewModel,
+                                        onBack = onBack,
+                                        onOpen = { page = it },
+                                        onSearch = { searchOpen = true },
+                                    )
+                                }
 
-                        SettingsPage.ACCOUNT -> {
-                            AccountPage(viewModel, close)
-                        }
+                                SettingsPage.ACCOUNT -> {
+                                    AccountPage(viewModel, close)
+                                }
 
-                        SettingsPage.MUSIC -> {
-                            MusicPage(viewModel, close)
-                        }
+                                SettingsPage.CONTENT -> {
+                                    ContentPage(viewModel, { proxyOpen = true }, close)
+                                }
 
-                        SettingsPage.CONTENT -> {
-                            ContentPage(viewModel, { proxyOpen = true }, close)
-                        }
+                                SettingsPage.LANGUAGE -> {
+                                    LanguagePage(close)
+                                }
 
-                        SettingsPage.LANGUAGE -> {
-                            LanguagePage(close)
-                        }
+                                SettingsPage.APPEARANCE -> {
+                                    AppearancePage(viewModel, onBack = close)
+                                }
 
-                        SettingsPage.APPEARANCE -> {
-                            AppearancePage(viewModel, onBack = close)
-                        }
+                                SettingsPage.PLAYER_STYLE -> {
+                                    PlayerStylePage(viewModel, close)
+                                }
 
-                        SettingsPage.PLAYER_STYLE -> {
-                            PlayerStylePage(viewModel, close)
-                        }
+                                SettingsPage.PLAYBACK -> {
+                                    PlaybackPage(viewModel, close)
+                                }
 
-                        SettingsPage.PLAYBACK -> {
-                            PlaybackPage(viewModel, close)
-                        }
+                                SettingsPage.BEHAVIOR -> {
+                                    BehaviorPage(viewModel, close)
+                                }
 
-                        SettingsPage.BEHAVIOR -> {
-                            BehaviorPage(viewModel, close)
-                        }
+                                SettingsPage.BACKUP -> {
+                                    BackupPage(viewModel, close)
+                                }
 
-                        SettingsPage.BACKUP -> {
-                            BackupPage(viewModel, close)
-                        }
+                                SettingsPage.LAZER -> {
+                                    LazerPage(viewModel, close)
+                                }
 
-                        SettingsPage.LAZER -> {
-                            LazerPage(viewModel, close)
-                        }
+                                SettingsPage.STORAGE -> {
+                                    StoragePage(viewModel, close)
+                                }
 
-                        SettingsPage.STORAGE -> {
-                            StoragePage(viewModel, close)
-                        }
+                                SettingsPage.EQUALIZER -> {
+                                    EqualizerPage(viewModel, close)
+                                }
 
-                        SettingsPage.EQUALIZER -> {
-                            EqualizerPage(viewModel, close)
-                        }
+                                SettingsPage.DEVICE -> {
+                                    DevicePage(viewModel, close)
+                                }
 
-                        SettingsPage.DEVICE -> {
-                            DevicePage(viewModel, close)
-                        }
+                                SettingsPage.DOWNLOADS -> {
+                                    OfflinePage(viewModel, close)
+                                }
 
-                        SettingsPage.DOWNLOADS -> {
-                            OfflinePage(viewModel, close)
-                        }
+                                SettingsPage.STATS -> {
+                                    StatsPage(viewModel, close)
+                                }
 
-                        SettingsPage.SOURCES -> {
-                            SourcesPage(viewModel, close)
-                        }
+                                SettingsPage.UPDATES -> {
+                                    UpdatesPage(
+                                        viewModel,
+                                        { page = SettingsPage.CHANGELOG },
+                                        close,
+                                    )
+                                }
 
-                        SettingsPage.STATS -> {
-                            StatsPage(viewModel, close)
-                        }
+                                SettingsPage.ABOUT -> {
+                                    AboutPage({ page = SettingsPage.LICENSES }, close)
+                                }
 
-                        SettingsPage.UPDATES -> {
-                            UpdatesPage(
-                                viewModel,
-                                { page = SettingsPage.CHANGELOG },
-                                close,
-                            )
-                        }
+                                SettingsPage.LICENSES -> {
+                                    LicensesPage(close)
+                                }
 
-                        SettingsPage.ABOUT -> {
-                            AboutPage({ page = SettingsPage.LICENSES }, close)
-                        }
-
-                        SettingsPage.LICENSES -> {
-                            LicensesPage(close)
-                        }
-
-                        SettingsPage.CHANGELOG -> {
-                            ChangelogPage(viewModel, close)
+                                SettingsPage.CHANGELOG -> {
+                                    ChangelogPage(viewModel, close)
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
-
-        AnimatedVisibility(
-            visible = searchOpen,
-            enter = fadeIn(tween(220)) + slideInVertically(tween(240)) { -it / 8 },
-            exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { -it / 8 },
-            modifier = Modifier.fillMaxSize().zIndex(10f),
-        ) {
-            SettingsSearchOverlay(
-                onClose = { searchOpen = false },
-                onPick = { setting ->
-                    searchOpen = false
-                    highlight = setting.name
-                    page = setting.page
-                },
-            )
         }
 
         if (proxyOpen) {
@@ -407,7 +439,6 @@ private fun SettingsRoot(
                 SettingsPage.APPEARANCE,
                 SettingsPage.PLAYER_STYLE,
                 SettingsPage.PLAYBACK,
-                SettingsPage.MUSIC,
                 SettingsPage.STATS,
             )
             .map { rootEntry(it) }
@@ -416,7 +447,6 @@ private fun SettingsRoot(
         listOf(
                 SettingsPage.CONTENT,
                 SettingsPage.EQUALIZER,
-                SettingsPage.SOURCES,
                 SettingsPage.BEHAVIOR,
                 SettingsPage.LANGUAGE,
             )
@@ -507,7 +537,7 @@ private fun SettingsSearchOverlay(
     val history = remember { SettingsSearchHistory(context) }
 
     LaunchedEffect(Unit) {
-        delay(120)
+        delay(320)
         focus.requestFocus()
     }
 
@@ -566,8 +596,7 @@ private fun SettingsSearchOverlay(
         }
 
         if (query.isBlank()) {
-            if (history.items.isEmpty()) SearchHint(onSelect = { query = it })
-            else SettingsSearchHistoryList(history = history, onSelect = { query = it })
+            SearchHint(history = history, onSelect = { query = it })
         } else if (results.isEmpty()) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(32.dp),
@@ -586,7 +615,7 @@ private fun SettingsSearchOverlay(
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Text(
-                    stringResource(R.string.try_a_different_word_like_theme_crossfade_or_cache),
+                    stringResource(R.string.try_different_word),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -649,43 +678,99 @@ private fun SettingsSearchOverlay(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SearchHint(onSelect: (String) -> Unit) {
+private fun SearchHint(
+    history: SettingsSearchHistory,
+    onSelect: (String) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    val accents = listOf(colors.primary, colors.secondary, colors.tertiary)
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier =
+            Modifier.fillMaxSize()
+                .navigationBarsPadding()
+                .padding(bottom = LocalOverlayBottomInset.current),
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Search,
-            contentDescription = null,
-            modifier = Modifier.size(56.dp),
-            tint = colors.onSurfaceVariant.copy(alpha = 0.32f),
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.find_a_setting),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.onSurfaceVariant.copy(alpha = 0.58f),
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.try_theme_playback_cache_or_downloads),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant.copy(alpha = 0.38f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        Spacer(Modifier.height(20.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SUGGESTED_PAGES.forEach { page ->
-                val label = page.titleText()
-                AssistChip(onClick = { onSelect(label) }, label = { Text(label) })
+        if (history.items.isEmpty()) {
+            item(key = "hero") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier.size(80.dp)
+                                .background(
+                                    colors.primary.copy(alpha = 0.16f),
+                                    RoundedCornerShape(28.dp),
+                                ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ManageSearch,
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp),
+                            tint = colors.primary,
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.find_a_setting),
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.try_theme_playback),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
+        } else {
+            settingsSearchHistoryItems(history = history, onSelect = onSelect)
+        }
+        item(key = "suggestions_header") {
+            Row(
+                modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.search_suggestions),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.primary,
+                )
+            }
+        }
+        itemsIndexed(SUGGESTED_PAGES, key = { _, page -> "suggestion_${page.name}" }) { index, page
+            ->
+            val label = page.titleText()
+            HubListItem(
+                title = label,
+                subtitle = page.subtitleText(),
+                icon = page.icon,
+                index = index,
+                count = SUGGESTED_PAGES.size,
+                onClick = { onSelect(label) },
+                accent = accents[index % accents.size],
+                trailing = {
+                    Icon(
+                        Icons.Rounded.NorthWest,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+            )
         }
     }
 }
@@ -693,6 +778,7 @@ private fun SearchHint(onSelect: (String) -> Unit) {
 private val SUGGESTED_PAGES =
     listOf(
         SettingsPage.APPEARANCE,
+        SettingsPage.PLAYER_STYLE,
         SettingsPage.PLAYBACK,
         SettingsPage.STORAGE,
         SettingsPage.DOWNLOADS,
