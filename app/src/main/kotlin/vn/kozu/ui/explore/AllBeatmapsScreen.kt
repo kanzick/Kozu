@@ -45,7 +45,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -89,12 +88,13 @@ import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalDownloads
-import vn.kozu.ui.components.OsuModeGlyph
 import vn.kozu.ui.components.LocalFavoriteIds
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
+import vn.kozu.ui.components.OsuModeGlyph
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.StatusBadge
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.formatStarRating
 import vn.kozu.ui.components.osuDifficultyColor
@@ -177,7 +177,7 @@ fun AllBeatmapsScreen(
     }
     LaunchedEffect(gameViewModel, formgamepage) {
         if (formgamepage && gameViewModel == null) {
-            gameCatalogError = AppStrings.get(R.string.s_game_session_is_unavailable_return_to)
+            gameCatalogError = AppStrings.get(R.string.game_session_unavailable)
         } else if (formgamepage && gameViewModel != null) {
             gameCatalogError = null
             try {
@@ -185,8 +185,7 @@ fun AllBeatmapsScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                gameCatalogError =
-                    e.message ?: AppStrings.get(R.string.s_could_not_load_local_mania_maps)
+                gameCatalogError = e.message ?: AppStrings.get(R.string.not_load_local)
             }
         }
     }
@@ -356,7 +355,7 @@ fun AllBeatmapsScreen(
                             EmptyState(
                                 icon = Icons.Rounded.SearchOff,
                                 title = AppStrings.get(R.string.no_beatmaps_found),
-                                message = AppStrings.get(R.string.try_another_search_or_filter),
+                                message = AppStrings.get(R.string.try_another_search),
                                 action =
                                     if (ui.filters.hasActiveFilters) {
                                         {
@@ -414,7 +413,7 @@ fun AllBeatmapsScreen(
                                     if (gameViewModel == null) {
                                         gameCatalogError =
                                             AppStrings.get(
-                                                R.string.s_game_session_is_unavailable_return_to,
+                                                R.string.game_session_unavailable,
                                             )
                                     } else {
                                         gameViewModel.download(beatmap)
@@ -495,12 +494,11 @@ private fun BrowseRow(
             try {
                 difficultyInfo = loadInfo(beatmap.id)
                 if (difficultyInfo == null)
-                    difficultyError = AppStrings.get(R.string.s_could_not_load_difficulty_details)
+                    difficultyError = AppStrings.get(R.string.not_load_difficulty)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                difficultyError =
-                    e.message ?: AppStrings.get(R.string.s_could_not_load_difficulty_details)
+                difficultyError = e.message ?: AppStrings.get(R.string.not_load_difficulty)
             } finally {
                 loadingDifficulties = false
             }
@@ -531,6 +529,7 @@ private fun BrowseRow(
                     },
                 compact = false,
                 showDownloadBadge = false,
+                onArtworkClick = onPlay,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { actions.toggleFavorite(beatmap) }) {
@@ -540,8 +539,8 @@ private fun BrowseRow(
                                     else Icons.Rounded.FavoriteBorder,
                                 contentDescription =
                                     if (beatmap.id in favorites)
-                                        AppStrings.get(R.string.s_remove_from_liked)
-                                    else AppStrings.get(R.string.s_add_to_liked),
+                                        AppStrings.get(R.string.remove_liked)
+                                    else AppStrings.get(R.string.add_liked),
                                 tint =
                                     if (beatmap.id in favorites) {
                                         MaterialTheme.colorScheme.primary
@@ -659,7 +658,7 @@ private fun BrowseDownloadButton(
             formgamepage && isGameMapAdded -> {
                 Icon(
                     Icons.Rounded.PlayArrow,
-                    contentDescription = AppStrings.get(R.string.s_go_to_map),
+                    contentDescription = AppStrings.get(R.string.go_map),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -667,7 +666,7 @@ private fun BrowseDownloadButton(
             !formgamepage && isDownloaded && !isOutdated -> {
                 Icon(
                     Icons.Rounded.DownloadDone,
-                    contentDescription = AppStrings.get(R.string.s_downloaded),
+                    contentDescription = AppStrings.get(R.string.downloaded),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -678,8 +677,8 @@ private fun BrowseDownloadButton(
                     contentDescription =
                         when {
                             formgamepage && gameDownload?.error != null ->
-                                AppStrings.get(R.string.s_retry_map_download)
-                            formgamepage -> AppStrings.get(R.string.s_download_and_import_mania_map)
+                                AppStrings.get(R.string.retry_map_download)
+                            formgamepage -> AppStrings.get(R.string.download_import_mania)
                             isOutdated -> AppStrings.get(R.string.update_offline_copy)
                             else -> AppStrings.get(R.string.download_for_offline)
                         },
@@ -708,8 +707,8 @@ private fun DifficultyExpansion(
         ) {
             Text(
                 text =
-                    if (info == null) AppStrings.get(R.string.s_difficulties_2)
-                    else AppStrings.get(R.string.s_difficulties_3, info.difficulties.size),
+                    if (info == null) AppStrings.get(R.string.difficulties_2)
+                    else AppStrings.get(R.string.difficulties_3, info.difficulties.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -770,7 +769,10 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
                     size = 26.dp,
                 )
                 Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
                     Text(
                         text = difficulty.version,
                         style = MaterialTheme.typography.titleSmall,
@@ -788,7 +790,10 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
                     Text(
                         text =
                             if (difficulty.lengthSeconds > 0) {

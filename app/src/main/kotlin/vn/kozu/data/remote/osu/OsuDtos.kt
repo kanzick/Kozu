@@ -14,6 +14,20 @@ data class BeatmapsetSearchResponse(
     @SerializedName("cursor_string") val cursorString: String? = null,
 )
 
+data class RoomDto(
+    @SerializedName("ends_at") val endsAt: String? = null,
+    @SerializedName("current_playlist_item") val currentItem: PlaylistItemDto? = null,
+)
+
+data class PlaylistItemDto(
+    @SerializedName("beatmap") val beatmap: PlaylistBeatmapDto? = null,
+)
+
+data class PlaylistBeatmapDto(
+    @SerializedName("mode_int") val modeInt: Int? = null,
+    @SerializedName("beatmapset") val beatmapset: BeatmapsetDto? = null,
+)
+
 data class BeatmapsetDto(
     @SerializedName("id") val id: Long = 0L,
     @SerializedName("title") val title: String? = null,
@@ -114,19 +128,4 @@ data class GradeCountsDto(
     @SerializedName("s") val s: Int? = null,
     @SerializedName("sh") val sh: Int? = null,
     @SerializedName("a") val a: Int? = null,
-)
-
-data class UserRelationDto(
-    @SerializedName("target_id") val targetId: Long = 0L,
-    @SerializedName("mutual") val mutual: Boolean = false,
-    @SerializedName("target") val target: FriendTargetDto? = null,
-)
-
-data class FriendTargetDto(
-    @SerializedName("id") val id: Long = 0L,
-    @SerializedName("username") val username: String? = null,
-    @SerializedName("avatar_url") val avatarUrl: String? = null,
-    @SerializedName("is_online") val isOnline: Boolean = false,
-    @SerializedName("last_visit") val lastVisit: String? = null,
-    @SerializedName("country_code") val countryCode: String? = null,
 )

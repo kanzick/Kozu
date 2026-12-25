@@ -2,11 +2,13 @@ package vn.kozu.data.repository
 
 import com.google.gson.Gson
 import java.io.IOException
+import java.text.SimpleDateFormat
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Base64
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -40,6 +42,11 @@ import vn.kozu.domain.model.BrowseStatus
 import vn.kozu.domain.model.SearchCategory
 import vn.kozu.domain.model.SearchSort
 import vn.kozu.util.AppStrings
+
+data class DailyChallenge(
+    val beatmap: Beatmap,
+    val endsAt: Long,
+)
 
 data class CatalogResult(
     val items: List<Beatmap>,
@@ -187,7 +194,7 @@ class BeatmapRepository(
                     if (!response.isSuccessful)
                         throw IOException(
                             AppStrings.get(
-                                R.string.s_could_not_load_map_difficulties_http,
+                                R.string.not_load_map,
                                 response.code,
                             ),
                         )
@@ -195,8 +202,7 @@ class BeatmapRepository(
                     if (body.isBlank()) emptyList() else parseManiaDifficulties(JSONObject(body))
                 }
             }
-        if (difficulties.isEmpty())
-            throw IOException(AppStrings.get(R.string.s_no_mania_difficulty_details_were_retur))
+        if (difficulties.isEmpty()) throw IOException(AppStrings.get(R.string.no_mania_difficulty))
         maniaDifficultyCache[id] = difficulties
         return difficulties
     }
@@ -277,19 +283,53 @@ class BeatmapRepository(
             mode = null,
         )
 
+    suspend fun latestRanked(): List<Beatmap> =
+        fetch(query = "", status = "ranked", sort = "ranked_desc", genre = null, mode = null)
+            .items
+            .take(HOME_SECTION_SIZE)
+
+    suspend fun popular(mode: Int): List<Beatmap> {
+        val since =
+            SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                .format(Date(System.currentTimeMillis() - POPULAR_WINDOW_MS))
+        val recent =
+            fetch(
+                    query = "ranked>=$since",
+                    status = "ranked",
+                    sort = "favourites_desc",
+                    genre = null,
+                    mode = mode,
+                )
+                .items
+                .ifEmpty {
+                    fetch(
+                            query = "",
+                            status = "ranked",
+                            sort = "ranked_desc",
+                            genre = null,
+                            mode = mode,
+                        )
+                        .items
+                        .sortedByDescending { it.favouriteCount }
+                }
+        return recent.take(HOME_SECTION_SIZE)
+    }
+
+    suspend fun dailyChallenge(): DailyChallenge? {
+        val bearer = auth.bearer() ?: return null
+        val room = api.rooms("Bearer $bearer").firstOrNull() ?: return null
+        val map = room.currentItem?.beatmap ?: return null
+        val beatmap = map.beatmapset?.toBeatmap() ?: return null
+        return DailyChallenge(
+            beatmap = beatmap.copy(modes = setOf(map.modeInt ?: 0)),
+            endsAt = parseInstant(room.endsAt),
+        )
+    }
+
     suspend fun newReleases(): CatalogResult =
         searchRankedAndLoved(
             query = "",
             sort = "updated_desc",
-            genre = null,
-            mode = null,
-        )
-
-    suspend fun lovedPicks(): CatalogResult =
-        fetch(
-            query = "",
-            status = "loved",
-            sort = "plays_desc",
             genre = null,
             mode = null,
         )
@@ -315,8 +355,7 @@ class BeatmapRepository(
                     officialMixPage(cursor, sort)
                         ?: CatalogResult(
                             items = emptyList(),
-                            error =
-                                AppStrings.get(R.string.s_the_official_osu_session_expired_refre),
+                            error = AppStrings.get(R.string.official_osu_session),
                             source = CatalogSource.NONE,
                         )
                 }
@@ -344,7 +383,7 @@ class BeatmapRepository(
                 else -> {
                     CatalogResult(
                         items = emptyList(),
-                        error = AppStrings.get(R.string.s_this_catalogue_page_expired_refresh_al),
+                        error = AppStrings.get(R.string.catalogue_page_expired),
                         source = CatalogSource.NONE,
                     )
                 }
@@ -886,7 +925,7 @@ class BeatmapRepository(
             return official
                 ?: CatalogResult(
                     items = emptyList(),
-                    error = AppStrings.get(R.string.s_the_official_osu_session_expired_refre_2),
+                    error = AppStrings.get(R.string.official_osu_session_expired),
                     nextCursor = cursor,
                 )
         }
@@ -999,11 +1038,11 @@ class BeatmapRepository(
         val ignoredAll = buildList {
             addAll(ignored)
             if (filters.language != BrowseLanguage.ANY) add(AppStrings.get(R.string.language))
-            if (filters.extras.isNotEmpty()) add(AppStrings.get(R.string.s_extra))
-            if (filters.general.isNotEmpty()) add(AppStrings.get(R.string.s_general))
+            if (filters.extras.isNotEmpty()) add(AppStrings.get(R.string.extra))
+            if (filters.general.isNotEmpty()) add(AppStrings.get(R.string.general))
             if (filters.played != BrowsePlayed.ANY) add(AppStrings.get(R.string.played))
             if (filters.ranks.isNotEmpty()) add(AppStrings.get(R.string.rank_achieved))
-            if (field == BrowseSortField.RATING) add(AppStrings.get(R.string.s_sort, field.label))
+            if (field == BrowseSortField.RATING) add(AppStrings.get(R.string.sort_2, field.label))
         }
             .distinct()
 
@@ -1178,7 +1217,7 @@ class BeatmapRepository(
             if (token == null) {
                 Result.failure(
                     IllegalStateException(
-                        AppStrings.get(R.string.s_enter_both_client_id_and_secret_first),
+                        AppStrings.get(R.string.enter_both_client),
                     ),
                 )
             } else {
@@ -1350,7 +1389,7 @@ class BeatmapRepository(
                 publicClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         throw IOException(
-                            AppStrings.get(R.string.s_hinai_search_returned_http, response.code),
+                            AppStrings.get(R.string.hinai_search_returned, response.code),
                         )
                     }
 
@@ -1358,8 +1397,7 @@ class BeatmapRepository(
                     if (body.isBlank()) {
                         CatalogResult(
                             items = emptyList(),
-                            error =
-                                AppStrings.get(R.string.s_the_public_catalog_returned_an_empty_r),
+                            error = AppStrings.get(R.string.public_catalog_returned),
                             source = CatalogSource.PUBLIC_MIRROR,
                         )
                     } else {
@@ -1817,19 +1855,18 @@ class BeatmapRepository(
             is HttpException -> {
                 when (e.code()) {
                     400,
-                    401 ->
-                        AppStrings.get(R.string.s_osu_rejected_the_catalog_request_http, e.code())
-                    429 -> AppStrings.get(R.string.s_the_catalog_is_rate_limited_try_again)
-                    else -> AppStrings.get(R.string.s_catalog_api_error_http, e.code())
+                    401 -> AppStrings.get(R.string.osu_rejected_catalog, e.code())
+                    429 -> AppStrings.get(R.string.catalog_rate_limited)
+                    else -> AppStrings.get(R.string.catalog_api_error, e.code())
                 }
             }
 
             is IOException -> {
-                e.message ?: AppStrings.get(R.string.s_no_connection_to_the_beatmap_catalog)
+                e.message ?: AppStrings.get(R.string.no_connection_beatmap)
             }
 
             else -> {
-                e.message ?: AppStrings.get(R.string.s_unknown_catalog_error)
+                e.message ?: AppStrings.get(R.string.unknown_catalog_error)
             }
         }
 
@@ -1837,6 +1874,8 @@ class BeatmapRepository(
         fun hinaiPageCursor(page: Int): String = "$HINAI_OFFSET_PREFIX$page"
 
         const val CATALOG_PAGE_SIZE = 50
+        private const val HOME_SECTION_SIZE = 5
+        private const val POPULAR_WINDOW_MS = 30L * 24L * 60L * 60L * 1000L
 
         const val MIRROR_RESULT_WINDOW = 10_000
 

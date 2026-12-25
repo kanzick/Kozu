@@ -22,10 +22,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import vn.kozu.data.repository.DailyChallenge
 import vn.kozu.data.repository.DiscoverState
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
-import vn.kozu.data.remote.osu.OsuFriend
 import vn.kozu.domain.model.ListeningStats
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.domain.model.QuickPicksSource
@@ -40,7 +40,12 @@ data class HomeUiState(
     val trending: List<Beatmap> = emptyList(),
     val stats: ListeningStats = ListeningStats(),
     val profile: OsuProfile? = null,
-    val friends: List<OsuFriend> = emptyList(),
+    val allBeatmaps: List<Beatmap> = emptyList(),
+    val daily: DailyChallenge? = null,
+    val latestRanked: List<Beatmap> = emptyList(),
+    val popular: List<List<Beatmap>> = emptyList(),
+    val similarArtist: String = "",
+    val similar: List<Beatmap> = emptyList(),
     val isLoading: Boolean = true,
     val isSplashing: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -52,7 +57,10 @@ class HomeViewModel(
 ) : ViewModel() {
     private val quickPickSeed = MutableStateFlow(kotlin.random.Random.nextLong())
     private val splashing = MutableStateFlow(true)
-    private val friends = MutableStateFlow<List<OsuFriend>>(emptyList())
+    private val allBeatmaps =
+        container.discover.state.map { state ->
+            state.mix.sortedByDescending { it.updatedAt }.take(ALL_PREVIEW_COUNT)
+        }
 
     private val discoverAndHistory =
         combine(
@@ -73,11 +81,6 @@ class HomeViewModel(
     init {
         viewModelScope.launch { reshuffleWhenRefreshed() }
         viewModelScope.launch { warmUp() }
-        viewModelScope.launch {
-            container.auth.loggedIn.collect { signedIn ->
-                friends.value = if (signedIn) container.osuHome.friends() else emptyList()
-            }
-        }
     }
 
     val ui: StateFlow<HomeUiState> =
@@ -93,7 +96,23 @@ class HomeViewModel(
                 val settings = settingsProfile.first
                 val profile = settingsProfile.second
 
+                val topTrack = history.mostPlayed.firstOrNull()
+                val similar =
+                    topTrack
+                        ?.let { top ->
+                            (discover.mix + discover.trending + discover.newReleases)
+                                .filter { it.artist == top.artist && it.id != top.id }
+                                .distinctBy { it.id }
+                                .take(HOME_ROW_SIZE)
+                        }
+                        .orEmpty()
+
                 HomeUiState(
+                    daily = discover.daily,
+                    latestRanked = discover.latestRanked,
+                    popular = discover.popular,
+                    similarArtist = if (similar.isNotEmpty()) topTrack?.artist.orEmpty() else "",
+                    similar = similar,
                     quickPicks =
                         pickQuickPicks(
                             settings.quickPicksSource,
@@ -113,7 +132,7 @@ class HomeViewModel(
                     error = discover.error,
                 )
             }
-            .combine(friends) { state, list -> state.copy(friends = list) }
+            .combine(allBeatmaps) { state, list -> state.copy(allBeatmaps = list) }
             .flowOn(Dispatchers.Default)
             .stateIn(
                 viewModelScope,
@@ -144,11 +163,13 @@ class HomeViewModel(
                 !it.isLoading && System.currentTimeMillis() - it.loadedAt > STALE_AFTER_MS
             }
         if (stale) discover.refresh()
-        val _ = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
-            discover.state.first { !it.isLoading && !it.isRefreshing }
-        }
+        val _ =
+            withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+                discover.state.first { !it.isLoading && !it.isRefreshing }
+            }
         if (stale) {
-            val _ = withTimeoutOrNull(RESHUFFLE_WAIT_MS) { quickPickSeed.first { it != seedBefore } }
+            val _ =
+                withTimeoutOrNull(RESHUFFLE_WAIT_MS) { quickPickSeed.first { it != seedBefore } }
         }
 
         val source = container.settings.settings.first().quickPicksSource
@@ -177,6 +198,8 @@ class HomeViewModel(
 
     companion object {
         private const val MIN_SPLASH_MS = 900L
+        private const val ALL_PREVIEW_COUNT = 10
+        private const val HOME_ROW_SIZE = 10
         private const val STALE_AFTER_MS = 5 * 60 * 1000L
         private const val LOAD_TIMEOUT_MS = 6_000L
         private const val RESHUFFLE_WAIT_MS = 500L
@@ -201,7 +224,6 @@ class HomeViewModel(
                     QuickPicksSource.TRENDING ->
                         discover.trending + mostPlayed.take(MOST_PLAYED_POOL)
                     QuickPicksSource.NEW_RELEASES -> discover.newReleases
-                    QuickPicksSource.LOVED -> discover.loved
                 }.ifEmpty { fallback }
             return pool.distinctBy { it.id }.shuffled(Random(seed)).take(QUICK_PICKS_SIZE)
         }

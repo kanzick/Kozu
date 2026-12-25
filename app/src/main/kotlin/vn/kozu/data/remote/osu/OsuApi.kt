@@ -92,11 +92,6 @@ interface OsuApi {
         @Header("Authorization") authorization: String? = null,
     ): NewsPostDto
 
-    @GET("friends")
-    suspend fun friends(
-        @Header("Authorization") authorization: String,
-    ): List<UserRelationDto>
-
     @GET("me")
     suspend fun me(
         @Header("Authorization") authorization: String,
@@ -114,6 +109,14 @@ interface OsuApi {
         @Header("Authorization") authorization: String,
         @Path("id") id: Long,
     ): BeatmapsetDto
+
+    @GET("rooms")
+    suspend fun rooms(
+        @Header("Authorization") authorization: String,
+        @Query("category") category: String = "daily_challenge",
+        @Query("type_group") typeGroup: String = "playlists",
+        @Query("mode") mode: String = "active",
+    ): List<RoomDto>
 
     @GET("beatmapsets/search")
     suspend fun searchBeatmapsets(

@@ -14,8 +14,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.SelectChip
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +26,8 @@ import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.ActiveBrowseFilter
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.SearchField
+import vn.kozu.ui.components.SelectChip
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.headerIndicatorColor
 import vn.kozu.util.AppStrings
 
@@ -39,7 +39,7 @@ fun FilterAction(
     HeaderAction(
         icon = Icons.Rounded.Tune,
         contentDescription =
-            if (active) AppStrings.get(R.string.s_filters_some_active)
+            if (active) AppStrings.get(R.string.filters_some_active)
             else AppStrings.get(R.string.filters),
         onClick = onClick,
         startPadding = 0.dp,
@@ -72,7 +72,7 @@ internal fun BrowseSourceNote(
     if (ui.isLoading || ui.source != CatalogSource.PUBLIC_MIRROR) return
     val text =
         if (ui.ignoredFilters.isEmpty()) {
-            AppStrings.get(R.string.s_public_mirror_in_use_add_osu_api_crede)
+            AppStrings.get(R.string.using_public_mirror)
         } else {
             "Public mirror in use. Not applied: ${ui.ignoredFilters.joinToString(", ")}."
         }

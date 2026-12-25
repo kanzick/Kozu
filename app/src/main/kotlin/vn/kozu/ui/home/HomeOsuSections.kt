@@ -1,6 +1,9 @@
 package vn.kozu.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -17,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.util.concurrent.TimeUnit
 import vn.kozu.R
+import vn.kozu.data.repository.DailyChallenge
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.OsuModeGlyph
@@ -138,3 +145,42 @@ internal fun popularMeta(beatmap: Beatmap): String =
     stringResource(R.string.osu_by_mapper, beatmap.mapper) +
         " · ♥ " +
         NumberFormat.getIntegerInstance().format(beatmap.favouriteCount)
+
+@Composable
+internal fun dailyMeta(daily: DailyChallenge, nowMillis: Long): String {
+    val by = stringResource(R.string.osu_by_mapper, daily.beatmap.mapper)
+    val minutes = TimeUnit.MILLISECONDS.toMinutes((daily.endsAt - nowMillis).coerceAtLeast(0))
+    val left =
+        if (minutes >= 60) {
+            stringResource(R.string.osu_resets_hours, minutes / 60)
+        } else {
+            stringResource(R.string.osu_resets_minutes, minutes)
+        }
+    return if (daily.endsAt <= 0L) by else "$by · $left"
+}
+
+@Composable
+internal fun OsuModeToggle(selected: Int, onSelect: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(4) { mode ->
+            Box(
+                Modifier.size(32.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (mode == selected) MaterialTheme.colorScheme.primaryContainer
+                        else Color.Transparent,
+                    )
+                    .clickable { onSelect(mode) },
+                contentAlignment = Alignment.Center,
+            ) {
+                OsuModeGlyph(
+                    mode = mode,
+                    color =
+                        if (mode == selected) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.primary,
+                    size = 18.dp,
+                )
+            }
+        }
+    }
+}
