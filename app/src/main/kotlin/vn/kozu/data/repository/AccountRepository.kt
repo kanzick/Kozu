@@ -1,5 +1,8 @@
 package vn.kozu.data.repository
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -36,13 +39,23 @@ class AccountRepository(
 
     @Volatile private var lastAutoRefresh = 0L
 
-    suspend fun beginLogin(): String? = auth.beginLogin()
+
+    private val _loginIncomplete = MutableStateFlow(false)
+    val loginIncomplete: StateFlow<Boolean> = _loginIncomplete.asStateFlow()
+
+    suspend fun beginLogin(): String? =
+        auth.beginLogin()?.also { _loginIncomplete.value = true }
+
+    fun consumeIncompleteLogin() {
+        _loginIncomplete.value = false
+    }
 
     fun onCallback(
         code: String?,
         state: String?,
         error: String?,
     ) {
+        _loginIncomplete.value = false
         scope.launch { handleCallback(code, state, error) }
     }
 
@@ -51,11 +64,15 @@ class AccountRepository(
         state: String?,
         error: String?,
     ) {
-        if (!error.isNullOrBlank() || code.isNullOrBlank()) return
+        if (!error.isNullOrBlank() || code.isNullOrBlank()) {
+            _loginIncomplete.value = true
+            return
+        }
         val _ =
-            auth.completeLogin(code, state).onSuccess {
-                val _ = refreshProfile()
-            }
+            auth
+                .completeLogin(code, state)
+                .onSuccess { val _ = refreshProfile() }
+                .onFailure { _loginIncomplete.value = true }
     }
 
     suspend fun refreshProfile(forceRankHistory: Boolean = false): Result<OsuProfile> {

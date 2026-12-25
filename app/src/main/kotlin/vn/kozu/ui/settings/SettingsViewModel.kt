@@ -252,6 +252,10 @@ class SettingsViewModel(
 
     val syncing: StateFlow<Boolean> = container.sync.running
 
+    val loginIncomplete: StateFlow<Boolean> = container.accounts.loginIncomplete
+
+    fun consumeIncompleteLogin() = container.accounts.consumeIncompleteLogin()
+
     fun refreshCatalog() = container.discover.refresh()
 
     fun updateAppearance(
@@ -286,6 +290,7 @@ class SettingsViewModel(
     }
 
     fun deleteAllDownloads() = viewModelScope.launch { container.downloads.deleteAll() }
+
 
     val localTrackCount: StateFlow<Int> =
         container.localMusic.tracks
@@ -336,7 +341,8 @@ class SettingsViewModel(
                 container.settings.setOsuCredentials(previous.osuClientId, previous.osuClientSecret)
                 _verify.value =
                     VerifyState.Failure(
-                        error.message ?: AppStrings.get(R.string.not_verify_oauth),
+                        error.message
+                            ?: AppStrings.get(R.string.not_verify_oauth),
                     )
             }
         }

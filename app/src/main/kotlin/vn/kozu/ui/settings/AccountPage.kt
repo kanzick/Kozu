@@ -2,6 +2,11 @@
 
 package vn.kozu.ui.settings
 
+import androidx.compose.material.icons.rounded.Edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.runtime.remember
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -36,6 +41,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,7 +72,6 @@ import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.InlineLoading
-import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
@@ -105,9 +110,32 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
+    LifecycleResumeEffect(Unit) {
+        if (viewModel.loginIncomplete.value) {
+            viewModel.consumeIncompleteLogin()
+            showCredentialsDialog = true
+        }
+        onPauseOrDispose {}
+    }
+    val loginIncomplete by viewModel.loginIncomplete.collectAsStateWithLifecycle()
+    var leftForBrowser by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { leftForBrowser = true }
+    LaunchedEffect(loginIncomplete) {
+        if (loginIncomplete && leftForBrowser) {
+            delay(500)
+            if (viewModel.loginIncomplete.value) {
+                viewModel.consumeIncompleteLogin()
+                showCredentialsDialog = true
+            }
+        }
+    }
+
+    val editAppLabel = stringResource(R.string.edit_oauth_app)
+    val editAppDesc = stringResource(R.string.edit_oauth_app_desc)
     val signOutLabel = stringResource(R.string.sign_out)
     val signedInLabel = stringResource(R.string.signed_in)
-    val profileLoadingDesc = stringResource(R.string.osu_profile_loading)
+    val profileLoadingDesc =
+        stringResource(R.string.osu_profile_loading)
     val signInLabel = stringResource(R.string.sign_in_with_osu)
     val signInAction =
         if (verify == VerifyState.Checking) {
@@ -116,7 +144,8 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             stringResource(R.string.sign_in_with_osu)
         }
     val connectDesc = stringResource(R.string.connect_osu_profile)
-    val credentialsNote = stringResource(R.string.oauth_application_details)
+    val credentialsNote =
+        stringResource(R.string.oauth_application_details)
     val startLogin: () -> Unit = {
         if (verify != VerifyState.Checking) {
             continueLoginAfterVerify = true
@@ -195,6 +224,14 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                             null
                         },
                 )
+                if (settings.hasCredentials) {
+                    entry(
+                        icon = Icons.Rounded.Edit,
+                        title = editAppLabel,
+                        description = editAppDesc,
+                        onClick = { showCredentialsDialog = true },
+                    )
+                }
             }
         }
     }

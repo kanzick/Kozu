@@ -1,5 +1,6 @@
 package vn.kozu
 
+import android.provider.Settings
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -21,6 +22,10 @@ import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
 
 class MainActivity : ComponentActivity() {
+    private companion object {
+        const val MIN_REFRESH_RATE = 30f
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
     }
@@ -34,6 +39,43 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIncomingIntent(intent)
         setContent { App() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        matchDisplayRefreshRate()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        matchDisplayRefreshRate()
+    }
+
+    private fun matchDisplayRefreshRate() {
+        @Suppress("DEPRECATION")
+        val screen =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display
+            else windowManager.defaultDisplay
+        val active = screen?.mode ?: return
+        val limit =
+            runCatching { Settings.System.getFloat(contentResolver, "peak_refresh_rate") }
+                .getOrNull()
+                ?.takeIf { it.isFinite() && it >= MIN_REFRESH_RATE }
+                ?: Float.MAX_VALUE
+        val target =
+            screen.supportedModes
+                .filter {
+                    it.physicalWidth == active.physicalWidth &&
+                        it.physicalHeight == active.physicalHeight &&
+                        it.refreshRate <= limit + 1f
+                }
+                .maxByOrNull { it.refreshRate } ?: return
+        if (window.attributes.preferredDisplayModeId == target.modeId) return
+        window.attributes =
+            window.attributes.apply {
+                preferredDisplayModeId = target.modeId
+                preferredRefreshRate = target.refreshRate
+            }
     }
 
     private fun applyLaunchTheme() {
