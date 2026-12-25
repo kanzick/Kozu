@@ -197,7 +197,7 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
         item(key = "usage_header") {
             HubSectionHeader(
-                title = stringResource(R.string.storage_whats_using_space),
+                title = stringResource(R.string.storage_whats_using),
                 modifier = Modifier.hubReveal(reveal, "usage_header", 2),
             )
         }
@@ -229,7 +229,7 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                                 Modifier.size(ButtonDefaults.IconSize),
                             )
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                            Text(stringResource(R.string.s_slim_down))
+                            Text(stringResource(R.string.slim_down))
                         }
                     }
                 },
@@ -311,12 +311,12 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         ),
                     description =
                         stringResource(
-                            R.string.when_a_new_download_would_exceed_the_limit_the_least,
+                            R.string.new_download_would,
                         ),
                     options = DownloadLimits,
                     selected = settings.downloadLimitMb,
                     label = {
-                        if (it == 0) context.getString(R.string.s_unlimited) else sizeLabel(it)
+                        if (it == 0) context.getString(R.string.unlimited) else sizeLabel(it)
                     },
                     onApply = { value -> viewModel.save { setDownloadLimitMb(value) } },
                     onDismiss = { limit = null },
@@ -367,11 +367,11 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 title = AppStrings.get(R.string.storage_delete_downloads),
                 text =
                     AppStrings.get(
-                        R.string.s_offline_songs_will_be_removed_you_can,
+                        R.string.offline_songs_removed_2,
                         downloads.size,
                         formatBytes(downloadBytes),
                     ),
-                action = AppStrings.get(R.string.s_delete_all),
+                action = AppStrings.get(R.string.delete_all),
                 onConfirm = {
                     val ids = downloads.map { it.beatmap.id }
                     scope.launch { ids.forEach { container.downloads.delete(it) } }
@@ -386,10 +386,10 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 title = AppStrings.get(R.string.clean_caches),
                 text =
                     AppStrings.get(
-                        R.string.s_of_cached_streams_and_artwork_will_be,
+                        R.string.cached_streams_artwork,
                         formatBytes(streamBytes + artworkBytes),
                     ),
-                action = AppStrings.get(R.string.s_clean),
+                action = AppStrings.get(R.string.clean),
                 onConfirm = {
                     viewModel.clearStreamCache()
                     clearArtwork()
@@ -749,4 +749,3 @@ private fun SmartTrimmerCard(
         }
     }
 }
-

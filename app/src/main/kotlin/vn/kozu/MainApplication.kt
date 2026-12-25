@@ -42,10 +42,13 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (level == TRIM_MEMORY_UI_HIDDEN) {
+            appScope.launch(Dispatchers.IO) {
+                val _ = runCatching { container.cacheCleaner.cleanIfNeeded() }
+            }
+        }
         if (level >= TRIM_MEMORY_BACKGROUND) {
             SingletonImageLoader.get(this).memoryCache?.clear()
-        } else if (level >= TRIM_MEMORY_RUNNING_LOW) {
-            SingletonImageLoader.get(this).memoryCache?.trimToSize(0L)
         }
     }
 

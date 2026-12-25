@@ -93,8 +93,7 @@ class GameViewModel(
                 container.settings.setGameMapSort(value)
                 mapSortError = null
             } catch (e: IOException) {
-                mapSortError =
-                    e.message ?: AppStrings.get(R.string.game_map_preferences_save_failed)
+                mapSortError = e.message ?: AppStrings.get(R.string.game_map_preferences_failed)
             }
             updateMapPreferencesError()
         }
@@ -107,8 +106,7 @@ class GameViewModel(
                 container.settings.setGameMapGroup(value)
                 mapGroupError = null
             } catch (e: IOException) {
-                mapGroupError =
-                    e.message ?: AppStrings.get(R.string.game_map_preferences_save_failed)
+                mapGroupError = e.message ?: AppStrings.get(R.string.game_map_preferences_failed)
             }
             updateMapPreferencesError()
         }
@@ -207,8 +205,7 @@ class GameViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _previewError.value =
-                    e.message ?: AppStrings.get(R.string.s_could_not_play_this_map_preview)
+                _previewError.value = e.message ?: AppStrings.get(R.string.not_play_map)
             }
         }
     }
@@ -225,8 +222,8 @@ class GameViewModel(
 
         jobs[beatmap.id] = viewModelScope.launch {
             setDownloadState(beatmap.id, GameMapDownloadState(progress = 0f))
+            val destination = File(previewModule.paths.downloads, "${beatmap.id}.osz")
             try {
-                val destination = File(previewModule.paths.downloads, "${beatmap.id}.osz")
                 withContext(Dispatchers.IO) {
                     container.downloads.downloadArchive(beatmap, destination) { progress ->
                         setDownloadState(beatmap.id, GameMapDownloadState(progress = progress))
@@ -236,7 +233,7 @@ class GameViewModel(
                 _localMapIds.value = previewModule.catalog.all().map { it.songId }.toSet()
                 if (beatmap.id !in _localMapIds.value) {
                     throw IllegalStateException(
-                        AppStrings.get(R.string.s_the_downloaded_archive_contains_no_val),
+                        AppStrings.get(R.string.downloaded_archive_contains),
                     )
                 }
                 var ratingWarning: String? = null
@@ -246,8 +243,7 @@ class GameViewModel(
                             it.id to it.difficultyRating
                         }
                     if (previewModule.updateStarRatings(beatmap.id, ratings) == 0) {
-                        ratingWarning =
-                            AppStrings.get(R.string.s_star_ratings_were_not_available_for_th)
+                        ratingWarning = AppStrings.get(R.string.star_ratings_were)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -276,6 +272,7 @@ class GameViewModel(
                     ),
                 )
             } finally {
+                destination.delete()
                 jobs.remove(beatmap.id)
             }
         }
