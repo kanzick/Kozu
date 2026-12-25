@@ -1,13 +1,5 @@
 package vn.kozu.ui.components
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.MutableState
 import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -27,42 +19,60 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import kotlin.math.roundToInt
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import kotlin.math.roundToInt
 import vn.kozu.R
 import vn.kozu.data.news.NewsReadState
+import vn.kozu.domain.model.OsuProfile
 import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 
 val LocalNavCollapse = compositionLocalOf<MutableState<Boolean>?> { null }
+val LocalHeaderProfile = compositionLocalOf<OsuProfile?> { null }
+val LocalOpenAccount = compositionLocalOf<(() -> Unit)?> { null }
 
 @Stable
 class HeaderCollapseState(private val navFlag: MutableState<Boolean>? = null) {
@@ -93,16 +103,22 @@ fun rememberHeaderCollapse(): HeaderCollapseState {
 
 private fun Modifier.collapsingHeader(state: HeaderCollapseState): Modifier =
     layout { measurable, constraints ->
-            val placeable = measurable.measure(constraints)
-            state.heightPx = placeable.height.toFloat()
-            val offset = state.offsetPx.coerceIn(-placeable.height.toFloat(), 0f)
-            val visible = (placeable.height + offset).roundToInt().coerceAtLeast(0)
-            layout(placeable.width, visible) { placeable.placeRelative(0, offset.roundToInt()) }
-        }
-        .graphicsLayer {
-            val height = state.heightPx
-            alpha = if (height > 0f) (1f + state.offsetPx / height).coerceIn(0f, 1f) else 1f
-        }
+        val placeable = measurable.measure(constraints)
+        state.heightPx = placeable.height.toFloat()
+        val offset = state.offsetPx.coerceIn(-placeable.height.toFloat(), 0f)
+        val visible = (placeable.height + offset).roundToInt().coerceAtLeast(0)
+        layout(placeable.width, visible) { placeable.placeRelative(0, offset.roundToInt()) }
+    }
+    .graphicsLayer {
+        val height = state.heightPx
+        alpha = if (height > 0f) (1f + state.offsetPx / height).coerceIn(0f, 1f) else 1f
+    }
+
+val HeaderControlSize: Dp = 52.dp
+
+@Composable
+fun headerTitleStyle(): TextStyle =
+    MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
 
 @Composable
 fun ScreenHeader(
@@ -116,12 +132,15 @@ fun ScreenHeader(
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
+        glassOutline = false,
     ) {
         Column(modifier = Modifier.statusBarsPadding()) {
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .then(if (collapse != null) Modifier.collapsingHeader(collapse) else Modifier)
+                        .then(
+                            if (collapse != null) Modifier.collapsingHeader(collapse) else Modifier,
+                        )
                         .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -146,6 +165,7 @@ fun CenteredHeader(
         modifier = modifier.fillMaxWidth(),
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        glassOutline = false,
     ) {
         Row(
             modifier =
@@ -154,18 +174,20 @@ fun CenteredHeader(
                     .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { leading() }
+            Box(Modifier.size(HeaderControlSize), contentAlignment = Alignment.Center) { leading() }
             Text(
                 text = title,
                 modifier = Modifier.weight(1f),
                 style =
-                    if (compactWidth) MaterialTheme.typography.titleLarge
-                    else MaterialTheme.typography.headlineMedium,
+                    if (compactWidth) MaterialTheme.typography.headlineSmall
+                    else headerTitleStyle(),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { trailing() }
+            Box(Modifier.size(HeaderControlSize), contentAlignment = Alignment.Center) {
+                trailing()
+            }
         }
     }
 }
@@ -174,7 +196,7 @@ fun CenteredHeader(
 fun HeaderTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.displaySmall,
+        style = headerTitleStyle(),
         color = MaterialTheme.colorScheme.onSurface,
     )
 }
@@ -247,18 +269,19 @@ fun HeaderAction(
         modifier =
             modifier
                 .padding(start = startPadding)
-                .size(40.dp)
+                .size(HeaderControlSize)
                 .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier)
                 .glassSurface(CircleShape),
         shape = CircleShape,
         color = glassContainerColor(container),
         contentColor = content,
+        glassOutline = false,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
+                modifier = Modifier.size(26.dp).graphicsLayer { rotationZ = rotation },
                 tint = if (enabled) content else content.copy(alpha = 0.38f),
             )
             if (showIndicator) {
@@ -316,7 +339,6 @@ fun HeaderMenu(
     onOpenNews: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenHistory: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val hasUnread = NewsReadState.hasUnread
@@ -331,32 +353,73 @@ fun HeaderMenu(
             indicatorColor =
                 if (hasUnread) headerIndicatorColor() else MaterialTheme.colorScheme.primary,
         )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        val menuShape = RoundedCornerShape(24.dp)
+        val chromeBackdrop = LocalChromeBackdrop.current
+        val glassMenu = chromeBackdrop != null && LocalGlassStyle.current.popups
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides chromeBackdrop.takeIf { glassMenu },
+            LocalGlassRich provides glassMenu,
         ) {
-            HeaderMenuItem(
-                label = stringResource(R.string.osu_updates),
-                icon = ImageVector.vectorResource(R.drawable.at_newspaper),
-                badge = hasUnread,
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                shape = menuShape,
+                containerColor =
+                    if (glassMenu) Color.Transparent
+                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 0.dp,
+                shadowElevation = if (glassMenu) 0.dp else MenuDefaults.ShadowElevation,
             ) {
-                expanded = false
-                onOpenNews()
-            }
-            if (onOpenHistory != null) {
-                HeaderMenuItem(
-                    label = stringResource(R.string.listening_history),
-                    icon = Icons.Rounded.History,
+                Surface(
+                    modifier = if (glassMenu) Modifier.liquidGlass(menuShape) else Modifier,
+                    shape = menuShape,
+                    color = Color.Transparent,
+                    border = if (glassMenu) glassRim() else null,
                 ) {
-                    expanded = false
-                    onOpenHistory()
+                    Column {
+                        val profile = LocalHeaderProfile.current
+                        val openAccount = LocalOpenAccount.current ?: onOpenSettings
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = profile?.username ?: stringResource(R.string.account),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            },
+                            leadingIcon = {
+                                if (profile != null && profile.avatarUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = profile.avatarUrl,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(28.dp).clip(CircleShape),
+                                    )
+                                } else {
+                                    Icon(Icons.Rounded.AccountCircle, contentDescription = null)
+                                }
+                            },
+                            onClick = {
+                                expanded = false
+                                openAccount()
+                            },
+                        )
+                        HeaderMenuItem(
+                            label = stringResource(R.string.osu_updates),
+                            icon = ImageVector.vectorResource(R.drawable.at_newspaper),
+                            badge = hasUnread,
+                        ) {
+                            expanded = false
+                            onOpenNews()
+                        }
+                        HeaderMenuItem(
+                            label = stringResource(R.string.settings),
+                            icon = Icons.Rounded.Settings,
+                        ) {
+                            expanded = false
+                            onOpenSettings()
+                        }
+                    }
                 }
-            }
-            HeaderMenuItem(label = stringResource(R.string.settings), icon = Icons.Rounded.Settings) {
-                expanded = false
-                onOpenSettings()
             }
         }
     }
@@ -374,7 +437,12 @@ private fun HeaderMenuItem(
         leadingIcon = { Icon(icon, contentDescription = null) },
         trailingIcon =
             if (badge) {
-                { Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) }
+                {
+                    Box(
+                        Modifier.size(8.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    )
+                }
             } else {
                 null
             },

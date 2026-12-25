@@ -2,18 +2,15 @@
 
 package vn.kozu.ui.components
 
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import android.content.Context
+import android.media.AudioManager
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,9 +25,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -50,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,9 +59,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import vn.kozu.R
 import vn.kozu.data.localmusic.isLocalAudio
 import vn.kozu.domain.model.Beatmap
@@ -115,116 +122,52 @@ private class MenuEntry(
 )
 
 @Composable
-private fun MenuIcon(icon: ImageVector, size: Dp, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    if (isGlassActive()) {
-        Icon(icon, contentDescription = null, modifier = modifier.size(size))
-    } else {
-        Surface(
-            modifier = modifier.size(size + 16.dp),
-            shape = CircleShape,
-            color = colors.secondaryContainer,
-            contentColor = colors.onSecondaryContainer,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(size))
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuHeader(beatmap: Beatmap) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BeatmapArt(beatmap, Modifier.size(68.dp), shape = RoundedCornerShape(20.dp))
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.now_playing),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                beatmap.title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                beatmap.artist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun MenuPill(
-    entry: MenuEntry,
-    modifier: Modifier = Modifier,
-    corner: Dp = 20.dp,
-    wide: Boolean = false,
-) {
-    SheetCardSurface(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .bounceClick(pressedScale = 0.97f, onClick = entry.onClick),
-        shape = RoundedCornerShape(corner),
-    ) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = if (wide) 20.dp else 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MenuIcon(entry.icon, 24.dp)
-            Spacer(Modifier.width(if (wide) 16.dp else 10.dp))
-            Text(
-                entry.label,
-                style =
-                    if (wide) MaterialTheme.typography.bodyLarge
-                    else MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
+private fun MenuSectionTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+    )
 }
 
 @Composable
 private fun MenuGroup(entries: List<MenuEntry>) {
     SheetCardSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
     ) {
         Column {
             entries.forEachIndexed { index, entry ->
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .clickable(onClick = entry.onClick)
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                            .bounceClick(pressedScale = 0.99f, onClick = entry.onClick)
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MenuIcon(entry.icon, 24.dp)
-                    Spacer(Modifier.width(18.dp))
-                    Text(entry.label, style = MaterialTheme.typography.titleMedium)
+                    Icon(
+                        entry.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Text(
+                        entry.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (index < entries.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(start = 62.dp),
+                        modifier = Modifier.padding(start = 58.dp),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                     )
                 }
@@ -234,11 +177,90 @@ private fun MenuGroup(entries: List<MenuEntry>) {
 }
 
 @Composable
+private fun NowPlayingCard(beatmap: Beatmap) {
+    SheetCardSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BeatmapArt(beatmap, Modifier.size(64.dp), shape = RoundedCornerShape(16.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.now_playing),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    beatmap.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    beatmap.artist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VolumeCard() {
+    val context = LocalContext.current
+    val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    var volume by remember { mutableIntStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC)) }
+    val colors = MaterialTheme.colorScheme
+    SheetCardSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (volume == 0) Icons.AutoMirrored.Rounded.VolumeOff
+                    else Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(R.string.menu_volume),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    "${volume * 100 / max}%",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Slider(
+                value = volume.toFloat(),
+                valueRange = 0f..max.toFloat(),
+                onValueChange = {
+                    val next = it.roundToInt()
+                    if (next != volume) {
+                        volume = next
+                        audio.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
 private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     SheetCardSurface(
         modifier =
-            modifier.heightIn(min = 96.dp).bounceClick(pressedScale = 0.95f, onClick = entry.onClick),
+            modifier
+                .heightIn(min = 84.dp)
+                .bounceClick(pressedScale = 0.95f, onClick = entry.onClick),
         shape = RoundedCornerShape(20.dp),
         active = entry.active,
         color = if (entry.active) colors.primaryContainer else sheetCardColor(),
@@ -250,12 +272,12 @@ private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            MenuIcon(entry.icon, 26.dp)
+            Icon(entry.icon, contentDescription = null, modifier = Modifier.size(24.dp))
             Spacer(Modifier.height(6.dp))
             Text(
                 entry.label,
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -285,28 +307,11 @@ fun TrackMenuSheet(
     onRemoveLocal: (() -> Unit)? = null,
 ) {
     val offlineEntries = buildList {
-        if (isDownloaded) {
-            if (isOutdated) {
-                add(
-                    MenuEntry(
-                        Icons.Rounded.Update,
-                        stringResource(R.string.update_offline_copy),
-                        onDownload,
-                    ),
-                )
-            }
+        if (isDownloaded && isOutdated) {
             add(
                 MenuEntry(
-                    Icons.Rounded.Delete,
-                    stringResource(R.string.remove_download),
-                    onRemoveDownload,
-                ),
-            )
-        } else if (!beatmap.isLocal) {
-            add(
-                MenuEntry(
-                    Icons.Rounded.Download,
-                    stringResource(R.string.download_for_offline),
+                    Icons.Rounded.Update,
+                    stringResource(R.string.update_offline_copy),
                     onDownload,
                 ),
             )
@@ -315,7 +320,7 @@ fun TrackMenuSheet(
             add(
                 MenuEntry(
                     Icons.Rounded.Delete,
-                    stringResource(R.string.local_remove_from_library),
+                    stringResource(R.string.local_remove_library),
                     onRemoveLocal,
                 ),
             )
@@ -324,9 +329,31 @@ fun TrackMenuSheet(
     val tiles = buildList {
         add(
             MenuEntry(
+                Icons.AutoMirrored.Rounded.PlaylistPlay,
+                stringResource(R.string.play_next),
+                onPlayNext,
+            ),
+        )
+        add(
+            MenuEntry(
+                Icons.AutoMirrored.Rounded.QueueMusic,
+                stringResource(R.string.add_to_queue),
+                onAddToQueue,
+            ),
+        )
+        add(
+            MenuEntry(
+                Icons.AutoMirrored.Rounded.PlaylistAdd,
+                stringResource(R.string.add_to_playlist),
+                onAddToPlaylist,
+            ),
+        )
+        add(
+            MenuEntry(
                 if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 stringResource(
-                    if (isFavorite) R.string.remove_from_liked_songs else R.string.add_to_liked_songs,
+                    if (isFavorite) R.string.remove_from_liked_songs
+                    else R.string.add_to_liked_songs,
                 ),
                 onToggleFavorite,
                 active = isFavorite,
@@ -342,6 +369,17 @@ fun TrackMenuSheet(
                     onOpenInOsu,
                 ),
             )
+        }
+        if (isDownloaded) {
+            add(
+                MenuEntry(
+                    Icons.Rounded.Delete,
+                    stringResource(R.string.remove_download),
+                    onRemoveDownload,
+                ),
+            )
+        } else if (!beatmap.isLocal) {
+            add(MenuEntry(Icons.Rounded.Download, stringResource(R.string.download), onDownload))
         }
     }
     GlassModalBottomSheet(
@@ -359,40 +397,20 @@ fun TrackMenuSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MenuHeader(beatmap)
-            MenuPill(
-                MenuEntry(
-                    Icons.AutoMirrored.Rounded.PlaylistPlay,
-                    stringResource(R.string.play_next),
-                    onPlayNext,
-                ),
-                corner = 28.dp,
-                wide = true,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MenuPill(
-                    MenuEntry(
-                        Icons.AutoMirrored.Rounded.QueueMusic,
-                        stringResource(R.string.add_to_queue),
-                        onAddToQueue,
-                    ),
-                    Modifier.weight(1f),
-                )
-                MenuPill(
-                    MenuEntry(
-                        Icons.AutoMirrored.Rounded.PlaylistAdd,
-                        stringResource(R.string.add_to_playlist),
-                        onAddToPlaylist,
-                    ),
-                    Modifier.weight(1f),
-                )
-            }
-            if (offlineEntries.isNotEmpty()) MenuGroup(offlineEntries)
-            tiles.chunked(3).forEach { rowTiles ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    rowTiles.forEach { MenuTile(it, Modifier.weight(1f)) }
-                    repeat(3 - rowTiles.size) { Spacer(Modifier.weight(1f)) }
+            NowPlayingCard(beatmap)
+            VolumeCard()
+            tiles.chunked(4).forEach { rowTiles ->
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    rowTiles.forEach { MenuTile(it, Modifier.weight(1f).fillMaxHeight()) }
+                    repeat(4 - rowTiles.size) { Spacer(Modifier.weight(1f)) }
                 }
+            }
+            if (offlineEntries.isNotEmpty()) {
+                MenuSectionTitle(stringResource(R.string.menu_offline))
+                MenuGroup(offlineEntries)
             }
         }
     }

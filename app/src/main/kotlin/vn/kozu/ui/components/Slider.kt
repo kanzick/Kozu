@@ -104,7 +104,7 @@ fun Slider(
     steps: Int = 0,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
-    style: SliderStyle = LocalAppSettings.current.appearance.sliderStyle,
+    style: SliderStyle = SliderStyle.EXPRESSIVE,
     vertical: Boolean = false,
     origin: Float? = null,
     bubbleLabel: ((Float) -> String)? = null,
@@ -114,6 +114,21 @@ fun Slider(
         remember(valueRange.start, valueRange.endInclusive, steps) {
             SliderMath(valueRange.start, valueRange.endInclusive, steps)
         }
+    if (style == SliderStyle.WAVY && !vertical && steps == 0 && enabled) {
+        val scheme = MaterialTheme.colorScheme
+        val latestValue by rememberUpdatedState(value)
+        WavySliderExpressive(
+            value = { math.fraction(latestValue) },
+            onValueChange = { fraction -> onValueChange(math.value(fraction)) },
+            onValueCommit = { onValueChangeFinished?.invoke() },
+            modifier = modifier,
+            activeTrackColor = scheme.primary,
+            inactiveTrackColor = scheme.onSurface.copy(alpha = 0.16f),
+            thumbColor = scheme.primary,
+            isPlaying = true,
+        )
+        return
+    }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     val performance = LocalPerformanceMode.current
@@ -141,8 +156,7 @@ fun Slider(
     val insetPx =
         with(density) {
             when (effectiveStyle) {
-                SliderStyle.CLASSIC,
-                SliderStyle.LINE -> 10.dp.toPx()
+                SliderStyle.CLASSIC -> 10.dp.toPx()
                 SliderStyle.EXPRESSIVE,
                 SliderStyle.WAVY,
                 SliderStyle.FLAT -> ExpressiveHandleWidth.toPx() / 2f
@@ -176,7 +190,7 @@ fun Slider(
 
     val active = MaterialTheme.colorScheme.primary
     val inactive =
-        if (effectiveStyle == SliderStyle.CLASSIC || effectiveStyle == SliderStyle.LINE) {
+        if (effectiveStyle == SliderStyle.CLASSIC) {
             MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
             MaterialTheme.colorScheme.secondaryContainer
@@ -414,40 +428,6 @@ fun Slider(
                         topLeft = handleRect.topLeft,
                         size = handleRect.size,
                         cornerRadius = CornerRadius(min(handleRect.width, handleRect.height) / 2f),
-                    )
-                }
-
-                SliderStyle.LINE -> {
-                    val thickness = 3.dp.toPx()
-                    val c0 = (cross - thickness) / 2f
-                    val c1 = c0 + thickness
-                    val lo = min(originAlong, handleAlong)
-                    val hi = max(originAlong, handleAlong)
-                    val radius = thickness / 2f
-                    segment(vertical, length, 0f, lo, c0, c1, radius, radius, inactive)
-                    segment(vertical, length, hi, length, c0, c1, radius, radius, inactive)
-                    segment(vertical, length, lo, hi, c0, c1, radius, radius, active)
-                    drawTicks(
-                        vertical,
-                        length,
-                        cross,
-                        insetPx,
-                        usable,
-                        math.steps,
-                        lo,
-                        hi,
-                        1.5.dp.toPx(),
-                        activeTick,
-                        inactiveTick,
-                        handleAlong,
-                        10.dp.toPx(),
-                    )
-                    val thumbRadius = 8.dp.toPx()
-                    drawCircle(
-                        active,
-                        thumbRadius,
-                        if (vertical) Offset(cross / 2f, length - handleAlong)
-                        else Offset(handleAlong, cross / 2f),
                     )
                 }
 

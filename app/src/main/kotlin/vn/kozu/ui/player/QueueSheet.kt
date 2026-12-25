@@ -1,22 +1,9 @@
 package vn.kozu.ui.player
 
-import vn.kozu.ui.components.sheetRowContent
-import vn.kozu.ui.components.sheetRowContainer
-import vn.kozu.ui.components.sheetRowGlass
-import androidx.compose.ui.draw.clip
-import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.foundation.background
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.activity.compose.BackHandler
-import vn.kozu.ui.components.SheetCardSurface
-import vn.kozu.ui.components.isGlassActive
-import vn.kozu.ui.components.sheetBaseColor
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,15 +16,32 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,14 +53,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -66,19 +70,28 @@ import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
+import vn.kozu.player.AutoplayMix
 import vn.kozu.player.RepeatState
 import vn.kozu.ui.components.ActionSheet
 import vn.kozu.ui.components.BeatmapArt
 import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.LocalAppSettings
+import vn.kozu.ui.components.SheetCardSurface
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
-import vn.kozu.ui.components.bounceClick
+import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.rememberHaptics
+import vn.kozu.ui.components.sheetBaseColor
+import vn.kozu.ui.components.sheetRowContainer
+import vn.kozu.ui.components.sheetRowContent
+import vn.kozu.ui.components.sheetRowGlass
 import vn.kozu.util.AppStrings
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 fun QueueSheet(
     queue: List<Beatmap>,
@@ -94,6 +107,9 @@ fun QueueSheet(
     onShuffle: () -> Unit = {},
     onRepeat: () -> Unit = {},
     onToggleAutoplay: () -> Unit = {},
+    autoplayMix: AutoplayMix = AutoplayMix.ALL,
+    autoplayLoading: Boolean = false,
+    onAutoplayMix: (AutoplayMix) -> Unit = {},
     onFavorite: () -> Unit = {},
     onClear: () -> Unit = {},
     onMove: (from: Int, to: Int) -> Unit = { _, _ -> },
@@ -116,11 +132,20 @@ fun QueueSheet(
     var currentUid by remember { mutableLongStateOf(entries.getOrNull(currentIndex)?.uid ?: -1L) }
     var dragging by remember { mutableStateOf(false) }
     var droppedAt by remember { mutableLongStateOf(0L) }
-    val hiddenUids = remember {
-        if (shuffle || showHistory || currentIndex <= 0) {
-            emptySet()
-        } else {
-            entries.take(currentIndex).map { it.uid }.toSet()
+    var hiddenUids by remember {
+        mutableStateOf(
+            if (shuffle || showHistory || currentIndex <= 0) {
+                emptySet()
+            } else {
+                entries.take(currentIndex).map { it.uid }.toSet()
+            },
+        )
+    }
+    var shuffleSeen by remember { mutableStateOf(shuffle) }
+    LaunchedEffect(shuffle) {
+        if (shuffle != shuffleSeen) {
+            shuffleSeen = shuffle
+            hiddenUids = emptySet()
         }
     }
 
@@ -183,12 +208,19 @@ fun QueueSheet(
         )
     }
 
+    val queueSheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    LaunchedEffect(queueSheetState) { queueSheetState.show() }
+
     GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetHandle() },
-        sheetGesturesEnabled = locked,
+        sheetGesturesEnabled = !dragging,
         fullScreen = true,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = queueSheetState,
         containerColor = sheetBaseColor(),
     ) {
         Box(Modifier.fillMaxSize()) {
@@ -230,18 +262,12 @@ fun QueueSheet(
                     onRepeat = onRepeat,
                     onAutoplay = onToggleAutoplay,
                 )
-                if (autoplay) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text(
-                            stringResource(R.string.continue_playing),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            stringResource(R.string.autoplaying_similar_music),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
+                AnimatedVisibility(visible = autoplay) {
+                    AutoplayHeader(
+                        mix = autoplayMix,
+                        loading = autoplayLoading,
+                        onMix = onAutoplayMix,
+                    )
                 }
                 LazyColumn(
                     state = listState,
@@ -408,8 +434,8 @@ private fun QueueHeader(
                 Icon(
                     at(if (locked) R.drawable.at_lock else R.drawable.at_lock_open),
                     contentDescription =
-                        if (locked) AppStrings.get(R.string.s_unlock_queue)
-                        else AppStrings.get(R.string.s_lock_queue),
+                        if (locked) AppStrings.get(R.string.unlock_queue)
+                        else AppStrings.get(R.string.lock_queue),
                     tint = if (locked) colors.onSurface else colors.primary,
                 )
             }
@@ -429,6 +455,7 @@ private fun QueueHeader(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun QueueControls(
     shuffle: Boolean,
@@ -440,79 +467,129 @@ private fun QueueControls(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         QueueToggle(
             icon = at(R.drawable.at_shuffle),
             description = AppStrings.get(R.string.shuffle),
             checked = shuffle,
-            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp),
+            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
             onClick = onShuffle,
             modifier = Modifier.weight(1f),
         )
         QueueToggle(
-            icon = at(if (repeat == RepeatState.ONE) R.drawable.at_repeat_one else R.drawable.at_repeat),
+            icon =
+                at(
+                    if (repeat == RepeatState.ONE) R.drawable.at_repeat_one
+                    else R.drawable.at_repeat,
+                ),
             description = AppStrings.get(R.string.repeat),
             checked = repeat != RepeatState.OFF,
-            shape = RoundedCornerShape(6.dp),
+            shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
             onClick = onRepeat,
             modifier = Modifier.weight(1f),
         )
         QueueToggle(
             icon = at(R.drawable.at_all_inclusive),
-            description = AppStrings.get(R.string.s_autoplay),
+            description = AppStrings.get(R.string.autoplay),
             checked = autoplay,
-            shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 28.dp, bottomEnd = 28.dp),
+            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
             onClick = onAutoplay,
             modifier = Modifier.weight(1f),
-            accent = true,
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun QueueToggle(
     icon: ImageVector,
     description: String,
     checked: Boolean,
-    shape: Shape,
+    shapes: ToggleButtonShapes,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accent: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = rememberHaptics()
     val glass = isGlassActive()
-    val container =
-        when {
-            glass && checked -> Color.White.copy(alpha = 0.22f)
-            glass -> Color.Transparent
-            checked && accent -> colors.primary
-            checked -> colors.primaryContainer
-            else -> colors.surfaceContainerHigh
-        }
-    val content =
-        when {
-            glass -> colors.onSurface
-            checked && accent -> colors.onPrimary
-            checked -> colors.onPrimaryContainer
-            else -> colors.onSurfaceVariant
-        }
-    androidx.compose.material3.Surface(
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = {
+            haptics.tick()
+            onClick()
+        },
+        shapes = shapes,
+        colors =
+            ToggleButtonDefaults.colors(
+                containerColor = if (glass) Color.Transparent else colors.surfaceContainerHigh,
+                contentColor = if (glass) colors.onSurface else colors.onSurfaceVariant,
+                checkedContainerColor =
+                    if (glass) Color.White.copy(alpha = 0.22f) else colors.primary,
+                checkedContentColor = if (glass) colors.onSurface else colors.onPrimary,
+            ),
         modifier =
             modifier
                 .height(56.dp)
-                .sheetRowGlass(shape, checked)
-                .bounceClick(pressedScale = 0.97f) {
-                    haptics.tick()
-                    onClick()
-                },
-        shape = shape,
-        color = container,
-        contentColor = content,
+                .sheetRowGlass(if (checked) shapes.checkedShape else shapes.shape, checked),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AutoplayHeader(
+    mix: AutoplayMix,
+    loading: Boolean,
+    onMix: (AutoplayMix) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.continue_playing),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    stringResource(R.string.autoplaying_similar_music),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            if (loading) LoadingIndicator(modifier = Modifier.size(32.dp))
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(AutoplayMix.entries) { option ->
+                FilterChip(
+                    selected = option == mix,
+                    onClick = { onMix(option) },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (option) {
+                                    AutoplayMix.ALL -> R.string.mix_all
+                                    AutoplayMix.FAMILIAR -> R.string.mix_familiar
+                                    AutoplayMix.POPULAR -> R.string.mix_popular
+                                    AutoplayMix.DISCOVER -> R.string.mix_discover
+                                },
+                            ),
+                        )
+                    },
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.inverseSurface,
+                            selectedLabelColor = colors.inverseOnSurface,
+                        ),
+                )
+            }
         }
     }
 }
@@ -549,7 +626,8 @@ private fun QueueRow(
     val content =
         if (highlighted) sheetRowContent(true, colors.onPrimaryContainer) else colors.onSurface
     val secondary =
-        if (highlighted) sheetRowContent(true, colors.onPrimaryContainer) else colors.onSurfaceVariant
+        if (highlighted) sheetRowContent(true, colors.onPrimaryContainer)
+        else colors.onSurfaceVariant
     SegmentedListItem(
         selected = isSelected,
         onClick = onClick,
@@ -559,7 +637,7 @@ private fun QueueRow(
         modifier =
             Modifier.fillMaxWidth()
                 .alpha(if (isPast && !isDragging) 0.6f else 1f)
-                .sheetRowGlass(shapes.shape, highlighted),
+                .sheetRowGlass(shapes.shape, isSelected),
         colors =
             ListItemDefaults.segmentedColors(
                 containerColor = container,
@@ -575,7 +653,11 @@ private fun QueueRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!locked) {
                     Box(handle.size(40.dp), contentAlignment = Alignment.Center) {
-                        Icon(at(R.drawable.at_drag_handle), contentDescription = stringResource(R.string.reorder_song), modifier = Modifier.size(24.dp))
+                        Icon(
+                            at(R.drawable.at_drag_handle),
+                            contentDescription = stringResource(R.string.reorder_song),
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                 }
                 Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
@@ -620,8 +702,11 @@ private fun QueueRow(
                     if (isCurrent) {
                         IconButton(onClick = onFavorite) {
                             Icon(
-                                at(if (isFavorite) R.drawable.at_favorite else R.drawable.at_favorite_border),
-                                contentDescription = AppStrings.get(R.string.s_favorite),
+                                at(
+                                    if (isFavorite) R.drawable.at_favorite
+                                    else R.drawable.at_favorite_border,
+                                ),
+                                contentDescription = AppStrings.get(R.string.favorite),
                                 tint = if (isFavorite) colors.error else secondary,
                             )
                         }
@@ -666,10 +751,16 @@ private fun QueueSelectionBar(
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onSelectAll) {
-                Icon(at(R.drawable.at_queue_music), contentDescription = stringResource(R.string.queue_select_all))
+                Icon(
+                    at(R.drawable.at_queue_music),
+                    contentDescription = stringResource(R.string.queue_select_all),
+                )
             }
             IconButton(onClick = onSave) {
-                Icon(at(R.drawable.at_playlist_play), contentDescription = stringResource(R.string.save_as_playlist))
+                Icon(
+                    at(R.drawable.at_playlist_play),
+                    contentDescription = stringResource(R.string.save_as_playlist),
+                )
             }
             IconButton(onClick = onRemove) {
                 Icon(
