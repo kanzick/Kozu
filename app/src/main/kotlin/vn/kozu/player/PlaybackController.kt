@@ -65,6 +65,12 @@ class PlaybackController(
     private var autoplayRetryAt = 0L
     private var sleepJob: Job? = null
 
+    private val _autoplayMix = MutableStateFlow(AutoplayMix.ALL)
+    val autoplayMix: StateFlow<AutoplayMix> = _autoplayMix.asStateFlow()
+
+    private val _autoplayLoading = MutableStateFlow(false)
+    val autoplayLoading: StateFlow<Boolean> = _autoplayLoading.asStateFlow()
+
     private val _audioInfo = MutableStateFlow<String?>(null)
     val audioInfo: StateFlow<String?> = _audioInfo.asStateFlow()
 
@@ -164,6 +170,7 @@ class PlaybackController(
         scope.launch {
             try {
                 settingsFlow.collect {
+                    if (settings.autoplay && !it.autoplay) removeRecommended()
                     settings = it
                     maybeAutoplay()
                 }
@@ -264,6 +271,25 @@ class PlaybackController(
                 Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                 else -> Player.REPEAT_MODE_OFF
             }
+    }
+
+    fun setAutoplayMix(mix: AutoplayMix) {
+        if (_autoplayMix.value == mix) return
+        _autoplayMix.value = mix
+        removeRecommended()
+        autoplayKey = null
+        autoplayRetryAt = 0L
+        maybeAutoplay()
+    }
+
+    private fun removeRecommended() {
+        autoplayJob?.cancel()
+        autoplayJob = null
+        _autoplayLoading.value = false
+        val c = controller ?: return
+        for (index in c.mediaItemCount - 1 downTo c.currentMediaItemIndex + 1) {
+            if (c.getMediaItemAt(index).isRecommended) c.removeMediaItem(index)
+        }
     }
 
     fun skipToQueueItem(index: Int) = withController { c ->
@@ -441,8 +467,7 @@ class PlaybackController(
     private fun maybeAutoplay() {
         val c = controller ?: return
         if (!settings.autoplay || autoplayJob?.isActive == true) return
-        if (c.mediaItemCount == 0 || c.repeatMode != Player.REPEAT_MODE_OFF || c.hasNextMediaItem())
-            return
+        if (c.mediaItemCount == 0 || c.repeatMode != Player.REPEAT_MODE_OFF || !isNearEnd(c)) return
         if (!c.playWhenReady) return
         val current = cachedQueue.getOrNull(c.currentMediaItemIndex) ?: return
         if (current.id <= 0L) return
@@ -453,6 +478,7 @@ class PlaybackController(
         autoplayRetryAt = 0L
 
         autoplayJob = scope.launch {
+            _autoplayLoading.value = true
             var attempt = 0
             while (true) {
                 val allowReplay = attempt >= AUTOPLAY_RETRY_DELAYS_MS.size
@@ -461,6 +487,7 @@ class PlaybackController(
                     AutoplayOutcome.STALE -> {
                         autoplayKey = null
                         autoplayRetryAt = 0L
+                        _autoplayLoading.value = false
                         return@launch
                     }
 
@@ -469,6 +496,7 @@ class PlaybackController(
                 val wait = AUTOPLAY_RETRY_DELAYS_MS.getOrNull(attempt)
                 if (wait == null) {
                     autoplayRetryAt = SystemClock.elapsedRealtime() + AUTOPLAY_COOLDOWN_MS
+                    _autoplayLoading.value = false
                     return@launch
                 }
                 attempt++
@@ -480,7 +508,7 @@ class PlaybackController(
     private suspend fun runAutoplayRound(current: Beatmap, allowReplay: Boolean): AutoplayOutcome {
         val related =
             try {
-                autoplay.fetch(current, cachedQueue, settings.avoidRepeats)
+                autoplay.fetch(current, cachedQueue, settings.avoidRepeats, _autoplayMix.value)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -488,7 +516,7 @@ class PlaybackController(
                 emptyList()
             }
         val player = controller ?: return AutoplayOutcome.STALE
-        if (!settings.autoplay || !isStillLast(player, current)) return AutoplayOutcome.STALE
+        if (!settings.autoplay || !isStillNearEnd(player, current)) return AutoplayOutcome.STALE
 
         val queued = HashSet<String>()
         for (index in 0 until player.mediaItemCount) queued.add(
@@ -497,7 +525,7 @@ class PlaybackController(
         val fresh = related.filter { queued.add(it.id.toString()) }
         if (fresh.isNotEmpty()) {
             val ended = player.playbackState == Player.STATE_ENDED
-            player.addMediaItems(fresh.map { it.toMediaItem() })
+            player.addMediaItems(fresh.map { it.toMediaItem(recommended = true) })
             if (ended) {
                 player.seekToNextMediaItem()
                 player.prepare()
@@ -505,14 +533,18 @@ class PlaybackController(
             }
             return AutoplayOutcome.ADDED
         }
-        if (allowReplay && loopQueue(player, current)) return AutoplayOutcome.ADDED
+        if (allowReplay && !player.hasNextMediaItem() && loopQueue(player, current))
+            return AutoplayOutcome.ADDED
         return AutoplayOutcome.NOTHING_NEW
     }
 
-    private fun isStillLast(player: MediaController, current: Beatmap): Boolean =
+    private fun isStillNearEnd(player: MediaController, current: Beatmap): Boolean =
         player.currentMediaItem?.mediaId == current.id.toString() &&
             player.repeatMode == Player.REPEAT_MODE_OFF &&
-            !player.hasNextMediaItem()
+            isNearEnd(player)
+
+    private fun isNearEnd(player: MediaController): Boolean =
+        player.mediaItemCount - player.currentMediaItemIndex - 1 < AUTOPLAY_THRESHOLD
 
     private fun loopQueue(player: MediaController, current: Beatmap): Boolean {
         val plan = autoplay.replay(current, cachedQueue)
@@ -610,8 +642,8 @@ class PlaybackController(
         if (format.sampleRate > 0)
             parts.add(String.format(Locale.US, "%.1f kHz", format.sampleRate / 1000f))
         when {
-            format.channelCount == 1 -> parts.add(AppStrings.get(R.string.s_mono))
-            format.channelCount == 2 -> parts.add(AppStrings.get(R.string.s_stereo))
+            format.channelCount == 1 -> parts.add(AppStrings.get(R.string.mono))
+            format.channelCount == 2 -> parts.add(AppStrings.get(R.string.stereo))
             format.channelCount > 2 -> parts.add("${format.channelCount} ch")
         }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" • ")
@@ -681,6 +713,7 @@ class PlaybackController(
 
     companion object {
         private const val MAX_SOURCE_RETRIES = 10
+        private const val AUTOPLAY_THRESHOLD = 5
         private const val RECENT_SHUFFLE_WINDOW = 20
         private const val SHUFFLE_HEAD = 3
         private const val AUTOPLAY_COOLDOWN_MS = 60_000L

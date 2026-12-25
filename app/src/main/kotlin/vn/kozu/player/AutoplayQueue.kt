@@ -15,6 +15,13 @@ import vn.kozu.data.local.HistoryStore
 import vn.kozu.data.repository.BeatmapRepository
 import vn.kozu.domain.model.Beatmap
 
+enum class AutoplayMix {
+    ALL,
+    FAMILIAR,
+    POPULAR,
+    DISCOVER,
+}
+
 class AutoplayQueue(
     private val catalog: BeatmapRepository,
     private val history: HistoryStore,
@@ -25,6 +32,7 @@ class AutoplayQueue(
         current: Beatmap,
         queue: List<Beatmap>,
         avoidRepeats: Boolean,
+        mix: AutoplayMix = AutoplayMix.ALL,
         limit: Int = DEFAULT_LIMIT,
     ): List<Beatmap> =
         withContext(Dispatchers.IO) {
@@ -73,6 +81,23 @@ class AutoplayQueue(
                     picked.add(beatmap)
                     taken++
                 }
+            }
+
+            if (mix != AutoplayMix.ALL) {
+                val source =
+                    when (mix) {
+                        AutoplayMix.FAMILIAR -> libraryCandidates(snapshot).shuffled()
+                        AutoplayMix.POPULAR ->
+                            safely { catalog.trending().items.shuffled() }.orEmpty()
+                        else -> {
+                            val heard = snapshot?.events?.mapTo(HashSet()) { it.beatmapId }
+                            safely { catalog.newReleases().items.shuffled() }
+                                .orEmpty()
+                                .filter { heard == null || it.id !in heard }
+                        }
+                    }
+                consume(source, limit, requirePlayable = mix != AutoplayMix.FAMILIAR)
+                return@withContext SmartShuffle.spread(picked)
             }
 
             val online: List<Pair<Int, List<Beatmap>>> = coroutineScope {
