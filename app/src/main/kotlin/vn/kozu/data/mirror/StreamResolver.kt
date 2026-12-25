@@ -253,13 +253,13 @@ class StreamResolver(
             val uri =
                 localAudio(id)
                     ?: throw IOException(
-                        AppStrings.get(R.string.s_this_file_is_no_longer_available_on_yo),
+                        AppStrings.get(R.string.file_no_longer),
                     )
-            return ResolvedAudio(uri, AppStrings.get(R.string.s_local_file), "local")
+            return ResolvedAudio(uri, AppStrings.get(R.string.local_file), "local")
         }
         val settings = current
         if (settings.wifiOnlyStreaming && NetworkInfo.isMetered(context)) {
-            throw IOException(AppStrings.get(R.string.s_streaming_is_set_to_wi_fi_only))
+            throw IOException(AppStrings.get(R.string.streaming_set_wi))
         }
 
         if (settings.streamMode == StreamMode.PREVIEW) {
@@ -269,7 +269,7 @@ class StreamResolver(
             val preview =
                 preview(id, settings)
                     ?: throw IOException(
-                        AppStrings.get(R.string.s_no_preview_source_is_available_for_thi),
+                        AppStrings.get(R.string.no_preview_source),
                     )
             previewCache[id] = preview
             return remember(id, preview)
@@ -314,7 +314,7 @@ class StreamResolver(
         if (now < retryAt) {
             val remaining = ((retryAt - now) / 1000L).coerceAtLeast(1L)
             throw FullSongUnavailableException(
-                AppStrings.get(R.string.s_full_song_sources_recently_failed_retr, remaining),
+                AppStrings.get(R.string.full_song_sources, remaining),
             )
         }
         if (retryAt != 0L) {
@@ -334,7 +334,7 @@ class StreamResolver(
 
         fullMissUntil[id] = System.currentTimeMillis() + FULL_RETRY_COOLDOWN_MS
         throw FullSongUnavailableException(
-            AppStrings.get(R.string.s_full_song_is_unavailable_from_the_enab),
+            AppStrings.get(R.string.full_song_unavailable),
         )
     }
 
@@ -342,7 +342,7 @@ class StreamResolver(
         if (id >= LOCAL_AUDIO_ID_BASE) return resolve(id)
         val settings = current
         if (settings.wifiOnlyStreaming && NetworkInfo.isMetered(context)) {
-            throw IOException(AppStrings.get(R.string.s_streaming_is_set_to_wi_fi_only))
+            throw IOException(AppStrings.get(R.string.streaming_set_wi))
         }
         previewCache[id]?.let {
             return remember(id, it)
@@ -350,7 +350,7 @@ class StreamResolver(
         val resolved =
             preview(id, settings)
                 ?: throw IOException(
-                    AppStrings.get(R.string.s_no_preview_source_is_available_for_thi_2),
+                    AppStrings.get(R.string.no_preview_source_available),
                 )
         previewCache[id] = resolved
         return remember(id, resolved)
@@ -403,7 +403,7 @@ class StreamResolver(
                                 .authority(id.toString())
                                 .appendQueryParameter("source", mirror.id)
                                 .build(),
-                        label = AppStrings.get(R.string.s_streaming_full_song, mirror.name),
+                        label = AppStrings.get(R.string.streaming_full_song, mirror.name),
                         sourceId = mirror.id,
                     )
                 }
@@ -473,7 +473,7 @@ class StreamResolver(
         val candidate =
             archiveCandidates[archiveKey(id, sourceId)]
                 ?: throw IOException(
-                    AppStrings.get(R.string.s_archive_source_expired_resolving_it_ag),
+                    AppStrings.get(R.string.archive_source_expired),
                 )
 
         val source =
@@ -556,7 +556,7 @@ class StreamResolver(
 
             ResolvedAudio(
                 url.toUri(),
-                AppStrings.get(R.string.s_hinai_cached_full_song),
+                AppStrings.get(R.string.hinai_cached_full),
                 "hinai-audio",
             )
         } catch (e: Exception) {
@@ -594,7 +594,7 @@ class StreamResolver(
             if (!probeAudio(url, "")) return null
             ResolvedAudio(
                 url.toUri(),
-                AppStrings.get(R.string.s_sayobot_full_song),
+                AppStrings.get(R.string.sayobot_full_song),
                 "sayobot-direct",
             )
         } catch (e: Exception) {
@@ -658,7 +658,7 @@ class StreamResolver(
                         .authority(id.toString())
                         .appendQueryParameter("source", sourceId)
                         .build(),
-                label = AppStrings.get(R.string.s_full_song, mirror.name),
+                label = AppStrings.get(R.string.full_song, mirror.name),
                 sourceId = sourceId,
             )
         } catch (e: Exception) {
@@ -709,7 +709,7 @@ class StreamResolver(
         if (probeAudio(official, "")) {
             return ResolvedAudio(
                 official.toUri(),
-                AppStrings.get(R.string.s_preview_osu),
+                AppStrings.get(R.string.preview_osu),
                 "osu-preview",
             )
         }
@@ -724,7 +724,7 @@ class StreamResolver(
                         .orEmpty()
                 return ResolvedAudio(
                     url.toUri(),
-                    AppStrings.get(R.string.s_preview, mirror.name),
+                    AppStrings.get(R.string.preview, mirror.name),
                     "preview:${mirror.id}",
                     headers,
                 )
@@ -1068,7 +1068,7 @@ class StreamResolver(
                         total += count
                         if (total > BACKGROUND_OSU_MAX_BYTES)
                             throw IOException(
-                                AppStrings.get(R.string.s_beatmap_metadata_entry_is_too_large),
+                                AppStrings.get(R.string.beatmap_metadata_entry),
                             )
                         output.write(buffer, 0, count)
                     }

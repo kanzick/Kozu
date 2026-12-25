@@ -109,7 +109,6 @@ class LazerImporter(
     private val _state = MutableStateFlow(LazerImportState())
     val state: StateFlow<LazerImportState> = _state.asStateFlow()
 
-
     init {
         scope.launch { clearStaleFiles() }
     }
@@ -361,7 +360,7 @@ class LazerImporter(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Could not add the Mania charts to the game library", e)
+            Log.w(TAG, "Could not add beatmaps to the game library", e)
         }
     }
 

@@ -127,10 +127,9 @@ class NewsFeed(
         val content =
             detail.content?.takeIf { it.isNotBlank() }
                 ?: detail.contentMarkdown?.takeIf { it.isNotBlank() }?.let(::markdownFallback)
-                ?: throw IOException(AppStrings.get(R.string.s_osu_returned_an_empty_article))
+                ?: throw IOException(AppStrings.get(R.string.osu_returned_empty))
         val mapped =
-            toPost(detail)
-                ?: throw IOException(AppStrings.get(R.string.s_osu_returned_an_invalid_article))
+            toPost(detail) ?: throw IOException(AppStrings.get(R.string.osu_returned_invalid))
         return mapped.copy(
             imageUrl = post.imageUrl ?: mapped.imageUrl,
             summary = post.summary.ifBlank { mapped.summary },
@@ -194,13 +193,13 @@ class NewsFeed(
                         ?.attr("data-props")
                         ?.takeIf { it.isNotBlank() }
                         ?: throw IOException(
-                            AppStrings.get(R.string.s_osu_news_page_did_not_include_archive),
+                            AppStrings.get(R.string.osu_news_page),
                         )
                 val root = JsonParser.parseString(props).asJsonObject
                 val data = root.getAsJsonObject("data") ?: root
                 gson.fromJson(data, NewsListingDto::class.java)
                     ?: throw IOException(
-                        AppStrings.get(R.string.s_osu_news_page_returned_invalid_listing),
+                        AppStrings.get(R.string.osu_news_page_returned),
                     )
             }
         }
@@ -216,11 +215,11 @@ class NewsFeed(
                             ?.let { it.data().ifBlank { it.html() } }
                             ?.takeIf { it.isNotBlank() }
                             ?: throw IOException(
-                                AppStrings.get(R.string.s_osu_article_page_did_not_include_artic),
+                                AppStrings.get(R.string.osu_article_page),
                             )
                     gson.fromJson(JsonParser.parseString(json), NewsPostDto::class.java)
                         ?: throw IOException(
-                            AppStrings.get(R.string.s_osu_article_page_returned_invalid_data),
+                            AppStrings.get(R.string.osu_article_page_returned),
                         )
                 }
             }

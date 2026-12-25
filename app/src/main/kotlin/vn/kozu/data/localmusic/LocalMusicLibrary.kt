@@ -74,7 +74,6 @@ class LocalMusicLibrary(
     private val _progress = MutableStateFlow(LocalScanProgress())
     val progress: StateFlow<LocalScanProgress> = _progress.asStateFlow()
 
-
     @Volatile private var byId: Map<Long, LocalTrack> = emptyMap()
 
     @Volatile private var lastAutoScan = 0L
@@ -103,7 +102,7 @@ class LocalMusicLibrary(
     }
 
     suspend fun rescan(announce: Boolean = true) {
-        gate.withLock {
+        val _ = gate.withLock {
             val startedAt = SystemClock.elapsedRealtime()
             _progress.value = LocalScanProgress(running = true)
             try {

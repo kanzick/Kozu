@@ -124,7 +124,7 @@ class PlaylistStore(
                             id = playlist.id,
                             name =
                                 playlist.name.trim().ifBlank {
-                                    AppStrings.get(R.string.s_imported_playlist)
+                                    AppStrings.get(R.string.imported_playlist)
                                 },
                             createdAt = playlist.createdAt,
                         ),

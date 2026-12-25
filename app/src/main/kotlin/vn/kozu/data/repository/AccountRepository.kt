@@ -36,7 +36,6 @@ class AccountRepository(
 
     @Volatile private var lastAutoRefresh = 0L
 
-
     suspend fun beginLogin(): String? = auth.beginLogin()
 
     fun onCallback(
@@ -53,7 +52,10 @@ class AccountRepository(
         error: String?,
     ) {
         if (!error.isNullOrBlank() || code.isNullOrBlank()) return
-        val _ = auth.completeLogin(code, state).onSuccess { val _ = refreshProfile() }
+        val _ =
+            auth.completeLogin(code, state).onSuccess {
+                val _ = refreshProfile()
+            }
     }
 
     suspend fun refreshProfile(forceRankHistory: Boolean = false): Result<OsuProfile> {
@@ -61,7 +63,7 @@ class AccountRepository(
             val bearer =
                 auth.userBearer()
                     ?: return Result.failure(
-                        IllegalStateException(AppStrings.get(R.string.s_not_signed_in)),
+                        IllegalStateException(AppStrings.get(R.string.not_signed)),
                     )
             val authorization = "Bearer $bearer"
             val user = api.me(authorization)
@@ -99,7 +101,7 @@ class AccountRepository(
             throw e
         } catch (e: IOException) {
             Result.failure(
-                IllegalStateException(AppStrings.get(R.string.s_no_connection_to_osu), e),
+                IllegalStateException(AppStrings.get(R.string.no_connection_osu), e),
             )
         } catch (e: Exception) {
             Result.failure(e)

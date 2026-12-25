@@ -113,7 +113,7 @@ class DownloadService : Service() {
             .setContentTitle(AppStrings.get(R.string.download_notification_title))
             .setContentText(
                 if (remaining <= 0) AppStrings.get(R.string.preparing_download)
-                else AppStrings.get(R.string.s_remaining, remaining),
+                else AppStrings.get(R.string.remaining, remaining),
             )
             .setProgress(100, (progress * 100).toInt(), remaining <= 0)
             .setOngoing(true)

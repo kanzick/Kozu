@@ -42,24 +42,24 @@ class ZipAudioDataSource(
 
         val uri = dataSpec.uri
         if (uri.scheme != StreamResolver.ZIP_AUDIO_SCHEME) {
-            throw IOException(AppStrings.get(R.string.s_unsupported_zip_audio_uri))
+            throw IOException(AppStrings.get(R.string.unsupported_zip_audio))
         }
 
         setId =
             uri.host?.toLongOrNull()
                 ?: throw IOException(
-                    AppStrings.get(R.string.s_invalid_beatmapset_id_in_zip_audio_uri),
+                    AppStrings.get(R.string.invalid_beatmapset_id),
                 )
         sourceId =
             uri.getQueryParameter("source")?.takeIf { it.isNotBlank() }
-                ?: throw IOException(AppStrings.get(R.string.s_missing_archive_source_id))
+                ?: throw IOException(AppStrings.get(R.string.missing_archive_source))
 
         val session = resolver.openArchiveAudio(setId, sourceId)
         val position = dataSpec.position
         var cacheOutput: OutputStream? = null
         try {
             if (position < 0L || position > session.expectedLength) {
-                throw IOException(AppStrings.get(R.string.s_invalid_audio_seek_position))
+                throw IOException(AppStrings.get(R.string.invalid_audio_seek))
             }
             if (position > 0L) {
                 skipFully(session.input, position)
@@ -135,7 +135,7 @@ class ZipAudioDataSource(
 
         if (count < 0) {
             if (alreadyRead < expectedLength && remainingInRequest > 0L) {
-                throw IOException(AppStrings.get(R.string.s_archive_audio_stream_ended_before_the))
+                throw IOException(AppStrings.get(R.string.archive_audio_stream))
             }
             finishCacheIfComplete()
             return C.RESULT_END_OF_INPUT
@@ -237,7 +237,7 @@ class ZipAudioDataSource(
                     )
                 if (read < 0) {
                     throw IOException(
-                        AppStrings.get(R.string.s_unable_to_seek_within_archive_audio),
+                        AppStrings.get(R.string.unable_seek_within),
                     )
                 }
                 remaining -= read
