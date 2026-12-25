@@ -76,15 +76,14 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetState
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -122,22 +121,23 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import vn.kozu.R
-import vn.kozu.ui.components.scrollMotionBlur
-import vn.kozu.ui.components.sheetRowGlass
-import vn.kozu.ui.components.sheetRowContainer
-import vn.kozu.ui.components.sheetRowContent
 import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.Slider
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.isGlassActive
-import vn.kozu.ui.components.Slider
 import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.rememberSheetState
+import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.sheetContentMaxHeight
+import vn.kozu.ui.components.sheetRowContainer
+import vn.kozu.ui.components.sheetRowContent
+import vn.kozu.ui.components.sheetRowGlass
 import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.ui.theme.Motion
@@ -243,7 +243,7 @@ fun SettingsPageScaffold(
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor = Color.Transparent,
                     ),
                 scrollBehavior = scrollBehavior,
             )
@@ -308,10 +308,13 @@ private fun prefSheetColors(): ListItemColors {
     val scheme = MaterialTheme.colorScheme
     return ListItemDefaults.segmentedColors(
         containerColor = sheetRowContainer(false, scheme.surfaceContainerHigh),
-        selectedContainerColor = sheetRowContainer(true, scheme.surfaceContainerHigh, scheme.secondaryContainer),
+        selectedContainerColor =
+            sheetRowContainer(true, scheme.surfaceContainerHigh, scheme.secondaryContainer),
         selectedContentColor = sheetRowContent(true, scheme.onSurface, scheme.onSecondaryContainer),
-        selectedSupportingContentColor = sheetRowContent(true, scheme.onSurfaceVariant, scheme.onSecondaryContainer),
-        selectedTrailingContentColor = sheetRowContent(true, scheme.onSurfaceVariant, scheme.onSecondaryContainer),
+        selectedSupportingContentColor =
+            sheetRowContent(true, scheme.onSurfaceVariant, scheme.onSecondaryContainer),
+        selectedTrailingContentColor =
+            sheetRowContent(true, scheme.onSurfaceVariant, scheme.onSecondaryContainer),
     )
 }
 
@@ -366,13 +369,13 @@ internal fun PrefItem(
     val itemModifier =
         modifier
             .fillMaxWidth()
-            .heightIn(min = ItemMinHeight)
-            .then(if (glass) Modifier.glassSurface(glassShape) else Modifier)
-            .bringIntoViewRequester(bring)
             .padding(
                 horizontal = if (inGroup) 0.dp else 16.dp,
                 vertical = if (inGroup) 0.dp else 3.dp,
             )
+            .heightIn(min = ItemMinHeight)
+            .then(if (glass) Modifier.glassSurface(glassShape) else Modifier)
+            .bringIntoViewRequester(bring)
 
     val cappedTrailing: (@Composable () -> Unit)? = trailing?.let { inner ->
         { Box(modifier = Modifier.widthIn(max = 168.dp)) { inner() } }
@@ -612,11 +615,10 @@ internal fun PrefSwitch(
             haptics.tick()
             shown = value
             pending?.cancel()
-            pending =
-                scope.launch {
-                    delay(SwitchApplyDelayMs)
-                    onChange(value)
-                }
+            pending = scope.launch {
+                delay(SwitchApplyDelayMs)
+                onChange(value)
+            }
         },
         trailing = { PrefSwitchControl(checked = shown, enabled = enabled) },
     )
@@ -714,10 +716,13 @@ private fun <T> SelectionSheet(
             initialFirstVisibleItemIndex = options.indexOf(selected).coerceAtLeast(0),
         )
     val dismissWith: (T) -> Unit = { option ->
-        val _ = scope.launch { sheetState.hide() }.invokeOnCompletion {
-            onSelect(option)
-            onDismiss()
-        }
+        val _ =
+            scope
+                .launch { sheetState.hide() }
+                .invokeOnCompletion {
+                    onSelect(option)
+                    onDismiss()
+                }
     }
 
     SheetScaffold(title = title, sheetState = sheetState, onDismiss = onDismiss) {
@@ -730,7 +735,8 @@ private fun <T> SelectionSheet(
         ) {
             itemsIndexed(options) { index, option ->
                 val isSelected = option == selected
-                val rowShapes = ListItemDefaults.segmentedShapes(index = index, count = options.size)
+                val rowShapes =
+                    ListItemDefaults.segmentedShapes(index = index, count = options.size)
                 SegmentedListItem(
                     selected = isSelected,
                     onClick = { dismissWith(option) },
@@ -827,7 +833,8 @@ private fun <T> MultiSelectionSheet(
         ) {
             itemsIndexed(options) { index, option ->
                 val checked = option in draft
-                val rowShapes = ListItemDefaults.segmentedShapes(index = index, count = options.size)
+                val rowShapes =
+                    ListItemDefaults.segmentedShapes(index = index, count = options.size)
                 SegmentedListItem(
                     checked = checked,
                     onCheckedChange = { draft = toggle(draft, option, it) },

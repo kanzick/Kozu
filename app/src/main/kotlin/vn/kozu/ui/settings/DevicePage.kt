@@ -1,13 +1,20 @@
 package vn.kozu.ui.settings
 
-import android.os.Environment
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
-import kotlin.math.roundToInt
 import android.app.ActivityManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
+import android.os.Build
+import android.os.Environment
+import android.os.StatFs
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,60 +28,53 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import vn.kozu.ui.components.Surface
-import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
-import android.media.AudioFormat
-import android.media.AudioManager
-import android.media.AudioTrack
-import android.media.MediaCodecInfo
-import android.media.MediaCodecList
-import android.os.Build
-import android.os.StatFs
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeveloperBoard
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.update.UpdateChecker
+import vn.kozu.ui.components.Surface
 import vn.kozu.util.AppStrings
 
 internal data class DeviceEntry(
@@ -181,7 +181,7 @@ fun DevicePage(
     if (confirmReset) {
         ConfirmDialog(
             title = AppStrings.get(R.string.reset_all_settings_text),
-            text = AppStrings.get(R.string.every_preference_returns_to_its_default_value_your_o),
+            text = AppStrings.get(R.string.every_preference_returns),
             action = AppStrings.get(R.string.reset),
             onConfirm = {
                 confirmReset = false
@@ -231,7 +231,12 @@ private fun DeviceHero(data: DeviceReport) {
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroStat("$supported", stringResource(R.string.device_formats), content, Modifier.weight(1f))
+                HeroStat(
+                    "$supported",
+                    stringResource(R.string.device_formats),
+                    content,
+                    Modifier.weight(1f),
+                )
                 HeroStat(
                     "${data.hardwareDecoders}",
                     stringResource(R.string.device_hw_decoders),
@@ -261,7 +266,11 @@ private fun HeroStat(value: String, label: String, content: Color, modifier: Mod
             modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(
+                value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
             Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }
@@ -397,7 +406,7 @@ private fun FormatTile(support: FormatSupport, modifier: Modifier) {
 }
 
 private fun yesNo(value: Boolean) =
-    if (value) AppStrings.get(R.string.s_yes) else AppStrings.get(R.string.s_no)
+    if (value) AppStrings.get(R.string.yes) else AppStrings.get(R.string.no)
 
 internal fun readDeviceReport(context: Context): DeviceReport {
     val appContext = context.applicationContext
@@ -432,7 +441,8 @@ private fun appFootprintFraction(context: Context): Float =
     try {
         val total = StatFs(Environment.getDataDirectory().path).totalBytes.toFloat()
         val used =
-            listOfNotNull(context.filesDir, context.cacheDir, context.externalCacheDir).sumOf { dir ->
+            listOfNotNull(context.filesDir, context.cacheDir, context.externalCacheDir).sumOf { dir
+                ->
                 dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
             }
         if (total > 0f) (used / total).coerceIn(0f, 1f) else 0f
@@ -506,10 +516,9 @@ private fun formatSupport(decoders: List<MediaCodecInfo>): List<FormatSupport> =
             "DTS" to "audio/vnd.dts",
         )
         .map { (label, mime) ->
-            val matching =
-                decoders.filter { info ->
-                    info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
-                }
+            val matching = decoders.filter { info ->
+                info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
+            }
             FormatSupport(label, matching.isNotEmpty(), matching.any { isHardware(it) })
         }
 
@@ -543,41 +552,41 @@ private fun playbackEntries(context: Context): List<DeviceEntry> {
     return listOf(
         DeviceEntry(
             Icons.Rounded.Speed,
-            AppStrings.get(R.string.s_output_sample_rate),
+            AppStrings.get(R.string.output_sample_rate),
             sampleRate?.let { "$it Hz" } ?: AppStrings.get(R.string.unknown),
         ),
         DeviceEntry(
             Icons.Rounded.Tune,
-            AppStrings.get(R.string.s_frames_per_buffer),
+            AppStrings.get(R.string.frames_per_buffer),
             frames ?: AppStrings.get(R.string.unknown),
             latencyMs,
         ),
         DeviceEntry(
             Icons.Rounded.Bolt,
-            AppStrings.get(R.string.s_low_latency_audio),
+            AppStrings.get(R.string.low_latency_audio),
             yesNo(packages.hasSystemFeature(PackageManager.FEATURE_AUDIO_LOW_LATENCY)),
         ),
         DeviceEntry(
             Icons.Rounded.Bolt,
-            AppStrings.get(R.string.s_pro_audio),
+            AppStrings.get(R.string.pro_audio),
             yesNo(packages.hasSystemFeature(PackageManager.FEATURE_AUDIO_PRO)),
         ),
         DeviceEntry(
             Icons.Rounded.Memory,
-            AppStrings.get(R.string.s_hardware_offload),
+            AppStrings.get(R.string.hardware_offload),
             offloadSupport(audio),
-            AppStrings.get(R.string.s_offloaded_decoding_of_compressed_audio),
+            AppStrings.get(R.string.offloaded_decoding_compressed),
         ),
         DeviceEntry(
             Icons.Rounded.HighQuality,
-            AppStrings.get(R.string.s_float_pcm_output),
+            AppStrings.get(R.string.float_pcm_output),
             yesNo(floatSupported),
-            AppStrings.get(R.string.s_needed_for_hi_fi_mode),
+            AppStrings.get(R.string.needed_hi_fi),
         ),
         DeviceEntry(
             Icons.Rounded.Headphones,
-            AppStrings.get(R.string.s_current_output),
-            current?.let { deviceName(it) } ?: AppStrings.get(R.string.s_none),
+            AppStrings.get(R.string.current_output),
+            current?.let { deviceName(it) } ?: AppStrings.get(R.string.none),
             devices.takeIf { it.size > 1 }?.joinToString(", ") { deviceName(it) },
         ),
     )
@@ -604,8 +613,7 @@ private fun offloadSupport(audio: AudioManager): String {
                 false
             }
         }
-    return if (supported.isEmpty()) AppStrings.get(R.string.s_no)
-    else AppStrings.get(R.string.s_yes)
+    return if (supported.isEmpty()) AppStrings.get(R.string.no) else AppStrings.get(R.string.yes)
 }
 
 private fun devicePriority(type: Int): Int =
@@ -626,16 +634,16 @@ private fun deviceName(device: AudioDeviceInfo): String {
     val type =
         when (device.type) {
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth"
-            AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> AppStrings.get(R.string.s_bluetooth_call)
-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> AppStrings.get(R.string.s_wired_headphones)
-            AudioDeviceInfo.TYPE_WIRED_HEADSET -> AppStrings.get(R.string.s_wired_headset)
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> AppStrings.get(R.string.bluetooth_call)
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> AppStrings.get(R.string.wired_headphones)
+            AudioDeviceInfo.TYPE_WIRED_HEADSET -> AppStrings.get(R.string.wired_headset)
             AudioDeviceInfo.TYPE_USB_HEADSET,
             AudioDeviceInfo.TYPE_USB_DEVICE,
-            AudioDeviceInfo.TYPE_USB_ACCESSORY -> AppStrings.get(R.string.s_usb_audio)
+            AudioDeviceInfo.TYPE_USB_ACCESSORY -> AppStrings.get(R.string.usb_audio)
             AudioDeviceInfo.TYPE_HDMI -> "HDMI"
-            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> AppStrings.get(R.string.s_speaker)
-            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> AppStrings.get(R.string.s_earpiece)
-            else -> AppStrings.get(R.string.s_audio_output)
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> AppStrings.get(R.string.speaker)
+            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> AppStrings.get(R.string.earpiece)
+            else -> AppStrings.get(R.string.audio_output)
         }
     val product = device.productName?.toString().orEmpty()
     return if (product.isBlank() || product == Build.MODEL) type else "$type ($product)"
@@ -667,7 +675,7 @@ private fun decoderEntries(): List<DeviceEntry> {
                 Icons.Rounded.GraphicEq,
                 AppStrings.get(R.string.settings_audio_decoders),
                 "${decoders.size}",
-                AppStrings.get(R.string.s_hardware_software, hardware, software),
+                AppStrings.get(R.string.hardware_software, hardware, software),
             ),
         )
         formats.forEach { (label, mime) ->
@@ -676,14 +684,14 @@ private fun decoderEntries(): List<DeviceEntry> {
             }
             val value =
                 when {
-                    matching.isEmpty() -> AppStrings.get(R.string.s_no)
-                    matching.any { isHardware(it) } -> AppStrings.get(R.string.s_hardware)
-                    else -> AppStrings.get(R.string.s_software)
+                    matching.isEmpty() -> AppStrings.get(R.string.no)
+                    matching.any { isHardware(it) } -> AppStrings.get(R.string.hardware)
+                    else -> AppStrings.get(R.string.software)
                 }
             add(
                 DeviceEntry(
                     Icons.Rounded.MusicNote,
-                    AppStrings.get(R.string.s_decoding, label),
+                    AppStrings.get(R.string.decoding, label),
                     value,
                     matching.firstOrNull()?.name,
                 ),
@@ -707,25 +715,25 @@ private fun memoryEntries(context: Context): List<DeviceEntry> {
     return listOf(
         DeviceEntry(
             Icons.Rounded.Memory,
-            AppStrings.get(R.string.s_total_ram),
+            AppStrings.get(R.string.total_ram),
             formatBytes(info.totalMem),
         ),
         DeviceEntry(
             Icons.Rounded.Memory,
-            AppStrings.get(R.string.s_available_ram),
+            AppStrings.get(R.string.available_ram),
             formatBytes(info.availMem),
-            if (info.lowMemory) AppStrings.get(R.string.s_the_system_reports_low_memory)
-            else AppStrings.get(R.string.s_low_memory_threshold, formatBytes(info.threshold)),
+            if (info.lowMemory) AppStrings.get(R.string.system_reports_low)
+            else AppStrings.get(R.string.low_memory_threshold, formatBytes(info.threshold)),
         ),
         DeviceEntry(
             Icons.Rounded.Memory,
-            AppStrings.get(R.string.s_app_heap),
+            AppStrings.get(R.string.app_heap),
             AppStrings.get(
-                R.string.s_used,
+                R.string.used,
                 formatBytes(runtime.totalMemory() - runtime.freeMemory()),
             ),
             AppStrings.get(
-                R.string.s_limit_mb_up_to_mb_with_large_heap,
+                R.string.limit_mb_up,
                 manager.memoryClass,
                 manager.largeMemoryClass,
             ),
@@ -747,21 +755,21 @@ private fun storageEntries(context: Context): List<DeviceEntry> {
     return listOf(
         DeviceEntry(
             Icons.Rounded.Storage,
-            AppStrings.get(R.string.s_free_storage),
+            AppStrings.get(R.string.free_storage),
             formatBytes(free),
-            AppStrings.get(R.string.s_of_total, formatBytes(total)),
+            AppStrings.get(R.string.total, formatBytes(total)),
         ),
         DeviceEntry(
             Icons.Rounded.Storage,
-            AppStrings.get(R.string.s_app_data),
+            AppStrings.get(R.string.app_data),
             formatBytes(files),
-            AppStrings.get(R.string.s_downloaded_songs_and_saved_files),
+            AppStrings.get(R.string.downloaded_songs_saved),
         ),
         DeviceEntry(
             Icons.Rounded.Storage,
-            AppStrings.get(R.string.s_app_cache),
+            AppStrings.get(R.string.app_cache),
             formatBytes(cache),
-            AppStrings.get(R.string.s_streams_artwork_and_temporary_files),
+            AppStrings.get(R.string.streams_artwork_temporary),
         ),
     )
 }
@@ -786,13 +794,13 @@ private fun appEntries(context: Context): List<DeviceEntry> {
             Icons.Rounded.Info,
             "Kozu",
             UpdateChecker.installedVersion(context),
-            AppStrings.get(R.string.s_build, code),
+            AppStrings.get(R.string.build, code),
         ),
         DeviceEntry(
             Icons.Rounded.Android,
             "Android",
             Build.VERSION.RELEASE,
-            AppStrings.get(R.string.s_api, Build.VERSION.SDK_INT),
+            AppStrings.get(R.string.api, Build.VERSION.SDK_INT),
         ),
         DeviceEntry(
             Icons.Rounded.DeveloperBoard,
@@ -802,7 +810,7 @@ private fun appEntries(context: Context): List<DeviceEntry> {
         ),
         DeviceEntry(
             Icons.Rounded.DeveloperBoard,
-            AppStrings.get(R.string.s_cpu_architecture),
+            AppStrings.get(R.string.cpu_architecture),
             Build.SUPPORTED_ABIS.firstOrNull() ?: AppStrings.get(R.string.unknown),
             Build.SUPPORTED_ABIS.joinToString(", "),
         ),
@@ -853,8 +861,7 @@ private fun ChipRow(items: List<String>, emptyText: String) {
 @Composable
 private fun ProgressReadout(label: String, fraction: Float, color: Color) {
     val shown = fraction.coerceIn(0f, 1f)
-    val percent =
-        if (shown > 0f && shown < 0.01f) "<1%" else "${(shown * 100f).roundToInt()}%"
+    val percent = if (shown > 0f && shown < 0.01f) "<1%" else "${(shown * 100f).roundToInt()}%"
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, style = MaterialTheme.typography.bodyLarge)

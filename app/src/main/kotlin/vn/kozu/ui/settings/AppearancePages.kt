@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +18,9 @@ import vn.kozu.domain.model.ArtworkShape
 import vn.kozu.domain.model.IconStyle
 import vn.kozu.domain.model.PlaybackIcon
 import vn.kozu.domain.model.PlayerLayoutStyle
+import vn.kozu.domain.model.SliderStyle
 import vn.kozu.domain.model.TransportShape
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.playbackIconVector
 import vn.kozu.ui.components.toShape
 import vn.kozu.ui.player.PlayerDesignSheet
@@ -32,38 +33,33 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     var showDesigns by remember { mutableStateOf(false) }
 
     SettingsScaffold(title = stringResource(R.string.player_and_mini_player), onBack = onBack) {
-        SettingsSection(stringResource(R.string.settings_player_bar)) {
-            switch(Setting.MINI_CONTROLS, appearance.miniShowControls) { enabled ->
-                viewModel.updateAppearance { copy(miniShowControls = enabled) }
-            }
-            switch(Setting.MINI_ARTIST, appearance.miniShowArtist) { enabled ->
-                viewModel.updateAppearance { copy(miniShowArtist = enabled) }
-            }
-            switch(
-                Setting.MINI_SPIN,
-                appearance.miniSpinArtwork,
-                enabled = !settings.performanceMode,
-            ) { enabled ->
-                viewModel.updateAppearance { copy(miniSpinArtwork = enabled) }
-            }
-            switch(Setting.MINI_SWIPE, appearance.miniSwipeToSkip) { enabled ->
-                viewModel.updateAppearance { copy(miniSwipeToSkip = enabled) }
-            }
-        }
         SettingsSection(stringResource(R.string.settings_full_player)) {
             navigation(
                 Setting.PLAYER_LAYOUT,
                 value = appearance.playerLayoutStyle.label,
-                description = appearance.playerLayoutStyle.description,
                 onClick = { showDesigns = true },
             )
+            dropdown(
+                Setting.SLIDER_STYLE,
+                appearance.sliderStyle,
+                SliderStyle.entries.toList(),
+                { it.label },
+            ) { value ->
+                viewModel.updateAppearance { copy(sliderStyle = value) }
+            }
+            switch(
+                Setting.VOLUME_BAR,
+                appearance.showVolumeBar,
+                enabled = appearance.playerLayoutStyle.supportsVolumeBar,
+            ) { enabled ->
+                viewModel.updateAppearance { copy(showVolumeBar = enabled) }
+            }
             dropdown(
                 Setting.PLAYER_ART_SHAPE,
                 appearance.playerArtShape,
                 ArtworkShape.entries.toList(),
                 {
-                    if (it == ArtworkShape.DEFAULT)
-                        AppStrings.get(R.string.s_follow_album_art_shape)
+                    if (it == ArtworkShape.DEFAULT) AppStrings.get(R.string.follow_album_art)
                     else it.label
                 },
                 leading = { value -> ShapeSwatch(value) },
@@ -101,13 +97,6 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             ) { icon ->
                 viewModel.save { setPlaybackIcon(icon) }
             }
-            switch(
-                Setting.VOLUME_BAR,
-                appearance.showVolumeBar,
-                enabled = appearance.playerLayoutStyle.supportsVolumeBar,
-            ) { enabled ->
-                viewModel.updateAppearance { copy(showVolumeBar = enabled) }
-            }
             switch(Setting.TOGGLE_ROW, appearance.showToggleRow) { enabled ->
                 viewModel.updateAppearance { copy(showToggleRow = enabled) }
             }
@@ -131,6 +120,24 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 viewModel.save { setBlurIntensity(value.toInt()) }
             }
         }
+        SettingsSection(stringResource(R.string.settings_player_bar)) {
+            switch(Setting.MINI_CONTROLS, appearance.miniShowControls) { enabled ->
+                viewModel.updateAppearance { copy(miniShowControls = enabled) }
+            }
+            switch(Setting.MINI_ARTIST, appearance.miniShowArtist) { enabled ->
+                viewModel.updateAppearance { copy(miniShowArtist = enabled) }
+            }
+            switch(
+                Setting.MINI_SPIN,
+                appearance.miniSpinArtwork,
+                enabled = !settings.performanceMode,
+            ) { enabled ->
+                viewModel.updateAppearance { copy(miniSpinArtwork = enabled) }
+            }
+            switch(Setting.MINI_SWIPE, appearance.miniSwipeToSkip) { enabled ->
+                viewModel.updateAppearance { copy(miniSwipeToSkip = enabled) }
+            }
+        }
         SettingsSection(null) {
             action(Setting.RESET_PLAYER_STYLE, label = AppStrings.get(R.string.reset)) {
                 viewModel.updateAppearance {
@@ -139,7 +146,8 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         miniShowArtist = true,
                         miniSpinArtwork = true,
                         miniSwipeToSkip = true,
-                        playerLayoutStyle = PlayerLayoutStyle.CLASSIC,
+                        playerLayoutStyle = PlayerLayoutStyle.KINETIC,
+                        sliderStyle = SliderStyle.WAVY,
                         showVolumeBar = true,
                         playerArtShape = ArtworkShape.DEFAULT,
                         transportShape = TransportShape.PILL,

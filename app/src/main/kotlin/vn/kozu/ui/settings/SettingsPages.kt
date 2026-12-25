@@ -9,7 +9,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,10 +21,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.text.DateFormat
-import java.util.Date
+import kotlinx.coroutines.launch
 import vn.kozu.R
-import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.AppFont
 import vn.kozu.domain.model.AppStyle
@@ -41,7 +38,6 @@ import vn.kozu.domain.model.PaletteStyle
 import vn.kozu.domain.model.ProxySettings
 import vn.kozu.domain.model.QuickPicksLayout
 import vn.kozu.domain.model.QuickPicksSource
-import vn.kozu.domain.model.SliderStyle
 import vn.kozu.domain.model.StartTab
 import vn.kozu.domain.model.StatusFilter
 import vn.kozu.domain.model.StreamMode
@@ -49,10 +45,10 @@ import vn.kozu.domain.model.ThemeMode
 import vn.kozu.domain.model.ThemePreset
 import vn.kozu.domain.model.TopSize
 import vn.kozu.domain.model.UiDensity
-import vn.kozu.util.AppIcon
-import kotlinx.coroutines.launch
 import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.theme.CustomFont
+import vn.kozu.util.AppIcon
 import vn.kozu.util.AppStrings
 
 @Composable
@@ -82,9 +78,6 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             }
         }
 
-    val amoledDescription = stringResource(R.string.pure_black_hint)
-    val accentDescription = stringResource(R.string.accent_switches_to_custom)
-
     SettingsScaffold(title = stringResource(R.string.appearance), onBack = onBack) {
         SettingsSection(stringResource(R.string.settings_group_theme)) {
             dropdown(
@@ -97,7 +90,6 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             switch(
                 Setting.PURE_BLACK,
                 settings.amoled,
-                description = amoledDescription,
                 onChange = viewModel::setAmoled,
             )
             dropdown(
@@ -135,23 +127,18 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 AppFont.entries.toList(),
                 { it.label },
             ) { font ->
-                if (font == AppFont.CUSTOM && CustomFont.existing(context) == null) {
+                if (
+                    font == AppFont.CUSTOM &&
+                        (settings.appFont == AppFont.CUSTOM || CustomFont.existing(context) == null)
+                ) {
                     fontPicker.launch(arrayOf("*/*"))
                 } else {
                     viewModel.save { setAppFont(font) }
                 }
             }
-            action(
-                Setting.CUSTOM_FONT,
-                label = AppStrings.get(R.string.custom_font_import),
-                description = settings.customFontName.ifBlank { null },
-            ) {
-                fontPicker.launch(arrayOf("*/*"))
-            }
             navigation(
                 Setting.THEME_PRESET,
                 value = settings.themePreset.label,
-                description = settings.themePreset.description,
                 onClick = { showPresets = true },
             )
             dropdown(
@@ -162,7 +149,6 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 leading = { accent ->
                     Surface(Modifier.size(22.dp), shape = CircleShape, color = accent.color) {}
                 },
-                description = accentDescription,
             ) { accent ->
                 viewModel.save {
                     setAccent(accent)
@@ -179,12 +165,6 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 settings.paletteStyle,
                 PaletteStyle.entries.toList(),
                 { it.label },
-                description =
-                    AppStrings.get(
-                        R.string.current_summary,
-                        settings.paletteStyle.label,
-                        settings.paletteStyle.description,
-                    ),
             ) { style ->
                 viewModel.save { setPaletteStyle(style) }
             }
@@ -193,12 +173,6 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 appearance.density,
                 UiDensity.entries.toList(),
                 { it.label },
-                description =
-                    AppStrings.get(
-                        R.string.current_summary,
-                        appearance.density.label,
-                        appearance.density.description,
-                    ),
             ) { value ->
                 viewModel.updateAppearance { copy(density = value) }
             }
@@ -213,14 +187,6 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 leading = { value -> ShapeSwatch(value) },
             ) { value ->
                 viewModel.updateAppearance { copy(artworkShape = value) }
-            }
-            dropdown(
-                Setting.SLIDER_STYLE,
-                appearance.sliderStyle,
-                SliderStyle.entries.toList(),
-                { it.label },
-            ) { value ->
-                viewModel.updateAppearance { copy(sliderStyle = value) }
             }
             dropdown(
                 Setting.MOTION_BLUR,
@@ -298,7 +264,8 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 enabled ->
                 viewModel.save { setGlassPopups(enabled) }
             }
-            switch(Setting.GLASS_APP, settings.glassApp, enabled = settings.liquidGlass) { enabled ->
+            switch(Setting.GLASS_APP, settings.glassApp, enabled = settings.liquidGlass) { enabled
+                ->
                 viewModel.save { setGlassApp(enabled) }
             }
         }
@@ -491,40 +458,40 @@ fun BehaviorPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-fun MusicPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun ContentPage(viewModel: SettingsViewModel, onOpenProxy: () -> Unit, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val catalog by viewModel.catalog.collectAsStateWithLifecycle()
-    val syncing by viewModel.syncing.collectAsStateWithLifecycle()
-    val lastSync =
-        if (settings.lastSyncAt > 0L) {
-            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                .format(Date(settings.lastSyncAt))
-        } else {
-            stringResource(R.string.never)
-        }
-    val source =
-        when (catalog.mixSource) {
-            CatalogSource.OFFICIAL_OSU -> stringResource(R.string.official_osu)
-            CatalogSource.PUBLIC_MIRROR -> stringResource(R.string.public_fallback)
-            CatalogSource.MIXED -> stringResource(R.string.official_fallback)
-            CatalogSource.NONE -> stringResource(R.string.connecting)
-        }
-    val syncLabel = stringResource(if (syncing) R.string.syncing else R.string.sync_now)
-    val syncDescription = stringResource(R.string.sync_now_description, lastSync)
-    val catalogSourceTitle = stringResource(R.string.catalog_source)
-    val catalogHint =
-        catalog.error ?: stringResource(R.string.beatmap_listings_and_updates_come_from_osu)
+
     val statusSummary =
         settings.statusFilters
             .sortedBy { StatusFilter.OPTIONS.indexOf(it) }
             .joinToString(", ") { it.label }
             .ifBlank { stringResource(R.string.status_filter_any) }
+    val clearHistoryLabel = stringResource(R.string.clear_history)
+    val clearSearchesLabel = stringResource(R.string.clear_searches)
 
     SettingsScaffold(
-        title = stringResource(R.string.music),
+        title = stringResource(R.string.content),
         onBack = onBack,
-        onRefresh = { viewModel.refreshCatalog() },
+        onRefresh = {
+            viewModel.refreshCatalog()
+            viewModel.testMirrors()
+        },
     ) {
+        SettingsSection(stringResource(R.string.settings_group_general)) {
+            switch(Setting.SHOW_EXPLICIT, settings.showExplicit) { enabled ->
+                viewModel.save { setShowExplicit(enabled) }
+            }
+            switch(Setting.PREFER_UNICODE, settings.preferUnicode) { enabled ->
+                viewModel.save { setPreferUnicode(enabled) }
+            }
+            switch(Setting.SHOW_MAPPER, settings.showMapper) { enabled ->
+                viewModel.save { setShowMapper(enabled) }
+            }
+            dropdown(Setting.TOP_SIZE, settings.topSize, TopSize.entries.toList(), { it.label }) {
+                size ->
+                viewModel.save { setTopSize(size) }
+            }
+        }
         SettingsSection(stringResource(R.string.default_filters)) {
             multiChoice(
                 setting = Setting.DEFAULT_STATUS,
@@ -544,75 +511,6 @@ fun MusicPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 { it.label },
                 onSelect = viewModel::setModeFilter,
             )
-        }
-        SettingsSection(stringResource(R.string.sync_and_library)) {
-            action(
-                Setting.SYNC_NOW,
-                label = syncLabel,
-                description = syncDescription,
-                enabled = !syncing,
-            ) {
-                viewModel.syncNow()
-            }
-            switch(Setting.AUTO_SYNC, settings.autoSyncLibrary) { enabled ->
-                viewModel.save { setAutoSyncLibrary(enabled) }
-            }
-        }
-        SettingsSection(stringResource(R.string.osu_catalog)) {
-            info(
-                icon = Setting.DEFAULT_MODE.icon,
-                title = catalogSourceTitle,
-                value = source,
-                description = catalogHint,
-            )
-        }
-        SettingsSection(stringResource(R.string.visual_quality)) {
-            dropdown(
-                Setting.ARTWORK_WIFI,
-                settings.artworkQualityWifi,
-                ArtworkQuality.entries.toList(),
-                { "${it.label} · ${it.description}" },
-            ) { value ->
-                viewModel.save { setArtworkQualityWifi(value) }
-            }
-            dropdown(
-                Setting.ARTWORK_MOBILE,
-                settings.artworkQualityMobile,
-                ArtworkQuality.entries.toList(),
-                { "${it.label} · ${it.description}" },
-            ) { value ->
-                viewModel.save { setArtworkQualityMobile(value) }
-            }
-        }
-    }
-}
-
-@Composable
-fun ContentPage(viewModel: SettingsViewModel, onOpenProxy: () -> Unit, onBack: () -> Unit) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-
-    val clearHistoryLabel = stringResource(R.string.clear_history)
-    val clearSearchesLabel = stringResource(R.string.clear_searches)
-
-    SettingsScaffold(
-        title = stringResource(R.string.content),
-        onBack = onBack,
-        onRefresh = { viewModel.refreshCatalog() },
-    ) {
-        SettingsSection(stringResource(R.string.settings_group_general)) {
-            switch(Setting.SHOW_EXPLICIT, settings.showExplicit) { enabled ->
-                viewModel.save { setShowExplicit(enabled) }
-            }
-            switch(Setting.PREFER_UNICODE, settings.preferUnicode) { enabled ->
-                viewModel.save { setPreferUnicode(enabled) }
-            }
-            switch(Setting.SHOW_MAPPER, settings.showMapper) { enabled ->
-                viewModel.save { setShowMapper(enabled) }
-            }
-            dropdown(Setting.TOP_SIZE, settings.topSize, TopSize.entries.toList(), { it.label }) {
-                size ->
-                viewModel.save { setTopSize(size) }
-            }
         }
         SettingsSection(stringResource(R.string.home)) {
             switch(Setting.SHOW_QUICK_PICKS, settings.showQuickPicks) { enabled ->
@@ -637,10 +535,29 @@ fun ContentPage(viewModel: SettingsViewModel, onOpenProxy: () -> Unit, onBack: (
                 viewModel.save { setQuickPicksLayout(layout) }
             }
         }
+        SettingsSection(stringResource(R.string.visual_quality)) {
+            dropdown(
+                Setting.ARTWORK_WIFI,
+                settings.artworkQualityWifi,
+                ArtworkQuality.entries.toList(),
+                { "${it.label} · ${it.description}" },
+            ) { value ->
+                viewModel.save { setArtworkQualityWifi(value) }
+            }
+            dropdown(
+                Setting.ARTWORK_MOBILE,
+                settings.artworkQualityMobile,
+                ArtworkQuality.entries.toList(),
+                { "${it.label} · ${it.description}" },
+            ) { value ->
+                viewModel.save { setArtworkQualityMobile(value) }
+            }
+        }
+        AudioSourcesSection(viewModel)
         SettingsSection(stringResource(R.string.network)) {
             navigation(Setting.PROXY, value = proxySummary(settings.proxy), onClick = onOpenProxy)
         }
-        SettingsSection(stringResource(R.string.settings_group_listen_history)) {
+        SettingsSection(stringResource(R.string.group_listen_history)) {
             switch(Setting.PAUSE_LISTEN_HISTORY, settings.pauseListenHistory) { enabled ->
                 viewModel.save { setPauseListenHistory(enabled) }
             }
@@ -648,7 +565,7 @@ fun ContentPage(viewModel: SettingsViewModel, onOpenProxy: () -> Unit, onBack: (
                 viewModel.clearHistory()
             }
         }
-        SettingsSection(stringResource(R.string.settings_group_search_history)) {
+        SettingsSection(stringResource(R.string.group_search_history)) {
             switch(Setting.PAUSE_SEARCH_HISTORY, settings.pauseSearchHistory) { enabled ->
                 viewModel.save { setPauseSearchHistory(enabled) }
             }
