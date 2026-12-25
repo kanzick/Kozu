@@ -43,7 +43,7 @@ cd Kozu
 
 ## Contributing
 
-[Found a bug or have an idea 👉️](https://github.com/kanzick/Kozu/issues) Contributions and pull requests are welcome 🎉 <br>
+[ Contributions and pull requests are welcome 🎉](https://github.com/kanzick/Kozu/issues) <br>
 Please read [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 
 ## Credits & Legal
@@ -52,4 +52,4 @@ Please read [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 
 ## License
 
-Kozu is open source under the **GNU General Public License v3.0 ([See here !](LICENSE))**
+Kozu is open source under the **GNU General Public License v3.0 ([LICENSE](LICENSE))**
