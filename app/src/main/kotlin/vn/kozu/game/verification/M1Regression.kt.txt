@@ -308,6 +308,8 @@ private fun chart(keys: Int): String =
     """.trimIndent()
 
 fun main() {
+    M2Regression.run()
+    M3Regression.run()
     check(ManiaChartParser.parse(chart(11)).let { it.keys == 11 && it.notes[0].column == 10 })
     check(ManiaChartParser.parse(chart(20)).keys == 20)
     check(runCatching { ManiaChartParser.parse(chart(21)) }.exceptionOrNull() is ChartParseException)

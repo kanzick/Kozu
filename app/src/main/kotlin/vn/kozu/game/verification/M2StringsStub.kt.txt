@@ -1,0 +1,5 @@
+package vn.kozu.util
+
+object AppStrings {
+    fun get(id: Int, path: String): String = "$id: $path"
+}

@@ -64,6 +64,24 @@ internal fun DrawScope.drawPerspectivePlayfield(
         drawLine(onSurface.copy(alpha = 0.16f), judgment, Offset(bottomBoundary, height), thickness)
     }
 
+    if (height > 0f) {
+        val end = chart.scrollTimeline.timeAtDistance(nowMs, travelMs)
+        var index = chart.barlineAtOrAfter(nowMs)
+        while (index < chart.barlineCount && chart.barlineTime(index) <= end) {
+            val time = chart.barlineTime(index)
+            val distance = chart.scrollTimeline.distanceBetween(nowMs, time)
+            val progress = projection.acceleratedProgressAt(distance, 0.0, travelMs)
+            val y = projection.yAt(progress)
+            drawLine(
+                onSurface.copy(alpha = 0.2f),
+                Offset(projection.boundaryAt(0, progress), y),
+                Offset(projection.boundaryAt(chart.keys, progress), y),
+            )
+            val nextTime = chart.scrollTimeline.timeAtDistance(time, travelMs / height)
+            index = maxOf(index + 1, chart.barlineAtOrAfter(nextTime))
+        }
+    }
+
     for (column in 0 until chart.keys) {
         if (engine.keyDown[column]) {
             val topProgress = 0.75f
@@ -120,10 +138,11 @@ internal fun DrawScope.drawPerspectivePlayfield(
                     index++
                     continue
                 }
-                if (note.timeMs - nowMs > travelMs) break
+                val headDistance = chart.scrollTimeline.distanceBetween(nowMs, note.timeMs.toDouble())
+                if (headDistance > travelMs) break
 
                 val headProgress =
-                    projection.acceleratedProgressAt(note.timeMs.toDouble(), nowMs, travelMs)
+                    projection.acceleratedProgressAt(headDistance, 0.0, travelMs)
                 if (headProgress < 0f) {
                     index++
                     continue
@@ -131,7 +150,11 @@ internal fun DrawScope.drawPerspectivePlayfield(
                 val headY = projection.yAt(headProgress)
                 val headHeight = projection.noteHeight(headProgress)
                 val tailProgress =
-                    projection.acceleratedProgressAt(note.endTimeMs.toDouble(), nowMs, travelMs)
+                    projection.acceleratedProgressAt(
+                        chart.scrollTimeline.distanceBetween(nowMs, note.endTimeMs.toDouble()),
+                        0.0,
+                        travelMs,
+                    )
                 val tailY = projection.yAt(tailProgress)
                 if (!note.isHold) {
                     val image = skinColumn?.note?.let { skin.frame(it, nowMs) }

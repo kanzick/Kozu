@@ -1,22 +1,32 @@
 package vn.kozu.game.mania.gamestage.mods
 
-enum class GameMod {
-    HT,
-    NF,
-    DT,
-    FL,
-    HD,
+enum class GameModCategory { EASY, HARD }
+
+enum class GameMod(val category: GameModCategory) {
+    HT(GameModCategory.EASY),
+    NF(GameModCategory.EASY),
+    DT(GameModCategory.HARD),
+    FL(GameModCategory.HARD),
+    HD(GameModCategory.HARD);
+
+    val conflicts: Set<GameMod>
+        get() = when (this) {
+            HT -> setOf(DT)
+            DT -> setOf(HT)
+            FL -> setOf(HD)
+            HD -> setOf(FL)
+            NF -> emptySet()
+        }
 }
 
 class GameMods(enabled: Set<GameMod> = emptySet()) {
     val enabled: Set<GameMod> = java.util.Collections.unmodifiableSet(enabled.toSet())
 
     init {
-        require(!(GameMod.HT in this.enabled && GameMod.DT in this.enabled)) {
-            "HT and DT cannot be combined"
-        }
-        require(!(GameMod.HD in this.enabled && GameMod.FL in this.enabled)) {
-            "HD and FL cannot be combined"
+        for (mod in this.enabled) {
+            require(mod.conflicts.none { it in this.enabled }) {
+                "$mod conflicts with ${mod.conflicts.intersect(this.enabled)}"
+            }
         }
     }
 
@@ -31,8 +41,7 @@ class GameMods(enabled: Set<GameMod> = emptySet()) {
     val scoreMultiplier: Double
         get() =
             (if (GameMod.NF in enabled) 0.5 else 1.0) *
-                (if (GameMod.HT in enabled) 0.3 else 1.0) *
-                (1.0 + 0.2 * listOf(GameMod.DT, GameMod.FL, GameMod.HD).count { it in enabled })
+                (if (GameMod.HT in enabled) 0.3 else 1.0)
 
     val storageKey: String
         get() = GameMod.entries.filter { it in enabled }.joinToString("+")
@@ -40,12 +49,22 @@ class GameMods(enabled: Set<GameMod> = emptySet()) {
     fun toggle(mod: GameMod): GameMods {
         val result = enabled.toMutableSet()
         if (!result.remove(mod)) {
-            if (mod == GameMod.HT) result.remove(GameMod.DT)
-            if (mod == GameMod.DT) result.remove(GameMod.HT)
-            if (mod == GameMod.HD) result.remove(GameMod.FL)
-            if (mod == GameMod.FL) result.remove(GameMod.HD)
+            result.removeAll(mod.conflicts)
             result.add(mod)
         }
         return GameMods(result.toSet())
+    }
+
+    companion object {
+        const val MULTIPLIER_VERSION = 3
+
+        fun fromStorageKey(key: String): GameMods {
+            if (key.isEmpty()) return GameMods()
+            val names = key.split('+')
+            require(names.distinct().size == names.size) { "Duplicate mod in storage key" }
+            val mods = GameMods(names.map { GameMod.valueOf(it) }.toSet())
+            require(mods.storageKey == key) { "Non-canonical mod storage key" }
+            return mods
+        }
     }
 }

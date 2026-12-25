@@ -1,0 +1,13 @@
+package androidx.core.database.sqlite
+
+import android.database.sqlite.SQLiteDatabase
+
+inline fun SQLiteDatabase.transaction(body: SQLiteDatabase.() -> Unit) {
+    beginTransaction()
+    try {
+        body()
+        setTransactionSuccessful()
+    } finally {
+        endTransaction()
+    }
+}

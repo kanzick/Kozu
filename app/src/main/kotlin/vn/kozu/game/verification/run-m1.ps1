@@ -30,10 +30,18 @@ if (-not (Test-Path -LiteralPath $OutputDirectory -PathType Container)) {
 $runDirectory = Join-Path $OutputDirectory ("kozu-m1-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $runDirectory | Out-Null
 $fixture = Join-Path $runDirectory 'M1Regression.kt'
+$m2Fixture = Join-Path $runDirectory 'M2Regression.kt'
+$m3Fixture = Join-Path $runDirectory 'M3Regression.kt'
 $settingsStub = Join-Path $runDirectory 'M1SettingsStub.kt'
 $testJar = Join-Path $runDirectory 'm1-tests.jar'
+$settingsJar = Join-Path $runDirectory 'm2-settings-tests.jar'
+$settingsFiles = @('M2PlayTypeStub', 'M2ResourceStub', 'M2StringsStub', 'M2SettingsRegression')
+$focusJar = Join-Path $runDirectory 'm2-focus-tests.jar'
+$focusFiles = @('M2FocusContextStub', 'M2FocusLooperStub', 'M2FocusMediaStub', 'M2FocusRegression')
 try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M1Regression.kt.txt') -Destination $fixture
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M2Regression.kt.txt') -Destination $m2Fixture
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M3Regression.kt.txt') -Destination $m3Fixture
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M1SettingsStub.kt.txt') -Destination $settingsStub
     & java -cp "$compiler;$stdlib;$reflect;$coroutines;$annotations" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler `
         -no-stdlib -no-reflect -classpath "$stdlib;$annotations" -d $testJar `
@@ -47,14 +55,44 @@ try {
         (Join-Path $stage 'engine\NoteScroll.kt') `
         (Join-Path $stage 'scoring\Judgement.kt') `
         (Join-Path $stage 'scoring\ScoreTracker.kt') `
+        (Join-Path $stage 'scoring\ManiaHealth.kt') `
         (Join-Path $game 'mania\skin\ManiaSkinConfig.kt') `
-        (Join-Path $stage 'ui\TouchInputRouter.kt') $fixture $settingsStub
+        (Join-Path $stage 'ui\TouchInputRouter.kt') $fixture $m2Fixture $m3Fixture $settingsStub
     if ($LASTEXITCODE -ne 0) { throw "Kotlin compilation failed: $LASTEXITCODE" }
     & java -cp "$testJar;$stdlib" vn.kozu.game.mania.gamestage.ui.M1RegressionKt
     if ($LASTEXITCODE -ne 0) { throw "Regression checks failed: $LASTEXITCODE" }
+    foreach ($name in $settingsFiles) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$name.kt.txt") -Destination (Join-Path $runDirectory "$name.kt")
+    }
+    $settingsSources = @($settingsFiles | ForEach-Object { Join-Path $runDirectory "$_.kt" })
+    & java -cp "$compiler;$stdlib;$reflect;$coroutines;$annotations" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler `
+        -no-stdlib -no-reflect -classpath "$stdlib;$annotations" -d $settingsJar `
+        (Join-Path $stage 'engine\NoteScroll.kt') `
+        (Join-Path $stage 'settings\GameSettings.kt') $settingsSources
+    if ($LASTEXITCODE -ne 0) { throw "Settings compilation failed: $LASTEXITCODE" }
+    & java -cp "$settingsJar;$stdlib" vn.kozu.game.mania.gamestage.ui.M2SettingsRegressionKt $runDirectory
+    if ($LASTEXITCODE -ne 0) { throw "Settings regression failed: $LASTEXITCODE" }
+    foreach ($name in $focusFiles) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$name.kt.txt") -Destination (Join-Path $runDirectory "$name.kt")
+    }
+    $focusSources = @($focusFiles | ForEach-Object { Join-Path $runDirectory "$_.kt" })
+    & java -cp "$compiler;$stdlib;$reflect;$coroutines;$annotations" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler `
+        -no-stdlib -no-reflect -classpath "$stdlib;$annotations" -d $focusJar `
+        (Join-Path $stage 'audio\GameAudioFocus.kt') $focusSources
+    if ($LASTEXITCODE -ne 0) { throw "Audio focus compilation failed: $LASTEXITCODE" }
+    & java -cp "$focusJar;$stdlib" vn.kozu.game.mania.gamestage.audio.M2FocusRegressionKt
+    if ($LASTEXITCODE -ne 0) { throw "Audio focus regression failed: $LASTEXITCODE" }
 } finally {
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture }
+    if (Test-Path -LiteralPath $m2Fixture) { Remove-Item -LiteralPath $m2Fixture }
+    if (Test-Path -LiteralPath $m3Fixture) { Remove-Item -LiteralPath $m3Fixture }
     if (Test-Path -LiteralPath $settingsStub) { Remove-Item -LiteralPath $settingsStub }
     if (Test-Path -LiteralPath $testJar) { Remove-Item -LiteralPath $testJar }
+    if (Test-Path -LiteralPath $settingsJar) { Remove-Item -LiteralPath $settingsJar }
+    if (Test-Path -LiteralPath $focusJar) { Remove-Item -LiteralPath $focusJar }
+    foreach ($name in ($settingsFiles + $focusFiles)) {
+        $file = Join-Path $runDirectory "$name.kt"
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
+    }
     Remove-Item -LiteralPath $runDirectory
 }

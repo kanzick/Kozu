@@ -1,5 +1,6 @@
 package vn.kozu.game.mania.gamestage.chart
 
+import java.security.MessageDigest
 import kotlin.math.round
 
 class ChartParseException(
@@ -10,15 +11,6 @@ object ManiaChartParser {
     const val MAX_KEYS = 20
 
     private data class SourceLine(val number: Int, val text: String)
-
-    private class Timing(
-        val time: Double,
-        val beatLength: Double,
-        val sampleSet: Int,
-        val sampleIndex: Int,
-        val volume: Int,
-        val uninherited: Boolean,
-    )
 
     fun parse(text: String): ManiaChart {
         val general = HashMap<String, String>()
@@ -80,7 +72,21 @@ object ManiaChartParser {
             bpm = firstBpmPoint?.let { 60000.0 / it.beatLength } ?: 0.0,
             notes = notes,
             breaks = parseBreaks(eventLines),
+            timingPoints = timings,
+            fingerprint = fingerprint(text),
         )
+    }
+
+    fun fingerprint(text: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+        val hex = "0123456789abcdef"
+        return buildString(digest.size * 2) {
+            for (byte in digest) {
+                val value = byte.toInt() and 0xff
+                append(hex[value ushr 4])
+                append(hex[value and 0x0f])
+            }
+        }
     }
 
     private fun parseBreaks(lines: List<SourceLine>): List<ChartBreak> =
@@ -101,26 +107,30 @@ object ManiaChartParser {
     private fun parseTimings(
         lines: List<SourceLine>,
         defaultSet: Int,
-    ): List<Timing> {
-        val out = ArrayList<Timing>()
+    ): List<ChartTimingPoint> {
+        val out = ArrayList<ChartTimingPoint>()
         for (line in lines) {
             val p = line.text.split(',')
             val time = finiteNumber(p.getOrNull(0), "timing point time at line ${line.number}")
             val beat = finiteNumber(p.getOrNull(1), "beat length at line ${line.number}")
+            val meter = p.getOrNull(2)?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: 4
             val set = p.getOrNull(3)?.trim()?.toIntOrNull()?.takeIf { it in 1..3 } ?: defaultSet
             val index = p.getOrNull(4)?.trim()?.toIntOrNull() ?: 0
             val volume = p.getOrNull(5)?.trim()?.toIntOrNull()?.coerceIn(0, 100) ?: 100
             val uninherited = p.getOrNull(6)?.trim()?.let { it != "0" } ?: (beat > 0)
-            out += Timing(time, beat, set, index, volume, uninherited)
+            if ((uninherited && beat <= 0.0) || (!uninherited && beat >= 0.0))
+                throw ChartParseException("Invalid beat length at line ${line.number}")
+            val effects = p.getOrNull(7)?.trim()?.toIntOrNull() ?: 0
+            out += ChartTimingPoint(time, beat, meter, set, index, volume, uninherited, effects)
         }
 
         return out.sortedBy { it.time }
     }
 
     private fun timingAt(
-        timings: List<Timing>,
+        timings: List<ChartTimingPoint>,
         time: Double,
-    ): Timing? {
+    ): ChartTimingPoint? {
         if (timings.isEmpty()) return null
         var lo = 0
         var hi = timings.size - 1
@@ -147,7 +157,7 @@ object ManiaChartParser {
     private fun parseObjects(
         lines: List<SourceLine>,
         keys: Int,
-        timings: List<Timing>,
+        timings: List<ChartTimingPoint>,
         defaultSet: Int,
     ): List<ChartNote> {
         val raws = ArrayList<RawNote>(lines.size)

@@ -55,6 +55,19 @@ internal fun DrawScope.drawPortraitPlayfield(
         drawRect(onSurface.copy(alpha = 0.3f), Offset(x - 1f, 0f), Size(2f, height))
     }
 
+    if (layout.judgmentXlineY > 0f) {
+        val end = chart.scrollTimeline.timeAtDistance(nowMs, travelMs)
+        var index = chart.barlineAtOrAfter(nowMs)
+        while (index < chart.barlineCount && chart.barlineTime(index) <= end) {
+            val time = chart.barlineTime(index)
+            val distance = chart.scrollTimeline.distanceBetween(nowMs, time)
+            val y = NoteScroll.yAt(distance, 0.0, travelMs, layout.judgmentXlineY)
+            drawLine(onSurface.copy(alpha = 0.2f), Offset(layout.left, y), Offset(layout.right, y))
+            val nextTime = chart.scrollTimeline.timeAtDistance(time, travelMs / layout.judgmentXlineY)
+            index = maxOf(index + 1, chart.barlineAtOrAfter(nextTime))
+        }
+    }
+
     for (column in 0 until chart.keys) {
         if (engine.keyDown[column]) {
             drawRect(
@@ -110,10 +123,11 @@ internal fun DrawScope.drawPortraitPlayfield(
                     index++
                     continue
                 }
-                if (note.timeMs - nowMs > travelMs + 50) break
+                val headDistance = chart.scrollTimeline.distanceBetween(nowMs, note.timeMs.toDouble())
+                if (headDistance > travelMs + 50) break
 
                 val headY =
-                    NoteScroll.yAt(note.timeMs.toDouble(), nowMs, travelMs, layout.judgmentXlineY)
+                    NoteScroll.yAt(headDistance, 0.0, travelMs, layout.judgmentXlineY)
                 if (!note.isHold) {
                     val image = skinColumn?.note?.let { skin.frame(it, nowMs) }
                     val noteTop = if (circularNotes) headY - noteHeight / 2f else headY - noteHeight
@@ -134,8 +148,8 @@ internal fun DrawScope.drawPortraitPlayfield(
                     val holding = state == JudgementEngine.STATE_HOLDING
                     val tailY =
                         NoteScroll.yAt(
-                            note.endTimeMs.toDouble(),
-                            nowMs,
+                            chart.scrollTimeline.distanceBetween(nowMs, note.endTimeMs.toDouble()),
+                            0.0,
                             travelMs,
                             layout.judgmentXlineY,
                         )

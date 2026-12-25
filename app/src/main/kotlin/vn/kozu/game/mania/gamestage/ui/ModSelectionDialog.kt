@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.mods.GameMod
+import vn.kozu.game.mania.gamestage.mods.GameModCategory
 import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.SelectChip
@@ -36,7 +37,7 @@ internal fun ModSelectionDialog(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(GameMod.HT, GameMod.NF).forEach { mod ->
+                    GameMod.entries.filter { it.category == GameModCategory.EASY }.forEach { mod ->
                         SelectChip(
                             label = mod.name,
                             selected = mod in mods.enabled,
@@ -53,7 +54,7 @@ internal fun ModSelectionDialog(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(GameMod.DT, GameMod.FL, GameMod.HD).forEach { mod ->
+                    GameMod.entries.filter { it.category == GameModCategory.HARD }.forEach { mod ->
                         SelectChip(
                             label = mod.name,
                             selected = mod in mods.enabled,

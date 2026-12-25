@@ -364,6 +364,17 @@ fun PlayScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(Modifier.height(20.dp))
+                        if (session.interruptedByAudio) {
+                            val language =
+                                AppLocaleManager.wrapContext(context)
+                                    .resources.configuration.locales[0].language
+                            Text(
+                                if (language == "vi")
+                                    "Âm thanh bị gián đoạn. Hãy tiếp tục khi có thể."
+                                else "Audio was interrupted. Resume when available.",
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
                         if (session.pauseRequiresRestart) {
                             val language =
                                 AppLocaleManager.wrapContext(context)

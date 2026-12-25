@@ -6,6 +6,9 @@ import android.view.MotionEvent
 object M1AndroidRegression {
     @JvmStatic
     fun main(args: Array<String>) {
+        M2Regression.run()
+        if ("audio" in args) M2AndroidAudio.run()
+        if ("database" in args) M3AndroidDatabase.run()
         val router = MotionEventRouter(TouchInputRouter(4, 100f, 20f, 60f, 100f))
         val events = mutableListOf<Triple<Int, Boolean, Long>>()
         var cancels = 0

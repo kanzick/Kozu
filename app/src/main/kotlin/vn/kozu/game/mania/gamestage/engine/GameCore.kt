@@ -2,6 +2,7 @@ package vn.kozu.game.mania.gamestage.engine
 
 import kotlin.math.max
 import kotlin.math.roundToLong
+import java.util.UUID
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.mods.GameMod
 import vn.kozu.game.mania.gamestage.mods.GameMods
@@ -22,19 +23,21 @@ class GameCore(
     val engine =
         JudgementEngine(chart, tracker, listener, HitWindows(chart.overallDifficulty, mods.rate))
     private val inputScheduler = InputScheduler(engine)
+    private val sessionId = UUID.randomUUID().toString()
 
-    val travelMs: Double = NoteScroll.travelTimeMs(settings.speed)
+    val travelMs: Double = NoteScroll.travelTimeMs(settings.speed) * mods.rate
 
     val prerollMs: Double = (max(chart.audioLeadInMs, 0) + BASE_PREROLL_MS).toDouble()
 
     private val nodeOffsetMs = settings.nodeOffsetMs.toDouble()
+    private val visualOffsetMs = settings.visualOffsetMs.toDouble()
     private val judgmentOffsetMs = settings.judgmentOffsetMs.toDouble()
 
     fun begin(withAudio: Boolean = true) = clock.start(-prerollMs, withAudio)
 
-    fun chartTimeNow(): Double = clock.now() - nodeOffsetMs
+    fun chartTimeNow(): Double = clock.now() - nodeOffsetMs - visualOffsetMs
 
-    fun chartTimeAt(nano: Long): Double = clock.timeAt(nano) - nodeOffsetMs
+    fun chartTimeAt(nano: Long): Double = clock.timeAt(nano) - nodeOffsetMs - visualOffsetMs
 
     fun judgmentTimeAt(nano: Long): Double = clock.timeAt(nano) - nodeOffsetMs - judgmentOffsetMs
 
@@ -76,6 +79,10 @@ class GameCore(
             score = (result.score * mods.scoreMultiplier).roundToLong(),
             rank = rank,
             mods = mods,
+            rawScore = result.score,
+            sessionId = sessionId,
+            chartFingerprint = chart.fingerprint,
+            keyCount = chart.keys,
         )
     }
 
