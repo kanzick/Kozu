@@ -41,8 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.SelectChip
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -94,7 +92,9 @@ import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.SearchField
+import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.sheetContentMaxHeight
@@ -414,9 +414,7 @@ fun NewsScreen(onBack: () -> Unit, container: AppContainer, modifier: Modifier =
                         ) {
                             LazyColumn(
                                 state = listState,
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .scrollMotionBlur(),
+                                modifier = Modifier.fillMaxSize().scrollMotionBlur(),
                                 contentPadding =
                                     PaddingValues(
                                         start = 16.dp,

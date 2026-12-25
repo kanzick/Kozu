@@ -82,7 +82,10 @@ internal fun QuickPicksPixel(
                 modifier =
                     Modifier.width(172.dp)
                         .graphicsLayer {
-                            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+                            val info =
+                                listState.layoutInfo.visibleItemsInfo.firstOrNull {
+                                    it.index == index
+                                }
                             val viewport = listState.layoutInfo.viewportEndOffset.toFloat()
                             if (info != null && viewport > 0f) {
                                 val center = info.offset + info.size / 2f
@@ -92,6 +95,7 @@ internal fun QuickPicksPixel(
                                 scaleY = scale
                             }
                         }
+                        .clip(RoundedCornerShape(30.dp))
                         .combinedClickable(
                             onClick = { if (active) onTogglePlayPause() else onPlay(index) },
                             onLongClick = { onMore(beatmap) },
@@ -136,7 +140,9 @@ internal fun QuickPicksPixel(
                                 Icon(
                                     if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                     contentDescription =
-                                        stringResource(if (playing) R.string.s_pause else R.string.play),
+                                        stringResource(
+                                            if (playing) R.string.pause else R.string.play,
+                                        ),
                                     modifier = Modifier.size(22.dp),
                                 )
                             }
@@ -173,7 +179,9 @@ internal fun QuickPicksSekai(
             modifier =
                 Modifier.fillMaxSize()
                     .graphicsLayer {
-                        val offset = (pagerState.currentPage - page + pagerState.currentPageOffsetFraction).absoluteValue
+                        val offset =
+                            (pagerState.currentPage - page + pagerState.currentPageOffsetFraction)
+                                .absoluteValue
                         val scale = 1f - 0.07f * offset.coerceIn(0f, 1f)
                         scaleX = scale
                         scaleY = scale
@@ -206,7 +214,8 @@ internal fun QuickPicksSekai(
                     ),
             )
             Column(
-                Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = 22.dp),
+                Modifier.align(Alignment.BottomStart)
+                    .padding(start = 22.dp, end = 22.dp, bottom = 22.dp),
             ) {
                 Text(
                     beatmap.title,

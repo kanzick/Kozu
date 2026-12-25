@@ -48,7 +48,7 @@ fun RankPicksScreen(
             trailing = {},
         )
         Text(
-            text = stringResource(R.string.picked_for_your_rank_subtitle, targetStars),
+            text = stringResource(R.string.picked_rank_subtitle, targetStars),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),

@@ -1,15 +1,11 @@
 package vn.kozu.ui.components
 
-import vn.kozu.domain.model.Beatmap
-import coil3.request.crossfade
-import coil3.request.ImageRequest
-import coil3.compose.rememberAsyncImagePainter
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -17,15 +13,25 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import vn.kozu.ui.backdrop.backdrops.layerBackdrop
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import vn.kozu.domain.model.Beatmap
 import vn.kozu.ui.backdrop.backdrops.LayerBackdrop
+import vn.kozu.ui.backdrop.backdrops.layerBackdrop
 
 private const val GLOW_DURATION_MS = 700
 
@@ -35,19 +41,18 @@ internal constructor(
     private val primary: State<Color>,
     private val tertiary: State<Color>,
     private val surface: State<Color>,
-    private val art: Painter? = null,
+    private val art: Painter?,
 ) {
     fun drawSurface(scope: DrawScope) {
-        scope.drawRect(surface.value)
-        drawGlow(scope)
+        if (art == null) {
+            scope.drawRect(surface.value)
+        } else {
+            with(scope) { with(art) { draw(size, alpha = 0.55f) } }
+        }
     }
 
     fun drawGlow(scope: DrawScope) {
         with(scope) {
-            art?.let { painter ->
-                with(painter) { draw(size, alpha = 0.5f) }
-                drawRect(surface.value.copy(alpha = 0.45f))
-            }
             val primaryColor = primary.value
             val tertiaryColor = tertiary.value
             val height = minOf(size.height, 620.dp.toPx())
@@ -71,21 +76,39 @@ internal constructor(
     }
 }
 
-val LocalBackdropArt = staticCompositionLocalOf<Painter?> { null }
-
 @Composable
 fun rememberBackdropArt(beatmap: Beatmap?): Painter? {
     if (beatmap == null) return null
     val context = LocalContext.current
     val request =
         remember(beatmap.id) {
-            ImageRequest.Builder(context).data(beatmap.thumbUrl).size(64).crossfade(400).build()
+            ImageRequest.Builder(context).data(beatmap.thumbUrl).size(512).crossfade(400).build()
         }
     return rememberAsyncImagePainter(request)
 }
 
 @Composable
-fun rememberTonalGlow(art: Painter? = LocalBackdropArt.current): TonalGlow {
+fun BackdropArtLayer(art: Painter?) {
+    if (art == null) return
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = art,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier =
+                Modifier.fillMaxSize().blur(72.dp, BlurredEdgeTreatment.Unbounded).graphicsLayer {
+                    alpha = 0.72f
+                },
+        )
+        Box(
+            Modifier.fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.12f)),
+        )
+    }
+}
+
+@Composable
+fun rememberTonalGlow(art: Painter? = null): TonalGlow {
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
     val pure = colors.surface.luminance() < 0.002f
@@ -119,11 +142,12 @@ fun rememberTonalGlow(art: Painter? = LocalBackdropArt.current): TonalGlow {
 fun Modifier.tonalBackdrop(): Modifier {
     val glow = rememberTonalGlow()
     val surface = MaterialTheme.colorScheme.surface
+    val glassActive = LocalGlassBackdrop.current != null
     val layer = LocalGlassSurfaceBackdrop.current as? LayerBackdrop
-    return background(surface)
+    return (if (glassActive) this else background(surface))
         .then(
-            if (LocalPerformanceMode.current) Modifier
+            if (LocalPerformanceMode.current || glassActive) Modifier
             else Modifier.drawBehind { glow.drawGlow(this) },
         )
-        .then(if (layer != null) Modifier.layerBackdrop(layer) else Modifier)
+        .then(if (!glassActive && layer != null) Modifier.layerBackdrop(layer) else Modifier)
 }

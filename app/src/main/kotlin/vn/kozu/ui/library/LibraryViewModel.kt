@@ -243,21 +243,17 @@ class LibraryViewModel(
                 val everything =
                     (customSongs + customLiked + customDownloads.map { it.beatmap } + customLocal)
                         .distinctBy { it.id }
-                val artists =
-                    groupTracks(everything, state.sort, state.ascending) { it.artist }
-                val mappers =
-                    groupTracks(everything, state.sort, state.ascending) { it.mapper }
-                val albums =
-                    groupTracks(everything, state.sort, state.ascending) { it.source }
-                val opened =
-                    groupKey?.let { (tab, key) ->
-                        when (tab) {
-                            LibraryTab.ARTISTS -> artists
-                            LibraryTab.MAPPERS -> mappers
-                            LibraryTab.ALBUMS -> albums
-                            else -> emptyList()
-                        }.firstOrNull { it.key == key }
-                    }
+                val artists = groupTracks(everything, state.sort, state.ascending) { it.artist }
+                val mappers = groupTracks(everything, state.sort, state.ascending) { it.mapper }
+                val albums = groupTracks(everything, state.sort, state.ascending) { it.source }
+                val opened = groupKey?.let { (tab, key) ->
+                    when (tab) {
+                        LibraryTab.ARTISTS -> artists
+                        LibraryTab.MAPPERS -> mappers
+                        LibraryTab.ALBUMS -> albums
+                        else -> emptyList()
+                    }.firstOrNull { it.key == key }
+                }
                 state.copy(
                     tabOrder = orderedTabs,
                     songs = customSongs,

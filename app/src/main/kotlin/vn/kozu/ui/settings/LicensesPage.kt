@@ -56,7 +56,7 @@ private data class DependencyLicense(
                 .filter(String::isNotBlank)
                 .distinct()
                 .joinToString(", ")
-                .ifBlank { AppStrings.get(R.string.s_license_metadata_not_provided) }
+                .ifBlank { AppStrings.get(R.string.no_license_info) }
 }
 
 private data class LicenseDetails(
@@ -76,24 +76,21 @@ private data class AttributionEntry(
 private fun attributions() =
     listOf(
         AttributionEntry(
-            name = AppStrings.get(R.string.s_kozu_source_code),
+            name = AppStrings.get(R.string.kozu_source_code_2),
             license = "GNU General Public License v3.0",
-            description =
-                AppStrings.get(R.string.the_kozu_source_code_is_licensed_under_gpl_3_0_the_f),
+            description = AppStrings.get(R.string.kozu_source_code),
             url = "https://www.gnu.org/licenses/gpl-3.0.html",
         ),
         AttributionEntry(
             name = "Google Sans",
             license = "SIL Open Font License 1.1",
-            description =
-                AppStrings.get(R.string.bundled_font_original_font_software_and_license_noti),
+            description = AppStrings.get(R.string.bundled_font_original),
             url = "https://github.com/googlefonts/googlesans",
         ),
         AttributionEntry(
             name = "Google Sans Flex",
             license = "SIL Open Font License 1.1",
-            description =
-                AppStrings.get(R.string.bundled_variable_font_original_font_software_and_lic),
+            description = AppStrings.get(R.string.bundled_variable_font),
             url = "https://github.com/googlefonts/googlesans-flex",
         ),
         AttributionEntry(
@@ -103,24 +100,21 @@ private fun attributions() =
             url = "https://github.com/alexeiva/comfortaa",
         ),
         AttributionEntry(
-            name = AppStrings.get(R.string.s_osu_api_and_assets),
-            license = AppStrings.get(R.string.s_third_party_terms_and_creator_rights),
-            description =
-                AppStrings.get(R.string.app_accesses_beatmap_metadata_covers_and_previews_f),
+            name = AppStrings.get(R.string.osu_api_assets),
+            license = AppStrings.get(R.string.third_party_terms),
+            description = AppStrings.get(R.string.app_accesses_beatmap),
             url = "https://osu.ppy.sh/docs/index.html",
         ),
         AttributionEntry(
-            name = AppStrings.get(R.string.s_community_beatmap_mirrors),
-            license = AppStrings.get(R.string.s_terms_set_by_each_operator),
-            description =
-                AppStrings.get(R.string.optional_third_party_sources_used_for_streaming_and),
+            name = AppStrings.get(R.string.community_beatmap_mirrors),
+            license = AppStrings.get(R.string.terms_set_each),
+            description = AppStrings.get(R.string.optional_third_party),
             url = "https://osu.ppy.sh/wiki/en/Community/Beatmap_mirrors",
         ),
         AttributionEntry(
             name = "GitHub Releases API",
-            license = AppStrings.get(R.string.s_github_terms_and_api_policies),
-            description =
-                AppStrings.get(R.string.used_to_check_published_kozu_releases_and_display_re),
+            license = AppStrings.get(R.string.github_terms_api),
+            description = AppStrings.get(R.string.used_check_published),
             url = "https://docs.github.com/en/rest/releases/releases",
         ),
     )
@@ -134,11 +128,14 @@ private const val PARAGRAPH_LIMIT = 1_200
 
 /** Splits a long license text into blocks so the dialog can lay them out lazily. */
 private fun licenseParagraphs(text: String): List<String> =
-    text.replace("\r\n", "\n")
+    text
+        .replace("\r\n", "\n")
         .split("\n\n")
         .map { it.trim() }
         .filter { it.isNotEmpty() }
-        .flatMap { block -> if (block.length <= PARAGRAPH_LIMIT) listOf(block) else block.chunked(PARAGRAPH_LIMIT) }
+        .flatMap { block ->
+            if (block.length <= PARAGRAPH_LIMIT) listOf(block) else block.chunked(PARAGRAPH_LIMIT)
+        }
 
 @Composable
 fun LicensesPage(onBack: () -> Unit) {
@@ -169,7 +166,7 @@ fun LicensesPage(onBack: () -> Unit) {
                                 name = library.name.ifBlank { library.uniqueId },
                                 version =
                                     library.artifactVersion?.takeIf(String::isNotBlank)
-                                        ?: AppStrings.get(R.string.s_version_not_provided),
+                                        ?: AppStrings.get(R.string.version_not_provided),
                                 licenses =
                                     library.licenses
                                         .map { license ->
@@ -211,7 +208,7 @@ fun LicensesPage(onBack: () -> Unit) {
 
     SettingsScaffold(title = stringResource(R.string.licenses), onBack = onBack) {
         SettingsSection(
-            stringResource(R.string.settings_open_source_dependencies_count, dependencies.size),
+            stringResource(R.string.open_source_dependencies, dependencies.size),
         ) {
             if (loading) {
                 custom { shape ->
@@ -223,7 +220,7 @@ fun LicensesPage(onBack: () -> Unit) {
                             CircularProgressIndicator(Modifier.width(22.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(14.dp))
                             Text(
-                                stringResource(R.string.reading_generated_dependency_licenses),
+                                stringResource(R.string.reading_generated_dependency),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -236,7 +233,7 @@ fun LicensesPage(onBack: () -> Unit) {
                 custom { shape ->
                     LicenseNote(
                         shape,
-                        AppStrings.get(R.string.s_the_generated_dependency_list_is_empty),
+                        AppStrings.get(R.string.generated_dependency_list),
                     )
                 }
             } else {
@@ -245,7 +242,7 @@ fun LicensesPage(onBack: () -> Unit) {
                         LicenseNote(
                             shape,
                             AppStrings.get(
-                                R.string.s_dependency_entries_have_missing_or_unr,
+                                R.string.dependency_entries_missing,
                                 unknownCount,
                             ),
                         )
@@ -276,20 +273,20 @@ fun LicensesPage(onBack: () -> Unit) {
                 }
             }
         }
-        SettingsSection(stringResource(R.string.settings_project_fonts_services)) {
+        SettingsSection(stringResource(R.string.project_fonts_services)) {
             attributions().forEach { entry ->
                 custom { AttributionCard(entry) { context.openLink(entry.url) } }
             }
             custom { shape ->
                 LicenseNote(
                     shape,
-                    AppStrings.get(R.string.s_full_license_notices_are_bundled_under),
+                    AppStrings.get(R.string.full_license_notices),
                 )
             }
         }
         SettingsSection(stringResource(R.string.settings_project_notice)) {
             custom { shape ->
-                LicenseNote(shape, AppStrings.get(R.string.s_kozu_is_an_unofficial_fan_project_and))
+                LicenseNote(shape, AppStrings.get(R.string.kozu_unofficial_fan))
             }
         }
     }
@@ -318,7 +315,7 @@ fun LicensesPage(onBack: () -> Unit) {
                         item {
                             Text(
                                 stringResource(
-                                    R.string.no_license_information_was_provided_by_the_dependenc,
+                                    R.string.no_license_information,
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
@@ -337,12 +334,14 @@ fun LicensesPage(onBack: () -> Unit) {
                         }
                         val paragraphs = bodies[index]
                         if (paragraphs != null) {
-                            items(paragraphs) { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            items(paragraphs) {
+                                Text(it, style = MaterialTheme.typography.bodySmall)
+                            }
                         } else {
                             item {
                                 Text(
                                     stringResource(
-                                        R.string.full_license_text_was_not_included_in_the_generated,
+                                        R.string.full_license_text,
                                     ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -371,7 +370,7 @@ fun LicensesPage(onBack: () -> Unit) {
 @Composable
 private fun DependencyCard(entry: DependencyLicense, onClick: () -> Unit) {
     val missing =
-        entry.licenseLabel == AppStrings.get(R.string.s_license_metadata_not_provided) ||
+        entry.licenseLabel == AppStrings.get(R.string.no_license_info) ||
             entry.licenseLabel.contains("NOASSERTION", true)
     PrefItem(
         title = entry.name,

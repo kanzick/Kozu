@@ -60,11 +60,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -100,16 +100,20 @@ import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import vn.kozu.R
-import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassContentColor
+import vn.kozu.ui.components.glassSurface
+import vn.kozu.ui.components.headerTitleStyle
+import vn.kozu.ui.components.isGlassActive
+import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.ui.theme.Motion
 
@@ -270,6 +274,7 @@ internal fun HubScaffold(
                 ) {
                     Text(
                         text = title,
+                        style = if (compact) headerTitleStyle() else LocalTextStyle.current,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -584,9 +589,15 @@ internal fun HubListItem(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = HubDimens.ItemMinHeight)
+                .then(
+                    if (isGlassActive()) Modifier.glassSurface(groupShape(index, count))
+                    else Modifier,
+                )
                 .bringIntoViewRequester(bring),
         shape = groupShape(index, count),
-        color = lerp(colors.surfaceContainerLow, colors.primaryContainer, flash),
+        color =
+            if (isGlassActive()) Color.Transparent
+            else lerp(colors.surfaceContainerLow, colors.primaryContainer, flash),
         interactionSource = interaction,
     ) {
         Row(
@@ -769,9 +780,15 @@ internal fun HubMiniProfileItem(
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = HubDimens.ItemMinHeight),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = HubDimens.ItemMinHeight)
+                .then(
+                    if (isGlassActive()) Modifier.glassSurface(groupShape(0, 1)) else Modifier,
+                ),
         shape = groupShape(0, 1),
-        color = colors.surfaceContainerLow,
+        color = if (isGlassActive()) Color.Transparent else colors.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = HubDimens.ScreenPadding, vertical = 12.dp),

@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -68,6 +67,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import vn.kozu.R
+import vn.kozu.ui.components.Surface
 import vn.kozu.util.AppStrings
 
 private sealed interface NewsBlock {
@@ -391,7 +391,7 @@ private fun NewsVideoPlayer(
                 override fun onPlayerError(error: PlaybackException) {
                     playbackError =
                         error.errorCodeName.ifBlank {
-                            error.message ?: AppStrings.get(R.string.s_playback_failed)
+                            error.message ?: AppStrings.get(R.string.playback_failed)
                         }
                     activePlayer.pause()
                 }

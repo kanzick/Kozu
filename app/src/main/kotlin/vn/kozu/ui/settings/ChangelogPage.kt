@@ -15,7 +15,6 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +34,7 @@ import vn.kozu.R
 import vn.kozu.data.update.ReleaseEntry
 import vn.kozu.data.update.ReleasesResult
 import vn.kozu.ui.components.Loading
+import vn.kozu.ui.components.Surface
 
 @Composable
 fun ChangelogPage(viewModel: SettingsViewModel, onBack: () -> Unit) {

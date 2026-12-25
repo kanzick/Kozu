@@ -70,8 +70,7 @@ enum class SliderStyle(
     EXPRESSIVE("expressive", R.string.slider_style_expressive),
     WAVY("wavy", R.string.slider_style_wavy),
     CLASSIC("classic", R.string.slider_style_classic),
-    FLAT("flat", R.string.slider_style_flat),
-    LINE("line", R.string.slider_style_line);
+    FLAT("flat", R.string.slider_style_flat);
 
     override val label: String
         get() = AppStrings.get(labelRes)
@@ -79,9 +78,10 @@ enum class SliderStyle(
     companion object {
         fun fromKey(key: String?): SliderStyle =
             when (key) {
-                "thin" -> LINE
+                "thin",
+                "line" -> CLASSIC
 
-                else -> entries.byKey(key, EXPRESSIVE)
+                else -> entries.byKey(key, WAVY)
             }
     }
 }
@@ -125,8 +125,8 @@ enum class PlayerLayoutStyle(
 ) : KeyedOption {
     CLASSIC(
         "classic",
-        R.string.player_layout_style_classic,
-        R.string.player_layout_style_classic_desc,
+        R.string.player_layout_style,
+        R.string.player_layout_style_desc,
     ),
     MODERN("modern", R.string.player_layout_style_modern, R.string.player_layout_style_modern_desc),
     MINIMAL(
@@ -157,8 +157,8 @@ enum class PlayerLayoutStyle(
     ),
     MATERIAL_EXTENDED(
         "material_extended",
-        R.string.player_layout_style_material_extended,
-        R.string.player_layout_style_material_extended_desc,
+        R.string.player_layout_style_material,
+        R.string.player_layout_style_material_desc,
     ),
     EDITORIAL(
         "editorial",
@@ -185,7 +185,7 @@ enum class PlayerLayoutStyle(
             when (key) {
                 "balanced" -> CLASSIC
                 "compact" -> LITTLE
-                else -> entries.byKey(key, CLASSIC)
+                else -> entries.byKey(key, KINETIC)
             }
     }
 }
@@ -194,12 +194,12 @@ data class AppearancePrefs(
     val density: UiDensity = UiDensity.COMFORTABLE,
     val artworkShape: ArtworkShape = ArtworkShape.DEFAULT,
     val iconStyle: IconStyle = IconStyle.ROUNDED,
-    val sliderStyle: SliderStyle = SliderStyle.EXPRESSIVE,
+    val sliderStyle: SliderStyle = SliderStyle.WAVY,
     val miniShowControls: Boolean = true,
     val miniShowArtist: Boolean = true,
     val miniSpinArtwork: Boolean = true,
     val miniSwipeToSkip: Boolean = true,
-    val playerLayoutStyle: PlayerLayoutStyle = PlayerLayoutStyle.CLASSIC,
+    val playerLayoutStyle: PlayerLayoutStyle = PlayerLayoutStyle.KINETIC,
     val playerArtShape: ArtworkShape = ArtworkShape.DEFAULT,
     val transportShape: TransportShape = TransportShape.PILL,
     val showToggleRow: Boolean = true,

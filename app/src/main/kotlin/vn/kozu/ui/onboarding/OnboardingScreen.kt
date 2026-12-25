@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -36,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,7 +65,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,6 +109,7 @@ import vn.kozu.domain.model.AppLanguage
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.rememberSheetState
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppLocaleManager
@@ -543,7 +543,7 @@ private fun PermissionsStep(container: AppContainer, onNext: () -> Unit) {
             SetupCard {
                 PermissionRow(
                     modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.s_notifications),
+                    title = stringResource(R.string.notifications),
                     icon = Icons.Rounded.Notifications,
                     checked = notificationsEnabled,
                     compactScale = sizeScale,
@@ -759,7 +759,7 @@ private fun CommunityStep(onFinish: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp * sizeScale))
             SetupActionButton(
-                text = stringResource(R.string.setup_btn_start_listening),
+                text = stringResource(R.string.setup_btn_start),
                 onClick = onFinish,
             )
             Spacer(Modifier.height(12.dp * sizeScale))

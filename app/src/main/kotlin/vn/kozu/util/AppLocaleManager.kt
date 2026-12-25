@@ -50,7 +50,8 @@ object AppLocaleManager {
         val appContext = context.applicationContext
         val normalized = AppLanguage.normalize(languageTag)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val manager = appContext.getSystemService(android.app.LocaleManager::class.java) ?: return
+            val manager =
+                appContext.getSystemService(android.app.LocaleManager::class.java) ?: return
             manager.applicationLocales =
                 if (normalized.isBlank()) {
                     LocaleList.getEmptyLocaleList()

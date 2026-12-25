@@ -40,6 +40,9 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
 
     val cornerRadiiBuffer = FloatArray(4)
 
+    var contentScale: Float = 1f
+        private set
+
     private val runtimeShaderCache = RuntimeShaderCacheImpl()
 
     override fun obtainRuntimeShader(key: String, string: String): RuntimeShader {
@@ -56,12 +59,14 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
         val newLayoutDirection = scope.layoutDirection
 
         val changed =
-            newDensity != density ||
+            contentScale != this.contentScale ||
+                newDensity != density ||
                 newFontScale != fontScale ||
                 newSize != size ||
                 newLayoutDirection != layoutDirection
 
         if (changed) {
+            this.contentScale = contentScale
             density = newDensity
             fontScale = newFontScale
             size = newSize
@@ -84,6 +89,7 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
         layoutDirection = LayoutDirection.Ltr
         padding = 0f
         renderEffect = null
+        contentScale = 1f
         runtimeShaderCache.clear()
     }
 }

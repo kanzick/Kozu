@@ -40,7 +40,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -94,6 +93,7 @@ import vn.kozu.ui.components.MultiChoiceChips
 import vn.kozu.ui.components.SearchField
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SingleChoiceChips
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.formatStarRating
 import vn.kozu.ui.components.headerIndicatorColor
 import vn.kozu.ui.components.toggled
@@ -187,7 +187,7 @@ internal fun LazerLibrarySheet(
                 throw e
             } catch (e: Throwable) {
                 source?.close()
-                Log.e("LazerLibrary", "Failed to read osu!lazer library", e)
+                Log.e("LazerLibrary", "Failed to read library", e)
                 error = accessMessage(context, e)
                 stage = LibraryStage.Sources
             }
@@ -822,7 +822,7 @@ private fun LazerFilterSheet(
 private fun lazerStatusFilterText(filter: LazerStatusFilter): String =
     AppStrings.get(
         when (filter) {
-            LazerStatusFilter.HAS_LEADERBOARD -> R.string.lazer_status_has_leaderboard
+            LazerStatusFilter.HAS_LEADERBOARD -> R.string.lazer_status_leaderboard
             LazerStatusFilter.RANKED -> R.string.lazer_status_ranked
             LazerStatusFilter.QUALIFIED -> R.string.lazer_status_qualified
             LazerStatusFilter.LOVED -> R.string.lazer_status_loved
@@ -873,7 +873,7 @@ private fun accessMessage(context: Context, error: Throwable): String =
     if (error is LazerAccessException) {
         when (error.problem) {
             LazerAccessProblem.SHIZUKU_MISSING -> {
-                context.getString(R.string.lazer_err_shizuku_missing)
+                context.getString(R.string.lazer_err_shizuku)
             }
 
             LazerAccessProblem.SHIZUKU_STOPPED -> {

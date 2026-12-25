@@ -1,14 +1,5 @@
 package vn.kozu.ui.navigation
 
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -19,14 +10,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,27 +38,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import vn.kozu.domain.model.NavigationStyle
 import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
-import vn.kozu.ui.components.glassEdge
 import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.liquidGlass
@@ -122,7 +120,7 @@ private fun DockNavBar(
             modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -181,7 +179,10 @@ private fun DockItem(
         animateFloatAsState(
             targetValue = if (isSelected) 1.1f else 1f,
             animationSpec =
-                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
             label = "dockIconScale",
         )
     val title = stringResource(tab.titleRes)
@@ -199,7 +200,10 @@ private fun DockItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(modifier = Modifier.size(width = 64.dp, height = 32.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size(width = 64.dp, height = 32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             DockSelectionIndicator(isSelected, glass, indicator)
             Box(
                 modifier =
@@ -253,8 +257,7 @@ private fun DockSelectionIndicator(isSelected: Boolean, glass: Boolean, indicato
         Box(
             Modifier.fillMaxSize()
                 .padding(horizontal = 4.dp)
-                .background(indicator, RoundedCornerShape(16.dp))
-                .then(if (glass) Modifier.glassEdge(RoundedCornerShape(16.dp)) else Modifier),
+                .background(indicator, RoundedCornerShape(16.dp)),
         )
     }
 }
@@ -386,26 +389,24 @@ private fun PillNavBar(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        key(barShape) {
-            Surface(
-                modifier = Modifier.weight(1f).height(barHeight).liquidGlass(barShape),
-                shape = barShape,
-                color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        Surface(
+            modifier = Modifier.weight(1f).height(barHeight).liquidGlass(barShape),
+            shape = barShape,
+            color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tabs.forEach { tab ->
-                        PillItem(
-                            tab = tab,
-                            isSelected = selected == tab,
-                            compact = compact,
-                            itemHeight = barHeight - 18.dp,
-                            shape = itemShape,
-                            onClick = { onSelect(tab) },
-                        )
-                    }
+                tabs.forEach { tab ->
+                    PillItem(
+                        tab = tab,
+                        isSelected = selected == tab,
+                        compact = compact,
+                        itemHeight = barHeight - 18.dp,
+                        shape = itemShape,
+                        onClick = { onSelect(tab) },
+                    )
                 }
             }
         }
@@ -458,7 +459,6 @@ private fun RowScope.PillItem(
                 .bounceClick(pressedScale = 0.95f, onClick = onClick)
                 .clip(shape)
                 .background(container)
-                .then(if (isSelected) Modifier.glassEdge(shape) else Modifier)
                 .semantics(mergeDescendants = true) {
                     role = Role.Tab
                     this.selected = isSelected

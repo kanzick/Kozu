@@ -81,7 +81,7 @@ internal fun GroupPane(
         RefreshableEmptyState(
             icon = groupIcon(tab),
             title = stringResource(R.string.library_group_empty_title),
-            message = stringResource(R.string.library_group_empty_message),
+            message = stringResource(R.string.library_group_empty),
             shape = Cookies.Soft9,
             modifier = Modifier.padding(top = 32.dp),
         )
@@ -135,7 +135,8 @@ private fun GroupRow(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 10.dp),
+            modifier =
+                Modifier.padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BeatmapArt(

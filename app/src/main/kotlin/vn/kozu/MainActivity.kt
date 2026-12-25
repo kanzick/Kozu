@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
                 }
                     ?: vn.kozu.domain.model.Beatmap(
                         id = id,
-                        title = AppStrings.get(R.string.s_beatmap, id),
+                        title = AppStrings.get(R.string.beatmap, id),
                         artist = "",
                     )
             container.playback.playQueue(listOf(beatmap), 0)
