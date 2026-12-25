@@ -1,5 +1,11 @@
 package vn.kozu.ui.settings
 
+import android.accounts.AccountManager
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.IntentSender
+import android.widget.Toast
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -43,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -86,7 +93,6 @@ import vn.kozu.ui.components.ActionSheet
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
-import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 
@@ -331,32 +337,71 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             }
         }
 
+    var pendingDriveAccount by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun driveFailed(message: String) {
+        outcome = BackupOutcome(false, message)
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    }
+
+    fun saveDrive(auth: DriveAuth.Granted) {
+        val account =
+            auth.email ?: pendingDriveAccount ?: AppStrings.get(R.string.drive_connected)
+        viewModel.save { setDriveAccount(account) }
+        outcome = null
+        driveTick++
+    }
+
     val consentLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             result ->
             scope.launch {
-                when (val auth = drive.complete(result.data)) {
-                    is DriveAuth.Granted -> {
-                        viewModel.save {
-                            setDriveAccount(auth.email ?: AppStrings.get(R.string.drive_connected))
-                        }
-                        driveTick++
-                    }
-
-                    is DriveAuth.Failed -> outcome = BackupOutcome(false, auth.message)
-
+                when (val auth = drive.complete(result.data, pendingDriveAccount)) {
+                    is DriveAuth.Granted -> saveDrive(auth)
+                    is DriveAuth.Failed -> driveFailed(auth.message)
                     is DriveAuth.NeedsConsent -> Unit
                 }
             }
         }
 
+    fun requestConsent(auth: DriveAuth.NeedsConsent) {
+        try {
+            consentLauncher.launch(IntentSenderRequest.Builder(auth.intent.intentSender).build())
+        } catch (e: IntentSender.SendIntentException) {
+            driveFailed(e.message ?: AppStrings.get(R.string.drive_auth_failed))
+        }
+    }
+
+    val accountLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            result ->
+            val account = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+            if (result.resultCode == Activity.RESULT_OK && !account.isNullOrBlank()) {
+                pendingDriveAccount = account
+                scope.launch {
+                    when (val auth = drive.authorize(account)) {
+                        is DriveAuth.Granted -> saveDrive(auth)
+                        is DriveAuth.NeedsConsent -> requestConsent(auth)
+                        is DriveAuth.Failed -> driveFailed(auth.message)
+                    }
+                }
+            }
+        }
+
+    fun pickDriveAccount() {
+        try {
+            accountLauncher.launch(drive.accountPicker())
+        } catch (e: ActivityNotFoundException) {
+            driveFailed(e.message ?: AppStrings.get(R.string.drive_auth_failed))
+        }
+    }
+
     suspend fun driveToken(): String? =
-        when (val auth = drive.authorize()) {
+        when (val auth = drive.authorize(settings.driveAccount)) {
             is DriveAuth.Granted -> auth.token
             is DriveAuth.NeedsConsent -> {
-                consentLauncher.launch(
-                    IntentSenderRequest.Builder(auth.intent.intentSender).build(),
-                )
+                pendingDriveAccount = settings.driveAccount.takeIf { '@' in it }
+                requestConsent(auth)
                 null
             }
 
@@ -370,7 +415,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         driveLoaded = false
         driveInfo = null
         if (settings.driveAccount.isNotBlank()) {
-            val auth = drive.authorize()
+            val auth = drive.authorize(settings.driveAccount)
             if (auth is DriveAuth.Granted) {
                 driveInfo = runCatching { drive.latest(auth.token) }.getOrNull()
             }
@@ -592,27 +637,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     if (driveConnected) {
                         sheet = BackupSheet.DRIVE_ACCOUNT
                     } else {
-                        scope.launch {
-                            val auth = drive.authorize()
-                            when (auth) {
-                                is DriveAuth.Granted -> {
-                                    viewModel.save {
-                                        setDriveAccount(
-                                            auth.email ?: AppStrings.get(R.string.drive_connected),
-                                        )
-                                    }
-                                }
-
-                                is DriveAuth.NeedsConsent -> {
-                                    consentLauncher.launch(
-                                        IntentSenderRequest.Builder(auth.intent.intentSender)
-                                            .build(),
-                                    )
-                                }
-
-                                is DriveAuth.Failed -> outcome = BackupOutcome(false, auth.message)
-                            }
-                        }
+                        pickDriveAccount()
                     }
                 },
                 modifier = Modifier.hubReveal(reveal, "drive_account", 7),
@@ -832,19 +857,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         SheetItem(
                             label = stringResource(R.string.drive_switch_account),
                             icon = Icons.Rounded.AccountCircle,
-                            onClick = {
-                                scope.launch {
-                                    val auth = drive.authorize()
-                                    if (auth is DriveAuth.NeedsConsent) {
-                                        consentLauncher.launch(
-                                            IntentSenderRequest.Builder(auth.intent.intentSender)
-                                                .build(),
-                                        )
-                                    } else if (auth is DriveAuth.Failed) {
-                                        outcome = BackupOutcome(false, auth.message)
-                                    }
-                                }
-                            },
+                            onClick = { pickDriveAccount() },
                         ),
                         SheetItem(
                             label = stringResource(R.string.drive_disconnect),

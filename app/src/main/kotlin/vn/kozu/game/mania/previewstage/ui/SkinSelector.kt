@@ -1,5 +1,17 @@
 package vn.kozu.game.mania.previewstage.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,8 +34,7 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.game.mania.skin.SkinRecord
 import vn.kozu.game.mania.skin.SkinStore
-import vn.kozu.ui.components.ActionSheet
-import vn.kozu.ui.components.SheetItem
+import vn.kozu.ui.settings.OptionSheet
 
 @Composable
 internal fun SkinSelector(store: SkinStore) {
@@ -119,37 +130,34 @@ internal fun SkinSelector(store: SkinStore) {
         onClick = { expanded = true },
     )
     if (expanded) {
-        ActionSheet(
+        OptionSheet(
             title = skinTitle,
-            actions =
-                buildList {
-                    add(
-                        SheetItem(
-                            label = defaultName,
-                            selected = selected == null,
-                            onClick = { select(null) },
-                        ),
-                    )
-                    skins.forEach { skin ->
-                        add(
-                            SheetItem(
-                                label = skin.name,
-                                selected = selected == skin.id,
-                                onClick = { select(skin.id) },
-                            ),
+            options = listOf<SkinRecord?>(null) + skins,
+            selected = skins.firstOrNull { it.id == selected },
+            label = { it?.name ?: defaultName },
+            onSelect = { select(it?.id) },
+            onDismiss = { expanded = false },
+            footer = {
+                Column(Modifier.fillMaxWidth()) {
+                    error?.let {
+                        Text(
+                            stringResource(R.string.game_skin_error, it),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(bottom = 8.dp),
                         )
                     }
-                    add(
-                        SheetItem(
-                            label = stringResource(R.string.game_skin_import),
-                            icon = Icons.Rounded.Upload,
-                            supporting =
-                                error?.let { stringResource(R.string.game_skin_error, it) },
-                            onClick = { picker.launch(arrayOf("*/*")) },
-                        ),
-                    )
-                },
-            onDismiss = { expanded = false },
+                    FilledTonalButton(
+                        onClick = { picker.launch(arrayOf("*/*")) },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                    ) {
+                        Icon(Icons.Rounded.Upload, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.game_skin_import))
+                    }
+                }
+            },
         )
     }
 }

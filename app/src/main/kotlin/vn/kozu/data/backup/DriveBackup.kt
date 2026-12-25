@@ -1,12 +1,15 @@
 package vn.kozu.data.backup
 
-import android.app.PendingIntent
-import android.content.Context
+import android.accounts.Account
+import com.google.android.gms.common.AccountPicker
+import com.google.android.gms.auth.api.identity.AuthorizationResult
 import android.content.Intent
-import com.google.android.gms.auth.api.identity.AuthorizationRequest
-import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
+import android.app.PendingIntent
+import android.content.Context
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import java.io.File
 import java.io.IOException
@@ -45,24 +48,35 @@ sealed interface DriveAuth {
 class DriveBackup(context: Context, private val client: OkHttpClient) {
     private val appContext = context.applicationContext
 
-    suspend fun authorize(): DriveAuth {
+    fun accountPicker(): Intent =
+        AccountPicker.newChooseAccountIntent(
+            AccountPicker.AccountChooserOptions.Builder()
+                .setAllowableAccountsTypes(listOf(ACCOUNT_TYPE))
+                .setAlwaysShowAccountPicker(true)
+                .build(),
+        )
+
+    suspend fun authorize(account: String? = null): DriveAuth {
+        val request =
+            AuthorizationRequest.builder()
+                .setRequestedScopes(listOf(Scope(SCOPE_APPDATA)))
+                .apply {
+                    if (account != null && '@' in account) {
+                        setAccount(Account(account, ACCOUNT_TYPE))
+                    }
+                }
+                .build()
         val outcome =
             suspendCancellableCoroutine<DriveAuth> { continuation ->
-                val request =
-                    AuthorizationRequest.builder()
-                        .setRequestedScopes(listOf(Scope(SCOPE_APPDATA)))
-                        .build()
                 Identity.getAuthorizationClient(appContext)
                     .authorize(request)
                     .addOnSuccessListener { result ->
                         val pending = result.pendingIntent
-                        val token = result.accessToken
                         val outcome =
-                            when {
-                                result.hasResolution() && pending != null ->
-                                    DriveAuth.NeedsConsent(pending)
-                                !token.isNullOrBlank() -> DriveAuth.Granted(token, null)
-                                else -> DriveAuth.Failed(AppStrings.get(R.string.drive_auth_failed))
+                            if (result.hasResolution() && pending != null) {
+                                DriveAuth.NeedsConsent(pending)
+                            } else {
+                                granted(result, account)
                             }
                         if (continuation.isActive) continuation.resume(outcome)
                     }
@@ -71,26 +85,33 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
                         if (continuation.isActive) continuation.resume(DriveAuth.Failed(message))
                     }
             }
-        return if (outcome is DriveAuth.Granted) {
-            outcome.copy(email = accountEmail(outcome.token))
+        return withEmail(outcome)
+    }
+
+    suspend fun complete(data: Intent?, account: String?): DriveAuth =
+        try {
+            val result =
+                Identity.getAuthorizationClient(appContext)
+                    .getAuthorizationResultFromIntent(data)
+            withEmail(granted(result, account))
+        } catch (e: ApiException) {
+            DriveAuth.Failed(describe(e))
+        }
+
+    private fun granted(result: AuthorizationResult, account: String?): DriveAuth {
+        val token = result.accessToken
+        return if (token.isNullOrBlank() || SCOPE_APPDATA !in result.grantedScopes) {
+            DriveAuth.Failed(AppStrings.get(R.string.drive_auth_failed))
         } else {
-            outcome
+            DriveAuth.Granted(token, account?.takeIf { '@' in it })
         }
     }
 
-    suspend fun complete(data: Intent?): DriveAuth =
-        try {
-            val token =
-                Identity.getAuthorizationClient(appContext)
-                    .getAuthorizationResultFromIntent(data)
-                    .accessToken
-            if (token.isNullOrBlank()) {
-                DriveAuth.Failed(AppStrings.get(R.string.drive_auth_failed))
-            } else {
-                DriveAuth.Granted(token, accountEmail(token))
-            }
-        } catch (e: ApiException) {
-            DriveAuth.Failed(describe(e))
+    private suspend fun withEmail(auth: DriveAuth): DriveAuth =
+        if (auth is DriveAuth.Granted && auth.email == null) {
+            auth.copy(email = accountEmail(auth.token))
+        } else {
+            auth
         }
 
     private fun describe(error: Throwable): String {
@@ -106,15 +127,15 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
     private suspend fun accountEmail(token: String): String? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val body =
-                    execute(
-                        Request.Builder()
-                            .url("$ABOUT_URL?fields=user(emailAddress)")
-                            .header("Authorization", "Bearer $token")
-                            .build(),
-                    )
-                JSONObject(body).optJSONObject("user")?.optString("emailAddress")
-            }
+                    val body =
+                        execute(
+                            Request.Builder()
+                                .url("$ABOUT_URL?fields=user(emailAddress)")
+                                .header("Authorization", "Bearer $token")
+                                .build(),
+                        )
+                    JSONObject(body).optJSONObject("user")?.optString("emailAddress")
+                }
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
         }
@@ -226,6 +247,7 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
 
     companion object {
         const val FILE_PREFIX = "kozu-backup"
+        private const val ACCOUNT_TYPE = "com.google"
         private const val SCOPE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
         private const val FILES_URL = "https://www.googleapis.com/drive/v3/files"
         private const val ABOUT_URL = "https://www.googleapis.com/drive/v3/about"
