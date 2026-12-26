@@ -6,7 +6,6 @@
 
 package vn.kozu.ui.settings
 
-import vn.kozu.game.mania.previewstage.PreviewStageModule
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -73,6 +72,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.storage.StorageOption
+import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings

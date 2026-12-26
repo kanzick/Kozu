@@ -1,6 +1,5 @@
 package vn.kozu.ui.home
 
-import vn.kozu.data.repository.DailyChallenge
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,6 +22,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import vn.kozu.data.repository.DailyChallenge
 import vn.kozu.data.repository.DiscoverState
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
@@ -100,12 +100,14 @@ class HomeViewModel(
 
                 val topTrack = history.mostPlayed.firstOrNull()
                 val similar =
-                    topTrack?.let { top ->
-                        (discover.mix + discover.trending + discover.newReleases)
-                            .filter { it.artist == top.artist && it.id != top.id }
-                            .distinctBy { it.id }
-                            .take(HOME_ROW_SIZE)
-                    }.orEmpty()
+                    topTrack
+                        ?.let { top ->
+                            (discover.mix + discover.trending + discover.newReleases)
+                                .filter { it.artist == top.artist && it.id != top.id }
+                                .distinctBy { it.id }
+                                .take(HOME_ROW_SIZE)
+                        }
+                        .orEmpty()
 
                 HomeUiState(
                     daily = discover.daily,
@@ -165,11 +167,13 @@ class HomeViewModel(
                 !it.isLoading && System.currentTimeMillis() - it.loadedAt > STALE_AFTER_MS
             }
         if (stale) discover.refresh()
-        val _ = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
-            discover.state.first { !it.isLoading && !it.isRefreshing }
-        }
+        val _ =
+            withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+                discover.state.first { !it.isLoading && !it.isRefreshing }
+            }
         if (stale) {
-            val _ = withTimeoutOrNull(RESHUFFLE_WAIT_MS) { quickPickSeed.first { it != seedBefore } }
+            val _ =
+                withTimeoutOrNull(RESHUFFLE_WAIT_MS) { quickPickSeed.first { it != seedBefore } }
         }
 
         val source = container.settings.settings.first().quickPicksSource

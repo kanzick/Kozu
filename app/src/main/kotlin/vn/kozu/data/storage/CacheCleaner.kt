@@ -1,8 +1,5 @@
 package vn.kozu.data.storage
 
-import vn.kozu.game.mania.previewstage.PreviewStageModule
-import vn.kozu.game.mania.previewstage.storage.GameMapPruner
-import vn.kozu.game.mania.previewstage.storage.ModulePaths
 import android.content.Context
 import android.util.Log
 import java.io.File
@@ -12,6 +9,9 @@ import kotlinx.coroutines.withContext
 import vn.kozu.data.local.DownloadsStore
 import vn.kozu.data.local.SettingsStore
 import vn.kozu.data.mirror.StreamResolver
+import vn.kozu.game.mania.previewstage.PreviewStageModule
+import vn.kozu.game.mania.previewstage.storage.GameMapPruner
+import vn.kozu.game.mania.previewstage.storage.ModulePaths
 import vn.kozu.player.PlaybackService
 
 class CacheCleaner(
@@ -51,11 +51,13 @@ class CacheCleaner(
                 }
                 .forEach(::deleteIfPresent)
             children(File(root, "downloads")) {
-                it.isFile && it.lastModified() < partCutoff
-            }.forEach(::deleteIfPresent)
+                    it.isFile && it.lastModified() < partCutoff
+                }
+                .forEach(::deleteIfPresent)
             children(File(root, "lazer-realm")) {
-                it.lastModified() < partCutoff
-            }.forEach(::deleteRecursivelyIfPresent)
+                    it.lastModified() < partCutoff
+                }
+                .forEach(::deleteRecursivelyIfPresent)
             purgeAbandonedDownloadStaging(System.currentTimeMillis() - STAGING_MAX_AGE_MS)
             trimDirectory(File(root, "local-art"), LOCAL_ART_LIMIT_BYTES)
             pruneGameMaps(partCutoff)
@@ -81,9 +83,7 @@ class CacheCleaner(
         }
         entries
             .filter {
-                it.isDirectory &&
-                    STAGING_DIRECTORY.matches(it.name) &&
-                    it.lastModified() < cutoff
+                it.isDirectory && STAGING_DIRECTORY.matches(it.name) && it.lastModified() < cutoff
             }
             .forEach(::deleteRecursivelyIfPresent)
     }

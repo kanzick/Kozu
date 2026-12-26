@@ -18,9 +18,9 @@ object GameMapPruner {
         for (chart in charts) {
             val name =
                 runCatching {
-                        require(chart.length() <= MAX_CHART_BYTES)
-                        OsuParser.parse(chart.readText(Charsets.UTF_8)).backgroundFilename
-                    }
+                    require(chart.length() <= MAX_CHART_BYTES)
+                    OsuParser.parse(chart.readText(Charsets.UTF_8)).backgroundFilename
+                }
                     .onFailure { readable = false }
                     .getOrNull()
                     ?.takeIf { it.isNotBlank() } ?: continue

@@ -1,15 +1,5 @@
 package vn.kozu.ui.components
 
-import coil3.request.transformations
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.translate
-import vn.kozu.domain.model.Beatmap
-import coil3.request.crossfade
-import coil3.request.ImageRequest
-import coil3.compose.rememberAsyncImagePainter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -25,13 +15,23 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import coil3.request.transformations
+import vn.kozu.domain.model.Beatmap
 
 private const val GLOW_DURATION_MS = 700
 
@@ -103,8 +103,7 @@ fun rememberBackdropArt(beatmap: Beatmap?, sizePx: Int, blurRadius: Int): Painte
                 .data(beatmap.thumbUrl)
                 .size(sizePx)
                 .transformations(
-                    if (blurRadius > 0) listOf(BoxBlurTransformation(blurRadius))
-                    else emptyList(),
+                    if (blurRadius > 0) listOf(BoxBlurTransformation(blurRadius)) else emptyList(),
                 )
                 .crossfade(400)
                 .build()
@@ -168,9 +167,8 @@ fun Modifier.tonalBackdrop(): Modifier {
     val glow = rememberTonalGlow()
     val surface = MaterialTheme.colorScheme.surface
     val glassActive = LocalGlassBackdrop.current != null
-    return (if (glassActive) this else background(surface))
-        .then(
-            if (LocalPerformanceMode.current || glassActive) Modifier
-            else Modifier.drawBehind { glow.drawGlow(this) },
-        )
+    return (if (glassActive) this else background(surface)).then(
+        if (LocalPerformanceMode.current || glassActive) Modifier
+        else Modifier.drawBehind { glow.drawGlow(this) },
+    )
 }

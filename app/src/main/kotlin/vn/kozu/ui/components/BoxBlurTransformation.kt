@@ -48,10 +48,7 @@ internal fun boxPass(
         }
         for (column in 0 until width) {
             target[column * height + row] =
-                (0xFF shl 24) or
-                    (red / window shl 16) or
-                    (green / window shl 8) or
-                    (blue / window)
+                (0xFF shl 24) or (red / window shl 16) or (green / window shl 8) or (blue / window)
             val added = source[start + (column + radius + 1).coerceAtMost(width - 1)]
             val removed = source[start + (column - radius).coerceAtLeast(0)]
             red += (added shr 16 and 0xFF) - (removed shr 16 and 0xFF)

@@ -1,7 +1,5 @@
 package vn.kozu.ui.settings
 
-import vn.kozu.ui.components.LabelChip
-import androidx.compose.ui.res.painterResource
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -48,7 +46,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,7 +81,9 @@ import vn.kozu.data.update.Contributor
 import vn.kozu.data.update.UpdateChecker
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.InlineLoading
+import vn.kozu.ui.components.LabelChip
 import vn.kozu.ui.components.LocalPerformanceMode
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.onboarding.LocalReplayOnboarding
 import vn.kozu.ui.theme.MorphShape
@@ -96,7 +96,6 @@ private const val CONTRIBUTORS_URL = "https://github.com/kanzick/Kozu/graphs/con
 private const val OSU_URL = "https://osu.ppy.sh"
 private const val LEAD_LOGIN = "kanzick"
 
-// Contact links shown on the lead developer card. Edit these two lines to change them.
 private const val LEAD_GITHUB_URL = "https://github.com/kanzick"
 private const val LEAD_DISCORD_URL = "https://discord.com/users/1134460613192601610"
 private const val CONTRIBUTORS_SHOWN = 12

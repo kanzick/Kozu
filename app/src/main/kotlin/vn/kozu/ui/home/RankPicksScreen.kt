@@ -1,6 +1,5 @@
 package vn.kozu.ui.home
 
-import vn.kozu.ui.components.AutoRefreshBox
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.CenteredHeader
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
@@ -26,7 +26,6 @@ import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.tonalBackdrop
 
-/** Every beatmap picked for the player's rank, opened from the arrow on the home section. */
 @Composable
 fun RankPicksScreen(
     picks: List<Beatmap>,
@@ -66,7 +65,8 @@ fun RankPicksScreen(
                         bottom = LocalOverlayBottomInset.current + 24.dp,
                     ),
             ) {
-                itemsIndexed(picks, key = { _, beatmap -> "pick-${beatmap.id}" }) { index, beatmap ->
+                itemsIndexed(picks, key = { _, beatmap -> "pick-${beatmap.id}" }) { index, beatmap
+                    ->
                     TrackRow(
                         beatmap = beatmap,
                         shape = segmentedShape(index, picks.size),

@@ -35,7 +35,8 @@ internal fun CrashReportPrompt() {
                 Text(
                     text,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                    modifier =
+                        Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = {
