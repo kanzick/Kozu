@@ -516,7 +516,7 @@ fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: 
     Box(
         modifier =
             Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
-                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), CircleShape)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Row(
@@ -543,7 +543,7 @@ fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: 
                     text = value,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
