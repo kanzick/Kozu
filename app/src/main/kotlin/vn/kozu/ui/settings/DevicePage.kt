@@ -1,20 +1,14 @@
 package vn.kozu.ui.settings
 
+import vn.kozu.ui.components.LabelChip
+import android.os.Environment
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import kotlin.math.roundToInt
 import android.app.ActivityManager
 import android.content.Context
-import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
-import android.media.AudioFormat
-import android.media.AudioManager
-import android.media.AudioTrack
-import android.media.MediaCodecInfo
-import android.media.MediaCodecList
-import android.os.Build
-import android.os.Environment
-import android.os.StatFs
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,53 +22,60 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import vn.kozu.ui.components.Surface
+import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
+import android.os.Build
+import android.os.StatFs
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.io.File
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.update.UpdateChecker
-import vn.kozu.ui.components.Surface
 import vn.kozu.util.AppStrings
 
 internal data class DeviceEntry(
@@ -231,12 +232,7 @@ private fun DeviceHero(data: DeviceReport) {
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroStat(
-                    "$supported",
-                    stringResource(R.string.device_formats),
-                    content,
-                    Modifier.weight(1f),
-                )
+                HeroStat("$supported", stringResource(R.string.device_formats), content, Modifier.weight(1f))
                 HeroStat(
                     "${data.hardwareDecoders}",
                     stringResource(R.string.device_hw_decoders),
@@ -266,11 +262,7 @@ private fun HeroStat(value: String, label: String, content: Color, modifier: Mod
             modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                value,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }
@@ -441,8 +433,7 @@ private fun appFootprintFraction(context: Context): Float =
     try {
         val total = StatFs(Environment.getDataDirectory().path).totalBytes.toFloat()
         val used =
-            listOfNotNull(context.filesDir, context.cacheDir, context.externalCacheDir).sumOf { dir
-                ->
+            listOfNotNull(context.filesDir, context.cacheDir, context.externalCacheDir).sumOf { dir ->
                 dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
             }
         if (total > 0f) (used / total).coerceIn(0f, 1f) else 0f
@@ -516,9 +507,10 @@ private fun formatSupport(decoders: List<MediaCodecInfo>): List<FormatSupport> =
             "DTS" to "audio/vnd.dts",
         )
         .map { (label, mime) ->
-            val matching = decoders.filter { info ->
-                info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
-            }
+            val matching =
+                decoders.filter { info ->
+                    info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
+                }
             FormatSupport(label, matching.isNotEmpty(), matching.any { isHardware(it) })
         }
 
@@ -613,7 +605,8 @@ private fun offloadSupport(audio: AudioManager): String {
                 false
             }
         }
-    return if (supported.isEmpty()) AppStrings.get(R.string.no) else AppStrings.get(R.string.yes)
+    return if (supported.isEmpty()) AppStrings.get(R.string.no)
+    else AppStrings.get(R.string.yes)
 }
 
 private fun devicePriority(type: Int): Int =
@@ -842,26 +835,15 @@ private fun ChipRow(items: List<String>, emptyText: String) {
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items.forEach { item ->
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Text(
-                    item,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                )
-            }
-        }
+        items.forEach { LabelChip(it) }
     }
 }
 
 @Composable
 private fun ProgressReadout(label: String, fraction: Float, color: Color) {
     val shown = fraction.coerceIn(0f, 1f)
-    val percent = if (shown > 0f && shown < 0.01f) "<1%" else "${(shown * 100f).roundToInt()}%"
+    val percent =
+        if (shown > 0f && shown < 0.01f) "<1%" else "${(shown * 100f).roundToInt()}%"
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, style = MaterialTheme.typography.bodyLarge)

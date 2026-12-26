@@ -214,7 +214,8 @@ enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) 
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): AppFont = entries.firstOrNull { it.key == key } ?: GOOGLE_SANS
+        fun fromKey(key: String?): AppFont =
+            entries.firstOrNull { it.key == key } ?: GOOGLE_SANS
     }
 }
 
@@ -352,7 +353,8 @@ enum class QuickPicksLayout(val key: String, @param:StringRes private val labelR
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): QuickPicksLayout = entries.firstOrNull { it.key == key } ?: PIXEL
+        fun fromKey(key: String?): QuickPicksLayout =
+            entries.firstOrNull { it.key == key } ?: PIXEL
     }
 }
 
@@ -478,7 +480,7 @@ data class AppSettings(
     val paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
     val performanceMode: Boolean = false,
     val liquidGlass: Boolean = LiquidGlassSupported,
-    val glassBlur: Int = 6,
+    val glassBlur: Int = 24,
     val glassLens: Int = 70,
     val glassTint: Int = DefaultGlassTint,
     val glassVibrancy: Int = 80,

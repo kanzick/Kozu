@@ -254,7 +254,9 @@ class SettingsViewModel(
 
     val loginIncomplete: StateFlow<Boolean> = container.accounts.loginIncomplete
 
-    fun consumeIncompleteLogin() = container.accounts.consumeIncompleteLogin()
+    val loginFailed: StateFlow<Boolean> = container.accounts.loginFailed
+
+    fun consumeLoginPrompt() = container.accounts.consumeLoginPrompt()
 
     fun refreshCatalog() = container.discover.refresh()
 
