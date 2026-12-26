@@ -1,7 +1,0 @@
-package vn.kozu
-
-object R {
-    object string {
-        const val not_create_settings = 1
-    }
-}
