@@ -31,6 +31,7 @@ data class DiscoverState(
     val daily: DailyChallenge? = null,
     val latestRanked: List<Beatmap> = emptyList(),
     val popular: List<List<Beatmap>> = emptyList(),
+    val recommended: List<Beatmap> = emptyList(),
     val mixSource: CatalogSource = CatalogSource.NONE,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -114,6 +115,8 @@ class DiscoverFeed(
             val latestRanked = async { optional { catalog.latestRanked() }.orEmpty() }
             val popular = List(4) { mode -> async { optional { catalog.popular(mode) }.orEmpty() } }
 
+            val recommended = async { optional { catalog.recommended() }.orEmpty() }
+
             val t = trending.await()
             val latest = newestMix.await()
             val archive = oldestMix.await()
@@ -129,6 +132,7 @@ class DiscoverFeed(
                     daily = daily.await(),
                     latestRanked = latestRanked.await(),
                     popular = popular.map { it.await() },
+                    recommended = recommended.await(),
                     mixSource =
                         when {
                             latest.source == archive.source -> latest.source
@@ -148,7 +152,8 @@ class DiscoverFeed(
                 it.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    error = e.message ?: AppStrings.get(R.string.not_refresh_osu),
+                    error =
+                        e.message ?: AppStrings.get(R.string.not_refresh_osu),
                 )
             }
         }
