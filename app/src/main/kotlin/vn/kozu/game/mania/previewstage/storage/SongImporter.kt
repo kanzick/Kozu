@@ -135,7 +135,10 @@ class SongImporter(
                         }
                     }
                     .toList()
-            if (parsed.isEmpty()) throw IOException(AppStrings.get(R.string.no_valid_mania))
+            if (parsed.isEmpty())
+                throw IOException(AppStrings.get(R.string.no_valid_mania))
+
+            val _ = GameMapPruner.prune(tmp)
 
             val songId = resolveSongId(parsed.map { it.second }, osz)
             val target = paths.songDir(songId)
@@ -155,7 +158,8 @@ class SongImporter(
                     AppStrings.get(R.string.not_replace_existing_chart, target.path),
                 )
             }
-            if (!tmp.renameTo(target)) throw IOException(AppStrings.get(R.string.not_move_imported))
+            if (!tmp.renameTo(target))
+                throw IOException(AppStrings.get(R.string.not_move_imported))
             kozu.replaceSong(songId, osz.name, records)
             return Outcome.Imported(songId)
         } finally {

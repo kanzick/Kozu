@@ -1,5 +1,8 @@
 package vn.kozu.data.storage
 
+import vn.kozu.game.mania.previewstage.PreviewStageModule
+import vn.kozu.game.mania.previewstage.storage.GameMapPruner
+import vn.kozu.game.mania.previewstage.storage.ModulePaths
 import android.content.Context
 import android.util.Log
 import java.io.File
@@ -48,16 +51,25 @@ class CacheCleaner(
                 }
                 .forEach(::deleteIfPresent)
             children(File(root, "downloads")) {
-                    it.isFile && it.lastModified() < partCutoff
-                }
-                .forEach(::deleteIfPresent)
+                it.isFile && it.lastModified() < partCutoff
+            }.forEach(::deleteIfPresent)
             children(File(root, "lazer-realm")) {
-                    it.lastModified() < partCutoff
-                }
-                .forEach(::deleteRecursivelyIfPresent)
+                it.lastModified() < partCutoff
+            }.forEach(::deleteRecursivelyIfPresent)
             purgeAbandonedDownloadStaging(System.currentTimeMillis() - STAGING_MAX_AGE_MS)
             trimDirectory(File(root, "local-art"), LOCAL_ART_LIMIT_BYTES)
+            pruneGameMaps(partCutoff)
         }
+
+    private fun pruneGameMaps(cutoff: Long) {
+        val paths = ModulePaths(PreviewStageModule.defaultRootDir(appContext))
+        children(paths.downloads) { it.isFile && it.lastModified() < cutoff }
+            .forEach(::deleteIfPresent)
+        children(paths.songs) { it.isDirectory && !it.name.startsWith(ModulePaths.TMP_PREFIX) }
+            .forEach { song ->
+                val _ = runCatching { GameMapPruner.prune(song) }
+            }
+    }
 
     private fun purgeAbandonedDownloadStaging(cutoff: Long) {
         val directory = downloads.locations.beatmapsDirectory()
@@ -69,7 +81,9 @@ class CacheCleaner(
         }
         entries
             .filter {
-                it.isDirectory && STAGING_DIRECTORY.matches(it.name) && it.lastModified() < cutoff
+                it.isDirectory &&
+                    STAGING_DIRECTORY.matches(it.name) &&
+                    it.lastModified() < cutoff
             }
             .forEach(::deleteRecursivelyIfPresent)
     }
