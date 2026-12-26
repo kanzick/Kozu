@@ -16,6 +16,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import vn.kozu.domain.model.DefaultGlassTint
+import vn.kozu.domain.model.LiquidGlassSupported
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.AppFont
 import vn.kozu.domain.model.AppSettings
@@ -24,11 +26,9 @@ import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkQuality
 import vn.kozu.domain.model.BackupSchedule
 import vn.kozu.domain.model.CrossfadeDuration
-import vn.kozu.domain.model.DefaultGlassTint
 import vn.kozu.domain.model.ImportSource
 import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
-import vn.kozu.domain.model.LiquidGlassSupported
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.ModeFilter
 import vn.kozu.domain.model.MotionBlurLevel
@@ -353,7 +353,7 @@ class SettingsStore(context: Context) {
                         paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
                         performanceMode = prefs[Keys.performanceMode] ?: false,
                         liquidGlass = prefs[Keys.liquidGlass] ?: LiquidGlassSupported,
-                        glassBlur = (prefs[Keys.glassBlur] ?: 6).coerceIn(0, 24),
+                        glassBlur = (prefs[Keys.glassBlur] ?: 24).coerceIn(0, 24),
                         glassLens = (prefs[Keys.glassLens] ?: 70).coerceIn(0, 100),
                         glassTint = (prefs[Keys.glassTint] ?: DefaultGlassTint).coerceIn(0, 60),
                         glassVibrancy = (prefs[Keys.glassVibrancy] ?: 80).coerceIn(0, 100),
