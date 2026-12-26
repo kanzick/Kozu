@@ -2,6 +2,7 @@
 
 package vn.kozu.ui.settings
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,7 +16,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.rounded.ManageSearch
+import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.animation.AnimatedContent
@@ -537,6 +538,8 @@ private fun SettingsSearchOverlay(
     val context = androidx.compose.ui.platform.LocalContext.current
     val results = remember(query, context) { SettingsSearch.search(context, query) }
     val history = remember { SettingsSearchHistory(context) }
+    val resultsState = rememberLazyListState()
+    LaunchedEffect(results) { resultsState.scrollToItem(0) }
 
     LaunchedEffect(Unit) {
         delay(320)
@@ -624,6 +627,7 @@ private fun SettingsSearchOverlay(
             }
         } else {
             LazyColumn(
+                state = resultsState,
                 contentPadding =
                     PaddingValues(
                         start = 16.dp,
@@ -698,7 +702,10 @@ private fun SearchHint(
 ) {
     val colors = MaterialTheme.colorScheme
     val accents = listOf(colors.primary, colors.secondary, colors.tertiary)
+    val listState = rememberLazyListState()
+    LaunchedEffect(history.items.size) { listState.scrollToItem(0) }
     LazyColumn(
+        state = listState,
         contentPadding =
             PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = searchBottomSpace()),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -717,7 +724,7 @@ private fun SearchHint(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ManageSearch,
+                            imageVector = Icons.AutoMirrored.Rounded.ManageSearch,
                             contentDescription = null,
                             modifier = Modifier.size(40.dp),
                             tint = colors.primary,
