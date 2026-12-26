@@ -76,8 +76,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.update.UpdateChecker
-import vn.kozu.ui.components.LabelChip
-import vn.kozu.ui.components.Surface
 import vn.kozu.util.AppStrings
 
 internal data class DeviceEntry(

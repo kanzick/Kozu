@@ -20,25 +20,18 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import coil3.compose.rememberAsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import coil3.request.transformations
-import vn.kozu.domain.model.Beatmap
 
 private const val GLOW_DURATION_MS = 700
 
@@ -49,12 +42,7 @@ internal constructor(
     private val tertiary: State<Color>,
     private val surface: State<Color>,
     private val art: Painter?,
-    saturation: Float,
 ) {
-    private val artFilter =
-        if (saturation == 1f) null
-        else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
-
     fun drawSurface(scope: DrawScope) {
         scope.drawRect(surface.value)
         if (art == null) {
@@ -63,7 +51,7 @@ internal constructor(
             with(scope) {
                 val side = maxOf(size.width, size.height)
                 translate((size.width - side) / 2f, (size.height - side) / 2f) {
-                    with(art) { draw(Size(side, side), alpha = 0.55f, colorFilter = artFilter) }
+                    with(art) { draw(Size(side, side), alpha = 0.55f) }
                 }
             }
         }
@@ -94,26 +82,13 @@ internal constructor(
     }
 }
 
-const val PAGE_ART_SIZE = 48
-const val PAGE_ART_BLUR = 4
-const val CARD_ART_SIZE = 96
-
-fun cardArtBlur(blurDp: Int): Int = (blurDp + 4) / 8
-
 @Composable
-fun rememberBackdropArt(beatmap: Beatmap?, sizePx: Int, blurRadius: Int): Painter? {
+fun rememberBackdropArt(beatmap: Beatmap?): Painter? {
     if (beatmap == null) return null
     val context = LocalContext.current
     val request =
-        remember(beatmap.id, sizePx, blurRadius) {
-            ImageRequest.Builder(context)
-                .data(beatmap.thumbUrl)
-                .size(sizePx)
-                .transformations(
-                    if (blurRadius > 0) listOf(BoxBlurTransformation(blurRadius)) else emptyList(),
-                )
-                .crossfade(400)
-                .build()
+        remember(beatmap.id) {
+            ImageRequest.Builder(context).data(beatmap.thumbUrl).size(512).crossfade(400).build()
         }
     return rememberAsyncImagePainter(request)
 }
@@ -126,8 +101,10 @@ fun BackdropArtLayer(art: Painter?) {
             painter = art,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            alpha = 0.72f,
-            modifier = Modifier.fillMaxSize(),
+            modifier =
+                Modifier.fillMaxSize()
+                    .blur(72.dp, BlurredEdgeTreatment.Unbounded)
+                    .graphicsLayer { alpha = 0.72f },
         )
         Box(
             Modifier.fillMaxSize()
@@ -137,7 +114,7 @@ fun BackdropArtLayer(art: Painter?) {
 }
 
 @Composable
-fun rememberTonalGlow(art: Painter? = null, saturation: Float = 1f): TonalGlow {
+fun rememberTonalGlow(art: Painter? = null): TonalGlow {
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
     val pure = colors.surface.luminance() < 0.002f
@@ -164,9 +141,7 @@ fun rememberTonalGlow(art: Painter? = null, saturation: Float = 1f): TonalGlow {
             label = "backdrop-tertiary",
         )
     val surface = rememberUpdatedState(colors.surface)
-    return remember(primary, tertiary, surface, art, saturation) {
-        TonalGlow(primary, tertiary, surface, art, saturation)
-    }
+    return remember(primary, tertiary, surface, art) { TonalGlow(primary, tertiary, surface, art) }
 }
 
 @Composable
@@ -174,8 +149,9 @@ fun Modifier.tonalBackdrop(): Modifier {
     val glow = rememberTonalGlow()
     val surface = MaterialTheme.colorScheme.surface
     val glassActive = LocalGlassBackdrop.current != null
-    return (if (glassActive) this else background(surface)).then(
-        if (LocalPerformanceMode.current || glassActive) Modifier
-        else Modifier.drawBehind { glow.drawGlow(this) },
-    )
+    return (if (glassActive) this else background(surface))
+        .then(
+            if (LocalPerformanceMode.current || glassActive) Modifier
+            else Modifier.drawBehind { glow.drawGlow(this) },
+        )
 }

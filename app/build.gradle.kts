@@ -71,10 +71,6 @@ android {
         versionName = appVersionName
     }
 
-    androidResources {
-        localeFilters += listOf("en", "vi")
-    }
-
     buildTypes {
         release {
             if (hasReleaseSigning) {

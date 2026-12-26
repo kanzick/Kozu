@@ -72,7 +72,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.storage.StorageOption
-import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.util.AppStrings
@@ -121,7 +120,6 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             value =
                 withContext(Dispatchers.IO) {
                     directorySize(context.filesDir) +
-                        directorySize(context.getExternalFilesDir(null)) +
                         directorySize(context.cacheDir) +
                         directorySize(context.getDatabasePath("x").parentFile)
                 }
@@ -129,29 +127,14 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     LaunchedEffect(Unit) { viewModel.refreshCacheSize() }
 
-    val gameBytes by
-        produceState(0L, tick) {
-            value =
-                withContext(Dispatchers.IO) {
-                    directorySize(PreviewStageModule.defaultRootDir(context))
-                }
-        }
-
     val slimmableBytes by
         produceState(0L, downloads) {
             value = withContext(Dispatchers.IO) { container.downloads.slimmableBytes() }
         }
     val downloadBytes = downloads.sumOf { it.sizeBytes }
-    val internalDownloads =
-        if (
-            volume.path == context.filesDir.path ||
-                volume.path == context.getExternalFilesDir(null)?.path
-        )
-            downloadBytes
-        else 0L
-    val otherBytes =
-        (footprint - internalDownloads - streamBytes - artworkBytes - gameBytes).coerceAtLeast(0L)
-    val totalBytes = downloadBytes + gameBytes + streamBytes + artworkBytes + otherBytes
+    val internalDownloads = if (volume.path == context.filesDir.path) downloadBytes else 0L
+    val otherBytes = (footprint - internalDownloads - streamBytes - artworkBytes).coerceAtLeast(0L)
+    val totalBytes = downloadBytes + streamBytes + artworkBytes + otherBytes
 
     var confirm by remember { mutableStateOf<StorageConfirm?>(null) }
     var limit by remember { mutableStateOf<StorageLimit?>(null) }
@@ -198,7 +181,6 @@ fun StoragePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 segments =
                     listOf(
                         StorageSegment(R.string.storage_downloaded_songs, downloadBytes),
-                        StorageSegment(R.string.storage_game_maps, gameBytes),
                         StorageSegment(R.string.storage_stream_cache, streamBytes),
                         StorageSegment(R.string.storage_image_cache, artworkBytes),
                         StorageSegment(R.string.storage_other_data, otherBytes),
@@ -483,13 +465,7 @@ private fun StorageHero(
 ) {
     val colors = MaterialTheme.colorScheme
     val palette =
-        listOf(
-            colors.onPrimaryContainer,
-            colors.error,
-            colors.tertiary,
-            colors.secondary,
-            colors.outline,
-        )
+        listOf(colors.onPrimaryContainer, colors.tertiary, colors.secondary, colors.outline)
     val shown = animatedBytes(total)
     val percent = if (deviceTotal > 0L) (total * 100.0 / deviceTotal) else 0.0
     SurfaceCard(

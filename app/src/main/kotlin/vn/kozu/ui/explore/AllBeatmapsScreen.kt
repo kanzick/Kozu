@@ -1,5 +1,6 @@
 package vn.kozu.ui.explore
 
+import vn.kozu.domain.model.ModeFilter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -45,6 +46,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -80,7 +82,6 @@ import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.BeatmapDifficultyInfo
 import vn.kozu.domain.model.BeatmapSetInfo
-import vn.kozu.domain.model.ModeFilter
 import vn.kozu.game.ui.game.GameMapDownloadState
 import vn.kozu.game.ui.game.GameViewModel
 import vn.kozu.ui.components.CenteredHeader
@@ -89,13 +90,12 @@ import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalDownloads
+import vn.kozu.ui.components.OsuModeGlyph
 import vn.kozu.ui.components.LocalFavoriteIds
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalTrackActions
-import vn.kozu.ui.components.OsuModeGlyph
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.StatusBadge
-import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.formatStarRating
 import vn.kozu.ui.components.osuDifficultyColor
@@ -144,7 +144,8 @@ fun AllBeatmapsScreen(
     var currentPage by rememberSaveable { mutableIntStateOf(0) }
     var gameCatalogError by remember(gameViewModel) { mutableStateOf<String?>(null) }
     val refreshing = ui.isRefreshing || isAppRefreshing
-    val shownFilters = if (formgamepage) ui.filters.copy(mode = ModeFilter.ANY) else ui.filters
+    val shownFilters =
+        if (formgamepage) ui.filters.copy(mode = ModeFilter.ANY) else ui.filters
 
     val listBottom =
         if (WindowInsets.isImeVisible) 16.dp else 12.dp + LocalOverlayBottomInset.current
@@ -187,7 +188,8 @@ fun AllBeatmapsScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                gameCatalogError = e.message ?: AppStrings.get(R.string.not_load_local)
+                gameCatalogError =
+                    e.message ?: AppStrings.get(R.string.not_load_local)
             }
         }
     }
@@ -500,7 +502,8 @@ private fun BrowseRow(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                difficultyError = e.message ?: AppStrings.get(R.string.not_load_difficulty)
+                difficultyError =
+                    e.message ?: AppStrings.get(R.string.not_load_difficulty)
             } finally {
                 loadingDifficulties = false
             }
@@ -772,10 +775,7 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
                     size = 26.dp,
                 )
                 Spacer(Modifier.width(12.dp))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = difficulty.version,
                         style = MaterialTheme.typography.titleSmall,
@@ -793,10 +793,7 @@ private fun DifficultyDetail(difficulty: BeatmapDifficultyInfo) {
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text =
                             if (difficulty.lengthSeconds > 0) {

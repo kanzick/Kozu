@@ -1,6 +1,8 @@
 package vn.kozu.ui.search
 
 import android.content.Context
+import vn.kozu.data.local.BeatmapJson
+import kotlinx.coroutines.flow.onEach
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,12 +18,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import vn.kozu.R
-import vn.kozu.data.local.BeatmapJson
 import vn.kozu.data.repository.CatalogResult
 import vn.kozu.data.repository.CatalogSource
 import vn.kozu.data.repository.OsuSearchSyntax

@@ -1,14 +1,14 @@
 package vn.kozu.data.repository
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -39,10 +39,12 @@ class AccountRepository(
 
     @Volatile private var lastAutoRefresh = 0L
 
+
     private val _loginIncomplete = MutableStateFlow(false)
     val loginIncomplete: StateFlow<Boolean> = _loginIncomplete.asStateFlow()
 
-    suspend fun beginLogin(): String? = auth.beginLogin()?.also { _loginIncomplete.value = true }
+    suspend fun beginLogin(): String? =
+        auth.beginLogin()?.also { _loginIncomplete.value = true }
 
     private val _loginFailed = MutableStateFlow(false)
     val loginFailed: StateFlow<Boolean> = _loginFailed.asStateFlow()
@@ -73,9 +75,7 @@ class AccountRepository(
         val _ =
             auth
                 .completeLogin(code, state)
-                .onSuccess {
-                    val _ = refreshProfile()
-                }
+                .onSuccess { val _ = refreshProfile() }
                 .onFailure { _loginFailed.value = true }
     }
 

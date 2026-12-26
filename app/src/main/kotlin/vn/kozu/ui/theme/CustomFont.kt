@@ -9,6 +9,7 @@ import java.io.RandomAccessFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** A user supplied font file, stored privately and validated before it is used. */
 object CustomFont {
     private const val DIRECTORY = "fonts"
     private const val FILE_NAME = "custom"
@@ -20,6 +21,7 @@ object CustomFont {
 
     fun existing(context: Context): File? = file(context).takeIf { it.isFile && it.length() > 0 }
 
+    /** Copies [uri] into app storage. Returns null when Android cannot load the file as a font. */
     suspend fun import(context: Context, uri: Uri): Imported? =
         withContext(Dispatchers.IO) {
             val target = file(context)
@@ -58,6 +60,7 @@ object CustomFont {
         return raw.substringBeforeLast('.').ifBlank { raw }
     }
 
+    /** True when the font has an `fvar` table, i.e. it exposes a weight axis. */
     fun isVariable(file: File): Boolean = runCatching {
         RandomAccessFile(file, "r").use { raf ->
             var base = 0L
