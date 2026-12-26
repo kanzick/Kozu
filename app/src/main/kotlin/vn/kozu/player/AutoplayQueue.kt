@@ -57,7 +57,7 @@ class AutoplayQueue(
                     ?.take(RECENT_LIMIT)
                     ?.toSet()
                     .orEmpty()
-            if (avoidRepeats && snapshot != null) {
+            if (avoidRepeats && snapshot != null && mix != AutoplayMix.FAMILIAR) {
                 recentIds.forEach { id ->
                     blockedIds.add(id)
                     snapshot.tracks[id]?.let { blockedKeys.add(keyOf(it)) }
@@ -88,7 +88,11 @@ class AutoplayQueue(
                     when (mix) {
                         AutoplayMix.FAMILIAR -> libraryCandidates(snapshot).shuffled()
                         AutoplayMix.POPULAR ->
-                            safely { catalog.trending().items.shuffled() }.orEmpty()
+                            safely { catalog.popular(current.modes.minOrNull() ?: 0, CATALOG_PAGE).shuffled() }
+                                .orEmpty()
+                                .ifEmpty {
+                                    safely { catalog.trending().items.shuffled() }.orEmpty()
+                                }
                         else -> {
                             val heard = snapshot?.events?.mapTo(HashSet()) { it.beatmapId }
                             safely { catalog.newReleases().items.shuffled() }
@@ -190,6 +194,7 @@ class AutoplayQueue(
         "${beatmap.title.trim().lowercase(Locale.ROOT)}|${beatmap.artist.trim().lowercase(Locale.ROOT)}"
 
     private companion object {
+        private const val CATALOG_PAGE = 50
         const val DEFAULT_LIMIT = 10
         const val RECENT_LIMIT = 60
         const val MOST_PLAYED_LIMIT = 40

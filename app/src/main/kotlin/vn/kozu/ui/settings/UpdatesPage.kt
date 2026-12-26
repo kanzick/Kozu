@@ -69,6 +69,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -119,7 +120,6 @@ import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.SheetHandle
-import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassContentColor
@@ -872,11 +872,6 @@ private fun UpdateAvailableSheet(
 
             if (cleanReleaseNotes(update.notes).isNotBlank()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.update_release_notes),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -895,13 +890,6 @@ private fun UpdateAvailableSheet(
                     }
                 }
             }
-            TextButton(
-                onClick = { context.openLink(update.url) },
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text(stringResource(R.string.full_changelog))
-            }
-
             if (downloading) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (progress == null) {

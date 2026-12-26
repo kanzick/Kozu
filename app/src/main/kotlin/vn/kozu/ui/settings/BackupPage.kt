@@ -1,10 +1,14 @@
 package vn.kozu.ui.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import vn.kozu.ui.components.GlassAlertDialog
+import vn.kozu.ui.components.popupContainerColor
+import androidx.compose.material3.TextButton
 import android.accounts.AccountManager
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.IntentSender
-import android.widget.Toast
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Intent
 import android.net.Uri
@@ -339,9 +343,37 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     var pendingDriveAccount by rememberSaveable { mutableStateOf<String?>(null) }
 
+    var driveError by rememberSaveable { mutableStateOf<String?>(null) }
+
     fun driveFailed(message: String) {
         outcome = BackupOutcome(false, message)
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        driveError = message
+    }
+
+    driveError?.let { message ->
+        GlassAlertDialog(
+            containerColor = popupContainerColor(),
+            onDismissRequest = { driveError = null },
+            title = { Text(stringResource(R.string.drive_auth_failed)) },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        context
+                            .getSystemService(ClipboardManager::class.java)
+                            ?.setPrimaryClip(ClipData.newPlainText("SHA-1", drive.signingSha1()))
+                        driveError = null
+                    },
+                ) {
+                    Text(stringResource(R.string.drive_copy_sha))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { driveError = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     fun saveDrive(auth: DriveAuth.Granted) {

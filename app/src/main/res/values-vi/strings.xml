@@ -43,7 +43,6 @@
     <string name="previous_page">Trang trước</string>
     <string name="next_page">Trang tiếp theo</string>
     <string name="update_available_title">Đã có bản cập nhật</string>
-    <string name="update_release_notes">Có gì mới</string>
     <string name="download_and_install">Tải xuống và cài đặt</string>
     <string name="update_download_progress">Đang tải %1$d%%</string>
     <string name="update_download_failed">Không thể tải bản cập nhật</string>
@@ -67,7 +66,6 @@
     <string name="blur_intensity">Cường độ làm mờ</string>
     <string name="blurred_player_background">Làm mờ nền trình phát</string>
     <string name="boost_volume">Tăng âm lượng cảm nhận tổng thể.</string>
-    <string name="browse_all">Xem tất cả</string>
     <string name="by_artist">bởi %1$s</string>
     <string name="cache_and_downloads">Bộ nhớ đệm và tải xuống</string>
     <string name="callback_url">URL callback</string>
@@ -177,7 +175,6 @@
     <string name="filters">Bộ lọc</string>
     <string name="find_a_setting">Tìm cài đặt</string>
     <string name="forget_recent_search">Xóa các từ khóa tìm kiếm gần đây.</string>
-    <string name="full_changelog">Toàn bộ nhật ký thay đổi</string>
     <string name="game">Mania</string>
     <string name="game_paused">Đã tạm dừng trò chơi</string>
     <string name="game_settings">Cài đặt trò chơi</string>
@@ -1654,11 +1651,14 @@
     <string name="osu_daily">Beatmap Daily Challenge</string>
     <string name="osu_resets_hours">làm mới sau %1$d giờ</string>
     <string name="osu_resets_minutes">làm mới sau %1$d phút</string>
-    <string name="drive_setup_required">Google Drive chưa được cấu hình cho bản này. Hãy đăng ký package %1$s cùng SHA-1 làm Android OAuth client và bật Drive API.</string>
+    <string name="drive_setup_required">Google Cloud chưa đăng ký bản build này. Hãy tạo Android OAuth client với package %1$s và SHA-1 %2$s, rồi bật Drive API.</string>
     <string name="drive_auth_cancelled">Đã huỷ đăng nhập Google</string>
     <string name="empty_liked_hint">Nhấn biểu tượng trái tim ở bài hát để lưu tại đây.</string>
     <string name="empty_history_hint">Mọi bài hát bạn nghe sẽ được lưu tại đây.</string>
     <string name="try_other_search">Thử bài hát, nghệ sĩ hoặc mapper khác, hoặc nới lỏng bộ lọc.</string>
     <string name="edit_oauth_app">Sửa ứng dụng OAuth</string>
     <string name="edit_oauth_app_desc">Sửa client ID, secret hoặc callback URL</string>
+    <string name="drive_copy_sha">Chép SHA-1</string>
+    <string name="crash_title">Kozu đã bị đóng bất ngờ</string>
+    <string name="crash_copy">Chép báo cáo</string>
 </resources>

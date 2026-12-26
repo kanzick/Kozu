@@ -1,5 +1,8 @@
 package vn.kozu.ui.search
 
+import android.content.Context
+import vn.kozu.data.local.BeatmapJson
+import kotlinx.coroutines.flow.onEach
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,9 +28,7 @@ import vn.kozu.data.repository.OsuSearchSyntax
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.BrowseFilters
-import vn.kozu.domain.model.BrowseGenre
 import vn.kozu.domain.model.BrowseSortField
-import vn.kozu.domain.model.SearchCategory
 import vn.kozu.ui.containerFactory
 import vn.kozu.util.AppStrings
 
@@ -66,6 +67,30 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
             SharingStarted.WhileSubscribed(5_000),
             emptyList(),
         )
+
+    private val suggestionCache =
+        container.appContext.getSharedPreferences("search_suggestions", Context.MODE_PRIVATE)
+    private val cachedSuggestions =
+        BeatmapJson.decodeList(suggestionCache.getString(KEY_POOL, null))
+
+    val suggestionPool: StateFlow<List<Beatmap>> =
+        container.discover.state
+            .map { feed ->
+                (feed.popular.flatten() +
+                        feed.latestRanked +
+                        feed.recommended +
+                        feed.mix +
+                        feed.trending)
+                    .distinctBy { it.id }
+            }
+            .onEach { pool ->
+                if (pool.isNotEmpty()) {
+                    val saved = BeatmapJson.encodeList(pool.shuffled().take(CACHED_SUGGESTIONS))
+                    suggestionCache.edit().putString(KEY_POOL, saved.toString()).apply()
+                }
+            }
+            .map { it.ifEmpty { cachedSuggestions } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), cachedSuggestions)
 
     private var job: Job? = null
     private var cursor: String? = null
@@ -120,13 +145,6 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
     fun resetFilters() {
         val explicit = _ui.value.filters.explicit
         applyFilters(_ui.value.filters.resetFilters().copy(explicit = explicit))
-    }
-
-    fun onCategoryChange(value: SearchCategory?) {
-        val genre =
-            value?.let { category -> BrowseGenre.entries.firstOrNull { it.id == category.genreId } }
-                ?: BrowseGenre.ANY
-        updateFilters { it.copy(genre = genre) }
     }
 
     fun retry() = schedule(0)
@@ -250,6 +268,9 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
         }
 
     companion object {
+        private const val KEY_POOL = "pool"
+        private const val CACHED_SUGGESTIONS = 40
+
         private const val TAG = "Search"
         val Factory = containerFactory { SearchViewModel(it) }
     }

@@ -46,8 +46,12 @@ class AccountRepository(
     suspend fun beginLogin(): String? =
         auth.beginLogin()?.also { _loginIncomplete.value = true }
 
-    fun consumeIncompleteLogin() {
+    private val _loginFailed = MutableStateFlow(false)
+    val loginFailed: StateFlow<Boolean> = _loginFailed.asStateFlow()
+
+    fun consumeLoginPrompt() {
         _loginIncomplete.value = false
+        _loginFailed.value = false
     }
 
     fun onCallback(
@@ -65,14 +69,14 @@ class AccountRepository(
         error: String?,
     ) {
         if (!error.isNullOrBlank() || code.isNullOrBlank()) {
-            _loginIncomplete.value = true
+            _loginFailed.value = true
             return
         }
         val _ =
             auth
                 .completeLogin(code, state)
                 .onSuccess { val _ = refreshProfile() }
-                .onFailure { _loginIncomplete.value = true }
+                .onFailure { _loginFailed.value = true }
     }
 
     suspend fun refreshProfile(forceRankHistory: Boolean = false): Result<OsuProfile> {

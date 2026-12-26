@@ -1,5 +1,12 @@
 package vn.kozu.ui.components
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.translate
+import vn.kozu.domain.model.Beatmap
+import coil3.request.crossfade
+import coil3.request.ImageRequest
+import coil3.compose.rememberAsyncImagePainter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -21,17 +28,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import coil3.compose.rememberAsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import vn.kozu.domain.model.Beatmap
-import vn.kozu.ui.backdrop.backdrops.LayerBackdrop
-import vn.kozu.ui.backdrop.backdrops.layerBackdrop
 
 private const val GLOW_DURATION_MS = 700
 
@@ -44,10 +44,16 @@ internal constructor(
     private val art: Painter?,
 ) {
     fun drawSurface(scope: DrawScope) {
+        scope.drawRect(surface.value)
         if (art == null) {
-            scope.drawRect(surface.value)
+            drawGlow(scope)
         } else {
-            with(scope) { with(art) { draw(size, alpha = 0.55f) } }
+            with(scope) {
+                val side = maxOf(size.width, size.height)
+                translate((size.width - side) / 2f, (size.height - side) / 2f) {
+                    with(art) { draw(Size(side, side), alpha = 0.55f) }
+                }
+            }
         }
     }
 
@@ -96,9 +102,9 @@ fun BackdropArtLayer(art: Painter?) {
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier =
-                Modifier.fillMaxSize().blur(72.dp, BlurredEdgeTreatment.Unbounded).graphicsLayer {
-                    alpha = 0.72f
-                },
+                Modifier.fillMaxSize()
+                    .blur(72.dp, BlurredEdgeTreatment.Unbounded)
+                    .graphicsLayer { alpha = 0.72f },
         )
         Box(
             Modifier.fillMaxSize()
@@ -143,11 +149,9 @@ fun Modifier.tonalBackdrop(): Modifier {
     val glow = rememberTonalGlow()
     val surface = MaterialTheme.colorScheme.surface
     val glassActive = LocalGlassBackdrop.current != null
-    val layer = LocalGlassSurfaceBackdrop.current as? LayerBackdrop
     return (if (glassActive) this else background(surface))
         .then(
             if (LocalPerformanceMode.current || glassActive) Modifier
             else Modifier.drawBehind { glow.drawGlow(this) },
         )
-        .then(if (!glassActive && layer != null) Modifier.layerBackdrop(layer) else Modifier)
 }

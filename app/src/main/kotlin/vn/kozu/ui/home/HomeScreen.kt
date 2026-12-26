@@ -1,5 +1,11 @@
 package vn.kozu.ui.home
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import vn.kozu.ui.components.HeaderControlSize
+import vn.kozu.ui.components.headerTitleStyle
+import vn.kozu.ui.components.CoverCard
+import androidx.compose.foundation.lazy.LazyRow
+import kotlin.math.pow
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -34,7 +40,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -51,6 +56,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
@@ -64,7 +70,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -90,7 +95,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
-import kotlin.math.pow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -102,24 +106,20 @@ import vn.kozu.domain.model.QuickPicksLayout
 import vn.kozu.domain.model.displayArtist
 import vn.kozu.domain.model.displayTitle
 import vn.kozu.ui.components.ContainedLoading
-import vn.kozu.ui.components.CoverCard
 import vn.kozu.ui.components.FullBeatmapArt
-import vn.kozu.ui.components.HeaderControlSize
-import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.LocalAppSettings
 import vn.kozu.ui.components.LocalNowPlaying
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
+import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.SectionHeader
-import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.TrackPill
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassFill
 import vn.kozu.ui.components.glassSurface
-import vn.kozu.ui.components.headerTitleStyle
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.rememberHaptics
 import vn.kozu.ui.components.scrollMotionBlur
@@ -149,7 +149,7 @@ fun HomeScreen(
     val actions = LocalTrackActions.current
     val rankPicks =
         ui.profile?.let { profile ->
-            rememberRankPicks(
+            val local = rememberRankPicks(
                 profile = profile,
                 pools =
                     listOf(
@@ -159,6 +159,13 @@ fun HomeScreen(
                         ui.trending,
                     ),
             )
+            if (ui.recommended.isEmpty()) local
+            else
+                RankPicks(
+                    all = ui.recommended,
+                    target = local.target,
+                    picks = ui.recommendedPicks.take(HOME_RANK_PICKS),
+                )
         }
     val pullState = rememberPullToRefreshState()
     val haptics = rememberHaptics()
@@ -183,15 +190,14 @@ fun HomeScreen(
             listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
         snapshotFlow {
             listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect { position ->
+            val scrollingDown =
+                position.first > previousPosition.first ||
+                    (position.first == previousPosition.first &&
+                        position.second > previousPosition.second)
+            homeHeaderVisible = position == (0 to 0) || !scrollingDown
+            previousPosition = position
         }
-            .collect { position ->
-                val scrollingDown =
-                    position.first > previousPosition.first ||
-                        (position.first == previousPosition.first &&
-                            position.second > previousPosition.second)
-                homeHeaderVisible = position == (0 to 0) || !scrollingDown
-                previousPosition = position
-            }
     }
 
     val refreshRotation =
@@ -239,214 +245,197 @@ fun HomeScreen(
                         contentPadding =
                             PaddingValues(top = HomeHeaderContentTop, bottom = bottomPadding),
                     ) {
-                        ui.profile?.let { profile ->
-                            item(key = "osu-profile") {
-                                Column(Modifier.padding(top = 20.dp)) {
-                                    OsuPulseCard(profile = profile)
-                                }
+
+                    ui.profile?.let { profile ->
+                        item(key = "osu-profile") {
+                            Column(Modifier.padding(top = 20.dp)) {
+                                OsuPulseCard(profile = profile)
                             }
                         }
+                    }
 
-                        if (appSettings.showQuickPicks && quickPicks.isNotEmpty()) {
-                            item(key = "quick-picks") {
-                                Column {
-                                    Spacer(Modifier.height(28.dp))
-                                    SectionHeader(title = stringResource(R.string.quick_picks))
-                                    Spacer(Modifier.height(14.dp))
-                                    QuickPicks(
-                                        picks = quickPicks,
-                                        layout = appSettings.quickPicksLayout,
-                                        onPlay = { index -> actions.play(quickPicks, index) },
-                                        onTogglePlayPause = actions::togglePlayPause,
-                                        onMore = actions::openMenu,
-                                    )
-                                }
+                    if (appSettings.showQuickPicks && quickPicks.isNotEmpty()) {
+                        item(key = "quick-picks") {
+                            Column {
+                                Spacer(Modifier.height(28.dp))
+                                SectionHeader(title = stringResource(R.string.quick_picks))
+                                Spacer(Modifier.height(14.dp))
+                                QuickPicks(
+                                    picks = quickPicks,
+                                    layout = appSettings.quickPicksLayout,
+                                    onPlay = { index -> actions.play(quickPicks, index) },
+                                    onTogglePlayPause = actions::togglePlayPause,
+                                    onMore = actions::openMenu,
+                                )
                             }
                         }
+                    }
 
-                        if (ui.allBeatmaps.isNotEmpty()) {
-                            item(key = "all-beatmaps") {
-                                Column(Modifier.padding(top = 28.dp)) {
-                                    SectionHeader(
-                                        title = stringResource(R.string.all_beatmaps),
-                                        onAction = onOpenAllBeatmaps,
-                                    )
-                                    Spacer(Modifier.height(14.dp))
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 20.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    ) {
-                                        itemsIndexed(
-                                            ui.allBeatmaps,
-                                            key = { _, beatmap -> "all-preview-${beatmap.id}" },
-                                        ) { index, beatmap ->
-                                            CoverCard(
-                                                beatmap = beatmap,
-                                                size = 142.dp,
-                                                shape = Cookies.forIndex(index),
-                                                badge =
-                                                    beatmap.status.ifBlank {
-                                                        stringResource(R.string.beatmap_label)
-                                                    },
-                                                onClick = { actions.play(ui.allBeatmaps, index) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (ui.similar.isNotEmpty()) {
-                            item(key = "similar") {
-                                Column(Modifier.padding(top = 28.dp)) {
-                                    SectionHeader(
-                                        title =
-                                            stringResource(
-                                                R.string.home_similar_to,
-                                                ui.similarArtist,
-                                            ),
-                                    )
-                                    Spacer(Modifier.height(14.dp))
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 20.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    ) {
-                                        itemsIndexed(
-                                            ui.similar,
-                                            key = { _, beatmap -> "similar-${beatmap.id}" },
-                                        ) { index, beatmap ->
-                                            CoverCard(
-                                                beatmap = beatmap,
-                                                size = 142.dp,
-                                                shape = Cookies.forIndex(index + 3),
-                                                badge =
-                                                    beatmap.status.ifBlank {
-                                                        stringResource(R.string.beatmap_label)
-                                                    },
-                                                onClick = { actions.play(ui.similar, index) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (recentTracks.isNotEmpty()) {
-                            item(key = "recent") {
-                                Column {
-                                    Spacer(Modifier.height(32.dp))
-                                    SectionHeader(title = stringResource(R.string.recently_played))
-                                    Spacer(Modifier.height(14.dp))
-                                    RecentlyPlayedGrid(recent = recentTracks) { index ->
-                                        actions.play(recentTracks, index)
-                                    }
-                                }
-                            }
-                        }
-
-                        ui.daily?.let { daily ->
-                            item(key = "daily-challenge") {
-                                Column {
-                                    Spacer(Modifier.height(24.dp))
-                                    OsuDashboardSection(
-                                        title = stringResource(R.string.osu_daily),
-                                    ) {
-                                        OsuBeatmapRow(
-                                            beatmap = daily.beatmap,
-                                            index = 0,
-                                            count = 1,
-                                            meta = dailyMeta(daily, System.currentTimeMillis()),
-                                            onClick = { actions.play(listOf(daily.beatmap), 0) },
+                    if (ui.allBeatmaps.isNotEmpty()) {
+                        item(key = "all-beatmaps") {
+                            Column(Modifier.padding(top = 28.dp)) {
+                                SectionHeader(
+                                    title = stringResource(R.string.all_beatmaps),
+                                    onAction = onOpenAllBeatmaps,
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    itemsIndexed(
+                                        ui.allBeatmaps,
+                                        key = { _, beatmap -> "all-preview-${beatmap.id}" },
+                                    ) { index, beatmap ->
+                                        CoverCard(
+                                            beatmap = beatmap,
+                                            size = 142.dp,
+                                            shape = Cookies.forIndex(index),
+                                            badge =
+                                                beatmap.status.ifBlank {
+                                                    stringResource(R.string.beatmap_label)
+                                                },
+                                            onClick = { actions.play(ui.allBeatmaps, index) },
                                         )
                                     }
                                 }
                             }
                         }
-                        val newRanked = ui.latestRanked
-                        if (newRanked.isNotEmpty()) {
-                            item(key = "new-ranked") {
-                                Column {
-                                    Spacer(Modifier.height(24.dp))
-                                    OsuDashboardSection(
-                                        title = stringResource(R.string.osu_new_ranked),
-                                    ) {
-                                        val now = System.currentTimeMillis()
-                                        newRanked.forEachIndexed { index, beatmap ->
-                                            OsuBeatmapRow(
-                                                beatmap = beatmap,
-                                                index = index,
-                                                count = newRanked.size,
-                                                meta = rankedMeta(beatmap, now),
-                                                onClick = { actions.play(newRanked, index) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if (ui.popular.any { it.isNotEmpty() }) {
-                            item(key = "popular") {
-                                val popular = ui.popular.getOrNull(popularMode).orEmpty()
-                                Column {
-                                    Spacer(Modifier.height(24.dp))
-                                    OsuDashboardSection(
-                                        title = stringResource(R.string.osu_popular),
-                                        trailing = {
-                                            OsuModeToggle(popularMode) { popularMode = it }
-                                        },
-                                    ) {
-                                        popular.forEachIndexed { index, beatmap ->
-                                            OsuBeatmapRow(
-                                                beatmap = beatmap,
-                                                index = index,
-                                                count = popular.size,
-                                                meta = popularMeta(beatmap),
-                                                onClick = { actions.play(popular, index) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        rankPicks?.let { picks ->
-                            if (picks.picks.isNotEmpty()) {
-                                item(key = "rank-header") {
-                                    Column {
-                                        Spacer(Modifier.height(32.dp))
-                                        SectionHeader(
-                                            title = stringResource(R.string.picked_for_your_rank),
-                                            subtitle =
-                                                stringResource(
-                                                    R.string.picked_rank_subtitle,
-                                                    picks.target,
-                                                ),
-                                            onAction = { onOpenRankPicks(picks.all, picks.target) },
+                    }
+
+                    if (ui.similar.isNotEmpty()) {
+                        item(key = "similar") {
+                            Column(Modifier.padding(top = 28.dp)) {
+                                SectionHeader(title = stringResource(R.string.home_similar_to, ui.similarArtist))
+                                Spacer(Modifier.height(14.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    itemsIndexed(
+                                        ui.similar,
+                                        key = { _, beatmap -> "similar-${beatmap.id}" },
+                                    ) { index, beatmap ->
+                                        CoverCard(
+                                            beatmap = beatmap,
+                                            size = 142.dp,
+                                            shape = Cookies.forIndex(index + 3),
+                                            badge = beatmap.status.ifBlank { stringResource(R.string.beatmap_label) },
+                                            onClick = { actions.play(ui.similar, index) },
                                         )
-                                        Spacer(Modifier.height(14.dp))
                                     }
                                 }
-                                itemsIndexed(
-                                    picks.picks.take(HOME_RANK_PICKS),
-                                    key = { _, b -> "rank-${b.id}" },
-                                ) { index, beatmap ->
-                                    TrackRow(
-                                        beatmap = beatmap,
-                                        shape =
-                                            segmentedShape(
-                                                index,
-                                                picks.picks.take(HOME_RANK_PICKS).size,
-                                            ),
-                                        modifier =
-                                            Modifier.padding(horizontal = 20.dp)
-                                                .padding(vertical = 1.5.dp),
-                                        onClick = {
-                                            actions.play(picks.picks.take(HOME_RANK_PICKS), index)
-                                        },
+                            }
+                        }
+                    }
+
+                    if (recentTracks.isNotEmpty()) {
+                        item(key = "recent") {
+                            Column {
+                                Spacer(Modifier.height(32.dp))
+                                SectionHeader(title = stringResource(R.string.recently_played))
+                                Spacer(Modifier.height(14.dp))
+                                RecentlyPlayedGrid(recent = recentTracks) { index ->
+                                    actions.play(recentTracks, index)
+                                }
+                            }
+                        }
+                    }
+
+                    ui.daily?.let { daily ->
+                        item(key = "daily-challenge") {
+                            Column {
+                                Spacer(Modifier.height(24.dp))
+                                OsuDashboardSection(title = stringResource(R.string.osu_daily)) {
+                                    OsuBeatmapRow(
+                                        beatmap = daily.beatmap,
+                                        index = 0,
+                                        count = 1,
+                                        meta = dailyMeta(daily, System.currentTimeMillis()),
+                                        onClick = { actions.play(listOf(daily.beatmap), 0) },
                                     )
                                 }
                             }
                         }
                     }
+                    val newRanked = ui.latestRanked
+                    if (newRanked.isNotEmpty()) {
+                        item(key = "new-ranked") {
+                            Column {
+                                Spacer(Modifier.height(24.dp))
+                                OsuDashboardSection(
+                                    title = stringResource(R.string.osu_new_ranked),
+                                ) {
+                                    val now = System.currentTimeMillis()
+                                    newRanked.forEachIndexed { index, beatmap ->
+                                        OsuBeatmapRow(
+                                            beatmap = beatmap,
+                                            index = index,
+                                            count = newRanked.size,
+                                            meta = rankedMeta(beatmap, now),
+                                            onClick = { actions.play(newRanked, index) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (ui.popular.any { it.isNotEmpty() }) {
+                        item(key = "popular") {
+                            val popular = ui.popular.getOrNull(popularMode).orEmpty()
+                            Column {
+                                Spacer(Modifier.height(24.dp))
+                                OsuDashboardSection(
+                                    title = stringResource(R.string.osu_popular),
+                                    trailing = {
+                                        OsuModeToggle(popularMode) { popularMode = it }
+                                    },
+                                ) {
+                                    popular.forEachIndexed { index, beatmap ->
+                                        OsuBeatmapRow(
+                                            beatmap = beatmap,
+                                            index = index,
+                                            count = popular.size,
+                                            meta = popularMeta(beatmap),
+                                            onClick = { actions.play(popular, index) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    rankPicks?.let { picks ->
+                        if (picks.picks.isNotEmpty()) {
+                            item(key = "rank-header") {
+                                Column {
+                                    Spacer(Modifier.height(32.dp))
+                                    SectionHeader(
+                                        title = stringResource(R.string.picked_for_your_rank),
+                                        subtitle =
+                                            stringResource(
+                                                R.string.picked_rank_subtitle,
+                                                picks.target,
+                                            ),
+                                        onAction = { onOpenRankPicks(picks.all, picks.target) },
+                                    )
+                                    Spacer(Modifier.height(14.dp))
+                                }
+                            }
+                            itemsIndexed(
+                                picks.picks.take(HOME_RANK_PICKS),
+                                key = { _, b -> "rank-${b.id}" },
+                            ) { index, beatmap ->
+                                TrackRow(
+                                    beatmap = beatmap,
+                                    shape = segmentedShape(index, picks.picks.take(HOME_RANK_PICKS).size),
+                                    modifier =
+                                        Modifier.padding(horizontal = 20.dp).padding(vertical = 1.5.dp),
+                                    onClick = { actions.play(picks.picks.take(HOME_RANK_PICKS), index) },
+                                )
+                            }
+                        }
+                    }
+                }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = homeHeaderVisible,
                         modifier = Modifier.align(Alignment.TopCenter).zIndex(1f),
@@ -496,9 +485,11 @@ private const val HOME_RANK_PICKS = 8
 private const val RANK_PAGE_PICKS = 40
 private val HomeHeaderContentTop = 96.dp
 
-private class RankPicks(val all: List<Beatmap>, val target: Double) {
-    val picks: List<Beatmap> = all.take(HOME_RANK_PICKS)
-}
+private class RankPicks(
+    val all: List<Beatmap>,
+    val target: Double,
+    val picks: List<Beatmap> = all.take(HOME_RANK_PICKS),
+)
 
 private fun recommendedStars(pp: Double, taiko: Boolean): Double =
     if (taiko) pp.pow(0.35) * 0.27 else pp.pow(0.4) * 0.195
@@ -520,14 +511,10 @@ private fun rememberRankPicks(profile: OsuProfile, pools: List<List<Beatmap>>): 
                 .mapNotNull { beatmap ->
                     val recommended = recommendedStars(pp, taiko = beatmap.modes == setOf(1))
                     val stars =
-                        beatmap.difficultyStars
-                            .filter { it > 0.0 }
-                            .ifEmpty {
-                                listOf(beatmap.maxStars).filter { it > 0.0 }
-                            }
-                    stars
-                        .minOfOrNull { recommendationScore(it, recommended) }
-                        ?.let { beatmap to it }
+                        beatmap.difficultyStars.filter { it > 0.0 }.ifEmpty {
+                            listOf(beatmap.maxStars).filter { it > 0.0 }
+                        }
+                    stars.minOfOrNull { recommendationScore(it, recommended) }?.let { beatmap to it }
                 }
                 .sortedBy { it.second }
                 .take(RANK_PAGE_PICKS)

@@ -1,5 +1,7 @@
 package vn.kozu.ui.settings
 
+import vn.kozu.ui.components.LabelChip
+import androidx.compose.ui.res.painterResource
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -46,6 +48,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,7 +68,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,7 +84,6 @@ import vn.kozu.data.update.UpdateChecker
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.InlineLoading
 import vn.kozu.ui.components.LocalPerformanceMode
-import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.onboarding.LocalReplayOnboarding
 import vn.kozu.ui.theme.MorphShape
@@ -592,13 +593,7 @@ private fun ContributorsHeader(count: Int?, modifier: Modifier = Modifier) {
             modifier = Modifier.weight(1f),
         )
         if (count != null && count > 0) {
-            Surface(shape = CircleShape, color = colors.surfaceContainerHighest) {
-                Text(
-                    text = count.toString(),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
+            LabelChip(count.toString())
         }
     }
 }

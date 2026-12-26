@@ -60,7 +60,8 @@ object RemoteZip {
             }
             i--
         }
-        if (eocd < 0) throw IOException(AppStrings.get(R.string.end_central_directory))
+        if (eocd < 0)
+            throw IOException(AppStrings.get(R.string.end_central_directory))
 
         val count = le16(tail, eocd + 10)
         val cdSize = le32(tail, eocd + 12).toLong() and 0xFFFFFFFFL
@@ -101,13 +102,14 @@ object RemoteZip {
         return entries
     }
 
+    fun isAudio(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() in audioExtensions
+
     fun pickAudio(
         entries: List<ZipEntryInfo>,
         preferredName: String? = null,
     ): ZipEntryInfo? {
-        val audio = entries.filter {
-            it.name.substringAfterLast('.', "").lowercase() in audioExtensions
-        }
+        val audio = entries.filter { isAudio(it.name) }
         if (preferredName != null) {
             audio
                 .firstOrNull { it.name.equals(preferredName, ignoreCase = true) }

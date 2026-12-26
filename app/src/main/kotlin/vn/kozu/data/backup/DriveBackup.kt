@@ -1,5 +1,7 @@
 package vn.kozu.data.backup
 
+import android.content.pm.PackageManager
+import java.security.MessageDigest
 import android.accounts.Account
 import com.google.android.gms.common.AccountPicker
 import com.google.android.gms.auth.api.identity.AuthorizationResult
@@ -114,12 +116,33 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
             auth
         }
 
+    fun signingSha1(): String =
+        runCatching {
+                val info =
+                    appContext.packageManager.getPackageInfo(
+                        appContext.packageName,
+                        PackageManager.GET_SIGNING_CERTIFICATES,
+                    )
+                val certificate = info.signingInfo!!.apkContentsSigners.first().toByteArray()
+                MessageDigest.getInstance("SHA-1")
+                    .digest(certificate)
+                    .joinToString(":") { "%02X".format(it) }
+            }
+            .getOrDefault("")
+
     private fun describe(error: Throwable): String {
         val code = (error as? ApiException)?.statusCode
-        return when (code) {
-            CommonStatusCodes.DEVELOPER_ERROR ->
-                AppStrings.get(R.string.drive_setup_required, appContext.packageName)
-            CommonStatusCodes.CANCELED -> AppStrings.get(R.string.drive_auth_cancelled)
+        val unregistered =
+            code == CommonStatusCodes.DEVELOPER_ERROR ||
+                error.message.orEmpty().contains("UNREGISTERED_ON_API_CONSOLE")
+        return when {
+            unregistered ->
+                AppStrings.get(
+                    R.string.drive_setup_required,
+                    appContext.packageName,
+                    signingSha1(),
+                )
+            code == CommonStatusCodes.CANCELED -> AppStrings.get(R.string.drive_auth_cancelled)
             else -> error.message ?: AppStrings.get(R.string.drive_auth_failed)
         }
     }

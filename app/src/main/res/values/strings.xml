@@ -43,7 +43,6 @@
     <string name="previous_page">Previous page</string>
     <string name="next_page">Next page</string>
     <string name="update_available_title">Update available</string>
-    <string name="update_release_notes">What’s new</string>
     <string name="download_and_install">Download &amp; install</string>
     <string name="update_download_progress">Downloading %1$d%%</string>
     <string name="update_download_failed">Couldn’t download the update</string>
@@ -177,7 +176,6 @@
     <string name="filters">Filters</string>
     <string name="find_a_setting">Find a setting</string>
     <string name="forget_recent_search">Forget your recent search terms.</string>
-    <string name="full_changelog">Full changelog</string>
     <string name="game">Mania</string>
     <string name="game_paused">Game paused</string>
     <string name="game_settings">Game settings</string>
@@ -487,7 +485,7 @@
     <string name="unsupported_video_format">This video format cannot be played natively.</string>
     <string name="use_32_bit_audio_output">Use 32-bit audio output.</string>
     <string name="use_compact_navigation">Use a compact navigation bar.</string>
-    <string name="use_http_socks5">HTTP or SOCKS5.</string>
+    <string name="use_http_socks5">Use an HTTP or SOCKS5 proxy.</string>
     <string name="use_android_spatial">Use Android spatial audio when supported.</string>
     <string name="use_artwork_gestures">Use artwork gestures in the player.</string>
     <string name="use_compact_track">Use compact track rows in the library.</string>
@@ -615,7 +613,7 @@
     <string name="no_news_yet">No news yet.</string>
     <string name="no_scores_recorded">No scores have been recorded for this difficulty.</string>
     <string name="nothing_show_yet">Nothing to show yet. Listen to a few songs and your top tracks, artists and mappers will appear here.</string>
-    <string name="oauth_application_verified">OAuth application verified.</string>
+    <string name="oauth_application_verified">OAuth application verified. Opening osu!…</string>
     <string name="offline_beatmaps">Offline beatmaps</string>
     <string name="offline_sync_summary">Check for updated beatmaps. Last: %1$s</string>
     <string name="open_license_source">Open license source</string>
@@ -696,7 +694,7 @@
     <string name="lazer_add_to_game">Mania beatmaps</string>
     <string name="lazer_add_to_game_desc">Also add mania maps to the game</string>
     <string name="lazer_replace_existing">Replace existing</string>
-    <string name="lazer_replace_existing_desc">Overwrite existing beatmaps</string>
+    <string name="lazer_replace_existing_desc">Overwrite beatmaps</string>
     <string name="lazer_export_section">Export</string>
     <string name="lazer_export">Export to osu!lazer</string>
     <string name="lazer_export_desc">Send to lazer or save as .osz</string>
@@ -1111,7 +1109,7 @@
     <string name="sign_osu_access">If you sign in with osu!, the access tokens are stored only on this device. If you configure a proxy, your network traffic goes through it.\n\n</string>
     <string name="uninstalling_app_removes">Uninstalling app removes all of its local data.</string>
     <string name="setup_guide">Setup</string>
-    <string name="run_welcome_wizard">Run the wizard again</string>
+    <string name="run_welcome_wizard">Run the welcome wizard again</string>
     <string name="libraries_fonts">Libraries and fonts</string>
     <string name="game_session_unavailable">Game session is unavailable. Return to Preview and open the catalog again.</string>
     <string name="not_load_local">Could not load local Mania maps</string>
@@ -1142,7 +1140,7 @@
     <string name="follow_album_art">Follow album art shape</string>
     <string name="queue_tracks">Queue (%1$s tracks)</string>
     <string name="filters_some_active">Filters, some active</string>
-    <string name="search_try_stars">Search, or try stars&lt;8 ranked=2025</string>
+    <string name="search_try_stars">When you see it</string>
     <string name="using_public_mirror">Public mirror in use. Add osu! API credentials for official results.</string>
     <string name="checking_2">Checking…</string>
     <string name="save_continue">Save &amp; continue</string>
@@ -1663,11 +1661,14 @@
     <string name="osu_daily">Daily Challenge Beatmap</string>
     <string name="osu_resets_hours">resets in %1$d h</string>
     <string name="osu_resets_minutes">resets in %1$d min</string>
-    <string name="drive_setup_required">Google Drive isn’t set up for this build. Register package %1$s and its SHA-1 as an Android OAuth client, and enable the Drive API.</string>
+    <string name="drive_setup_required">Google Cloud hasn’t registered this build. Add an Android OAuth client with package %1$s and SHA-1 %2$s, then enable the Drive API.</string>
     <string name="drive_auth_cancelled">Google sign-in was cancelled</string>
     <string name="empty_liked_hint">Tap the heart on any song and it will live here.</string>
     <string name="empty_history_hint">Everything you listen to will be collected here.</string>
     <string name="try_other_search">Try a different song, artist or mapper, or loosen the filters.</string>
     <string name="edit_oauth_app">Edit OAuth app</string>
     <string name="edit_oauth_app_desc">Fix the client ID, secret or callback URL</string>
+    <string name="drive_copy_sha">Copy SHA-1</string>
+    <string name="crash_title">Kozu closed unexpectedly</string>
+    <string name="crash_copy">Copy report</string>
 </resources>

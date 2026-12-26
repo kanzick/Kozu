@@ -1,9 +1,9 @@
 package vn.kozu.ui.components
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface as MaterialSurface
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import vn.kozu.ui.theme.Oklch
+import androidx.compose.material3.Surface as MaterialSurface
 
 private const val GlassMinAlpha = 0.04f
 private const val GlassMaxAlpha = 0.97f
@@ -102,7 +103,7 @@ fun Surface(
     } else {
         MaterialSurface(
             onClick = onClick,
-            modifier = modifier.glassSurface(shape, glassOutline),
+            modifier = modifier.minimumInteractiveComponentSize().glassSurface(shape, glassOutline),
             enabled = enabled,
             shape = shape,
             color = overlay,

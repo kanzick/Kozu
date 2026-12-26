@@ -1,14 +1,14 @@
 package vn.kozu.data.repository
 
+import java.text.SimpleDateFormat
+import java.util.Date
 import com.google.gson.Gson
 import java.io.IOException
-import java.text.SimpleDateFormat
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Base64
-import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -202,7 +202,8 @@ class BeatmapRepository(
                     if (body.isBlank()) emptyList() else parseManiaDifficulties(JSONObject(body))
                 }
             }
-        if (difficulties.isEmpty()) throw IOException(AppStrings.get(R.string.no_mania_difficulty))
+        if (difficulties.isEmpty())
+            throw IOException(AppStrings.get(R.string.no_mania_difficulty))
         maniaDifficultyCache[id] = difficulties
         return difficulties
     }
@@ -288,7 +289,7 @@ class BeatmapRepository(
             .items
             .take(HOME_SECTION_SIZE)
 
-    suspend fun popular(mode: Int): List<Beatmap> {
+    suspend fun popular(mode: Int, limit: Int = HOME_SECTION_SIZE): List<Beatmap> {
         val since =
             SimpleDateFormat("yyyy-MM-dd", Locale.US)
                 .format(Date(System.currentTimeMillis() - POPULAR_WINDOW_MS))
@@ -312,7 +313,7 @@ class BeatmapRepository(
                         .items
                         .sortedByDescending { it.favouriteCount }
                 }
-        return recent.take(HOME_SECTION_SIZE)
+        return recent.take(limit)
     }
 
     suspend fun dailyChallenge(): DailyChallenge? {
@@ -324,6 +325,19 @@ class BeatmapRepository(
             beatmap = beatmap.copy(modes = setOf(map.modeInt ?: 0)),
             endsAt = parseInstant(room.endsAt),
         )
+    }
+
+    suspend fun recommended(): List<Beatmap> {
+        val bearer = auth.userBearer() ?: return emptyList()
+        return api.searchBeatmapsets(
+                authorization = "Bearer $bearer",
+                query = "",
+                nsfw = false,
+                general = "recommended",
+            )
+            .beatmapsets
+            .orEmpty()
+            .mapNotNull { it.toBeatmap() }
     }
 
     suspend fun newReleases(): CatalogResult =
@@ -355,7 +369,8 @@ class BeatmapRepository(
                     officialMixPage(cursor, sort)
                         ?: CatalogResult(
                             items = emptyList(),
-                            error = AppStrings.get(R.string.official_osu_session),
+                            error =
+                                AppStrings.get(R.string.official_osu_session),
                             source = CatalogSource.NONE,
                         )
                 }
@@ -1310,7 +1325,9 @@ class BeatmapRepository(
                     .orEmpty()
                     .mapNotNull { it.toBeatmap() }
                     .filter { beatmap ->
-                        status == "any" || beatmap.status.equals(status, ignoreCase = true)
+                        status == "any" ||
+                            beatmap.status.equals(status, ignoreCase = true) ||
+                            status == "ranked" && beatmap.status.equals("approved", true)
                     }
 
             CatalogResult(
@@ -1397,7 +1414,8 @@ class BeatmapRepository(
                     if (body.isBlank()) {
                         CatalogResult(
                             items = emptyList(),
-                            error = AppStrings.get(R.string.public_catalog_returned),
+                            error =
+                                AppStrings.get(R.string.public_catalog_returned),
                             source = CatalogSource.PUBLIC_MIRROR,
                         )
                     } else {
@@ -1855,7 +1873,8 @@ class BeatmapRepository(
             is HttpException -> {
                 when (e.code()) {
                     400,
-                    401 -> AppStrings.get(R.string.osu_rejected_catalog, e.code())
+                    401 ->
+                        AppStrings.get(R.string.osu_rejected_catalog, e.code())
                     429 -> AppStrings.get(R.string.catalog_rate_limited)
                     else -> AppStrings.get(R.string.catalog_api_error, e.code())
                 }
