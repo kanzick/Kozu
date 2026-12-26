@@ -1,5 +1,10 @@
 package vn.kozu.ui
 
+import vn.kozu.ui.components.PAGE_ART_SIZE
+import vn.kozu.ui.components.PAGE_ART_BLUR
+import vn.kozu.ui.components.CARD_ART_SIZE
+import vn.kozu.ui.components.cardArtBlur
+import vn.kozu.ui.components.glassSaturation
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.painter.Painter
 import vn.kozu.ui.settings.SettingsPage
@@ -731,8 +736,15 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
     val glassBackdrop = rememberLayerBackdrop()
     val playerBackdrop = rememberLayerBackdrop()
     val overlayBackdrop = rememberLayerBackdrop()
-    val backdropArt = if (settings.performanceMode) null else rememberBackdropArt(state.current)
-    val tonalGlow = rememberTonalGlow(backdropArt)
+    val artSource = state.current.takeUnless { settings.performanceMode }
+    val backdropArt = rememberBackdropArt(artSource, PAGE_ART_SIZE, PAGE_ART_BLUR)
+    val cardArt =
+        rememberBackdropArt(
+            artSource.takeIf { glassEnabled },
+            CARD_ART_SIZE,
+            cardArtBlur(settings.glassBlur),
+        )
+    val tonalGlow = rememberTonalGlow(cardArt, glassSaturation(settings.glassVibrancy))
     val surfaceBackdrop =
         rememberLayerBackdrop(onDraw = remember(tonalGlow) { { tonalGlow.drawSurface(this) } })
 

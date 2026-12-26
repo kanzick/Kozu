@@ -84,6 +84,8 @@ import vn.kozu.ui.backdrop.effects.colorControls
 import vn.kozu.ui.backdrop.highlight.Highlight
 import vn.kozu.domain.model.DefaultGlassTint
 
+fun glassSaturation(vibrancy: Int): Float = 1f + 0.5f * (vibrancy / 100f).coerceIn(0f, 1f)
+
 fun glassTintFactor(tint: Int): Float = 0.6f + tint / 125f
 
 @Immutable
@@ -405,9 +407,7 @@ fun GlassModalBottomSheet(
 
 private const val SheetMaxScreenFraction = 0.9f
 private val SheetHandleSpace = 36.dp
-private const val CARD_SCALE = 0.75f
-private const val MIN_RESOLUTION_SCALE = 0.25f
-private const val MIN_BLUR_FOR_DOWNSCALE = 4f
+private const val PRE_BLURRED_SCALE = 0.25f
 private val SheetTopMargin = 48.dp
 
 @Composable
@@ -423,16 +423,13 @@ private fun Modifier.glassBackdrop(
     val style = LocalGlassStyle.current
     val density = LocalDensity.current
     val context = LocalContext.current
-    val blurDp = blurOverride ?: style.blur.toFloat()
-    val baseScale = remember(blurDp, context) { glassResolutionScale(context, blurDp) }
+    val preBlurred = !dispersion
+    val blurDp = if (preBlurred) 0f else blurOverride ?: style.blur.toFloat()
     val resolutionScale =
-        if (!dispersion && blurDp >= MIN_BLUR_FOR_DOWNSCALE) {
-            (baseScale * CARD_SCALE).coerceAtLeast(MIN_RESOLUTION_SCALE)
-        } else {
-            baseScale
-        }
+        if (preBlurred) PRE_BLURRED_SCALE
+        else remember(blurDp, context) { glassResolutionScale(context, blurDp) }
     val blurPx = with(density) { blurDp.dp.toPx() } * resolutionScale
-    val saturation = 1f + 0.5f * (style.vibrancy / 100f).coerceIn(0f, 1f)
+    val saturation = if (preBlurred) 1f else glassSaturation(style.vibrancy)
     val lensPx =
         with(density) { ((style.lens / 100f).coerceIn(0f, 1f) * LENS_MAX_DP).dp.toPx() } *
             resolutionScale
@@ -441,7 +438,7 @@ private fun Modifier.glassBackdrop(
     // The lens shader only understands rounded rectangles; any other shape would throw.
     val lensShape = shape is CornerBasedShape || shape is AbsoluteRoundedCornerShape
     val useLens =
-        rich && lensShape && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lensPx > 0f
+        rich && !preBlurred && lensShape && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lensPx > 0f
     val glass =
         remember(backdrop, shape, rich, saturation, blurPx, lensPx, useLens, opacity, tint, resolutionScale, dispersion) {
             Modifier.drawBackdrop(
