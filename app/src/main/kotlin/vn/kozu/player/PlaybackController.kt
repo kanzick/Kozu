@@ -1,5 +1,6 @@
 package vn.kozu.player
 
+import android.widget.Toast
 import android.content.ComponentName
 import android.content.Context
 import android.os.SystemClock
@@ -545,8 +546,7 @@ class PlaybackController(
             }
             return AutoplayOutcome.ADDED
         }
-        if (allowReplay && !player.hasNextMediaItem() && loopQueue(player, current))
-            return AutoplayOutcome.ADDED
+        if (allowReplay && !player.hasNextMediaItem() && loopQueue(player, current)) return AutoplayOutcome.ADDED
         return AutoplayOutcome.NOTHING_NEW
     }
 

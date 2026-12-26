@@ -60,7 +60,8 @@ object RemoteZip {
             }
             i--
         }
-        if (eocd < 0) throw IOException(AppStrings.get(R.string.end_central_directory))
+        if (eocd < 0)
+            throw IOException(AppStrings.get(R.string.end_central_directory))
 
         val count = le16(tail, eocd + 10)
         val cdSize = le32(tail, eocd + 12).toLong() and 0xFFFFFFFFL
