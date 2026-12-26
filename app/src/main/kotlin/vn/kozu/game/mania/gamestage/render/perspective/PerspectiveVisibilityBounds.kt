@@ -3,6 +3,7 @@ package vn.kozu.game.mania.gamestage.render.perspective
 import vn.kozu.game.mania.gamestage.render.RenderVisibilityWindow
 import vn.kozu.game.mania.skin.SkinComponent
 import vn.kozu.game.mania.skin.SkinSizingPolicy
+import vn.kozu.game.mania.skin.PERSPECTIVE_RECEPTOR_HEIGHT_FRACTION
 
 internal object PerspectiveVisibilityBounds {
     fun prepare(
@@ -43,9 +44,15 @@ internal object PerspectiveVisibilityBounds {
                     when (sprite.sizing) {
                         SkinSizingPolicy.PLANE -> {
                             val height = laneWidth * projection.nearWidth * aspect
-                            val thickness = projection.planeSpanAtJudge(height)
-                            minAnchor = minOf(minAnchor, -thickness * (1.0 - sprite.pivotY))
-                            maxAnchor = maxOf(maxAnchor, clipEnd + thickness * sprite.pivotY)
+                            val span = projection.capSpanAtJudge(
+                                height, projection.nearWidth / keys * PERSPECTIVE_RECEPTOR_HEIGHT_FRACTION,
+                                sprite.pivotY.toDouble(), viewportHeight,
+                            )
+                            val top = projection.capTopAtJudge(span, sprite.pivotY.toDouble())
+                            val bottom = projection.capBottomAtJudge(span, sprite.pivotY.toDouble())
+                            minAnchor = minOf(minAnchor, projection.capProgressAtOffset(0.0, -bottom, clipEnd))
+                            val maxScale = maxOf(1.0, projection.width(clipEnd) / projection.nearWidth)
+                            maxAnchor = maxOf(maxAnchor, projection.capProgressAtOffset(clipEnd, top * maxScale, clipEnd))
                         }
                         SkinSizingPolicy.SCREEN -> {
                             val height = frame.pixelHeight * pixelsPerSkinPixel

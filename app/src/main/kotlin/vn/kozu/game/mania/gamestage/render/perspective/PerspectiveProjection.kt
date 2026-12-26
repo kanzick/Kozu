@@ -134,6 +134,32 @@ internal class PerspectiveProjection(
         return result
     }
 
+    fun capSpanAtJudge(height: Double, maximumHeight: Double, pivot: Double, viewportHeight: Int): Double {
+        require(maximumHeight.isFinite() && maximumHeight > 0.0 && pivot in 0.0..1.0 && viewportHeight > 0)
+        var limit = maximumHeight
+        if (pivot > 0.0) limit = minOf(limit, (judgeY - farY) / pivot)
+        if (pivot < 1.0 && judgeY < viewportHeight) {
+            limit = minOf(limit, (viewportHeight - judgeY) / (1.0 - pivot))
+        }
+        val top = maxOf(farY, judgeY - limit * pivot)
+        val maxY = y(maximumProgress)
+        val bottom = minOf(maxY, judgeY + limit * (1.0 - pivot))
+        val topSpan = if (pivot > 0.0) (1.0 - progressAtY(top)) / pivot else Double.POSITIVE_INFINITY
+        val bottomProgress = if (bottom >= maxY) maximumProgress else progressAtY(bottom)
+        val bottomSpan = if (pivot < 1.0) (bottomProgress - 1.0) / (1.0 - pivot) else Double.POSITIVE_INFINITY
+        return minOf(planeSpanAtJudge(height), topSpan, bottomSpan)
+    }
+
+    fun capProgressAtOffset(anchor: Double, offsetPixels: Double, clipEnd: Double): Double {
+        require(offsetPixels.isFinite())
+        val depth = screenDepthAtExtendedProgress(anchor, clipEnd) + offsetPixels / (judgeY - farY)
+        return progressAtScreenDepth(depth, clipEnd)
+    }
+
+    fun capTopAtJudge(span: Double, pivot: Double): Double = judgeY - y(1.0 - span * pivot)
+
+    fun capBottomAtJudge(span: Double, pivot: Double): Double = y(1.0 + span * (1.0 - pivot)) - judgeY
+
     fun laneFractionAt(x: Double, progress: Double): Double {
         require(x.isFinite())
         val result = 0.5 + (x - centerX) / width(progress)

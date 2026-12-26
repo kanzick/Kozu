@@ -65,12 +65,25 @@ internal class PerspectiveNotePass(
         val right = left + laneWidth
         val widthAtJudge = (right - left) * projection.nearWidth
         val heightAtJudge = widthAtJudge * frame.pixelHeight / frame.pixelWidth
-        val thickness =
+        val thicknessAtJudge =
             if (sprite.sizing == SkinSizingPolicy.PLANE && component != SkinComponent.HOLD_BODY) {
-                val span = projection.planeSpanAtJudge(heightAtJudge)
-                minOf(span, maxCapSpan(sprite.pivotY.toDouble()))
+                projection.capSpanAtJudge(
+                    heightAtJudge, projection.nearWidth / keys * PERSPECTIVE_RECEPTOR_HEIGHT_FRACTION,
+                    sprite.pivotY.toDouble(), viewportHeight,
+                )
             } else 0.0
         val anchor = commands.startProgress(index)
+        val capScale = if (thicknessAtJudge > 0.0) {
+            projection.width(anchor.coerceIn(0.0, clipEnd)) / projection.nearWidth
+        } else 0.0
+        val capTop = if (thicknessAtJudge > 0.0) {
+            projection.capTopAtJudge(thicknessAtJudge, sprite.pivotY.toDouble()) * capScale
+        } else 0.0
+        val capBottom = if (thicknessAtJudge > 0.0) {
+            projection.capBottomAtJudge(thicknessAtJudge, sprite.pivotY.toDouble()) * capScale
+        } else 0.0
+        val capStart = if (thicknessAtJudge > 0.0) projection.capProgressAtOffset(anchor, -capTop, clipEnd) else anchor
+        val capEnd = if (thicknessAtJudge > 0.0) projection.capProgressAtOffset(anchor, capBottom, clipEnd) else anchor
         val denominator = (1.0 - anchor) + projection.farRatio * anchor
         if (sprite.sizing != SkinSizingPolicy.PLANE) {
             require(denominator.isFinite())
@@ -85,7 +98,7 @@ internal class PerspectiveNotePass(
         currentSprite = sprite
         batch.setBlend(sprite.blend)
         batch.setVisibility(visibility)
-        batch.setScreenLinearV(component == SkinComponent.HOLD_BODY)
+        batch.setScreenLinearV(true)
         fun drawPart(from: Double, to: Double, region: vn.kozu.game.mania.skin.SkinUvRect) {
             val u0 = region.left.toDouble()
             val u1 = region.right.toDouble()
@@ -97,12 +110,10 @@ internal class PerspectiveNotePass(
                     u0, u1, v0, v1, viewportWidth, viewportHeight, positions, uvs, true,
                 )) emitBody(positions, uvs)
             } else if (sprite.sizing == SkinSizingPolicy.PLANE) {
-                val start = anchor - thickness * sprite.pivotY
-                val end = start + thickness
                 if (quad.planeQuad(
-                    from, to, start, end, 0.0, clipEnd,
+                    from, to, capStart, capEnd, 0.0, clipEnd,
                     u0, u1, v0, v1,
-                    viewportWidth, viewportHeight, positions, uvs, true,
+                    viewportWidth, viewportHeight, positions, uvs, true, screenLinearV = true,
                 )) emitBody(positions, uvs)
             } else {
                 val centerX = projection.centerX + ((lane + 0.5) / keys - 0.5) * projection.farWidth / denominator
@@ -144,20 +155,5 @@ internal class PerspectiveNotePass(
             }
         }
         return true
-    }
-
-    private fun maxCapSpan(pivot: Double): Double {
-        var height = projection.nearWidth / keys * PERSPECTIVE_RECEPTOR_HEIGHT_FRACTION
-        if (pivot > 0.0) height = minOf(height, (projection.judgeY - projection.farY) / pivot)
-        if (pivot < 1.0 && projection.judgeY < viewportHeight) {
-            height = minOf(height, (viewportHeight - projection.judgeY) / (1.0 - pivot))
-        }
-        val top = maxOf(projection.farY, projection.judgeY - height * pivot)
-        val maxY = projection.y(projection.maximumProgress)
-        val bottom = minOf(maxY, projection.judgeY + height * (1.0 - pivot))
-        val topSpan = if (pivot > 0.0) (1.0 - projection.progressAtY(top)) / pivot else Double.POSITIVE_INFINITY
-        val bottomProgress = if (bottom >= maxY) projection.maximumProgress else projection.progressAtY(bottom)
-        val bottomSpan = if (pivot < 1.0) (bottomProgress - 1.0) / (1.0 - pivot) else Double.POSITIVE_INFINITY
-        return minOf(topSpan, bottomSpan)
     }
 }

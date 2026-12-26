@@ -136,6 +136,7 @@ internal class PerspectiveFieldPass(
                     from, to, start, end, 0.0, clipEnd,
                     region.left.toDouble(), region.right.toDouble(), v0.toDouble(), v1.toDouble(),
                     viewportWidth, viewportHeight, positions, uvs, component == PerspectiveComponent.SEPARATOR,
+                    if (component == PerspectiveComponent.SEPARATOR) 1.0 else 0.0,
                 )
             }
             if (drawn) batch.quad(textures[frame.region.pageIndex], positions, uvs, sprite.red, sprite.green, sprite.blue, sprite.opacity)

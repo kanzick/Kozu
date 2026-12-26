@@ -17,6 +17,8 @@ internal class PerspectiveQuadGeometry(private val projection: PerspectiveProjec
         positions: FloatArray,
         uv: FloatArray,
         allowOutsideLanes: Boolean = false,
+        minimumScreenWidthPx: Double = 0.0,
+        screenLinearV: Boolean = false,
     ): Boolean {
         require(laneStart.isFinite() && laneEnd.isFinite() && laneStart < laneEnd)
         require(allowOutsideLanes || (laneStart >= 0.0 && laneEnd <= 1.0))
@@ -27,13 +29,27 @@ internal class PerspectiveQuadGeometry(private val projection: PerspectiveProjec
             clipStart < clipEnd && clipEnd <= projection.maximumProgress)
         require(textureLeft.isFinite() && textureRight.isFinite() && textureStart.isFinite() && textureEnd.isFinite())
         require(viewportWidth > 0 && viewportHeight > 0 && positions.size >= 16 && uv.size >= 8)
+        require(minimumScreenWidthPx.isFinite() && minimumScreenWidthPx >= 0.0)
         val start = maxOf(progressStart, clipStart)
         val end = minOf(progressEnd, clipEnd)
         if (start >= end) return false
         val uvSpan = textureEnd - textureStart
         require(uvSpan.isFinite())
-        val startV = textureStart + uvSpan * ((start - progressStart) / span)
-        val endV = textureStart + uvSpan * ((end - progressStart) / span)
+        val startFraction: Double
+        val endFraction: Double
+        if (screenLinearV && (start != progressStart || end != progressEnd)) {
+            val originalStart = projection.screenDepthAtExtendedProgress(progressStart, clipEnd)
+            val originalEnd = projection.screenDepthAtExtendedProgress(progressEnd, clipEnd)
+            val screenSpan = originalEnd - originalStart
+            require(screenSpan.isFinite() && screenSpan > 0.0)
+            startFraction = (projection.screenDepth(start) - originalStart) / screenSpan
+            endFraction = (projection.screenDepth(end) - originalStart) / screenSpan
+        } else {
+            startFraction = (start - progressStart) / span
+            endFraction = (end - progressStart) / span
+        }
+        val startV = textureStart + uvSpan * startFraction
+        val endV = textureStart + uvSpan * endFraction
         require(startV.isFinite() && endV.isFinite())
         for (index in 0..3) {
             val right = index == 1 || index == 2
@@ -41,8 +57,13 @@ internal class PerspectiveQuadGeometry(private val projection: PerspectiveProjec
             val progress = if (near) end else start
             val denominator = projection.denominator(progress)
             val lane = if (right) laneEnd else laneStart
-            val x = if (allowOutsideLanes) projection.centerX + (lane - 0.5) * projection.width(progress)
+            var x = if (allowOutsideLanes) projection.centerX + (lane - 0.5) * projection.width(progress)
                 else projection.x(lane, progress)
+            if (minimumScreenWidthPx > 0.0) {
+                val projectedWidth = (laneEnd - laneStart) * projection.width(progress)
+                val extra = maxOf(0.0, minimumScreenWidthPx - projectedWidth) * 0.5
+                x += if (right) extra else -extra
+            }
             val y = projection.y(progress)
             val xClip = ((2.0 * x / viewportWidth - 1.0) * denominator).toFloat()
             val yClip = ((1.0 - 2.0 * y / viewportHeight) * denominator).toFloat()
