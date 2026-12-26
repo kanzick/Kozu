@@ -2,11 +2,11 @@
 
 package vn.kozu.ui.settings
 
+import vn.kozu.ui.components.LabelChip
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.Edit
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.runtime.remember
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -80,6 +80,8 @@ import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 import vn.kozu.util.AppStrings
 
+private const val RETURN_GRACE_MS = 800L
+
 @Composable
 fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -110,23 +112,26 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
+    val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
-        if (viewModel.loginIncomplete.value) {
-            viewModel.consumeIncompleteLogin()
-            showCredentialsDialog = true
-        }
-        onPauseOrDispose {}
-    }
-    val loginIncomplete by viewModel.loginIncomplete.collectAsStateWithLifecycle()
-    var leftForBrowser by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { leftForBrowser = true }
-    LaunchedEffect(loginIncomplete) {
-        if (loginIncomplete && leftForBrowser) {
-            delay(500)
-            if (viewModel.loginIncomplete.value) {
-                viewModel.consumeIncompleteLogin()
+        val check = scope.launch {
+            delay(RETURN_GRACE_MS)
+            if (viewModel.loginIncomplete.value && !viewModel.loggedIn.value) {
+                viewModel.consumeLoginPrompt()
                 showCredentialsDialog = true
             }
+        }
+        onPauseOrDispose { check.cancel() }
+    }
+    val loginFailed by viewModel.loginFailed.collectAsStateWithLifecycle()
+    LaunchedEffect(loginFailed, loggedIn) {
+        if (loggedIn) {
+            showCredentialsDialog = false
+            continueLoginAfterVerify = false
+            viewModel.consumeLoginPrompt()
+        } else if (loginFailed) {
+            viewModel.consumeLoginPrompt()
+            showCredentialsDialog = true
         }
     }
 
@@ -487,8 +492,8 @@ private fun ProfileHeader(profile: OsuProfile) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ProfileChip(profile.mode.replaceFirstChar { it.uppercase() })
-                    if (profile.countryName.isNotBlank()) ProfileChip(profile.countryName)
+                    LabelChip(profile.mode.replaceFirstChar { it.uppercase() })
+                    if (profile.countryName.isNotBlank()) LabelChip(profile.countryName)
                     if (profile.isSupporter) {
                         Surface(
                             shape = CircleShape,
@@ -528,21 +533,6 @@ private fun ProfileHeader(profile: OsuProfile) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ProfileChip(text: String) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            style = MaterialTheme.typography.labelSmall,
-        )
     }
 }
 
