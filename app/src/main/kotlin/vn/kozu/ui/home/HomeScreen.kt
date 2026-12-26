@@ -149,16 +149,17 @@ fun HomeScreen(
     val actions = LocalTrackActions.current
     val rankPicks =
         ui.profile?.let { profile ->
-            val local = rememberRankPicks(
-                profile = profile,
-                pools =
-                    listOf(
-                        ui.madeForYou,
-                        ui.quickPicks,
-                        ui.newReleases,
-                        ui.trending,
-                    ),
-            )
+            val local =
+                rememberRankPicks(
+                    profile = profile,
+                    pools =
+                        listOf(
+                            ui.madeForYou,
+                            ui.quickPicks,
+                            ui.newReleases,
+                            ui.trending,
+                        ),
+                )
             if (ui.recommended.isEmpty()) local
             else
                 RankPicks(

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -158,10 +159,6 @@ fun <T> MultiChoiceChips(
     }
 }
 
-/**
- * The one chip used across the app: a Material 3 toggle button. Unselected is a tonal pill with no
- * outline, selected is filled and slides a check in front of the label.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SelectChip(

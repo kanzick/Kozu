@@ -293,7 +293,6 @@ class SettingsViewModel(
 
     fun deleteAllDownloads() = viewModelScope.launch { container.downloads.deleteAll() }
 
-
     val localTrackCount: StateFlow<Int> =
         container.localMusic.tracks
             .map { it.size }
@@ -343,8 +342,7 @@ class SettingsViewModel(
                 container.settings.setOsuCredentials(previous.osuClientId, previous.osuClientSecret)
                 _verify.value =
                     VerifyState.Failure(
-                        error.message
-                            ?: AppStrings.get(R.string.not_verify_oauth),
+                        error.message ?: AppStrings.get(R.string.not_verify_oauth),
                     )
             }
         }

@@ -9,6 +9,9 @@ import kotlinx.coroutines.withContext
 import vn.kozu.data.local.DownloadsStore
 import vn.kozu.data.local.SettingsStore
 import vn.kozu.data.mirror.StreamResolver
+import vn.kozu.game.mania.previewstage.PreviewStageModule
+import vn.kozu.game.mania.previewstage.storage.GameMapPruner
+import vn.kozu.game.mania.previewstage.storage.ModulePaths
 import vn.kozu.player.PlaybackService
 
 class CacheCleaner(
@@ -57,7 +60,18 @@ class CacheCleaner(
                 .forEach(::deleteRecursivelyIfPresent)
             purgeAbandonedDownloadStaging(System.currentTimeMillis() - STAGING_MAX_AGE_MS)
             trimDirectory(File(root, "local-art"), LOCAL_ART_LIMIT_BYTES)
+            pruneGameMaps(partCutoff)
         }
+
+    private fun pruneGameMaps(cutoff: Long) {
+        val paths = ModulePaths(PreviewStageModule.defaultRootDir(appContext))
+        children(paths.downloads) { it.isFile && it.lastModified() < cutoff }
+            .forEach(::deleteIfPresent)
+        children(paths.songs) { it.isDirectory && !it.name.startsWith(ModulePaths.TMP_PREFIX) }
+            .forEach { song ->
+                val _ = runCatching { GameMapPruner.prune(song) }
+            }
+    }
 
     private fun purgeAbandonedDownloadStaging(cutoff: Long) {
         val directory = downloads.locations.beatmapsDirectory()

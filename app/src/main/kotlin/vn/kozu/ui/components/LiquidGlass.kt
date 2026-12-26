@@ -66,8 +66,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.isSimple
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -84,6 +91,8 @@ import vn.kozu.ui.backdrop.effects.colorControls
 import vn.kozu.ui.backdrop.highlight.Highlight
 import vn.kozu.domain.model.DefaultGlassTint
 
+fun glassSaturation(vibrancy: Int): Float = 1f + 0.5f * (vibrancy / 100f).coerceIn(0f, 1f)
+
 fun glassTintFactor(tint: Int): Float = 0.6f + tint / 125f
 
 @Immutable
@@ -98,10 +107,8 @@ data class GlassStyle(
     val app: Boolean = false,
 )
 
-/** Backdrop used by every glass surface below it; null turns glass off for that subtree. */
 val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
-/** The app level backdrop, always present while liquid glass is on, even if the rest of the app is flat. */
 val LocalChromeBackdrop = compositionLocalOf<Backdrop?> { null }
 
 val LocalGlassRich = staticCompositionLocalOf { false }
@@ -115,10 +122,6 @@ val LocalGlassStyle = staticCompositionLocalOf { GlassStyle() }
 @Composable
 private fun isDarkGlass(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
-/**
- * Glass for navigation, the mini player and sheets. When [enabled] they sample the app backdrop even
- * if whole-app glass is off; when disabled everything below renders flat.
- */
 @Composable
 fun GlassChrome(enabled: Boolean, content: @Composable () -> Unit) {
     val chrome = LocalChromeBackdrop.current
@@ -313,7 +316,6 @@ private fun findDialogWindow(view: View): Window? {
     return null
 }
 
-/** Blurs whatever sits behind the current dialog or sheet window, exactly like sekai-tune. */
 @Composable
 fun GlassWindowBlur(radius: Dp, enabled: Boolean = true) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -330,10 +332,6 @@ fun GlassWindowBlur(radius: Dp, enabled: Boolean = true) {
     }
 }
 
-/**
- * Bottom sheet that samples the app backdrop like sekai-tune: the handle lives inside the glass
- * surface, the rim is uniform, and [fullScreen] lets the sheet cover the whole screen.
- */
 @Composable
 fun GlassModalBottomSheet(
     onDismissRequest: () -> Unit,
@@ -405,9 +403,7 @@ fun GlassModalBottomSheet(
 
 private const val SheetMaxScreenFraction = 0.9f
 private val SheetHandleSpace = 36.dp
-private const val CARD_SCALE = 0.75f
-private const val MIN_RESOLUTION_SCALE = 0.25f
-private const val MIN_BLUR_FOR_DOWNSCALE = 4f
+private const val PRE_BLURRED_SCALE = 0.25f
 private val SheetTopMargin = 48.dp
 
 @Composable
@@ -423,25 +419,26 @@ private fun Modifier.glassBackdrop(
     val style = LocalGlassStyle.current
     val density = LocalDensity.current
     val context = LocalContext.current
-    val blurDp = blurOverride ?: style.blur.toFloat()
-    val baseScale = remember(blurDp, context) { glassResolutionScale(context, blurDp) }
+    val preBlurred = !dispersion
+    val blurDp = if (preBlurred) 0f else blurOverride ?: style.blur.toFloat()
     val resolutionScale =
-        if (!dispersion && blurDp >= MIN_BLUR_FOR_DOWNSCALE) {
-            (baseScale * CARD_SCALE).coerceAtLeast(MIN_RESOLUTION_SCALE)
-        } else {
-            baseScale
-        }
+        if (preBlurred) PRE_BLURRED_SCALE
+        else remember(blurDp, context) { glassResolutionScale(context, blurDp) }
     val blurPx = with(density) { blurDp.dp.toPx() } * resolutionScale
-    val saturation = 1f + 0.5f * (style.vibrancy / 100f).coerceIn(0f, 1f)
+    val saturation = if (preBlurred) 1f else glassSaturation(style.vibrancy)
     val lensPx =
         with(density) { ((style.lens / 100f).coerceIn(0f, 1f) * LENS_MAX_DP).dp.toPx() } *
             resolutionScale
     val opacity = opacityOverride ?: (style.tint / 100f).coerceIn(0f, 1f)
     val tint = tintOverride ?: if (isDarkGlass()) Color(0xFF121212) else Color(0xFFFAFAFA)
-    // The lens shader only understands rounded rectangles; any other shape would throw.
+
     val lensShape = shape is CornerBasedShape || shape is AbsoluteRoundedCornerShape
     val useLens =
-        rich && lensShape && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lensPx > 0f
+        rich &&
+            !preBlurred &&
+            lensShape &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            lensPx > 0f
     val glass =
         remember(backdrop, shape, rich, saturation, blurPx, lensPx, useLens, opacity, tint, resolutionScale, dispersion) {
             Modifier.drawBackdrop(
@@ -549,7 +546,6 @@ fun sheetCardColor(): Color =
 @Composable
 fun sheetCardBorder(): BorderStroke? = if (isGlassActive()) glassPillRim() else null
 
-/** Container for a selectable row in a glass sheet: transparent while glass is active. */
 @Composable
 fun sheetRowContainer(selected: Boolean, normal: Color, selectedNormal: Color = normal): Color =
     when {
@@ -563,7 +559,6 @@ fun sheetRowContent(selected: Boolean, normal: Color, selectedNormal: Color = no
     else if (selected) selectedNormal
     else normal
 
-/** Per-row liquid glass with a rim, as in sheet popups. */
 @Composable
 fun Modifier.sheetRowGlass(shape: Shape, selected: Boolean): Modifier {
     if (!isGlassActive()) return this
@@ -573,9 +568,6 @@ fun Modifier.sheetRowGlass(shape: Shape, selected: Boolean): Modifier {
     return liquidGlass(shape).border(rim, shape)
 }
 
-/**
- * Card inside glass sheets and the queue. It stays clear while glass is active.
- */
 @Composable
 fun SheetCardSurface(
     modifier: Modifier = Modifier,

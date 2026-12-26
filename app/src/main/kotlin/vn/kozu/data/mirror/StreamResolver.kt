@@ -13,6 +13,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.InterruptedIOException
+import java.io.OutputStream
 import java.util.Collections
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
@@ -20,6 +22,7 @@ import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import java.util.zip.ZipInputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,10 +112,9 @@ class StreamResolver(
             .retryOnConnectionFailure(true)
             .build()
 
-    private val zipProbeExecutor =
-        Executors.newCachedThreadPool { task ->
-            Thread(task, "Kozu-AudioProvider").apply { isDaemon = true }
-        }
+    private val zipProbeExecutor = Executors.newCachedThreadPool { task ->
+        Thread(task, "Kozu-AudioProvider").apply { isDaemon = true }
+    }
 
     @Volatile private var current = AppSettings()
 
@@ -504,8 +506,7 @@ class StreamResolver(
             }
         }
         failureReasons[id] =
-            (listOf(AppStrings.get(R.string.full_song_unavailable)) + failures)
-                .joinToString("\n")
+            (listOf(AppStrings.get(R.string.full_song_unavailable)) + failures).joinToString("\n")
         return null
     }
 
@@ -542,14 +543,15 @@ class StreamResolver(
                     if (!isAudioFile(file)) candidates.remove(name)?.delete()
                 }
                 val largest = candidates.maxByOrNull { it.value.length() }?.key
-                val _ = candidates.entries.removeAll { (key, file) ->
-                    val keep =
-                        key == largest ||
-                            key == declared ||
-                            declared == null && file.length() >= MIN_SONG_BYTES
-                    if (!keep) file.delete()
-                    !keep
-                }
+                val _ =
+                    candidates.entries.removeAll { (key, file) ->
+                        val keep =
+                            key == largest ||
+                                key == declared ||
+                                declared == null && file.length() >= MIN_SONG_BYTES
+                        if (!keep) file.delete()
+                        !keep
+                    }
                 if (declared != null && declared in candidates) break
             }
             val (name, best) =
@@ -568,10 +570,7 @@ class StreamResolver(
 
     private fun declaredAudio(chart: InputStream): String? =
         chart.bufferedReader().useLines { lines ->
-            lines
-                .firstOrNull { it.startsWith("AudioFilename:") }
-                ?.substringAfter(':')
-                ?.trim()
+            lines.firstOrNull { it.startsWith("AudioFilename:") }?.substringAfter(':')?.trim()
         }
 
     private fun copyBounded(input: InputStream, output: OutputStream, limit: Long) {
@@ -812,8 +811,8 @@ class StreamResolver(
                     ?.firstOrNull { it.name.endsWith(".osu", ignoreCase = true) }
                     ?.let { chart ->
                         runCatching {
-                                declaredAudio(RemoteZip.openEntryStream(source, chart))
-                            }
+                            declaredAudio(RemoteZip.openEntryStream(source, chart))
+                        }
                             .getOrNull()
                     }
             val audio = RemoteZip.pickAudio(entries, declared) ?: return null

@@ -8,9 +8,10 @@ import androidx.compose.material3.TextButton
 import android.accounts.AccountManager
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.IntentSender
-import androidx.compose.runtime.saveable.rememberSaveable
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
+import android.content.IntentSender
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -53,8 +54,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +65,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,9 +96,12 @@ import vn.kozu.data.backup.ScheduledBackupSections
 import vn.kozu.domain.model.BackupSchedule
 import vn.kozu.domain.model.ImportSource
 import vn.kozu.ui.components.ActionSheet
+import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
+import vn.kozu.ui.components.Surface
+import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 
@@ -377,8 +382,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 
     fun saveDrive(auth: DriveAuth.Granted) {
-        val account =
-            auth.email ?: pendingDriveAccount ?: AppStrings.get(R.string.drive_connected)
+        val account = auth.email ?: pendingDriveAccount ?: AppStrings.get(R.string.drive_connected)
         viewModel.save { setDriveAccount(account) }
         outcome = null
         driveTick++
@@ -405,8 +409,8 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 
     val accountLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            result ->
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result
+            ->
             val account = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
             if (result.resultCode == Activity.RESULT_OK && !account.isNullOrBlank()) {
                 pendingDriveAccount = account
