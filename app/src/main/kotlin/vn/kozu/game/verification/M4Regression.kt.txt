@@ -79,6 +79,9 @@ fun main() {
         }
     }
     check(runCatching { publisher.capture(engine, 0.0, 0.0, 0) }.isFailure)
+    val expanded = publisher.capture(engine, 5000.0, 1000.0, 0, RenderVisibilityWindow(0.0, 12000.0, 0.0, 100.0))
+    check((expanded.start(0) until expanded.end(0)).map(expanded::noteId).contains(4))
+    check(runCatching { RenderVisibilityWindow(0.0, Double.NaN, 0.0, 0.0) }.isFailure)
 
     val fast = ManiaChart(
         4, 5.0, 5.0, "", 0, 120.0,

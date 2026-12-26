@@ -1,0 +1,8 @@
+package vn.kozu.game.mania.gamestage.render.perspective
+
+object M5GlAndroidRegression {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        M5GlSmoke.run()
+    }
+}

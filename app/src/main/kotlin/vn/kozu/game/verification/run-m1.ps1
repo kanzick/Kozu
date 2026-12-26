@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string] $OutputDirectory
+    [string] $OutputDirectory,
+    [switch] $M5Only
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,6 +34,10 @@ $fixture = Join-Path $runDirectory 'M1Regression.kt'
 $m2Fixture = Join-Path $runDirectory 'M2Regression.kt'
 $m3Fixture = Join-Path $runDirectory 'M3Regression.kt'
 $m4Fixture = Join-Path $runDirectory 'M4Regression.kt'
+$m5ProjectionFixture = Join-Path $runDirectory 'M5ProjectionRegression.kt'
+$m5FrameFixture = Join-Path $runDirectory 'M5FrameRegression.kt'
+$m5SkinFixture = Join-Path $runDirectory 'M5SkinRegression.kt'
+$m5PlannerFixture = Join-Path $runDirectory 'M5PlannerRegression.kt'
 $settingsStub = Join-Path $runDirectory 'M1SettingsStub.kt'
 $testJar = Join-Path $runDirectory 'm1-tests.jar'
 $settingsJar = Join-Path $runDirectory 'm2-settings-tests.jar'
@@ -44,6 +49,10 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M2Regression.kt.txt') -Destination $m2Fixture
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M3Regression.kt.txt') -Destination $m3Fixture
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M4Regression.kt.txt') -Destination $m4Fixture
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M5ProjectionRegression.kt.txt') -Destination $m5ProjectionFixture
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M5FrameRegression.kt.txt') -Destination $m5FrameFixture
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M5SkinRegression.kt.txt') -Destination $m5SkinFixture
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M5PlannerRegression.kt.txt') -Destination $m5PlannerFixture
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'M1SettingsStub.kt.txt') -Destination $settingsStub
     & java -cp "$compiler;$stdlib;$reflect;$coroutines;$annotations" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler `
         -no-stdlib -no-reflect -classpath "$stdlib;$annotations" -d $testJar `
@@ -56,17 +65,41 @@ try {
         (Join-Path $stage 'engine\GameCore.kt') `
         (Join-Path $stage 'engine\NoteScroll.kt') `
         (Join-Path $stage 'render\RenderSnapshot.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveProjection.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveTouchLayout.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveQuadGeometry.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveFrameExchange.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveFrameBridge.kt') `
+        (Join-Path $stage 'render\perspective\PerspectivePlanner.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveVisibility.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveRibbon.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveHoldGeometry.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveSkinTable.kt') `
+        (Join-Path $stage 'render\perspective\PerspectiveVisibilityBounds.kt') `
+        (Join-Path $game 'mania\skin\SkinRenderDescriptor.kt') `
+        (Join-Path $game 'mania\skin\SkinAtlasLayout.kt') `
         (Join-Path $stage 'playtype\HoldGeometry.kt') `
         (Join-Path $stage 'scoring\Judgement.kt') `
         (Join-Path $stage 'scoring\ScoreTracker.kt') `
         (Join-Path $stage 'scoring\ManiaHealth.kt') `
         (Join-Path $game 'mania\skin\ManiaSkinConfig.kt') `
-        (Join-Path $stage 'ui\TouchInputRouter.kt') $fixture $m2Fixture $m3Fixture $m4Fixture $settingsStub
+        (Join-Path $stage 'ui\TouchInputRouter.kt') $fixture $m2Fixture $m3Fixture $m4Fixture $m5ProjectionFixture $m5FrameFixture $m5SkinFixture $m5PlannerFixture $settingsStub
     if ($LASTEXITCODE -ne 0) { throw "Kotlin compilation failed: $LASTEXITCODE" }
-    & java -cp "$testJar;$stdlib" vn.kozu.game.mania.gamestage.ui.M1RegressionKt
-    if ($LASTEXITCODE -ne 0) { throw "Regression checks failed: $LASTEXITCODE" }
-    & java -cp "$testJar;$stdlib" vn.kozu.game.mania.gamestage.render.M4RegressionKt
-    if ($LASTEXITCODE -ne 0) { throw "M4 render regression failed: $LASTEXITCODE" }
+    if (-not $M5Only) {
+        & java -cp "$testJar;$stdlib" vn.kozu.game.mania.gamestage.ui.M1RegressionKt
+        if ($LASTEXITCODE -ne 0) { throw "Regression checks failed: $LASTEXITCODE" }
+        & java -cp "$testJar;$stdlib" vn.kozu.game.mania.gamestage.render.M4RegressionKt
+        if ($LASTEXITCODE -ne 0) { throw "M4 render regression failed: $LASTEXITCODE" }
+    }
+    & java -cp "$testJar;$stdlib" vn.kozu.game.mania.gamestage.render.perspective.M5ProjectionRegressionKt
+    if ($LASTEXITCODE -ne 0) { throw "M5 projection regression failed: $LASTEXITCODE" }
+    & java -cp "$testJar;$stdlib" vn.kozu.game.mania.gamestage.render.perspective.M5FrameRegressionKt
+    if ($LASTEXITCODE -ne 0) { throw "M5 frame regression failed: $LASTEXITCODE" }
+    & java -cp "$testJar;$stdlib" vn.kozu.game.mania.skin.M5SkinRegressionKt
+    if ($LASTEXITCODE -ne 0) { throw "M5.4 skin regression failed: $LASTEXITCODE" }
+    & java -cp "$testJar;$stdlib" vn.kozu.game.mania.gamestage.render.perspective.M5PlannerRegressionKt
+    if ($LASTEXITCODE -ne 0) { throw "M5.5 planner regression failed: $LASTEXITCODE" }
+    if ($M5Only) { return }
     foreach ($name in $settingsFiles) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$name.kt.txt") -Destination (Join-Path $runDirectory "$name.kt")
     }
@@ -93,6 +126,10 @@ try {
     if (Test-Path -LiteralPath $m2Fixture) { Remove-Item -LiteralPath $m2Fixture }
     if (Test-Path -LiteralPath $m3Fixture) { Remove-Item -LiteralPath $m3Fixture }
     if (Test-Path -LiteralPath $m4Fixture) { Remove-Item -LiteralPath $m4Fixture }
+    if (Test-Path -LiteralPath $m5ProjectionFixture) { Remove-Item -LiteralPath $m5ProjectionFixture }
+    if (Test-Path -LiteralPath $m5FrameFixture) { Remove-Item -LiteralPath $m5FrameFixture }
+    if (Test-Path -LiteralPath $m5SkinFixture) { Remove-Item -LiteralPath $m5SkinFixture }
+    if (Test-Path -LiteralPath $m5PlannerFixture) { Remove-Item -LiteralPath $m5PlannerFixture }
     if (Test-Path -LiteralPath $settingsStub) { Remove-Item -LiteralPath $settingsStub }
     if (Test-Path -LiteralPath $testJar) { Remove-Item -LiteralPath $testJar }
     if (Test-Path -LiteralPath $settingsJar) { Remove-Item -LiteralPath $settingsJar }
@@ -101,5 +138,5 @@ try {
         $file = Join-Path $runDirectory "$name.kt"
         if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
     }
-    Remove-Item -LiteralPath $runDirectory
+    Remove-Item -LiteralPath $runDirectory -Recurse -Force
 }

@@ -6,6 +6,7 @@ import android.graphics.Rect
 import java.io.File
 import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import vn.kozu.game.mania.gamestage.scoring.Judgement
 
 internal data class SkinColumn(
@@ -25,6 +26,8 @@ internal class ManiaSkin(
     val judgements: Map<Judgement, Bitmap>,
     private val animations: Map<Bitmap, List<Bitmap>>,
     private val keyBounds: Map<Bitmap, Rect>,
+    val renderDescriptors: SkinRenderDescriptorSet,
+    private val bitmapRegions: Map<String, Bitmap>,
 ) {
     fun frame(bitmap: Bitmap, timeMs: Double, fps: Int = config.animationFps): Bitmap {
         val frames = animations[bitmap] ?: return bitmap
@@ -34,7 +37,20 @@ internal class ManiaSkin(
 
     fun keyBounds(bitmap: Bitmap): Rect = keyBounds.getValue(bitmap)
 
+    fun renderDescriptor(component: SkinComponent, lane: Int = 0, state: String = "default"): SkinRenderDescriptor? =
+        renderDescriptors.descriptors[descriptorKey(component, lane, state)]
+
+    fun atlasEntries(): List<SkinBitmapAtlasEntry> =
+        bitmapRegions.entries.sortedBy { it.key }.map { (regionId, bitmap) ->
+            SkinBitmapAtlasEntry(regionId, bitmap)
+        }
+
     companion object {
+        private val descriptorGeneration = AtomicLong(0)
+
+        internal fun descriptorKey(component: SkinComponent, lane: Int, state: String): String =
+            "${component.name.lowercase(Locale.ROOT)}:$lane:$state"
+
         fun load(directory: File, keys: Int): ManiaSkin {
             val files = directory.walkTopDown().filter { it.isFile }.toList()
             val indexed = files.associateBy {
@@ -156,14 +172,94 @@ internal class ManiaSkin(
                     .flatMap { listOfNotNull(it.key, it.keyDown) }
                     .flatMap { animations[it] ?: listOf(it) }
                     .distinct()
+            val stageBottom =
+                image(config.value("StageBottom") ?: "mania-stage-bottom", animatedFirst = true)
+            val stageHint = image(config.value("StageHint") ?: "mania-stage-hint")
+            val bitmapRegions = mutableMapOf<String, Bitmap>()
+            val descriptors = mutableMapOf<String, SkinRenderDescriptor>()
+
+            fun resolveFrames(bitmap: Bitmap?, baseRegionId: String): List<SkinFrameDescriptor> {
+                if (bitmap == null) return emptyList()
+                val frames = animations[bitmap] ?: listOf(bitmap)
+                return frames.mapIndexed { index, frame ->
+                    val regionId =
+                        if (frames.size == 1) baseRegionId else "$baseRegionId-$index"
+                    bitmapRegions[regionId] = frame
+                    SkinFrameDescriptor(regionId, frame.width, frame.height)
+                }
+            }
+
+            fun addDescriptor(
+                component: SkinComponent,
+                lane: Int,
+                state: String,
+                bitmap: Bitmap?,
+                baseRegionId: String,
+                sizing: SkinSizingPolicy = SkinSizingPolicy.PLANE,
+                bodyMode: SkinBodyMode = SkinBodyMode.STRETCH,
+                clock: SkinAnimationClock = SkinAnimationClock.CHART_TIME,
+                flipY: Boolean = false,
+                receptorHeightFraction: Float = 0f,
+            ) {
+                val frames = resolveFrames(bitmap, baseRegionId)
+                if (frames.isEmpty()) return
+                descriptors[descriptorKey(component, lane, state)] =
+                    SkinRenderDescriptor(
+                        component = component,
+                        lane = lane,
+                        state = state,
+                        frames = frames,
+                        fps = config.animationFps,
+                        clock = clock,
+                        sizing = sizing,
+                        bodyMode = bodyMode,
+                        fallbackRegionId = frames.first().regionId,
+                        flipY = flipY,
+                        receptorHeightFraction = receptorHeightFraction,
+                    )
+            }
+
+            columns.forEachIndexed { column, skinColumn ->
+                addDescriptor(SkinComponent.TAP, column, "default", skinColumn.note, "tap-$column")
+                addDescriptor(SkinComponent.HOLD_HEAD, column, "default", skinColumn.head, "hold-head-$column")
+                addDescriptor(
+                    SkinComponent.HOLD_BODY,
+                    column,
+                    "default",
+                    skinColumn.body,
+                    "hold-body-$column",
+                    SkinSizingPolicy.PLANE,
+                    if (config.stretchHoldBody) SkinBodyMode.STRETCH else SkinBodyMode.TILE,
+                )
+                addDescriptor(SkinComponent.HOLD_TAIL, column, "default", skinColumn.tail, "hold-tail-$column", flipY = true)
+                addDescriptor(SkinComponent.KEY, column, "up", skinColumn.key, "key-$column-up", receptorHeightFraction = PERSPECTIVE_RECEPTOR_HEIGHT_FRACTION)
+                addDescriptor(SkinComponent.KEY_DOWN, column, "down", skinColumn.keyDown, "key-$column-down", receptorHeightFraction = PERSPECTIVE_RECEPTOR_HEIGHT_FRACTION)
+            }
+            addDescriptor(SkinComponent.STAGE_BOTTOM, 0, "default", stageBottom, "stage-bottom", SkinSizingPolicy.SCREEN)
+            addDescriptor(SkinComponent.STAGE_HINT, 0, "default", stageHint, "stage-hint", SkinSizingPolicy.SCREEN)
+            judgements.forEach { (judgement, bitmap) ->
+                addDescriptor(
+                    SkinComponent.JUDGEMENT,
+                    0,
+                    judgement.name,
+                    bitmap,
+                    "judgement-${judgement.name}",
+                    SkinSizingPolicy.SCREEN,
+                    clock = SkinAnimationClock.EVENT_TIME,
+                )
+            }
+            val renderDescriptors =
+                SkinRenderDescriptorSet(descriptorGeneration.incrementAndGet(), descriptors)
             return ManiaSkin(
                 columns,
                 config,
-                image(config.value("StageBottom") ?: "mania-stage-bottom", animatedFirst = true),
-                image(config.value("StageHint") ?: "mania-stage-hint"),
+                stageBottom,
+                stageHint,
                 judgements,
                 animations,
                 keyFrames.associateWith(::visibleBounds),
+                renderDescriptors,
+                bitmapRegions,
             )
         }
 

@@ -3,12 +3,18 @@ package vn.kozu.game.mania.gamestage.ui
 import android.view.InputDevice
 import android.view.MotionEvent
 import vn.kozu.game.mania.gamestage.playtype.M4HoldAndroidRegression
+import vn.kozu.game.mania.gamestage.render.perspective.M5GlSmoke
 
 object M1AndroidRegression {
     @JvmStatic
     fun main(args: Array<String>) {
+        if ("gl-only" in args) {
+            M5GlSmoke.run()
+            return
+        }
         M2Regression.run()
         M4HoldAndroidRegression.run()
+        if ("gl" in args) M5GlSmoke.run()
         if ("audio" in args) M2AndroidAudio.run()
         if ("database" in args) M3AndroidDatabase.run()
         val router = MotionEventRouter(TouchInputRouter(4, 100f, 20f, 60f, 100f))

@@ -1,6 +1,7 @@
 package vn.kozu.game.mania.gamestage.ui
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
@@ -51,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,23 +62,31 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.media.BackgroundLoader
 import vn.kozu.game.mania.gamestage.playtype.Landscape3DPerspective
-import vn.kozu.game.mania.gamestage.playtype.LandscapeProjection
 import vn.kozu.game.mania.gamestage.playtype.LandscapeVerticalScrolling
 import vn.kozu.game.mania.gamestage.playtype.Portrait
 import vn.kozu.game.mania.gamestage.playtype.SkinDrawingCache
 import vn.kozu.game.mania.gamestage.playtype.drawLandscapeVerticalScrolling
-import vn.kozu.game.mania.gamestage.playtype.drawPerspectivePlayfield
 import vn.kozu.game.mania.gamestage.playtype.drawPortraitPlayfield
 import vn.kozu.game.mania.gamestage.render.RenderSnapshotPublisher
+import vn.kozu.game.mania.gamestage.render.perspective.PerspectiveSurfaceHost
+import vn.kozu.game.mania.gamestage.render.perspective.PerspectiveSurfaceReady
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.session.GameSession
+import vn.kozu.game.mania.skin.PerspectiveSkinAssets
+import vn.kozu.game.mania.skin.SkinResourceBudget
 import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
 
@@ -95,16 +105,43 @@ fun PlayScreen(
 ) {
     val view = LocalView.current
     val context = LocalContext.current
+    val density = LocalDensity.current.density.toDouble()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
+    val isPerspective = session.settings.playType == Landscape3DPerspective
     val touchRouter = remember(session) { arrayOfNulls<MotionEventRouter>(1) }
+    var perspectiveHost by remember(session) { mutableStateOf<PerspectiveSurfaceHost?>(null) }
+    var perspectiveReady by remember(session) { mutableStateOf<PerspectiveSurfaceReady?>(null) }
+    var perspectiveError by remember(session) { mutableStateOf<String?>(null) }
+    var pendingTransition by remember(session) { mutableStateOf<GameSession.Phase?>(null) }
+    var clockGeneration by remember(session) { mutableLongStateOf(0L) }
+    var playfieldSize by remember(session) { mutableStateOf(IntSize.Zero) }
     fun pauseGameplay() {
         session.pause()
         touchRouter[0]?.reset()
     }
     fun resumeGameplay() {
         touchRouter[0]?.reset()
-        session.resume()
+        if (!isPerspective) {
+            session.resume()
+            return
+        }
+        val host = perspectiveHost ?: return
+        if (host.current() == null || perspectiveError != null || pendingTransition != null) return
+        pendingTransition = GameSession.Phase.PAUSED
+        host.changeClockGeneration(++clockGeneration)
     }
-    DisposableEffect(view) {
+    fun startGameplay() {
+        if (!isPerspective) {
+            session.start()
+            return
+        }
+        val host = perspectiveHost ?: return
+        if (host.current() == null || perspectiveError != null || pendingTransition != null) return
+        pendingTransition = GameSession.Phase.READY
+        host.changeClockGeneration(++clockGeneration)
+    }
+    DisposableEffect(view, session) {
         val window = view.context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         controller?.systemBarsBehavior =
@@ -114,6 +151,9 @@ fun PlayScreen(
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
             view.keepScreenOn = false
+            pendingTransition = null
+            perspectiveHost?.close()
+            perspectiveHost = null
             session.release()
         }
     }
@@ -132,28 +172,133 @@ fun PlayScreen(
     LaunchedEffect(session) { session.prepare() }
 
     val phase = session.phase
+    LaunchedEffect(session, phase, isPerspective) {
+        if (!isPerspective || phase != GameSession.Phase.READY || perspectiveHost != null || perspectiveError != null) {
+            return@LaunchedEffect
+        }
+        var assets: PerspectiveSkinAssets? = null
+        try {
+            val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            require(activityManager.deviceConfigurationInfo.reqGlEsVersion >= 0x30000) {
+                "OpenGL ES 3.0 is not supported"
+            }
+            val budget = SkinResourceBudget.forMemoryClass(activityManager.memoryClass)
+            val capacity = session.chart.notes.size.toLong() * 3L + session.chart.barlineCount.toLong() +
+                session.chart.keys.toLong() * 4L + 16L
+            require(capacity <= 250_000L) { "Perspective chart exceeds the command memory budget" }
+            withContext(Dispatchers.IO) {
+                assets = PerspectiveSkinAssets.prepare(session.skin, session.chart.keys, budget)
+            }
+            val prepared = checkNotNull(assets)
+            val host = PerspectiveSurfaceHost(
+                context, java.util.UUID.randomUUID().toString(), session.chart, session.mods,
+                session.core.travelMs, density, clockGeneration, 0L, prepared,
+                capacity.toInt(), 1024, 1024, minOf(64L * 1024L * 1024L, activityManager.memoryClass * 1024L * 1024L / 8L),
+                onUnavailable = {
+                    perspectiveReady = null
+                    pauseGameplay()
+                    touchRouter[0] = null
+                },
+                onReady = { ready ->
+                    if (playfieldSize != IntSize.Zero &&
+                        (ready.width != playfieldSize.width || ready.height != playfieldSize.height)
+                    ) {
+                        perspectiveReady = null
+                        pendingTransition = null
+                        pauseGameplay()
+                        touchRouter[0] = null
+                        return@PerspectiveSurfaceHost
+                    }
+                    perspectiveReady = ready
+                    touchRouter[0] = MotionEventRouter(ready.touch.router())
+                    val transition = pendingTransition
+                    pendingTransition = null
+                    if (transition == session.phase) {
+                        when (transition) {
+                            GameSession.Phase.READY -> session.start()
+                            GameSession.Phase.PAUSED -> session.resume()
+                            else -> Unit
+                        }
+                    }
+                },
+                onFailure = { message ->
+                    pendingTransition = null
+                    pauseGameplay()
+                    perspectiveReady = null
+                    perspectiveError = message
+                },
+            )
+            assets = null
+            perspectiveHost = host
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("PlayScreen", "Cannot prepare perspective renderer", e)
+            perspectiveError = e.message ?: e.javaClass.simpleName
+        } finally {
+            assets?.close()
+        }
+    }
+    val activePerspectiveHost = perspectiveHost
+    LaunchedEffect(activePerspectiveHost, phase, perspectiveReady, perspectiveError, lifecycleState) {
+        if (activePerspectiveHost != null && perspectiveReady == null && perspectiveError == null &&
+            lifecycleState.isAtLeast(Lifecycle.State.RESUMED) &&
+            (phase == GameSession.Phase.READY || phase == GameSession.Phase.PAUSED)
+        ) {
+            delay(15_000)
+            pendingTransition = null
+            pauseGameplay()
+            perspectiveError = "Timed out waiting for the GLES surface"
+        }
+    }
+    DisposableEffect(lifecycleOwner, activePerspectiveHost) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    pendingTransition = null
+                    activePerspectiveHost?.onPause()
+                }
+                Lifecycle.Event.ON_RESUME -> activePerspectiveHost?.onResume()
+                else -> Unit
+            }
+        }
+        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            activePerspectiveHost?.onPause()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(phase) {
         if (phase == GameSession.Phase.FINISHED) session.result?.let(onFinished)
     }
 
     val frameTick = remember(session) { mutableLongStateOf(0L) }
-    val renderPublisher = remember(session) { RenderSnapshotPublisher(session.chart) }
+    val renderPublisher = remember(session) {
+        if (isPerspective) null else RenderSnapshotPublisher(session.chart)
+    }
     val skinDrawingCache = remember(session) { SkinDrawingCache() }
     val renderLayout = remember(session) { arrayOfNulls<PlayfieldLayout>(1) }
-    val renderProjection = remember(session) { arrayOfNulls<LandscapeProjection>(1) }
     val renderFrame = remember(session) {
-        arrayOf(renderPublisher.capture(session.core.engine, 0.0, session.core.travelMs, 0))
+        arrayOf(renderPublisher?.capture(session.core.engine, 0.0, session.core.travelMs, 0))
     }
     LaunchedEffect(session, phase) {
         if (phase != GameSession.Phase.PLAYING) return@LaunchedEffect
         while (isActive && session.phase == GameSession.Phase.PLAYING) {
             withFrameNanos { frameNanos ->
                 session.frame()
-                renderFrame[0] = renderPublisher.capture(
-                    session.core.engine, session.core.chartTimeAt(frameNanos),
-                    session.core.travelMs, session.combo,
-                )
-                frameTick.longValue = frameNanos
+                if (isPerspective) {
+                    perspectiveHost?.publish(
+                        session.core.engine, session.core.chartTimeAt(frameNanos),
+                        session.core.travelMs, session.combo, frameNanos,
+                    )
+                }
+                if (!isPerspective) {
+                    renderFrame[0] = checkNotNull(renderPublisher).capture(
+                        session.core.engine, session.core.chartTimeAt(frameNanos),
+                        session.core.travelMs, session.combo,
+                    )
+                    frameTick.longValue = frameNanos
+                }
             }
         }
     }
@@ -206,36 +351,42 @@ fun PlayScreen(
                     ),
             )
         }
+        if (isPerspective && activePerspectiveHost != null) {
+            AndroidView(factory = { activePerspectiveHost.view }, modifier = Modifier.fillMaxSize())
+        }
         Canvas(
             Modifier.fillMaxSize()
                 .onSizeChanged { size ->
+                    playfieldSize = size
                     if (touchRouter[0]?.hasPointers == true) {
                         pauseGameplay()
                     }
                     val layout =
                         PlayfieldLayout(size.width.toFloat(), size.height.toFloat(), chart.keys)
-                    val projection =
-                        if (playType == Landscape3DPerspective) {
-                            LandscapeProjection(layout, size.width.toFloat())
-                        } else {
-                            null
-                        }
                     renderLayout[0] = layout
-                    renderProjection[0] = projection
-                    touchRouter[0] =
-                        MotionEventRouter(
-                            TouchInputRouter(
-                                keys = chart.keys,
-                                left = projection?.baseLeft ?: layout.left,
-                                columnWidth = projection?.baseColumnWidth ?: layout.columnWidth,
-                                top = (layout.judgeY - size.height * 0.22f).coerceAtLeast(0f),
-                                bottom = size.height.toFloat(),
-                            ),
-                        )
+                    if (!isPerspective) {
+                        touchRouter[0] =
+                            MotionEventRouter(
+                                TouchInputRouter(
+                                    keys = chart.keys,
+                                    left = layout.left,
+                                    columnWidth = layout.columnWidth,
+                                    top = (layout.judgeY - size.height * 0.22f).coerceAtLeast(0f),
+                                    bottom = size.height.toFloat(),
+                                ),
+                            )
+                    } else if (perspectiveReady?.let { it.width != size.width || it.height != size.height } == true) {
+                        pauseGameplay()
+                        perspectiveReady = null
+                        touchRouter[0] = null
+                    }
                 }
                 .pointerInteropFilter { event ->
                     val router = touchRouter[0] ?: return@pointerInteropFilter false
                     if (session.phase != GameSession.Phase.PLAYING) {
+                        return@pointerInteropFilter true
+                    }
+                    if (isPerspective && perspectiveHost?.current() != perspectiveReady) {
                         return@pointerInteropFilter true
                     }
                     val valid =
@@ -250,7 +401,7 @@ fun PlayScreen(
                 },
         ) {
             frameTick.longValue
-            val snapshot = renderFrame[0]
+            val snapshot = renderFrame[0] ?: return@Canvas
             val t = snapshot.timeMs
             val layout = renderLayout[0] ?: return@Canvas
 
@@ -293,25 +444,7 @@ fun PlayScreen(
                     )
                 }
 
-                Landscape3DPerspective -> {
-                    drawPerspectivePlayfield(
-                        chart,
-                        snapshot,
-                        layout,
-                        renderProjection[0] ?: return@Canvas,
-                        t,
-                        travelMs,
-                        notePrimary,
-                        noteSecondary,
-                        laneLine,
-                        laneBackground,
-                        4.dp.toPx(),
-                        session.skin,
-                        skinDrawingCache,
-                        session.mods,
-                        snapshot.combo,
-                    )
-                }
+                Landscape3DPerspective -> Unit
             }
         }
 
@@ -394,7 +527,11 @@ fun PlayScreen(
                                 else "Restart is required because a hold or input was interrupted.",
                             )
                         } else {
-                            Button(onClick = ::resumeGameplay, modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = ::resumeGameplay,
+                                enabled = !isPerspective || (perspectiveReady != null && pendingTransition == null && perspectiveError == null),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.resume))
@@ -428,8 +565,9 @@ fun PlayScreen(
             GameSession.Phase.READY -> {
                 PreparationPanel(
                     session = session,
-                    ready = phase == GameSession.Phase.READY,
-                    onStart = session::start,
+                    ready = phase == GameSession.Phase.READY &&
+                        (!isPerspective || (perspectiveReady != null && pendingTransition == null && perspectiveError == null)),
+                    onStart = ::startGameplay,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
@@ -472,6 +610,20 @@ fun PlayScreen(
             }
 
             else -> {}
+        }
+        perspectiveError?.let { message ->
+            Column(
+                Modifier.align(Alignment.Center).background(MaterialTheme.colorScheme.surface).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val language = AppLocaleManager.wrapContext(context).resources.configuration.locales[0].language
+                Text(if (language == "vi") "Không thể khởi tạo 3D: $message" else "Cannot initialize 3D: $message")
+                Text(
+                    if (language == "vi") "Quay lại và chọn chế độ 2D để chơi."
+                    else "Go back and select a 2D mode to play.",
+                )
+                Button(onClick = { session.abort(); onQuit() }) { Text(stringResource(R.string.back)) }
+            }
         }
     }
 }

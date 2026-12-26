@@ -3,6 +3,18 @@ package vn.kozu.game.mania.gamestage.render
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
 
+internal data class RenderVisibilityWindow(
+    val pastDistance: Double,
+    val futureDistance: Double,
+    val lookBehindMs: Double,
+    val lookAheadMs: Double,
+) {
+    init {
+        require(pastDistance.isFinite() && pastDistance >= 0.0 && futureDistance.isFinite() && futureDistance >= 0.0)
+        require(lookBehindMs.isFinite() && lookBehindMs >= 0.0 && lookAheadMs.isFinite() && lookAheadMs >= 0.0)
+    }
+}
+
 internal class RenderSnapshot internal constructor(noteCount: Int, keys: Int) {
     internal val ids = IntArray(noteCount)
     internal val states = IntArray(noteCount)
@@ -19,6 +31,7 @@ internal class RenderSnapshot internal constructor(noteCount: Int, keys: Int) {
     fun end(column: Int): Int = starts[column + 1]
     fun noteId(index: Int): Int = ids[index]
     fun state(index: Int): Int = states[index]
+    internal fun isHolding(index: Int): Boolean = states[index] == JudgementEngine.STATE_HOLDING
     fun isBroken(index: Int): Boolean = broken[index]
     fun isPressed(column: Int): Boolean = pressed[column]
 }
@@ -48,6 +61,7 @@ internal class RenderSnapshotPublisher(private val chart: ManiaChart) {
         timeMs: Double,
         travelMs: Double,
         combo: Int,
+        visibility: RenderVisibilityWindow? = null,
     ): RenderSnapshot {
         require(timeMs.isFinite() && travelMs.isFinite() && travelMs > 0.0)
         val result = buffers[next]
@@ -56,11 +70,19 @@ internal class RenderSnapshotPublisher(private val chart: ManiaChart) {
         result.timeMs = timeMs
         result.combo = combo
         val timeline = chart.scrollTimeline
-        val minTime = minOf(
+        var minTime = minOf(
             timeline.timeAtDistance(timeMs, -maxOf(4.0 * travelMs, 1000.0)),
             timeMs - HOLD_STATE_SAFETY_MS,
         )
-        val maxTime = timeline.timeAtDistance(timeMs, travelMs + 50.0)
+        var maxTime = timeline.timeAtDistance(timeMs, travelMs + 50.0)
+        if (visibility != null) {
+            val earliestDisplay = timeMs - visibility.lookBehindMs
+            val latestDisplay = timeMs + visibility.lookAheadMs
+            require(earliestDisplay.isFinite() && latestDisplay.isFinite())
+            minTime = minOf(minTime, timeline.timeAtDistance(earliestDisplay, -visibility.pastDistance))
+            maxTime = maxOf(maxTime, timeline.timeAtDistance(latestDisplay, visibility.futureDistance))
+            require(minTime.isFinite() && maxTime.isFinite()) { "Visibility window exceeds the scroll timeline" }
+        }
         for (column in lanes.indices) {
             result.starts[column] = result.count
             result.pressed[column] = engine.keyDown[column]
