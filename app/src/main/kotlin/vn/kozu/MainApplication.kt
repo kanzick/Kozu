@@ -27,7 +27,6 @@ import vn.kozu.data.update.UpdateNotifier
 import vn.kozu.di.AppContainer
 import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
-import vn.kozu.util.CrashReport
 
 class MainApplication : Application(), SingletonImageLoader.Factory {
     val container: AppContainer by lazy { AppContainer(this) }

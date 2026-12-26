@@ -74,6 +74,7 @@ import vn.kozu.util.AppStrings
 private val MiniShape = RoundedCornerShape(32.dp)
 private val MiniHeight = 70.dp
 
+/** Mini player laid out like ArchiveTune's: ring around a round cover, marquee text, three keys. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MiniPlayer(

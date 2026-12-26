@@ -2,6 +2,11 @@
 
 package vn.kozu.ui.settings
 
+import vn.kozu.ui.components.LabelChip
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.Edit
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -29,7 +34,6 @@ import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,13 +41,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,19 +63,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.InlineLoading
-import vn.kozu.ui.components.LabelChip
-import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassSurface
@@ -139,7 +139,8 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val editAppDesc = stringResource(R.string.edit_oauth_app_desc)
     val signOutLabel = stringResource(R.string.sign_out)
     val signedInLabel = stringResource(R.string.signed_in)
-    val profileLoadingDesc = stringResource(R.string.osu_profile_loading)
+    val profileLoadingDesc =
+        stringResource(R.string.osu_profile_loading)
     val signInLabel = stringResource(R.string.sign_in_with_osu)
     val signInAction =
         if (verify == VerifyState.Checking) {
@@ -148,7 +149,8 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             stringResource(R.string.sign_in_with_osu)
         }
     val connectDesc = stringResource(R.string.connect_osu_profile)
-    val credentialsNote = stringResource(R.string.oauth_application_details)
+    val credentialsNote =
+        stringResource(R.string.oauth_application_details)
     val startLogin: () -> Unit = {
         if (verify != VerifyState.Checking) {
             continueLoginAfterVerify = true

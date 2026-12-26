@@ -69,6 +69,8 @@ private fun resolveFont(font: AppFont, customFile: File?): ResolvedFont =
             variableFont(R.font.google_sans_flex, 100, 1000, 0) { weight ->
                 FontVariation.Settings(
                     FontVariation.weight(weight),
+                    FontVariation.width(100f),
+                    FontVariation.Setting("ROND", 100f),
                 )
             }
         }

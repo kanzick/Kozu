@@ -43,7 +43,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -80,7 +79,6 @@ import vn.kozu.domain.model.displayTitle
 import vn.kozu.player.RepeatState
 import vn.kozu.ui.components.ActionSheet
 import vn.kozu.ui.components.BeatmapArt
-import vn.kozu.ui.components.ChoiceChip
 import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.LocalAppSettings
