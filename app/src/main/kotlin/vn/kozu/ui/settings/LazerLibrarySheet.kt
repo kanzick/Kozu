@@ -1,5 +1,6 @@
 package vn.kozu.ui.settings
 
+import vn.kozu.ui.components.ToastEffect
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -307,20 +308,7 @@ private fun SourcePicker(
             stringResource(R.string.lazer_library_title),
             stringResource(R.string.lazer_library_hint),
         )
-        if (error != null) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(14.dp),
-                )
-            }
-        }
+        ToastEffect(error)
         if (direct) {
             SourceCard(
                 icon = Icons.Rounded.PhoneAndroid,

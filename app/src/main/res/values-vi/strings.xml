@@ -389,7 +389,6 @@
     <string name="settings_frequency_bands">Các dải tần</string>
     <string name="settings_full_player">Trình phát đầy đủ</string>
     <string name="settings_language_title">Ngôn ngữ</string>
-    <string name="settings_last_result">Kết quả gần nhất</string>
     <string name="settings_links">Liên kết</string>
     <string name="settings_memory">Bộ nhớ</string>
     <string name="settings_playback_path">Đường phát âm thanh</string>
@@ -425,7 +424,6 @@
     <string name="slim_down_downloads_desc">Xóa hitsound, hình ảnh và storyboard khỏi các bài hát ngoại tuyến.</string>
     <string name="sleep_timer">Hẹn giờ</string>
     <string name="slider_style">Kiểu thanh tua</string>
-    <string name="some_imports_failed">Không thể nhập một số tệp lưu trữ</string>
     <plurals name="song_count">
         <item quantity="other">%1$d bài hát</item>
     </plurals>
@@ -697,9 +695,7 @@
     <string name="lazer_not_installed_hint">Bạn vẫn có thể lưu file .osz vào thư mục hoặc chia sẻ cho ứng dụng khác.</string>
     <string name="lazer_progress_scanning">Đang tìm file .osz…</string>
     <string name="lazer_progress_counts">%1$d / %2$d</string>
-    <string name="lazer_result_title">Lần nhập gần nhất</string>
     <string name="lazer_result_body">%1$d đã nhập · %2$d đã ghi đè · %3$d bỏ qua · %4$d lỗi</string>
-    <string name="lazer_clear_result">Xóa</string>
     <string name="lazer_export_title">Xuất beatmap</string>
     <string name="lazer_export_search">Tìm beatmap</string>
     <string name="lazer_select_all">Chọn tất cả</string>
@@ -1341,7 +1337,6 @@
     <string name="err_not_save">Không lưu được bản sao lưu: %1$s</string>
     <string name="err_could_not_read_file">Không đọc được tệp: %1$s</string>
     <string name="err_restore_failed">Khôi phục thất bại: %1$s</string>
-    <string name="err_something_wrong">Đã xảy ra lỗi</string>
     <string name="unknown_error_lc">lỗi không xác định</string>
     <string name="ms_per_buffer">%1$s ms mỗi bộ đệm</string>
     <string name="sign_in_to_browse_status">Hãy đăng nhập tài khoản osu! để duyệt mục %1$s</string>
@@ -1648,16 +1643,14 @@
     <string name="osu_daily">Beatmap Daily Challenge</string>
     <string name="osu_resets_hours">làm mới sau %1$d giờ</string>
     <string name="osu_resets_minutes">làm mới sau %1$d phút</string>
-    <string name="drive_setup_required">Google Cloud chưa đăng ký bản build này. Hãy tạo Android OAuth client với package %1$s và SHA-1 %2$s, rồi bật Drive API.</string>
+    <string name="drive_setup_required">Google Cloud chưa đăng ký bản này. Package %1$s, SHA-1 %2$s (đã chép).</string>
     <string name="drive_auth_cancelled">Đã huỷ đăng nhập Google</string>
     <string name="empty_liked_hint">Nhấn biểu tượng trái tim ở bài hát để lưu tại đây.</string>
     <string name="empty_history_hint">Mọi bài hát bạn nghe sẽ được lưu tại đây.</string>
     <string name="try_other_search">Thử bài hát, nghệ sĩ hoặc mapper khác, hoặc nới lỏng bộ lọc.</string>
     <string name="edit_oauth_app">Sửa ứng dụng OAuth</string>
     <string name="edit_oauth_app_desc">Sửa client ID, secret hoặc callback URL</string>
-    <string name="drive_copy_sha">Chép SHA-1</string>
     <string name="crash_title">Kozu đã bị đóng bất ngờ</string>
     <string name="crash_copy">Chép báo cáo</string>
     <string name="storage_game_maps">Map Mania</string>
-    <string name="drive_use_picker">Lưu bằng trình chọn file</string>
 </resources>

@@ -1,5 +1,7 @@
 package vn.kozu.data.backup
 
+import com.google.android.gms.auth.GoogleAuthUtil
+import okhttp3.FormBody
 import android.accounts.Account
 import android.app.PendingIntent
 import android.content.Context
@@ -8,7 +10,6 @@ import android.content.pm.PackageManager
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.common.AccountPicker
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
@@ -19,7 +20,6 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -50,18 +50,10 @@ sealed interface DriveAuth {
 class DriveBackup(context: Context, private val client: OkHttpClient) {
     private val appContext = context.applicationContext
 
-    fun accountPicker(): Intent =
-        AccountPicker.newChooseAccountIntent(
-            AccountPicker.AccountChooserOptions.Builder()
-                .setAllowableAccountsTypes(listOf(ACCOUNT_TYPE))
-                .setAlwaysShowAccountPicker(true)
-                .build(),
-        )
-
     suspend fun authorize(account: String? = null): DriveAuth {
         val request =
             AuthorizationRequest.builder()
-                .setRequestedScopes(listOf(Scope(SCOPE_APPDATA)))
+                .setRequestedScopes(listOf(Scope(SCOPE_FILE)))
                 .apply {
                     if (account != null && '@' in account) {
                         setAccount(Account(account, ACCOUNT_TYPE))
@@ -101,7 +93,7 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
 
     private fun granted(result: AuthorizationResult, account: String?): DriveAuth {
         val token = result.accessToken
-        return if (token.isNullOrBlank() || SCOPE_APPDATA !in result.grantedScopes) {
+        return if (token.isNullOrBlank() || SCOPE_FILE !in result.grantedScopes) {
             DriveAuth.Failed(AppStrings.get(R.string.drive_auth_failed))
         } else {
             DriveAuth.Granted(token, account?.takeIf { '@' in it })
@@ -161,21 +153,60 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
                 ?.takeIf { it.isNotBlank() }
         }
 
+    suspend fun revoke(account: String) {
+        val token = (authorize(account) as? DriveAuth.Granted)?.token ?: return
+        withContext(Dispatchers.IO) {
+            val _ = runCatching {
+                execute(
+                    Request.Builder()
+                        .url(REVOKE_URL)
+                        .post(FormBody.Builder().add("token", token).build())
+                        .build(),
+                )
+            }
+            val _ = runCatching { GoogleAuthUtil.clearToken(appContext, token) }
+        }
+    }
+
+    private fun search(token: String, query: String, fields: String): JSONArray {
+        val url =
+            FILES_URL.toHttpUrl()
+                .newBuilder()
+                .addQueryParameter("q", query)
+                .addQueryParameter("orderBy", "modifiedTime desc")
+                .addQueryParameter("pageSize", "20")
+                .addQueryParameter("fields", "files($fields)")
+                .build()
+        val body =
+            execute(Request.Builder().url(url).header("Authorization", "Bearer $token").build())
+        return JSONObject(body).optJSONArray("files") ?: JSONArray()
+    }
+
+    private fun folderId(token: String): String {
+        val query = "mimeType='$FOLDER_TYPE' and name='$FOLDER_NAME' and trashed=false"
+        search(token, query, "id").optJSONObject(0)?.let { return it.getString("id") }
+        val metadata = JSONObject().put("name", FOLDER_NAME).put("mimeType", FOLDER_TYPE)
+        val body =
+            execute(
+                Request.Builder()
+                    .url("$FILES_URL?fields=id")
+                    .header("Authorization", "Bearer $token")
+                    .post(metadata.toString().toRequestBody(JSON_TYPE.toMediaType()))
+                    .build(),
+            )
+        return JSONObject(body).getString("id")
+    }
+
     suspend fun latest(token: String): DriveBackupFile? = list(token).firstOrNull()
 
     suspend fun list(token: String): List<DriveBackupFile> =
         withContext(Dispatchers.IO) {
-            val url =
-                FILES_URL.toHttpUrl()
-                    .newBuilder()
-                    .addQueryParameter("spaces", "appDataFolder")
-                    .addQueryParameter("orderBy", "modifiedTime desc")
-                    .addQueryParameter("pageSize", "20")
-                    .addQueryParameter("fields", "files(id,name,modifiedTime,size)")
-                    .build()
-            val body =
-                execute(Request.Builder().url(url).header("Authorization", "Bearer $token").build())
-            val files = JSONObject(body).optJSONArray("files") ?: JSONArray()
+            val files =
+                search(
+                    token,
+                    "name contains '$FILE_PREFIX' and trashed=false",
+                    "id,name,modifiedTime,size",
+                )
             (0 until files.length()).mapNotNull { index ->
                 val item = files.optJSONObject(index) ?: return@mapNotNull null
                 val name = item.optString("name")
@@ -194,23 +225,13 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
             val metadata =
                 JSONObject()
                     .put("name", name)
-                    .put("parents", JSONArray().put("appDataFolder"))
+                    .put("parents", JSONArray().put(folderId(token)))
                     .toString()
             val multipart =
                 MultipartBody.Builder()
                     .setType("multipart/related".toMediaType())
-                    .addPart(
-                        MultipartBody.Part.create(
-                            Headers.headersOf("Content-Type", "application/json; charset=UTF-8"),
-                            metadata.toRequestBody(),
-                        ),
-                    )
-                    .addPart(
-                        MultipartBody.Part.create(
-                            Headers.headersOf("Content-Type", "application/zip"),
-                            file.asRequestBody("application/zip".toMediaType()),
-                        ),
-                    )
+                    .addPart(metadata.toRequestBody(JSON_TYPE.toMediaType()))
+                    .addPart(file.asRequestBody("application/zip".toMediaType()))
                     .build()
             execute(
                 Request.Builder()
@@ -268,8 +289,12 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
 
     companion object {
         const val FILE_PREFIX = "kozu-backup"
+        private const val REVOKE_URL = "https://oauth2.googleapis.com/revoke"
+        private const val FOLDER_NAME = "Kozu"
+        private const val FOLDER_TYPE = "application/vnd.google-apps.folder"
+        private const val JSON_TYPE = "application/json; charset=UTF-8"
         private const val ACCOUNT_TYPE = "com.google"
-        private const val SCOPE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
+        private const val SCOPE_FILE = "https://www.googleapis.com/auth/drive.file"
         private const val FILES_URL = "https://www.googleapis.com/drive/v3/files"
         private const val ABOUT_URL = "https://www.googleapis.com/drive/v3/about"
         private const val UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"

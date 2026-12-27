@@ -392,7 +392,6 @@
     <string name="settings_frequency_bands">Frequency bands</string>
     <string name="settings_full_player">Full player</string>
     <string name="settings_language_title">Language</string>
-    <string name="settings_last_result">Last result</string>
     <string name="settings_links">Links</string>
     <string name="settings_memory">Memory</string>
     <string name="settings_playback_path">Playback path</string>
@@ -428,7 +427,6 @@
     <string name="slim_down_downloads_desc">Remove extra files from offline songs.</string>
     <string name="sleep_timer">Sleep timer</string>
     <string name="slider_style">Seek bar style</string>
-    <string name="some_imports_failed">Some archives could not be imported</string>
     <plurals name="song_count">
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>
@@ -704,9 +702,7 @@
     <string name="lazer_not_installed_hint">You can still save or share .osz files.</string>
     <string name="lazer_progress_scanning">Looking for .osz files…</string>
     <string name="lazer_progress_counts">%1$d of %2$d</string>
-    <string name="lazer_result_title">Last import</string>
     <string name="lazer_result_body">%1$d imported · %2$d replaced · %3$d skipped · %4$d failed</string>
-    <string name="lazer_clear_result">Clear</string>
     <string name="lazer_export_title">Export beatmaps</string>
     <string name="lazer_export_search">Search beatmaps</string>
     <string name="lazer_select_all">Select all</string>
@@ -1351,7 +1347,6 @@
     <string name="err_not_save">Could not save the backup: %1$s</string>
     <string name="err_could_not_read_file">Could not read the file: %1$s</string>
     <string name="err_restore_failed">Restore failed: %1$s</string>
-    <string name="err_something_wrong">Something went wrong</string>
     <string name="unknown_error_lc">unknown error</string>
     <string name="ms_per_buffer">%1$s ms per buffer</string>
     <string name="sign_in_to_browse_status">Sign in with your osu! account to browse %1$s</string>
@@ -1658,16 +1653,14 @@
     <string name="osu_daily">Daily Challenge Beatmap</string>
     <string name="osu_resets_hours">resets in %1$d h</string>
     <string name="osu_resets_minutes">resets in %1$d min</string>
-    <string name="drive_setup_required">Google Cloud hasn’t registered this build. Add an Android OAuth client with package %1$s and SHA-1 %2$s, then enable the Drive API.</string>
+    <string name="drive_setup_required">Google Cloud hasn’t registered this build. Package %1$s, SHA-1 %2$s (copied).</string>
     <string name="drive_auth_cancelled">Google sign-in was cancelled</string>
     <string name="empty_liked_hint">Tap the heart on any song and it will live here.</string>
     <string name="empty_history_hint">Everything you listen to will be collected here.</string>
     <string name="try_other_search">Try a different song, artist or mapper, or loosen the filters.</string>
     <string name="edit_oauth_app">Edit OAuth app</string>
     <string name="edit_oauth_app_desc">Fix the client ID, secret or callback URL</string>
-    <string name="drive_copy_sha">Copy SHA-1</string>
     <string name="crash_title">Kozu closed unexpectedly</string>
     <string name="crash_copy">Copy report</string>
     <string name="storage_game_maps">Mania maps</string>
-    <string name="drive_use_picker">Save with file picker</string>
 </resources>

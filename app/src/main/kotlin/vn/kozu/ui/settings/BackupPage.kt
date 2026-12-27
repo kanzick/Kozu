@@ -1,8 +1,6 @@
 package vn.kozu.ui.settings
 
-import android.accounts.AccountManager
-import android.app.Activity
-import android.content.ActivityNotFoundException
+import android.widget.Toast
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -30,7 +28,6 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -50,7 +47,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,13 +56,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
@@ -91,12 +85,10 @@ import vn.kozu.data.backup.ScheduledBackupSections
 import vn.kozu.domain.model.BackupSchedule
 import vn.kozu.domain.model.ImportSource
 import vn.kozu.ui.components.ActionSheet
-import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.SheetHandle
 import vn.kozu.ui.components.SheetItem
 import vn.kozu.ui.components.Surface
-import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.sheetContentMaxHeight
 import vn.kozu.util.AppStrings
 
@@ -341,50 +333,19 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
             }
         }
 
-    var pendingDriveAccount by rememberSaveable { mutableStateOf<String?>(null) }
-
-    var driveError by rememberSaveable { mutableStateOf<String?>(null) }
-
     fun driveFailed(message: String) {
+        val sha = drive.signingSha1()
+        if (sha.isNotEmpty() && sha in message) {
+            context
+                .getSystemService(ClipboardManager::class.java)
+                ?.setPrimaryClip(ClipData.newPlainText("SHA-1", sha))
+        }
         outcome = BackupOutcome(false, message)
-        driveError = message
-    }
-
-    driveError?.let { message ->
-        GlassAlertDialog(
-            containerColor = popupContainerColor(),
-            onDismissRequest = { driveError = null },
-            title = { Text(stringResource(R.string.drive_auth_failed)) },
-            text = { Text(message) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        context
-                            .getSystemService(ClipboardManager::class.java)
-                            ?.setPrimaryClip(ClipData.newPlainText("SHA-1", drive.signingSha1()))
-                        driveError = null
-                    },
-                ) {
-                    Text(stringResource(R.string.drive_copy_sha))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        driveError = null
-                        picker = BackupPicker.Create
-                    },
-                ) {
-                    Text(stringResource(R.string.drive_use_picker))
-                }
-            },
-        )
     }
 
     fun saveDrive(auth: DriveAuth.Granted) {
-        val account = auth.email ?: pendingDriveAccount ?: AppStrings.get(R.string.drive_connected)
+        val account = auth.email ?: AppStrings.get(R.string.drive_connected)
         viewModel.save { setDriveAccount(account) }
-        outcome = null
         driveTick++
     }
 
@@ -392,7 +353,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             result ->
             scope.launch {
-                when (val auth = drive.complete(result.data, pendingDriveAccount)) {
+                when (val auth = drive.complete(result.data, null)) {
                     is DriveAuth.Granted -> saveDrive(auth)
                     is DriveAuth.Failed -> driveFailed(auth.message)
                     is DriveAuth.NeedsConsent -> Unit
@@ -408,27 +369,24 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    val accountLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result
-            ->
-            val account = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-            if (result.resultCode == Activity.RESULT_OK && !account.isNullOrBlank()) {
-                pendingDriveAccount = account
-                scope.launch {
-                    when (val auth = drive.authorize(account)) {
-                        is DriveAuth.Granted -> saveDrive(auth)
-                        is DriveAuth.NeedsConsent -> requestConsent(auth)
-                        is DriveAuth.Failed -> driveFailed(auth.message)
-                    }
-                }
+    fun connectDrive() {
+        scope.launch {
+            when (val auth = drive.authorize()) {
+                is DriveAuth.Granted -> saveDrive(auth)
+                is DriveAuth.NeedsConsent -> requestConsent(auth)
+                is DriveAuth.Failed -> driveFailed(auth.message)
             }
         }
+    }
 
-    fun pickDriveAccount() {
-        try {
-            accountLauncher.launch(drive.accountPicker())
-        } catch (e: ActivityNotFoundException) {
-            driveFailed(e.message ?: AppStrings.get(R.string.drive_auth_failed))
+    fun disconnectDrive(reconnect: Boolean) {
+        val account = settings.driveAccount
+        scope.launch {
+            busy = true
+            drive.revoke(account)
+            busy = false
+            viewModel.save { setDriveAccount("") }
+            if (reconnect) connectDrive()
         }
     }
 
@@ -436,7 +394,6 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         when (val auth = drive.authorize(settings.driveAccount)) {
             is DriveAuth.Granted -> auth.token
             is DriveAuth.NeedsConsent -> {
-                pendingDriveAccount = settings.driveAccount.takeIf { '@' in it }
                 requestConsent(auth)
                 null
             }
@@ -673,7 +630,7 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     if (driveConnected) {
                         sheet = BackupSheet.DRIVE_ACCOUNT
                     } else {
-                        pickDriveAccount()
+                        connectDrive()
                     }
                 },
                 modifier = Modifier.hubReveal(reveal, "drive_account", 7),
@@ -827,16 +784,12 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 modifier = Modifier.hubReveal(reveal, "export_csv", 18),
             )
         }
-        outcome?.let { result ->
-            item(key = "result_header") {
-                HubSectionHeader(
-                    title = stringResource(R.string.settings_last_result),
-                    modifier = Modifier.hubReveal(reveal, "result_header", 19),
-                )
-            }
-            item(key = "result") {
-                OutcomeCard(outcome = result, modifier = Modifier.hubReveal(reveal, "result", 20))
-            }
+    }
+
+    LaunchedEffect(outcome) {
+        outcome?.let {
+            Toast.makeText(context.applicationContext, it.text, Toast.LENGTH_LONG).show()
+            outcome = null
         }
     }
 
@@ -893,13 +846,13 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         SheetItem(
                             label = stringResource(R.string.drive_switch_account),
                             icon = Icons.Rounded.AccountCircle,
-                            onClick = { pickDriveAccount() },
+                            onClick = { disconnectDrive(reconnect = true) },
                         ),
                         SheetItem(
                             label = stringResource(R.string.drive_disconnect),
                             icon = Icons.Rounded.Close,
                             destructive = true,
-                            onClick = { viewModel.save { setDriveAccount("") } },
+                            onClick = { disconnectDrive(reconnect = false) },
                         ),
                     ),
                 onDismiss = { sheet = null },
@@ -961,40 +914,6 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
 
         null -> {}
-    }
-}
-
-@Composable
-private fun OutcomeCard(outcome: BackupOutcome, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val container = if (outcome.success) colors.primaryContainer else colors.errorContainer
-    val content = if (outcome.success) colors.onPrimaryContainer else colors.onErrorContainer
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = container,
-        contentColor = content,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Icon(
-                imageVector = if (outcome.success) Icons.Rounded.Check else Icons.Rounded.Close,
-                contentDescription = null,
-                modifier = Modifier.size(28.dp),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    if (outcome.success) stringResource(R.string.done)
-                    else stringResource(R.string.err_something_wrong),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(outcome.text, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
     }
 }
 

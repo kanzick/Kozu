@@ -2,6 +2,7 @@
 
 package vn.kozu.ui.settings
 
+import vn.kozu.ui.components.ToastEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -120,10 +121,22 @@ fun LazerPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 viewModel.save { setLazerReplaceExisting(enabled) }
             }
         }
-        if (busy || state.finished) {
+        if (state.finished && !state.running) {
+            val summary =
+                stringResource(
+                    R.string.lazer_result_body,
+                    state.imported,
+                    state.replaced,
+                    state.skipped,
+                    state.failed,
+                )
+            ToastEffect((listOf(summary) + state.problems.take(3)).joinToString("\n"))
+            LaunchedEffect(Unit) { importer.clearResult() }
+        }
+        if (busy) {
             SettingsSection(null) {
                 custom { shape ->
-                    ImportProgressCard(shape, state, onClear = importer::clearResult)
+                    ImportProgressCard(shape, state)
                 }
             }
         }
@@ -152,7 +165,7 @@ fun LazerPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ImportProgressCard(shape: Shape, state: LazerImportState, onClear: () -> Unit) {
+private fun ImportProgressCard(shape: Shape, state: LazerImportState) {
     SettingCard(setting = null, shape = shape, onClick = null) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 20.dp),
@@ -198,37 +211,6 @@ private fun ImportProgressCard(shape: Shape, state: LazerImportState, onClear: (
                         )
                     }
                 }
-
-                else -> {
-                    Text(
-                        stringResource(R.string.lazer_result_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            }
-            if (state.processed > 0 || state.finished) {
-                Text(
-                    stringResource(
-                        R.string.lazer_result_body,
-                        state.imported,
-                        state.replaced,
-                        state.skipped,
-                        state.failed,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            state.problems.forEach { problem ->
-                Text(
-                    problem,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (state.finished && !state.running) {
-                TextButton(onClick = onClear) { Text(stringResource(R.string.lazer_clear_result)) }
             }
         }
     }
