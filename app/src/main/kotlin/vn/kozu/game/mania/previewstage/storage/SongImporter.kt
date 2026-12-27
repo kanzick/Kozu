@@ -137,6 +137,8 @@ class SongImporter(
                     .toList()
             if (parsed.isEmpty()) throw IOException(AppStrings.get(R.string.no_valid_mania))
 
+            val _ = GameMapPruner.prune(tmp)
+
             val songId = resolveSongId(parsed.map { it.second }, osz)
             val target = paths.songDir(songId)
             if (

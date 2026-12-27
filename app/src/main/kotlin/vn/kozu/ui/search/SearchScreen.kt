@@ -1,11 +1,6 @@
 package vn.kozu.ui.search
 
-import kotlin.random.Random
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.offset
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Draw
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,13 +22,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -59,16 +57,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.NumberFormat
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import vn.kozu.R
 import vn.kozu.ui.components.EmptyState
+import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.Loading
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.SearchField
-import vn.kozu.ui.components.HeaderMenu
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.scrollMotionBlur
@@ -255,8 +255,7 @@ fun SearchScreen(
                     )
                 }
                 vn.kozu.ui.components.SearchSyntaxChips(ui.query)
-                if (ui.phase == SearchPhase.DONE && ui.results.isNotEmpty()) {
-                }
+                if (ui.phase == SearchPhase.DONE && ui.results.isNotEmpty()) {}
                 val nearEnd by remember {
                     derivedStateOf {
                         val info = listState.layoutInfo
@@ -290,8 +289,7 @@ fun SearchScreen(
                                                 it + "\n" + AppStrings.get(R.string.pull_to_retry)
                                             }
                                                 ?: AppStrings.get(
-                                                    R.string
-                                                        .try_other_search,
+                                                    R.string.try_other_search,
                                                 ),
                                     )
                                 }
@@ -299,9 +297,7 @@ fun SearchScreen(
                         } else {
                             LazyColumn(
                                 state = listState,
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .scrollMotionBlur(),
+                                modifier = Modifier.fillMaxSize().scrollMotionBlur(),
                                 contentPadding =
                                     PaddingValues(
                                         start = 20.dp,
@@ -366,24 +362,35 @@ fun SearchScreen(
                                             title = stringResource(R.string.search_songs),
                                             icon = Icons.Rounded.MusicNote,
                                             modifier = Modifier.offset(x = (-20).dp),
-                                            onSeeAll = if (ui.results.size > 5) ({ scopeIndex = 1 }) else null,
+                                            onSeeAll =
+                                                if (ui.results.size > 5) ({ scopeIndex = 1 })
+                                                else null,
                                         )
                                     }
                                 }
                                 if (scopeIndex == 2 || scopeIndex == 3) {
                                     val people = if (scopeIndex == 2) artists else mappers
-                                    items(people, key = { "person-${it.name.lowercase()}" }) { person ->
-                                        SearchPersonRow(person) { viewModel.onQueryChange(person.name) }
+                                    items(people, key = { "person-${it.name.lowercase()}" }) {
+                                        person ->
+                                        SearchPersonRow(person) {
+                                            viewModel.onQueryChange(person.name)
+                                        }
                                     }
                                 }
                                 if (scopeIndex <= 1) {
-                                    items(if (scopeIndex == 0) ui.results.take(5) else ui.results, key = { it.id }) { beatmap ->
+                                    items(
+                                        if (scopeIndex == 0) ui.results.take(5) else ui.results,
+                                        key = { it.id },
+                                    ) { beatmap ->
                                         TrackRow(
                                             beatmap = beatmap,
                                             onClick = {
                                                 viewModel.remember()
                                                 keyboard?.hide()
-                                                actions.play(ui.results, ui.results.indexOf(beatmap))
+                                                actions.play(
+                                                    ui.results,
+                                                    ui.results.indexOf(beatmap),
+                                                )
                                             },
                                         )
                                     }

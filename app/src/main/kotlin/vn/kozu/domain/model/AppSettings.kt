@@ -214,8 +214,7 @@ enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) 
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): AppFont =
-            entries.firstOrNull { it.key == key } ?: GOOGLE_SANS
+        fun fromKey(key: String?): AppFont = entries.firstOrNull { it.key == key } ?: GOOGLE_SANS
     }
 }
 
@@ -353,8 +352,7 @@ enum class QuickPicksLayout(val key: String, @param:StringRes private val labelR
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): QuickPicksLayout =
-            entries.firstOrNull { it.key == key } ?: PIXEL
+        fun fromKey(key: String?): QuickPicksLayout = entries.firstOrNull { it.key == key } ?: PIXEL
     }
 }
 

@@ -6,11 +6,6 @@
 
 package vn.kozu.ui.settings
 
-import vn.kozu.ui.components.tonalBackdrop
-import vn.kozu.ui.components.headerTitleStyle
-import androidx.compose.material3.LocalTextStyle
-import vn.kozu.ui.components.isGlassActive
-import vn.kozu.ui.components.glassSurface
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -65,11 +60,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
-import vn.kozu.ui.components.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -105,16 +100,21 @@ import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import vn.kozu.R
-import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
+import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassContentColor
+import vn.kozu.ui.components.glassSurface
+import vn.kozu.ui.components.headerTitleStyle
+import vn.kozu.ui.components.isGlassActive
+import vn.kozu.ui.components.scrollMotionBlur
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.ui.theme.Motion
 
