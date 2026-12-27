@@ -44,6 +44,8 @@ data class HomeUiState(
     val daily: DailyChallenge? = null,
     val latestRanked: List<Beatmap> = emptyList(),
     val popular: List<List<Beatmap>> = emptyList(),
+    val recommended: List<Beatmap> = emptyList(),
+    val recommendedPicks: List<Beatmap> = emptyList(),
     val similarArtist: String = "",
     val similar: List<Beatmap> = emptyList(),
     val isLoading: Boolean = true,
@@ -111,6 +113,8 @@ class HomeViewModel(
                     daily = discover.daily,
                     latestRanked = discover.latestRanked,
                     popular = discover.popular,
+                    recommended = discover.recommended,
+                    recommendedPicks = discover.recommended.shuffled(kotlin.random.Random(seed)),
                     similarArtist = if (similar.isNotEmpty()) topTrack?.artist.orEmpty() else "",
                     similar = similar,
                     quickPicks =

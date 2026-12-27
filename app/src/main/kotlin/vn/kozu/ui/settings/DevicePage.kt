@@ -74,6 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.data.update.UpdateChecker
+import vn.kozu.ui.components.LabelChip
 import vn.kozu.ui.components.Surface
 import vn.kozu.util.AppStrings
 
@@ -842,19 +843,7 @@ private fun ChipRow(items: List<String>, emptyText: String) {
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items.forEach { item ->
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Text(
-                    item,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                )
-            }
-        }
+        items.forEach { LabelChip(it) }
     }
 }
 

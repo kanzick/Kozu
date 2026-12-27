@@ -872,11 +872,6 @@ private fun UpdateAvailableSheet(
 
             if (cleanReleaseNotes(update.notes).isNotBlank()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.update_release_notes),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -895,13 +890,6 @@ private fun UpdateAvailableSheet(
                     }
                 }
             }
-            TextButton(
-                onClick = { context.openLink(update.url) },
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text(stringResource(R.string.full_changelog))
-            }
-
             if (downloading) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (progress == null) {

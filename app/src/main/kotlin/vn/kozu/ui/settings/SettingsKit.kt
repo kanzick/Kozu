@@ -519,7 +519,7 @@ fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: 
     Box(
         modifier =
             Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }
-                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), CircleShape)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Row(
@@ -546,7 +546,7 @@ fun ValueChip(text: String, leading: (@Composable () -> Unit)? = null, enabled: 
                     text = value,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
@@ -708,6 +708,7 @@ private fun <T> SelectionSheet(
     leading: (@Composable (T) -> Unit)?,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val sheetState = rememberSheetState()
     val scope = rememberCoroutineScope()
@@ -725,7 +726,12 @@ private fun <T> SelectionSheet(
                 }
     }
 
-    SheetScaffold(title = title, sheetState = sheetState, onDismiss = onDismiss) {
+    SheetScaffold(
+        title = title,
+        sheetState = sheetState,
+        onDismiss = onDismiss,
+        actions = footer,
+    ) {
         LazyColumn(
             state = listState,
             modifier =
@@ -773,6 +779,7 @@ fun <T> OptionSheet(
     leading: (@Composable (T) -> Unit)? = null,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     SelectionSheet(
         title = title,
@@ -782,6 +789,7 @@ fun <T> OptionSheet(
         leading = leading,
         onSelect = onSelect,
         onDismiss = onDismiss,
+        footer = footer,
     )
 }
 

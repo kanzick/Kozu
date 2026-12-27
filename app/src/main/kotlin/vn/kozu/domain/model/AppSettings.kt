@@ -478,7 +478,7 @@ data class AppSettings(
     val paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
     val performanceMode: Boolean = false,
     val liquidGlass: Boolean = LiquidGlassSupported,
-    val glassBlur: Int = 6,
+    val glassBlur: Int = 24,
     val glassLens: Int = 70,
     val glassTint: Int = DefaultGlassTint,
     val glassVibrancy: Int = 80,

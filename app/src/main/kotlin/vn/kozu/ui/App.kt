@@ -128,6 +128,7 @@ import vn.kozu.ui.backdrop.backdrops.layerBackdrop
 import vn.kozu.ui.backdrop.backdrops.rememberLayerBackdrop
 import vn.kozu.ui.components.BackdropArtLayer
 import vn.kozu.ui.components.BeatmapInfoSheet
+import vn.kozu.ui.components.CARD_ART_SIZE
 import vn.kozu.ui.components.DownloadInfo
 import vn.kozu.ui.components.GlassChrome
 import vn.kozu.ui.components.GlassStyle
@@ -151,9 +152,13 @@ import vn.kozu.ui.components.LocalOverlayBottomInset
 import vn.kozu.ui.components.LocalPerformanceMode
 import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.NowPlayingInfo
+import vn.kozu.ui.components.PAGE_ART_BLUR
+import vn.kozu.ui.components.PAGE_ART_SIZE
 import vn.kozu.ui.components.PlaylistPickerSheet
 import vn.kozu.ui.components.TrackActions
 import vn.kozu.ui.components.TrackMenuSheet
+import vn.kozu.ui.components.cardArtBlur
+import vn.kozu.ui.components.glassSaturation
 import vn.kozu.ui.components.rememberBackdropArt
 import vn.kozu.ui.components.rememberIsMetered
 import vn.kozu.ui.components.rememberTonalGlow
@@ -184,7 +189,10 @@ import vn.kozu.util.hostActivity
 
 @Composable
 fun App() {
-    ProvideAppLocale { AppContent() }
+    ProvideAppLocale {
+        AppContent()
+        CrashReportPrompt()
+    }
 }
 
 @Composable
@@ -737,8 +745,15 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
     val glassBackdrop = rememberLayerBackdrop()
     val playerBackdrop = rememberLayerBackdrop()
     val overlayBackdrop = rememberLayerBackdrop()
-    val backdropArt = if (settings.performanceMode) null else rememberBackdropArt(state.current)
-    val tonalGlow = rememberTonalGlow(backdropArt)
+    val artSource = state.current.takeUnless { settings.performanceMode }
+    val backdropArt = rememberBackdropArt(artSource, PAGE_ART_SIZE, PAGE_ART_BLUR)
+    val cardArt =
+        rememberBackdropArt(
+            artSource.takeIf { glassEnabled },
+            CARD_ART_SIZE,
+            cardArtBlur(settings.glassBlur),
+        )
+    val tonalGlow = rememberTonalGlow(cardArt, glassSaturation(settings.glassVibrancy))
     val surfaceBackdrop =
         rememberLayerBackdrop(onDraw = remember(tonalGlow) { { tonalGlow.drawSurface(this) } })
 
@@ -773,6 +788,9 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         Box(
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).tonalBackdrop(),
         ) {
+            if (glassEnabled) {
+                Box(Modifier.fillMaxSize().layerBackdrop(surfaceBackdrop))
+            }
             if (mainPageVisible) {
                 Box(
                     Modifier.fillMaxSize()
@@ -1040,8 +1058,13 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                         exit = Transitions.pageExit,
                     ) {
                         OpaquePage(backdropArt.takeIf { glassEnabled }) {
+                            val discover by container.discover.state.collectAsStateWithLifecycle()
                             vn.kozu.ui.home.RankPicksScreen(
-                                picks = rankPicks,
+                                picks = discover.recommended.ifEmpty { rankPicks },
+                                onRefresh = {
+                                    container.discover.refresh()
+                                    val _ = container.discover.state.first { !it.isRefreshing }
+                                },
                                 targetStars = rankTarget,
                                 onBack = { rankPicksOpen = false },
                             )
@@ -1395,11 +1418,6 @@ private fun Modifier.sheetDrag(
         )
     }
 
-/**
- * The full player as a ViMusic style bottom sheet, the way ArchiveTune builds it: the sheet's top
- * edge slides from the mini player's real position to the top of the screen, its background fades
- * in with progress and its content fades in over the last three quarters of the drag.
- */
 @Composable
 private fun OpaquePage(art: Painter?, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {

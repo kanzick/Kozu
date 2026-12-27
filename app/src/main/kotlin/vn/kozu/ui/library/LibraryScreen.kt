@@ -96,6 +96,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberBottomSheetState
@@ -1105,6 +1106,7 @@ private fun ConnectedButtonGroup(buttons: List<GroupButton>) {
                     interactionSource = source,
                     modifier =
                         Modifier.size(width = GroupButtonWidth, height = 44.dp)
+                            .minimumInteractiveComponentSize()
                             .glassSurface(buttonShape),
                     shape = buttonShape,
                     color = glassContainerColor(MaterialTheme.colorScheme.secondaryContainer),
@@ -1134,7 +1136,10 @@ internal fun PillButton(
 ) {
     val pillShape = RoundedCornerShape(24.dp)
     androidx.compose.material3.Surface(
-        modifier = Modifier.bounceClick(onClick = onClick).glassSurface(pillShape),
+        modifier =
+            Modifier.bounceClick(onClick = onClick)
+                .minimumInteractiveComponentSize()
+                .glassSurface(pillShape),
         shape = pillShape,
         color = glassFill(container),
         contentColor = content,
@@ -1629,7 +1634,9 @@ private fun LibraryTabTiles(
             val tileShape = RoundedCornerShape(corner)
             androidx.compose.material3.Surface(
                 modifier =
-                    Modifier.bounceClick(onClick = { onSelect(tab) }).glassSurface(tileShape),
+                    Modifier.bounceClick(onClick = { onSelect(tab) })
+                        .minimumInteractiveComponentSize()
+                        .glassSurface(tileShape),
                 shape = tileShape,
                 color = if (isSelected) glassFill(container) else glassContainerColor(container),
                 contentColor = content,

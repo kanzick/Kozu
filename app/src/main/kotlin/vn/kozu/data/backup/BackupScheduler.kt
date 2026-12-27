@@ -105,7 +105,7 @@ object BackupScheduler {
     ) {
         if (settings.driveWifiOnly && isMetered(context)) return
         val drive = DriveBackup(context, container.httpClient)
-        val auth = drive.authorize() as? DriveAuth.Granted ?: return
+        val auth = drive.authorize(settings.driveAccount) as? DriveAuth.Granted ?: return
         drive.upload(auth.token, file, name)
     }
 

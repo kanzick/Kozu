@@ -25,8 +25,6 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
@@ -74,6 +72,7 @@ import vn.kozu.player.AutoplayMix
 import vn.kozu.player.RepeatState
 import vn.kozu.ui.components.ActionSheet
 import vn.kozu.ui.components.BeatmapArt
+import vn.kozu.ui.components.ChoiceChip
 import vn.kozu.ui.components.EqualizerBars
 import vn.kozu.ui.components.GlassModalBottomSheet
 import vn.kozu.ui.components.LocalAppSettings
@@ -568,27 +567,20 @@ private fun AutoplayHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(AutoplayMix.entries) { option ->
-                FilterChip(
-                    selected = option == mix,
-                    onClick = { onMix(option) },
-                    label = {
-                        Text(
-                            stringResource(
-                                when (option) {
-                                    AutoplayMix.ALL -> R.string.mix_all
-                                    AutoplayMix.FAMILIAR -> R.string.mix_familiar
-                                    AutoplayMix.POPULAR -> R.string.mix_popular
-                                    AutoplayMix.DISCOVER -> R.string.mix_discover
-                                },
-                            ),
-                        )
-                    },
-                    colors =
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = colors.inverseSurface,
-                            selectedLabelColor = colors.inverseOnSurface,
+                ChoiceChip(
+                    label =
+                        stringResource(
+                            when (option) {
+                                AutoplayMix.ALL -> R.string.mix_all
+                                AutoplayMix.FAMILIAR -> R.string.mix_familiar
+                                AutoplayMix.POPULAR -> R.string.mix_popular
+                                AutoplayMix.DISCOVER -> R.string.mix_discover
+                            },
                         ),
-                )
+                    selected = option == mix,
+                ) {
+                    onMix(option)
+                }
             }
         }
     }

@@ -69,9 +69,6 @@ fun BackdropEffectScope.lens(
     effect(effect)
 }
 
-// Vendored change: support for io.github.kyant0:shapes' RoundedRectangularShape was
-// dropped so the vendored sources have no external dependency; this app only passes
-// CornerBasedShape here.
 private val BackdropEffectScope.cornerRadii: FloatArray?
     get() {
         val buffer =

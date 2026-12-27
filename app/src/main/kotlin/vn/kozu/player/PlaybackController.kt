@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -133,6 +134,10 @@ class PlaybackController(
                     c.prepare()
                     c.play()
                     return
+                }
+
+                id?.let(streams::failureReason)?.let {
+                    Toast.makeText(appContext, it, Toast.LENGTH_LONG).show()
                 }
 
                 if (c != null && c.hasNextMediaItem()) {
@@ -279,7 +284,7 @@ class PlaybackController(
         removeRecommended()
         autoplayKey = null
         autoplayRetryAt = 0L
-        maybeAutoplay()
+        maybeAutoplay(force = true)
     }
 
     private fun removeRecommended() {
@@ -464,11 +469,11 @@ class PlaybackController(
         STALE,
     }
 
-    private fun maybeAutoplay() {
+    private fun maybeAutoplay(force: Boolean = false) {
         val c = controller ?: return
         if (!settings.autoplay || autoplayJob?.isActive == true) return
-        if (c.mediaItemCount == 0 || c.repeatMode != Player.REPEAT_MODE_OFF || !isNearEnd(c)) return
-        if (!c.playWhenReady) return
+        if (c.mediaItemCount == 0 || c.repeatMode != Player.REPEAT_MODE_OFF) return
+        if (!force && (!isNearEnd(c) || !c.playWhenReady)) return
         val current = cachedQueue.getOrNull(c.currentMediaItemIndex) ?: return
         if (current.id <= 0L) return
 
@@ -482,7 +487,7 @@ class PlaybackController(
             var attempt = 0
             while (true) {
                 val allowReplay = attempt >= AUTOPLAY_RETRY_DELAYS_MS.size
-                when (runAutoplayRound(current, allowReplay)) {
+                when (runAutoplayRound(current, allowReplay, force)) {
                     AutoplayOutcome.ADDED,
                     AutoplayOutcome.STALE -> {
                         autoplayKey = null
@@ -505,7 +510,11 @@ class PlaybackController(
         }
     }
 
-    private suspend fun runAutoplayRound(current: Beatmap, allowReplay: Boolean): AutoplayOutcome {
+    private suspend fun runAutoplayRound(
+        current: Beatmap,
+        allowReplay: Boolean,
+        force: Boolean,
+    ): AutoplayOutcome {
         val related =
             try {
                 autoplay.fetch(current, cachedQueue, settings.avoidRepeats, _autoplayMix.value)
@@ -516,7 +525,10 @@ class PlaybackController(
                 emptyList()
             }
         val player = controller ?: return AutoplayOutcome.STALE
-        if (!settings.autoplay || !isStillNearEnd(player, current)) return AutoplayOutcome.STALE
+        val stale =
+            if (force) player.currentMediaItem?.mediaId != current.id.toString()
+            else !isStillNearEnd(player, current)
+        if (!settings.autoplay || stale) return AutoplayOutcome.STALE
 
         val queued = HashSet<String>()
         for (index in 0 until player.mediaItemCount) queued.add(

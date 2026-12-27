@@ -252,6 +252,12 @@ class SettingsViewModel(
 
     val syncing: StateFlow<Boolean> = container.sync.running
 
+    val loginIncomplete: StateFlow<Boolean> = container.accounts.loginIncomplete
+
+    val loginFailed: StateFlow<Boolean> = container.accounts.loginFailed
+
+    fun consumeLoginPrompt() = container.accounts.consumeLoginPrompt()
+
     fun refreshCatalog() = container.discover.refresh()
 
     fun updateAppearance(

@@ -353,7 +353,7 @@ class SettingsStore(context: Context) {
                         paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
                         performanceMode = prefs[Keys.performanceMode] ?: false,
                         liquidGlass = prefs[Keys.liquidGlass] ?: LiquidGlassSupported,
-                        glassBlur = (prefs[Keys.glassBlur] ?: 6).coerceIn(0, 24),
+                        glassBlur = (prefs[Keys.glassBlur] ?: 24).coerceIn(0, 24),
                         glassLens = (prefs[Keys.glassLens] ?: 70).coerceIn(0, 100),
                         glassTint = (prefs[Keys.glassTint] ?: DefaultGlassTint).coerceIn(0, 60),
                         glassVibrancy = (prefs[Keys.glassVibrancy] ?: 80).coerceIn(0, 100),

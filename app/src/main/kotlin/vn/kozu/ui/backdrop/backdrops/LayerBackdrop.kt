@@ -59,8 +59,7 @@ internal constructor(
         layerBlock: (GraphicsLayerScope.() -> Unit)?,
     ) {
         if (isRecording) {
-            // Prevent cyclic recursion: a descendant composable must not sample the layer
-            // that is currently recording it.
+
             return
         }
         val coordinates = coordinates ?: return
@@ -74,7 +73,7 @@ internal constructor(
                     try {
                         layerCoordinates.localPositionOf(coordinates)
                     } catch (_: Exception) {
-                        // TODO: outer transformations lead to wrong position calculation
+
                         coordinates.positionInWindow() - layerCoordinates.positionInWindow()
                     }
                 translate(-offset.x, -offset.y)

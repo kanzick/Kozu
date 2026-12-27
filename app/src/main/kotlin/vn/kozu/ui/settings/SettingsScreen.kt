@@ -21,12 +21,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,13 +38,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
@@ -67,11 +71,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -469,7 +475,7 @@ private fun SettingsRoot(
     HubScaffold(
         title = stringResource(R.string.settings),
         onBack = onBack,
-        large = false,
+        large = true,
     ) {
         var order = 0
 
@@ -535,6 +541,8 @@ private fun SettingsSearchOverlay(
     val context = androidx.compose.ui.platform.LocalContext.current
     val results = remember(query, context) { SettingsSearch.search(context, query) }
     val history = remember { SettingsSearchHistory(context) }
+    val resultsState = rememberLazyListState()
+    LaunchedEffect(results) { resultsState.scrollToItem(0) }
 
     LaunchedEffect(Unit) {
         delay(320)
@@ -622,12 +630,16 @@ private fun SettingsSearchOverlay(
             }
         } else {
             LazyColumn(
+                state = resultsState,
                 contentPadding =
-                    PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 12.dp,
+                        bottom = searchBottomSpace(),
+                    ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier =
-                    Modifier.navigationBarsPadding()
-                        .padding(bottom = vn.kozu.ui.components.LocalOverlayBottomInset.current),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 items(results, key = { it.name }) { setting ->
                     val index = results.indexOf(setting)
@@ -679,19 +691,28 @@ private fun SettingsSearchOverlay(
 }
 
 @Composable
+private fun searchBottomSpace(): Dp {
+    if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return 24.dp
+    return WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+        LocalOverlayBottomInset.current +
+        24.dp
+}
+
+@Composable
 private fun SearchHint(
     history: SettingsSearchHistory,
     onSelect: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val accents = listOf(colors.primary, colors.secondary, colors.tertiary)
+    val listState = rememberLazyListState()
+    LaunchedEffect(history.items.size) { listState.scrollToItem(0) }
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        state = listState,
+        contentPadding =
+            PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = searchBottomSpace()),
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier =
-            Modifier.fillMaxSize()
-                .navigationBarsPadding()
-                .padding(bottom = LocalOverlayBottomInset.current),
+        modifier = Modifier.fillMaxSize(),
     ) {
         if (history.items.isEmpty()) {
             item(key = "hero") {
@@ -709,7 +730,7 @@ private fun SearchHint(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ManageSearch,
+                            imageVector = Icons.AutoMirrored.Rounded.ManageSearch,
                             contentDescription = null,
                             modifier = Modifier.size(40.dp),
                             tint = colors.primary,

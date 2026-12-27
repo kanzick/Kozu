@@ -149,16 +149,24 @@ fun HomeScreen(
     val actions = LocalTrackActions.current
     val rankPicks =
         ui.profile?.let { profile ->
-            rememberRankPicks(
-                profile = profile,
-                pools =
-                    listOf(
-                        ui.madeForYou,
-                        ui.quickPicks,
-                        ui.newReleases,
-                        ui.trending,
-                    ),
-            )
+            val local =
+                rememberRankPicks(
+                    profile = profile,
+                    pools =
+                        listOf(
+                            ui.madeForYou,
+                            ui.quickPicks,
+                            ui.newReleases,
+                            ui.trending,
+                        ),
+                )
+            if (ui.recommended.isEmpty()) local
+            else
+                RankPicks(
+                    all = ui.recommended,
+                    target = local.target,
+                    picks = ui.recommendedPicks.take(HOME_RANK_PICKS),
+                )
         }
     val pullState = rememberPullToRefreshState()
     val haptics = rememberHaptics()
@@ -496,9 +504,11 @@ private const val HOME_RANK_PICKS = 8
 private const val RANK_PAGE_PICKS = 40
 private val HomeHeaderContentTop = 96.dp
 
-private class RankPicks(val all: List<Beatmap>, val target: Double) {
-    val picks: List<Beatmap> = all.take(HOME_RANK_PICKS)
-}
+private class RankPicks(
+    val all: List<Beatmap>,
+    val target: Double,
+    val picks: List<Beatmap> = all.take(HOME_RANK_PICKS),
+)
 
 private fun recommendedStars(pp: Double, taiko: Boolean): Double =
     if (taiko) pp.pow(0.35) * 0.27 else pp.pow(0.4) * 0.195

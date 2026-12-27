@@ -114,6 +114,7 @@ import vn.kozu.ui.components.glassSurface
 import vn.kozu.ui.components.headerTitleStyle
 import vn.kozu.ui.components.isGlassActive
 import vn.kozu.ui.components.scrollMotionBlur
+import vn.kozu.ui.components.tonalBackdrop
 import vn.kozu.ui.theme.MorphShape
 import vn.kozu.ui.theme.Motion
 
@@ -256,15 +257,22 @@ internal fun HubScaffold(
             LocalOverlayBottomInset.current
     val backLabel = stringResource(R.string.back)
 
+    val glass = isGlassActive()
+
     Scaffold(
-        modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .tonalBackdrop()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             val barColors =
                 TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
-                    scrolledContainerColor = colors.surfaceContainer,
+                    scrolledContainerColor =
+                        if (glass) Color.Transparent else colors.surfaceContainer,
                 )
             val titleContent: @Composable () -> Unit = {
                 AnimatedVisibility(
@@ -331,9 +339,15 @@ internal fun HubScaffold(
         },
     ) { innerPadding ->
         val topInset = innerPadding.calculateTopPadding()
-        val listTopPadding = if (onRefresh != null) 0.dp else topInset
+        val underBar = onRefresh == null && !glass
+        val listTopPadding = if (underBar) topInset else 0.dp
         val list: @Composable () -> Unit = {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(top = if (glass && onRefresh == null) topInset else 0.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
                 LazyColumn(
                     state = listState,
                     modifier =

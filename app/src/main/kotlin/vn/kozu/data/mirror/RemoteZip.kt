@@ -101,13 +101,14 @@ object RemoteZip {
         return entries
     }
 
+    fun isAudio(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() in audioExtensions
+
     fun pickAudio(
         entries: List<ZipEntryInfo>,
         preferredName: String? = null,
     ): ZipEntryInfo? {
-        val audio = entries.filter {
-            it.name.substringAfterLast('.', "").lowercase() in audioExtensions
-        }
+        val audio = entries.filter { isAudio(it.name) }
         if (preferredName != null) {
             audio
                 .firstOrNull { it.name.equals(preferredName, ignoreCase = true) }

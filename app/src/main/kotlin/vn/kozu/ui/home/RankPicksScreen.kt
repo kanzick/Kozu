@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import vn.kozu.R
 import vn.kozu.domain.model.Beatmap
+import vn.kozu.ui.components.AutoRefreshBox
 import vn.kozu.ui.components.CenteredHeader
 import vn.kozu.ui.components.HeaderAction
 import vn.kozu.ui.components.LocalOverlayBottomInset
@@ -25,12 +26,12 @@ import vn.kozu.ui.components.scrollMotionBlur
 import vn.kozu.ui.components.segmentedShape
 import vn.kozu.ui.components.tonalBackdrop
 
-/** Every beatmap picked for the player's rank, opened from the arrow on the home section. */
 @Composable
 fun RankPicksScreen(
     picks: List<Beatmap>,
     targetStars: Double,
     onBack: () -> Unit,
+    onRefresh: suspend () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val actions = LocalTrackActions.current
@@ -53,23 +54,26 @@ fun RankPicksScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
         )
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().scrollMotionBlur(),
-            contentPadding =
-                PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = 12.dp,
-                    bottom = LocalOverlayBottomInset.current + 24.dp,
-                ),
-        ) {
-            itemsIndexed(picks, key = { _, beatmap -> "pick-${beatmap.id}" }) { index, beatmap ->
-                TrackRow(
-                    beatmap = beatmap,
-                    shape = segmentedShape(index, picks.size),
-                    modifier = Modifier.padding(vertical = 1.5.dp),
-                    onClick = { actions.play(picks, index) },
-                )
+        AutoRefreshBox(onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().scrollMotionBlur(),
+                contentPadding =
+                    PaddingValues(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 12.dp,
+                        bottom = LocalOverlayBottomInset.current + 24.dp,
+                    ),
+            ) {
+                itemsIndexed(picks, key = { _, beatmap -> "pick-${beatmap.id}" }) { index, beatmap
+                    ->
+                    TrackRow(
+                        beatmap = beatmap,
+                        shape = segmentedShape(index, picks.size),
+                        modifier = Modifier.padding(vertical = 1.5.dp),
+                        onClick = { actions.play(picks, index) },
+                    )
+                }
             }
         }
     }

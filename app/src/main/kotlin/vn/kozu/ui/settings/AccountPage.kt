@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,15 +59,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.data.remote.osu.OsuAuth
 import vn.kozu.domain.model.OsuProfile
 import vn.kozu.ui.components.GlassAlertDialog
 import vn.kozu.ui.components.InlineLoading
+import vn.kozu.ui.components.LabelChip
 import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.glassCard
 import vn.kozu.ui.components.glassContainerColor
@@ -74,6 +79,8 @@ import vn.kozu.ui.components.popupContainerColor
 import vn.kozu.ui.components.rememberSyncedTextFieldState
 import vn.kozu.ui.components.transformTextInput
 import vn.kozu.util.AppStrings
+
+private const val RETURN_GRACE_MS = 800L
 
 @Composable
 fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -105,6 +112,31 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(Unit) {
+        val check = scope.launch {
+            delay(RETURN_GRACE_MS)
+            if (viewModel.loginIncomplete.value && !viewModel.loggedIn.value) {
+                viewModel.consumeLoginPrompt()
+                showCredentialsDialog = true
+            }
+        }
+        onPauseOrDispose { check.cancel() }
+    }
+    val loginFailed by viewModel.loginFailed.collectAsStateWithLifecycle()
+    LaunchedEffect(loginFailed, loggedIn) {
+        if (loggedIn) {
+            showCredentialsDialog = false
+            continueLoginAfterVerify = false
+            viewModel.consumeLoginPrompt()
+        } else if (loginFailed) {
+            viewModel.consumeLoginPrompt()
+            showCredentialsDialog = true
+        }
+    }
+
+    val editAppLabel = stringResource(R.string.edit_oauth_app)
+    val editAppDesc = stringResource(R.string.edit_oauth_app_desc)
     val signOutLabel = stringResource(R.string.sign_out)
     val signedInLabel = stringResource(R.string.signed_in)
     val profileLoadingDesc = stringResource(R.string.osu_profile_loading)
@@ -195,6 +227,14 @@ fun AccountPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                             null
                         },
                 )
+                if (settings.hasCredentials) {
+                    entry(
+                        icon = Icons.Rounded.Edit,
+                        title = editAppLabel,
+                        description = editAppDesc,
+                        onClick = { showCredentialsDialog = true },
+                    )
+                }
             }
         }
     }
@@ -450,8 +490,8 @@ private fun ProfileHeader(profile: OsuProfile) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ProfileChip(profile.mode.replaceFirstChar { it.uppercase() })
-                    if (profile.countryName.isNotBlank()) ProfileChip(profile.countryName)
+                    LabelChip(profile.mode.replaceFirstChar { it.uppercase() })
+                    if (profile.countryName.isNotBlank()) LabelChip(profile.countryName)
                     if (profile.isSupporter) {
                         Surface(
                             shape = CircleShape,
@@ -491,21 +531,6 @@ private fun ProfileHeader(profile: OsuProfile) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ProfileChip(text: String) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            style = MaterialTheme.typography.labelSmall,
-        )
     }
 }
 

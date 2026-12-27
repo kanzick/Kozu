@@ -80,6 +80,7 @@ import vn.kozu.data.repository.CatalogSource
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.BeatmapDifficultyInfo
 import vn.kozu.domain.model.BeatmapSetInfo
+import vn.kozu.domain.model.ModeFilter
 import vn.kozu.game.ui.game.GameMapDownloadState
 import vn.kozu.game.ui.game.GameViewModel
 import vn.kozu.ui.components.CenteredHeader
@@ -143,6 +144,7 @@ fun AllBeatmapsScreen(
     var currentPage by rememberSaveable { mutableIntStateOf(0) }
     var gameCatalogError by remember(gameViewModel) { mutableStateOf<String?>(null) }
     val refreshing = ui.isRefreshing || isAppRefreshing
+    val shownFilters = if (formgamepage) ui.filters.copy(mode = ModeFilter.ANY) else ui.filters
 
     val listBottom =
         if (WindowInsets.isImeVisible) 16.dp else 12.dp + LocalOverlayBottomInset.current
@@ -244,7 +246,7 @@ fun AllBeatmapsScreen(
             },
             trailing = {
                 FilterAction(
-                    active = ui.filters.hasActiveFilters,
+                    active = shownFilters.hasActiveFilters,
                     onClick = {
                         keyboard?.hide()
                         focus.clearFocus()
@@ -266,10 +268,10 @@ fun AllBeatmapsScreen(
         )
         Spacer(Modifier.height(8.dp))
         vn.kozu.ui.components.SearchSyntaxChips(ui.filters.query)
-        if (ui.filters.hasActiveFilters) {
+        if (shownFilters.hasActiveFilters) {
             Spacer(Modifier.height(4.dp))
             ActiveFilterChips(
-                filters = ui.filters.activeFilters,
+                filters = shownFilters.activeFilters,
                 onRemove = { filter -> viewModel.updateFilters(filter.clear) },
                 onReset = viewModel::resetFilters,
             )
@@ -549,13 +551,6 @@ private fun BrowseRow(
                                     },
                             )
                         }
-                        IconButton(onClick = { actions.openMenu(beatmap) }) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(R.string.more_options),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                         if (formgamepage) {
                             BrowseDownloadButton(
                                 formgamepage = true,
@@ -567,6 +562,14 @@ private fun BrowseRow(
                                 onDownload = onGameDownload,
                                 onPlayGameMap = { onPlayGameMap(beatmap.id) },
                             )
+                        } else {
+                            IconButton(onClick = { actions.openMenu(beatmap) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = stringResource(R.string.more_options),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 },

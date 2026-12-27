@@ -288,7 +288,7 @@ class BeatmapRepository(
             .items
             .take(HOME_SECTION_SIZE)
 
-    suspend fun popular(mode: Int): List<Beatmap> {
+    suspend fun popular(mode: Int, limit: Int = HOME_SECTION_SIZE): List<Beatmap> {
         val since =
             SimpleDateFormat("yyyy-MM-dd", Locale.US)
                 .format(Date(System.currentTimeMillis() - POPULAR_WINDOW_MS))
@@ -312,7 +312,7 @@ class BeatmapRepository(
                         .items
                         .sortedByDescending { it.favouriteCount }
                 }
-        return recent.take(HOME_SECTION_SIZE)
+        return recent.take(limit)
     }
 
     suspend fun dailyChallenge(): DailyChallenge? {
@@ -324,6 +324,19 @@ class BeatmapRepository(
             beatmap = beatmap.copy(modes = setOf(map.modeInt ?: 0)),
             endsAt = parseInstant(room.endsAt),
         )
+    }
+
+    suspend fun recommended(): List<Beatmap> {
+        val bearer = auth.userBearer() ?: return emptyList()
+        return api.searchBeatmapsets(
+                authorization = "Bearer $bearer",
+                query = "",
+                nsfw = false,
+                general = "recommended",
+            )
+            .beatmapsets
+            .orEmpty()
+            .mapNotNull { it.toBeatmap() }
     }
 
     suspend fun newReleases(): CatalogResult =
@@ -1310,7 +1323,9 @@ class BeatmapRepository(
                     .orEmpty()
                     .mapNotNull { it.toBeatmap() }
                     .filter { beatmap ->
-                        status == "any" || beatmap.status.equals(status, ignoreCase = true)
+                        status == "any" ||
+                            beatmap.status.equals(status, ignoreCase = true) ||
+                            status == "ranked" && beatmap.status.equals("approved", true)
                     }
 
             CatalogResult(

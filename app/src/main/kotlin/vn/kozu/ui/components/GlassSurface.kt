@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface as MaterialSurface
 import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -102,7 +103,7 @@ fun Surface(
     } else {
         MaterialSurface(
             onClick = onClick,
-            modifier = modifier.glassSurface(shape, glassOutline),
+            modifier = modifier.minimumInteractiveComponentSize().glassSurface(shape, glassOutline),
             enabled = enabled,
             shape = shape,
             color = overlay,

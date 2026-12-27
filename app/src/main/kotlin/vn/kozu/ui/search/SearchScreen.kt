@@ -2,7 +2,6 @@ package vn.kozu.ui.search
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Draw
@@ -59,11 +57,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.NumberFormat
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import vn.kozu.R
-import vn.kozu.domain.model.SearchCategory
-import vn.kozu.domain.model.SearchSort
 import vn.kozu.ui.components.EmptyState
 import vn.kozu.ui.components.HeaderMenu
 import vn.kozu.ui.components.Loading
@@ -71,7 +68,6 @@ import vn.kozu.ui.components.LocalTrackActions
 import vn.kozu.ui.components.RefreshIndicator
 import vn.kozu.ui.components.ScreenHeader
 import vn.kozu.ui.components.SearchField
-import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.Surface
 import vn.kozu.ui.components.TrackRow
 import vn.kozu.ui.components.bounceClick
@@ -84,6 +80,8 @@ import vn.kozu.ui.explore.FilterAction
 import vn.kozu.util.AppStrings
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private const val SUGGESTION_COUNT = 6
+
 @Composable
 fun SearchScreen(
     bottomPadding: Dp,
@@ -116,6 +114,12 @@ fun SearchScreen(
     val recents by viewModel.recentSearches.collectAsStateWithLifecycle()
     val actions = LocalTrackActions.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val pool by viewModel.suggestionPool.collectAsStateWithLifecycle()
+    val suggestionSeed = remember { Random.nextInt() }
+    val suggestions =
+        remember(pool.isEmpty(), suggestionSeed) {
+            pool.shuffled(Random(suggestionSeed)).take(SUGGESTION_COUNT)
+        }
 
     val idleListState = rememberLazyListState()
     val listState = rememberLazyListState()
@@ -203,8 +207,27 @@ fun SearchScreen(
                             )
                         }
                     }
-                    item(key = "browse") {
-                        BrowseAll(onPick = viewModel::onCategoryChange)
+                    if (suggestions.isNotEmpty()) {
+                        item(key = "suggestions") {
+                            Column(
+                                modifier =
+                                    Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.search_suggestions),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                                )
+                                suggestions.forEachIndexed { index, beatmap ->
+                                    TrackRow(
+                                        beatmap = beatmap,
+                                        shape = segmentedShape(index, suggestions.size),
+                                        onClick = { actions.play(suggestions, index) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             } else {
@@ -460,85 +483,5 @@ private fun RecentSearches(
             }
         }
         Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun BrowseAll(onPick: (SearchCategory) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        Text(stringResource(R.string.browse_all), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(12.dp))
-        val categories = SearchCategory.entries.chunked(2)
-        val colors =
-            listOf(
-                MaterialTheme.colorScheme.primaryContainer,
-                MaterialTheme.colorScheme.secondaryContainer,
-                MaterialTheme.colorScheme.tertiaryContainer,
-                MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            categories.forEachIndexed { rowIndex, row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    row.forEachIndexed { colIndex, cat ->
-                        val cardColor = colors[(rowIndex * 2 + colIndex) % colors.size]
-                        Surface(
-                            modifier =
-                                Modifier.weight(1f).height(92.dp).bounceClick(
-                                    pressedScale = 0.96f,
-                                ) {
-                                    onPick(cat)
-                                },
-                            shape = RoundedCornerShape(24.dp),
-                            color = cardColor,
-                        ) {
-                            Box(Modifier.padding(16.dp)) {
-                                Text(
-                                    text = cat.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = cat.emoji,
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    modifier = Modifier.align(Alignment.BottomEnd),
-                                )
-                            }
-                        }
-                    }
-                    if (row.size == 1) {
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterRow(
-    sort: SearchSort,
-    category: SearchCategory?,
-    onSort: (SearchSort) -> Unit,
-    onClearCategory: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (category != null) {
-            SelectChip(
-                label = category.title,
-                selected = true,
-                trailingIcon = Icons.Rounded.Close,
-                onClick = onClearCategory,
-            )
-        }
-        SearchSort.entries.forEach { s ->
-            SelectChip(label = s.label, selected = sort == s, onClick = { onSort(s) })
-        }
     }
 }
