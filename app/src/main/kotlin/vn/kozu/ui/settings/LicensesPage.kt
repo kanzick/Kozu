@@ -126,7 +126,6 @@ private object LicenseCache {
 private const val PAGE_SIZE = 12
 private const val PARAGRAPH_LIMIT = 1_200
 
-/** Splits a long license text into blocks so the dialog can lay them out lazily. */
 private fun licenseParagraphs(text: String): List<String> =
     text
         .replace("\r\n", "\n")

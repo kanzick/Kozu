@@ -1661,4 +1661,5 @@
     <string name="drive_copy_sha">Chép SHA-1</string>
     <string name="crash_title">Kozu đã bị đóng bất ngờ</string>
     <string name="crash_copy">Chép báo cáo</string>
+    <string name="storage_game_maps">Map Mania</string>
 </resources>

@@ -1,20 +1,20 @@
 package vn.kozu.data.backup
 
-import android.content.pm.PackageManager
-import java.security.MessageDigest
 import android.accounts.Account
-import com.google.android.gms.common.AccountPicker
-import com.google.android.gms.auth.api.identity.AuthorizationResult
-import android.content.Intent
-import com.google.android.gms.common.api.ApiException
-import com.google.android.gms.common.api.CommonStatusCodes
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.AccountPicker
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -93,8 +93,7 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
     suspend fun complete(data: Intent?, account: String?): DriveAuth =
         try {
             val result =
-                Identity.getAuthorizationClient(appContext)
-                    .getAuthorizationResultFromIntent(data)
+                Identity.getAuthorizationClient(appContext).getAuthorizationResultFromIntent(data)
             withEmail(granted(result, account))
         } catch (e: ApiException) {
             DriveAuth.Failed(describe(e))
@@ -116,19 +115,18 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
             auth
         }
 
-    fun signingSha1(): String =
-        runCatching {
-                val info =
-                    appContext.packageManager.getPackageInfo(
-                        appContext.packageName,
-                        PackageManager.GET_SIGNING_CERTIFICATES,
-                    )
-                val certificate = info.signingInfo!!.apkContentsSigners.first().toByteArray()
-                MessageDigest.getInstance("SHA-1")
-                    .digest(certificate)
-                    .joinToString(":") { "%02X".format(it) }
-            }
-            .getOrDefault("")
+    fun signingSha1(): String = runCatching {
+        val info =
+            appContext.packageManager.getPackageInfo(
+                appContext.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES,
+            )
+        val certificate = info.signingInfo!!.apkContentsSigners.first().toByteArray()
+        MessageDigest.getInstance("SHA-1").digest(certificate).joinToString(":") {
+            "%02X".format(it)
+        }
+    }
+        .getOrDefault("")
 
     private fun describe(error: Throwable): String {
         val code = (error as? ApiException)?.statusCode
@@ -150,15 +148,15 @@ class DriveBackup(context: Context, private val client: OkHttpClient) {
     private suspend fun accountEmail(token: String): String? =
         withContext(Dispatchers.IO) {
             runCatching {
-                    val body =
-                        execute(
-                            Request.Builder()
-                                .url("$ABOUT_URL?fields=user(emailAddress)")
-                                .header("Authorization", "Bearer $token")
-                                .build(),
-                        )
-                    JSONObject(body).optJSONObject("user")?.optString("emailAddress")
-                }
+                val body =
+                    execute(
+                        Request.Builder()
+                            .url("$ABOUT_URL?fields=user(emailAddress)")
+                            .header("Authorization", "Bearer $token")
+                            .build(),
+                    )
+                JSONObject(body).optJSONObject("user")?.optString("emailAddress")
+            }
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
         }

@@ -1,12 +1,12 @@
 package vn.kozu
 
-import android.provider.Settings
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.content.IntentCompat
@@ -60,8 +60,7 @@ class MainActivity : ComponentActivity() {
         val limit =
             runCatching { Settings.System.getFloat(contentResolver, "peak_refresh_rate") }
                 .getOrNull()
-                ?.takeIf { it.isFinite() && it >= MIN_REFRESH_RATE }
-                ?: Float.MAX_VALUE
+                ?.takeIf { it.isFinite() && it >= MIN_REFRESH_RATE } ?: Float.MAX_VALUE
         val target =
             screen.supportedModes
                 .filter {

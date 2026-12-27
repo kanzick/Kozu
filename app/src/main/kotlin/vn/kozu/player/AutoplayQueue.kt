@@ -88,7 +88,11 @@ class AutoplayQueue(
                     when (mix) {
                         AutoplayMix.FAMILIAR -> libraryCandidates(snapshot).shuffled()
                         AutoplayMix.POPULAR ->
-                            safely { catalog.popular(current.modes.minOrNull() ?: 0, CATALOG_PAGE).shuffled() }
+                            safely {
+                                    catalog
+                                        .popular(current.modes.minOrNull() ?: 0, CATALOG_PAGE)
+                                        .shuffled()
+                                }
                                 .orEmpty()
                                 .ifEmpty {
                                     safely { catalog.trending().items.shuffled() }.orEmpty()

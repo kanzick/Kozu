@@ -152,8 +152,7 @@ class DiscoverFeed(
                 it.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    error =
-                        e.message ?: AppStrings.get(R.string.not_refresh_osu),
+                    error = e.message ?: AppStrings.get(R.string.not_refresh_osu),
                 )
             }
         }

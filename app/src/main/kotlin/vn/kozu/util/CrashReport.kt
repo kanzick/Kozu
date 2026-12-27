@@ -23,22 +23,18 @@ object CrashReport {
         }
     }
 
-    fun consume(context: Context): String? =
-        runCatching {
-                val file = File(context.filesDir, FILE_NAME)
-                val trace = if (file.isFile) file.readText() else null
-                file.delete()
-                listOfNotNull(exitReason(context), trace)
-                    .joinToString("\n\n")
-                    .ifBlank { null }
-            }
-            .getOrNull()
+    fun consume(context: Context): String? = runCatching {
+        val file = File(context.filesDir, FILE_NAME)
+        val trace = if (file.isFile) file.readText() else null
+        file.delete()
+        listOfNotNull(exitReason(context), trace).joinToString("\n\n").ifBlank { null }
+    }
+        .getOrNull()
 
     private fun exitReason(context: Context): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         val manager = context.getSystemService(ActivityManager::class.java) ?: return null
-        val exit =
-            manager.getHistoricalProcessExitReasons(null, 0, 1).firstOrNull() ?: return null
+        val exit = manager.getHistoricalProcessExitReasons(null, 0, 1).firstOrNull() ?: return null
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (exit.timestamp <= prefs.getLong(KEY_SEEN, 0L)) return null
         prefs.edit().putLong(KEY_SEEN, exit.timestamp).apply()

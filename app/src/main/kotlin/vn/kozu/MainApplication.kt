@@ -1,6 +1,5 @@
 package vn.kozu
 
-import vn.kozu.util.CrashReport
 import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -27,6 +26,7 @@ import vn.kozu.data.update.UpdateNotifier
 import vn.kozu.di.AppContainer
 import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
+import vn.kozu.util.CrashReport
 
 class MainApplication : Application(), SingletonImageLoader.Factory {
     val container: AppContainer by lazy { AppContainer(this) }

@@ -333,7 +333,6 @@ fun NewsAction(
     )
 }
 
-/** The single three-dot button that replaces the separate news and settings buttons. */
 @Composable
 fun HeaderMenu(
     onOpenNews: () -> Unit,
