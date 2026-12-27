@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -58,7 +56,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import vn.kozu.domain.model.NavigationStyle
-import vn.kozu.ui.components.FitText
 import vn.kozu.ui.components.bounceClick
 import vn.kozu.ui.components.glassContainerColor
 import vn.kozu.ui.components.glassFill
@@ -94,14 +91,6 @@ fun FloatingNavBar(
                 onSelect = onSelect,
                 modifier = modifier,
             )
-        }
-
-        NavigationStyle.MINIMAL -> {
-            MinimalNavBar(selected = selected, onSelect = onSelect, modifier = modifier)
-        }
-
-        NavigationStyle.CLASSIC -> {
-            ClassicNavBar(selected = selected, onSelect = onSelect, modifier = modifier)
         }
     }
 }
@@ -258,91 +247,6 @@ private fun DockSelectionIndicator(isSelected: Boolean, glass: Boolean, indicato
             Modifier.fillMaxSize()
                 .padding(horizontal = 4.dp)
                 .background(indicator, RoundedCornerShape(16.dp)),
-        )
-    }
-}
-
-@Composable
-private fun MinimalNavBar(
-    selected: NavigationTab,
-    onSelect: (NavigationTab) -> Unit,
-    modifier: Modifier,
-) {
-    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    Surface(
-        modifier = modifier.fillMaxWidth().liquidGlass(shape),
-        shape = shape,
-        color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NavigationTab.entries.forEach { tab ->
-                MinimalItem(
-                    tab = tab,
-                    isSelected = selected == tab,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onSelect(tab) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MinimalItem(
-    tab: NavigationTab,
-    isSelected: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val tint by
-        animateColorAsState(
-            targetValue = if (isSelected) colors.primary else colors.onSurfaceVariant,
-            animationSpec = tween(180),
-            label = "minimalNavContent",
-        )
-    val indicatorWidth by
-        animateDpAsState(
-            targetValue = if (isSelected) 28.dp else 0.dp,
-            animationSpec = Motion.spatial(),
-            label = "minimalNavIndicator",
-        )
-    Column(
-        modifier =
-            modifier
-                .bounceClick(pressedScale = 0.95f, onClick = onClick)
-                .semantics(mergeDescendants = true) {
-                    role = Role.Tab
-                    this.selected = isSelected
-                }
-                .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Box(
-            Modifier.width(indicatorWidth)
-                .height(3.dp)
-                .clip(CircleShape)
-                .background(colors.primary),
-        )
-        Icon(
-            imageVector = if (isSelected) tab.icon else tab.outlinedIcon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(24.dp),
-        )
-        FitText(
-            text = stringResource(tab.titleRes),
-            style = MaterialTheme.typography.labelSmall,
-            color = tint,
-            minScale = 0.7f,
         )
     }
 }
@@ -537,79 +441,6 @@ private fun SearchButton(
             contentDescription = null,
             tint = content,
             modifier = Modifier.size(26.dp),
-        )
-    }
-}
-
-@Composable
-private fun ClassicNavBar(
-    selected: NavigationTab,
-    onSelect: (NavigationTab) -> Unit,
-    modifier: Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RectangleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NavigationTab.entries.forEach { tab ->
-                ClassicItem(
-                    tab = tab,
-                    isSelected = selected == tab,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onSelect(tab) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClassicItem(
-    tab: NavigationTab,
-    isSelected: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val tint by
-        animateColorAsState(
-            targetValue =
-                if (isSelected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-            animationSpec = tween(180),
-            label = "classicNavContent",
-        )
-    Column(
-        modifier =
-            modifier
-                .bounceClick(pressedScale = 0.96f, onClick = onClick)
-                .semantics(mergeDescendants = true) {
-                    role = Role.Tab
-                    this.selected = isSelected
-                }
-                .padding(horizontal = 2.dp, vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Icon(
-            imageVector = if (isSelected) tab.icon else tab.outlinedIcon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(22.dp),
-        )
-        FitText(
-            text = stringResource(tab.titleRes),
-            style = MaterialTheme.typography.labelSmall,
-            color = tint,
-            minScale = 0.7f,
         )
     }
 }
