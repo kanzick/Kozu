@@ -369,8 +369,13 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { driveError = null }) {
-                    Text(stringResource(R.string.cancel))
+                TextButton(
+                    onClick = {
+                        driveError = null
+                        picker = BackupPicker.Create
+                    },
+                ) {
+                    Text(stringResource(R.string.drive_use_picker))
                 }
             },
         )
