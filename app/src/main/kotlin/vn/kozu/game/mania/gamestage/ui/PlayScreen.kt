@@ -1,23 +1,17 @@
 package vn.kozu.game.mania.gamestage.ui
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.SystemClock
 import android.util.Log
-import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -54,43 +47,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.media.BackgroundLoader
 import vn.kozu.game.mania.gamestage.playtype.Landscape3DPerspective
-import vn.kozu.game.mania.gamestage.playtype.LandscapeProjection
 import vn.kozu.game.mania.gamestage.playtype.LandscapeVerticalScrolling
 import vn.kozu.game.mania.gamestage.playtype.Portrait
+import vn.kozu.game.mania.gamestage.playtype.SkinDrawingCache
 import vn.kozu.game.mania.gamestage.playtype.drawLandscapeVerticalScrolling
-import vn.kozu.game.mania.gamestage.playtype.drawPerspectivePlayfield
 import vn.kozu.game.mania.gamestage.playtype.drawPortraitPlayfield
+import vn.kozu.game.mania.gamestage.render.RenderSnapshotPublisher
+import vn.kozu.game.mania.gamestage.render.perspective.PerspectiveSurfaceHost
+import vn.kozu.game.mania.gamestage.render.perspective.PerspectiveSurfaceReady
 import vn.kozu.game.mania.gamestage.scoring.GameResult
-import vn.kozu.game.mania.gamestage.scoring.Judgement
 import vn.kozu.game.mania.gamestage.session.GameSession
+import vn.kozu.game.mania.skin.PerspectiveSkinAssets
+import vn.kozu.game.mania.skin.SkinResourceBudget
+import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
 
 private tailrec fun Context.findActivity(): Activity? =
@@ -99,7 +96,6 @@ private tailrec fun Context.findActivity(): Activity? =
         is ContextWrapper -> baseContext.findActivity()
         else -> null
     }
-
 @Composable
 fun PlayScreen(
     session: GameSession,
@@ -108,7 +104,44 @@ fun PlayScreen(
     onFinished: (GameResult) -> Unit,
 ) {
     val view = LocalView.current
-    DisposableEffect(view) {
+    val context = LocalContext.current
+    val density = LocalDensity.current.density.toDouble()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
+    val isPerspective = session.settings.playType == Landscape3DPerspective
+    val touchRouter = remember(session) { arrayOfNulls<MotionEventRouter>(1) }
+    var perspectiveHost by remember(session) { mutableStateOf<PerspectiveSurfaceHost?>(null) }
+    var perspectiveReady by remember(session) { mutableStateOf<PerspectiveSurfaceReady?>(null) }
+    var perspectiveError by remember(session) { mutableStateOf<String?>(null) }
+    var pendingTransition by remember(session) { mutableStateOf<GameSession.Phase?>(null) }
+    var clockGeneration by remember(session) { mutableLongStateOf(0L) }
+    var playfieldSize by remember(session) { mutableStateOf(IntSize.Zero) }
+    fun pauseGameplay() {
+        session.pause()
+        touchRouter[0]?.reset()
+    }
+    fun resumeGameplay() {
+        touchRouter[0]?.reset()
+        if (!isPerspective) {
+            session.resume()
+            return
+        }
+        val host = perspectiveHost ?: return
+        if (host.current() == null || perspectiveError != null || pendingTransition != null) return
+        pendingTransition = GameSession.Phase.PAUSED
+        host.changeClockGeneration(++clockGeneration)
+    }
+    fun startGameplay() {
+        if (!isPerspective) {
+            session.start()
+            return
+        }
+        val host = perspectiveHost ?: return
+        if (host.current() == null || perspectiveError != null || pendingTransition != null) return
+        pendingTransition = GameSession.Phase.READY
+        host.changeClockGeneration(++clockGeneration)
+    }
+    DisposableEffect(view, session) {
         val window = view.context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         controller?.systemBarsBehavior =
@@ -118,15 +151,18 @@ fun PlayScreen(
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
             view.keepScreenOn = false
+            pendingTransition = null
+            perspectiveHost?.close()
+            perspectiveHost = null
             session.release()
         }
     }
 
     BackHandler {
         if (session.phase == GameSession.Phase.PAUSED) {
-            session.resume()
+            resumeGameplay()
         } else if (session.phase == GameSession.Phase.PLAYING) {
-            session.pause()
+            pauseGameplay()
         } else {
             session.abort()
             onQuit()
@@ -136,34 +172,144 @@ fun PlayScreen(
     LaunchedEffect(session) { session.prepare() }
 
     val phase = session.phase
+    LaunchedEffect(session, phase, isPerspective) {
+        if (!isPerspective || phase != GameSession.Phase.READY || perspectiveHost != null || perspectiveError != null) {
+            return@LaunchedEffect
+        }
+        var assets: PerspectiveSkinAssets? = null
+        try {
+            val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            require(activityManager.deviceConfigurationInfo.reqGlEsVersion >= 0x30000) {
+                "OpenGL ES 3.0 is not supported"
+            }
+            val budget = SkinResourceBudget.forMemoryClass(activityManager.memoryClass)
+            val capacity = session.chart.notes.size.toLong() * 3L + session.chart.barlineCount.toLong() +
+                session.chart.keys.toLong() * 4L + 16L
+            require(capacity <= 250_000L) { "Perspective chart exceeds the command memory budget" }
+            withContext(Dispatchers.IO) {
+                assets = PerspectiveSkinAssets.prepare(session.skin, session.chart.keys, budget)
+            }
+            val prepared = checkNotNull(assets)
+            val host = PerspectiveSurfaceHost(
+                context, java.util.UUID.randomUUID().toString(), session.chart, session.mods,
+                session.core.travelMs, density, clockGeneration, 0L, prepared,
+                capacity.toInt(), 1024, 1024, minOf(64L * 1024L * 1024L, activityManager.memoryClass * 1024L * 1024L / 8L),
+                onUnavailable = {
+                    perspectiveReady = null
+                    pauseGameplay()
+                    touchRouter[0] = null
+                },
+                onReady = { ready ->
+                    if (playfieldSize != IntSize.Zero &&
+                        (ready.width != playfieldSize.width || ready.height != playfieldSize.height)
+                    ) {
+                        perspectiveReady = null
+                        pendingTransition = null
+                        pauseGameplay()
+                        touchRouter[0] = null
+                        return@PerspectiveSurfaceHost
+                    }
+                    perspectiveReady = ready
+                    touchRouter[0] = MotionEventRouter(ready.touch.router())
+                    val transition = pendingTransition
+                    pendingTransition = null
+                    if (transition == session.phase) {
+                        when (transition) {
+                            GameSession.Phase.READY -> session.start()
+                            GameSession.Phase.PAUSED -> session.resume()
+                            else -> Unit
+                        }
+                    }
+                },
+                onFailure = { message ->
+                    pendingTransition = null
+                    pauseGameplay()
+                    perspectiveReady = null
+                    perspectiveError = message
+                },
+            )
+            assets = null
+            perspectiveHost = host
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("PlayScreen", "Cannot prepare perspective renderer", e)
+            perspectiveError = e.message ?: e.javaClass.simpleName
+        } finally {
+            assets?.close()
+        }
+    }
+    val activePerspectiveHost = perspectiveHost
+    LaunchedEffect(activePerspectiveHost, phase, perspectiveReady, perspectiveError, lifecycleState) {
+        if (activePerspectiveHost != null && perspectiveReady == null && perspectiveError == null &&
+            lifecycleState.isAtLeast(Lifecycle.State.RESUMED) &&
+            (phase == GameSession.Phase.READY || phase == GameSession.Phase.PAUSED)
+        ) {
+            delay(15_000)
+            pendingTransition = null
+            pauseGameplay()
+            perspectiveError = "Timed out waiting for the GLES surface"
+        }
+    }
+    DisposableEffect(lifecycleOwner, activePerspectiveHost) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    pendingTransition = null
+                    activePerspectiveHost?.onPause()
+                }
+                Lifecycle.Event.ON_RESUME -> activePerspectiveHost?.onResume()
+                else -> Unit
+            }
+        }
+        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            activePerspectiveHost?.onPause()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(phase) {
         if (phase == GameSession.Phase.FINISHED) session.result?.let(onFinished)
     }
 
     val frameTick = remember(session) { mutableLongStateOf(0L) }
-    val drawTime = remember(session) { doubleArrayOf(0.0) }
+    val renderPublisher = remember(session) {
+        if (isPerspective) null else RenderSnapshotPublisher(session.chart)
+    }
+    val skinDrawingCache = remember(session) { SkinDrawingCache() }
+    val renderLayout = remember(session) { arrayOfNulls<PlayfieldLayout>(1) }
+    val renderFrame = remember(session) {
+        arrayOf(renderPublisher?.capture(session.core.engine, 0.0, session.core.travelMs, 0))
+    }
     LaunchedEffect(session, phase) {
         if (phase != GameSession.Phase.PLAYING) return@LaunchedEffect
         while (isActive && session.phase == GameSession.Phase.PLAYING) {
             withFrameNanos { frameNanos ->
                 session.frame()
-                drawTime[0] = session.core.chartTimeAt(frameNanos)
-                frameTick.longValue = frameNanos
+                if (isPerspective) {
+                    perspectiveHost?.publish(
+                        session.core.engine, session.core.chartTimeAt(frameNanos),
+                        session.core.travelMs, session.combo, frameNanos,
+                    )
+                }
+                if (!isPerspective) {
+                    renderFrame[0] = checkNotNull(renderPublisher).capture(
+                        session.core.engine, session.core.chartTimeAt(frameNanos),
+                        session.core.travelMs, session.combo,
+                    )
+                    frameTick.longValue = frameNanos
+                }
             }
         }
     }
 
     val chart = session.chart
-    val engine = session.core.engine
     val travelMs = session.core.travelMs
     val playType = session.settings.playType
     val notePrimary = Color(0xFF80C8FF)
     val noteSecondary = Color(0xFFFFDB7A)
     val laneLine = Color.White
     val laneBackground = Color(0xFF181C24)
-    val firstVisible = remember(session) { IntArray(chart.keys) }
-    val touchRouter = remember(session) { arrayOfNulls<TouchInputRouter>(1) }
-    val touchRadiusPx = with(LocalDensity.current) { 24.dp.toPx() }
     var backgroundSize by remember(session) { mutableStateOf(IntSize.Zero) }
     var background by
         remember(session) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -205,144 +351,118 @@ fun PlayScreen(
                     ),
             )
         }
+        if (isPerspective && activePerspectiveHost != null) {
+            AndroidView(factory = { activePerspectiveHost.view }, modifier = Modifier.fillMaxSize())
+        }
         Canvas(
             Modifier.fillMaxSize()
                 .onSizeChanged { size ->
-                    val timestamp = SystemClock.uptimeMillis()
-                    touchRouter[0]?.releaseAll()?.released?.forEach { column ->
-                        session.release(column, timestamp)
+                    playfieldSize = size
+                    if (touchRouter[0]?.hasPointers == true) {
+                        pauseGameplay()
                     }
                     val layout =
                         PlayfieldLayout(size.width.toFloat(), size.height.toFloat(), chart.keys)
-                    val projection =
-                        if (playType == Landscape3DPerspective) {
-                            LandscapeProjection(layout, size.width.toFloat())
-                        } else {
-                            null
-                        }
-                    touchRouter[0] =
-                        TouchInputRouter(
-                            keys = chart.keys,
-                            left = projection?.baseLeft ?: layout.left,
-                            columnWidth = projection?.baseColumnWidth ?: layout.columnWidth,
-                            touchRadius = touchRadiusPx,
-                        )
+                    renderLayout[0] = layout
+                    if (!isPerspective) {
+                        touchRouter[0] =
+                            MotionEventRouter(
+                                TouchInputRouter(
+                                    keys = chart.keys,
+                                    left = layout.left,
+                                    columnWidth = layout.columnWidth,
+                                    top = (layout.judgeY - size.height * 0.22f).coerceAtLeast(0f),
+                                    bottom = size.height.toFloat(),
+                                ),
+                            )
+                    } else if (perspectiveReady?.let { it.width != size.width || it.height != size.height } == true) {
+                        pauseGameplay()
+                        perspectiveReady = null
+                        touchRouter[0] = null
+                    }
                 }
                 .pointerInteropFilter { event ->
                     val router = touchRouter[0] ?: return@pointerInteropFilter false
-                    val eventTime = event.eventTime
-                    when (event.actionMasked) {
-                        MotionEvent.ACTION_DOWN,
-                        MotionEvent.ACTION_POINTER_DOWN -> {
-                            val index = event.actionIndex
-                            router
-                                .press(event.getPointerId(index).toLong(), event.getX(index))
-                                ?.pressed
-                                ?.forEach { column -> session.press(column, eventTime) }
-                        }
-
-                        MotionEvent.ACTION_MOVE -> {
-                            for (index in 0 until event.pointerCount) {
-                                val changes =
-                                    router.move(
-                                        event.getPointerId(index).toLong(),
-                                        event.getX(index),
-                                    )
-                                changes.released.forEach { column ->
-                                    session.release(column, eventTime)
-                                }
-                                changes.pressed.forEach { column ->
-                                    session.press(column, eventTime)
-                                }
-                            }
-                        }
-
-                        MotionEvent.ACTION_POINTER_UP,
-                        MotionEvent.ACTION_UP -> {
-                            val index = event.actionIndex
-                            router.release(event.getPointerId(index).toLong()).released.forEach {
-                                column ->
-                                session.release(column, eventTime)
-                            }
-                        }
-
-                        MotionEvent.ACTION_CANCEL -> {
-                            router.releaseAll().released.forEach { column ->
-                                session.release(column, eventTime)
-                            }
-                        }
+                    if (session.phase != GameSession.Phase.PLAYING) {
+                        return@pointerInteropFilter true
+                    }
+                    if (isPerspective && perspectiveHost?.current() != perspectiveReady) {
+                        return@pointerInteropFilter true
+                    }
+                    val valid =
+                        router.dispatch(event, { column, pressed, time ->
+                            if (pressed) session.press(column, time) else session.release(column, time)
+                        }, ::pauseGameplay)
+                    if (!valid) {
+                        router.reset()
+                        session.rejectTouchSequence()
                     }
                     true
                 },
         ) {
             frameTick.longValue
-            val w = size.width
-            val h = size.height
-            val t = drawTime[0]
-            val layout = PlayfieldLayout(w, h, chart.keys)
+            val snapshot = renderFrame[0] ?: return@Canvas
+            val t = snapshot.timeMs
+            val layout = renderLayout[0] ?: return@Canvas
 
             when (playType) {
                 Portrait -> {
                     drawPortraitPlayfield(
                         chart = chart,
-                        engine = engine,
+                        snapshot = snapshot,
                         layout = layout,
                         nowMs = t,
                         travelMs = travelMs,
-                        firstVisible = firstVisible,
                         primary = notePrimary,
                         tertiary = noteSecondary,
                         onSurface = laneLine,
                         surface = laneBackground,
                         judgementLineHeight = 4.dp.toPx(),
                         skin = session.skin,
+                        skinDrawingCache = skinDrawingCache,
                         mods = session.mods,
-                        combo = session.combo,
+                        combo = snapshot.combo,
                     )
                 }
 
                 LandscapeVerticalScrolling -> {
                     drawLandscapeVerticalScrolling(
                         chart,
-                        engine,
+                        snapshot,
                         layout,
                         t,
                         travelMs,
-                        firstVisible,
                         notePrimary,
                         noteSecondary,
                         laneLine,
                         laneBackground,
                         4.dp.toPx(),
                         session.skin,
+                        skinDrawingCache,
                         session.mods,
-                        session.combo,
+                        snapshot.combo,
                     )
                 }
 
-                Landscape3DPerspective -> {
-                    drawPerspectivePlayfield(
-                        chart,
-                        engine,
-                        layout,
-                        t,
-                        travelMs,
-                        firstVisible,
-                        notePrimary,
-                        noteSecondary,
-                        laneLine,
-                        laneBackground,
-                        4.dp.toPx(),
-                        session.skin,
-                        session.mods,
-                        session.combo,
-                    )
-                }
+                Landscape3DPerspective -> Unit
             }
         }
 
         if (phase == GameSession.Phase.PLAYING) {
-            Hud(session)
+            GameHud(session)
+            if (session.synchronizingAudio) {
+                val language =
+                    AppLocaleManager.wrapContext(context)
+                        .resources.configuration.locales[0].language
+                Text(
+                    if (language == "vi") "Đang đồng bộ âm thanh…" else "Synchronizing audio…",
+                    modifier =
+                        Modifier.align(Alignment.TopCenter).padding(top = 42.dp)
+                            .background(Color.Black.copy(alpha = 0.75f), MaterialTheme.shapes.small)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = Color.White,
+                )
+            }
             LinearProgressIndicator(
                 progress = { session.health.toFloat() },
                 modifier =
@@ -351,7 +471,7 @@ fun PlayScreen(
                 trackColor = Color(0xAA333333),
             )
             IconButton(
-                onClick = session::pause,
+                onClick = ::pauseGameplay,
                 modifier =
                     Modifier.align(Alignment.TopStart)
                         .padding(8.dp)
@@ -386,10 +506,36 @@ fun PlayScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(Modifier.height(20.dp))
-                        Button(onClick = session::resume, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.resume))
+                        if (session.interruptedByAudio) {
+                            val language =
+                                AppLocaleManager.wrapContext(context)
+                                    .resources.configuration.locales[0].language
+                            Text(
+                                if (language == "vi")
+                                    "Âm thanh bị gián đoạn. Hãy tiếp tục khi có thể."
+                                else "Audio was interrupted. Resume when available.",
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (session.pauseRequiresRestart) {
+                            val language =
+                                AppLocaleManager.wrapContext(context)
+                                    .resources.configuration.locales[0].language
+                            Text(
+                                if (language == "vi")
+                                    "Cần chơi lại vì thao tác giữ hoặc đầu vào bị gián đoạn."
+                                else "Restart is required because a hold or input was interrupted.",
+                            )
+                        } else {
+                            Button(
+                                onClick = ::resumeGameplay,
+                                enabled = !isPerspective || (perspectiveReady != null && pendingTransition == null && perspectiveError == null),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.resume))
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
@@ -419,8 +565,9 @@ fun PlayScreen(
             GameSession.Phase.READY -> {
                 PreparationPanel(
                     session = session,
-                    ready = phase == GameSession.Phase.READY,
-                    onStart = session::start,
+                    ready = phase == GameSession.Phase.READY &&
+                        (!isPerspective || (perspectiveReady != null && pendingTransition == null && perspectiveError == null)),
+                    onStart = ::startGameplay,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
@@ -463,6 +610,20 @@ fun PlayScreen(
             }
 
             else -> {}
+        }
+        perspectiveError?.let { message ->
+            Column(
+                Modifier.align(Alignment.Center).background(MaterialTheme.colorScheme.surface).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val language = AppLocaleManager.wrapContext(context).resources.configuration.locales[0].language
+                Text(if (language == "vi") "Không thể khởi tạo 3D: $message" else "Cannot initialize 3D: $message")
+                Text(
+                    if (language == "vi") "Quay lại và chọn chế độ 2D để chơi."
+                    else "Go back and select a 2D mode to play.",
+                )
+                Button(onClick = { session.abort(); onQuit() }) { Text(stringResource(R.string.back)) }
+            }
         }
     }
 }
@@ -543,176 +704,6 @@ private fun PreparationPanel(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun Hud(session: GameSession) {
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.align(Alignment.TopEnd).padding(12.dp),
-            horizontalAlignment = Alignment.End,
-        ) {
-            Text(
-                "%07d".format(session.score),
-                color = Color.White,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                "%.2f%%".format(session.accuracy * 100),
-                color = Color(0xFFDDDDDD),
-                fontSize = 18.sp,
-            )
-            LinearProgressIndicator(
-                progress = { session.accuracy.toFloat().coerceIn(0f, 1f) },
-                modifier = Modifier.width(120.dp).height(4.dp),
-                color = Color(0xFF80E4A1),
-                trackColor = Color.White.copy(alpha = 0.3f),
-            )
-        }
-
-        val flash = remember(session) { Animatable(0f) }
-        LaunchedEffect(session.judgementSeq) {
-            if (session.judgementSeq > 0) {
-                flash.snapTo(1f)
-                flash.animateTo(0f, tween(500))
-            }
-        }
-        Column(
-            Modifier.align(Alignment.Center).alpha(flash.value),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            session.lastJudgement?.let { j ->
-                val skin = session.skin
-                val image =
-                    skin?.judgements?.get(j)?.let {
-                        skin.frame(it, (1f - flash.value) * 500.0, fps = 20)
-                    }
-                if (image != null) {
-                    Image(
-                        bitmap = image.asImageBitmap(),
-                        contentDescription = j.label,
-                        modifier =
-                            Modifier.width(148.dp)
-                                .aspectRatio(image.width.toFloat() / image.height),
-                    )
-                } else {
-                    Text(
-                        j.label,
-                        color = PlayColors.judgement(j),
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                }
-            }
-        }
-        if (session.combo > 1) {
-            Text(
-                "${session.combo}",
-                color = Color.White.copy(alpha = 0.9f),
-                fontSize = 44.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Center).padding(top = 120.dp),
-            )
-        }
-
-        ErrorHitMeter(
-            session = session,
-            modifier =
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.5f).padding(bottom = 18.dp),
-        )
-    }
-}
-
-@Composable
-private fun ErrorHitMeter(
-    session: GameSession,
-    modifier: Modifier = Modifier,
-) {
-    val windows = session.core.engine.windows
-    val labelsColor = Color.White.copy(alpha = 0.8f)
-    Column(modifier) {
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 3.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                AppStrings.get(R.string.early),
-                color = labelsColor,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text("0 ms", color = labelsColor, fontSize = 9.sp, textAlign = TextAlign.Center)
-            Text(
-                AppStrings.get(R.string.late),
-                color = labelsColor,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Canvas(
-            Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
-        ) {
-            val miss = windows.miss.coerceAtLeast(1.0)
-
-            fun xAt(errorMs: Double) =
-                ((errorMs.coerceIn(-miss, miss) + miss) / (miss * 2.0) * size.width).toFloat()
-
-            drawRect(Color.Black.copy(alpha = 0.52f))
-            val zones =
-                listOf(
-                    Triple(-miss, -windows.meh, Judgement.MISS),
-                    Triple(-windows.meh, -windows.ok, Judgement.MEH),
-                    Triple(-windows.ok, -windows.good, Judgement.OK),
-                    Triple(-windows.good, -windows.great, Judgement.GOOD),
-                    Triple(-windows.great, -windows.perfect, Judgement.GREAT),
-                    Triple(-windows.perfect, 0.0, Judgement.PERFECT),
-                    Triple(0.0, windows.perfect, Judgement.PERFECT),
-                    Triple(windows.perfect, windows.great, Judgement.GREAT),
-                    Triple(windows.great, windows.good, Judgement.GOOD),
-                    Triple(windows.good, windows.ok, Judgement.OK),
-                    Triple(windows.ok, windows.meh, Judgement.MEH),
-                    Triple(windows.meh, miss, Judgement.MISS),
-                )
-            zones.forEach { (start, end, judgement) ->
-                val left = xAt(start)
-                val right = xAt(end)
-                if (right > left) {
-                    drawRect(
-                        color = PlayColors.judgement(judgement).copy(alpha = 0.3f),
-                        topLeft = Offset(left, 0f),
-                        size = Size(right - left, size.height),
-                    )
-                }
-            }
-
-            session.hitErrorSamples.forEachIndexed { index, sample ->
-                val ageAlpha =
-                    (0.25f + 0.75f * (index + 1f) / session.hitErrorSamples.size).coerceIn(
-                        0.25f,
-                        1f,
-                    )
-                val x = xAt(sample.errorMs)
-                drawLine(
-                    color = PlayColors.judgement(sample.judgement).copy(alpha = ageAlpha),
-                    start = Offset(x, 1.dp.toPx()),
-                    end = Offset(x, size.height - 1.dp.toPx()),
-                    strokeWidth =
-                        if (index == session.hitErrorSamples.lastIndex) 3.dp.toPx()
-                        else 1.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
-            val centerX = xAt(0.0)
-            drawLine(
-                color = Color.White.copy(alpha = 0.9f),
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 1.dp.toPx(),
-            )
         }
     }
 }

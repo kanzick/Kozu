@@ -17,7 +17,6 @@ class GameAudio {
 
     private var player: MediaPlayer? = null
     private var startedNano = 0L
-    private var gotTimestamp = false
     private var polling = false
     private var playbackRate = 1f
 
@@ -98,6 +97,7 @@ class GameAudio {
 
     fun pause() {
         pauseRequested = true
+        anchor = null
         handler.post {
             try {
                 val mp = player
@@ -135,14 +135,17 @@ class GameAudio {
                     return
                 }
                 try {
+                    val now = System.nanoTime()
                     val ts = mp.timestamp
                     if (
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                             ts != null &&
-                            ts.mediaClockRate > 0f
+                            ts.mediaClockRate.isFinite() &&
+                            ts.mediaClockRate > 0f &&
+                            ts.anchorSystemNanoTime <= now &&
+                            now - ts.anchorSystemNanoTime <= TIMESTAMP_MAX_AGE_MS * 1_000_000L
                     ) {
-                        gotTimestamp = true
-                        anchor =
+                        if (!pauseRequested) anchor =
                             AudioAnchor(
                                 mediaTimeMs = ts.anchorMediaTimeUs / 1000.0,
                                 systemNano = ts.anchorSystemNanoTime,
@@ -150,12 +153,11 @@ class GameAudio {
                                 precise = true,
                             )
                     } else if (
-                        !gotTimestamp &&
-                            System.nanoTime() - startedNano >
+                        now - startedNano >
                                 COARSE_FALLBACK_DELAY_MS * 1_000_000L &&
                             mp.isPlaying
                     ) {
-                        anchor =
+                        if (!pauseRequested) anchor =
                             AudioAnchor(
                                 mp.currentPosition.toDouble(),
                                 System.nanoTime(),
@@ -178,12 +180,13 @@ class GameAudio {
             polling = false
             handler.removeCallbacksAndMessages(null)
             player?.let {
-                runCatching {
-                        it.setOnCompletionListener(null)
-                        it.setOnErrorListener(null)
-                        it.release()
-                    }
-                    .fold(onSuccess = {}, onFailure = {})
+                try {
+                    it.setOnCompletionListener(null)
+                    it.setOnErrorListener(null)
+                    it.release()
+                } catch (e: Exception) {
+                    Log.e("GameAudio", "Could not release audio player", e)
+                }
             }
             player = null
             thread.quitSafely()
@@ -193,5 +196,6 @@ class GameAudio {
     private companion object {
         const val POLL_MS = 10L
         const val COARSE_FALLBACK_DELAY_MS = 100L
+        const val TIMESTAMP_MAX_AGE_MS = 500L
     }
 }

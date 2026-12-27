@@ -178,7 +178,7 @@ fun GameStageHost(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
                 preview.stopPreview()
-                if (isActive) stopGameplay()
+                if (isActive) currentSession?.pause()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

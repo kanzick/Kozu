@@ -17,6 +17,7 @@ import vn.kozu.game.mania.gamestage.settings.GameSettings
 import vn.kozu.game.mania.gamestage.settings.SettingsStore
 import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.model.DifficultyRecord
+import vn.kozu.game.mania.previewstage.model.LocalScoreV2
 import vn.kozu.game.mania.previewstage.model.ScoreRecord
 import vn.kozu.game.mania.previewstage.model.ScoringRule
 import vn.kozu.game.mania.previewstage.model.SongEntry
@@ -32,10 +33,11 @@ data class SubmitOutcome(
 
 class GameStageModule
 private constructor(
-    @Suppress("unused") context: Context,
+    context: Context,
     val preview: PreviewStageModule,
 ) {
     val dataDir: File = File(preview.paths.root, "gamestage")
+    private val appContext = context.applicationContext
     private val store = SettingsStore(File(dataDir, "settings.properties"))
     private val defaultHitFile = File(dataDir, "default_hit.wav")
     private val skins = SkinStore(preview.paths.root)
@@ -98,7 +100,10 @@ private constructor(
         difficulty: DifficultyRecord,
         chart: ManiaChart,
         mods: GameMods = GameMods(),
-    ): GameSession = GameSession(song, difficulty, chart, settings, defaultHitFile, skins, mods)
+    ): GameSession =
+        GameSession(song, difficulty, chart, settings, defaultHitFile, skins, mods).apply {
+            configureAudioFocus(appContext)
+        }
 
     private suspend fun scoreDb(): ScoreDatabase {
         preview.start()
@@ -108,10 +113,17 @@ private constructor(
     suspend fun bestScore(
         song: SongEntry,
         difficulty: DifficultyRecord,
-        scoringRule: ScoringRule = ScoringRule.REBUILD,
+        scoringRule: ScoringRule = ScoringRule.MANIA_MOBILE_V2,
         mods: GameMods = GameMods(),
     ): ScoreRecord? =
         withContext(Dispatchers.IO) {
+            if (scoringRule == ScoringRule.MANIA_MOBILE_V2) {
+                val chart = loadChart(song, difficulty)
+                return@withContext scoreDb().bestScoreV2(
+                    song.songId, difficulty.version, settings.playerName,
+                    chart.fingerprint, chart.keys, mods.storageKey,
+                )
+            }
             scoreDb()
                 .bestScore(
                     song.songId,
@@ -124,26 +136,43 @@ private constructor(
 
     suspend fun bestScores(song: SongEntry): Map<String, ScoreRecord> =
         withContext(Dispatchers.IO) {
-            scoreDb()
-                .bestScores(song.songId, settings.playerName, ScoringRule.REBUILD)
-                .associateBy {
-                    it.difficulty
+            val db = scoreDb()
+            buildMap {
+                for (difficulty in song.difficulties) {
+                    val chart = loadChart(song, difficulty)
+                    db.bestScoreV2(
+                        song.songId, difficulty.version, settings.playerName,
+                        chart.fingerprint, chart.keys, "",
+                    )?.let { put(difficulty.version, it) }
                 }
+            }
         }
 
     suspend fun latestPlayedAt(song: SongEntry): Map<String, Long> =
         withContext(Dispatchers.IO) {
-            scoreDb().latestPlayedAt(song.songId, settings.playerName, ScoringRule.REBUILD)
+            val db = scoreDb()
+            val latest = db.latestPlayedAt(song.songId, settings.playerName, ScoringRule.REBUILD).toMutableMap()
+            for ((difficulty, time) in db.latestPlayedAtV2(song.songId, settings.playerName)) {
+                latest[difficulty] = maxOf(latest[difficulty] ?: 0L, time)
+            }
+            latest
         }
 
     suspend fun leaderboard(
         song: SongEntry,
         difficulty: DifficultyRecord,
         limit: Int = 50,
-        scoringRule: ScoringRule = ScoringRule.REBUILD,
+        scoringRule: ScoringRule = ScoringRule.MANIA_MOBILE_V2,
         mods: GameMods = GameMods(),
     ): List<ScoreRecord> =
         withContext(Dispatchers.IO) {
+            if (scoringRule == ScoringRule.MANIA_MOBILE_V2) {
+                val chart = loadChart(song, difficulty)
+                return@withContext scoreDb().topScoresV2(
+                    song.songId, difficulty.version, chart.fingerprint, chart.keys,
+                    mods.storageKey, limit,
+                )
+            }
             scoreDb()
                 .topScores(song.songId, difficulty.version, limit, scoringRule, mods.storageKey)
         }
@@ -156,17 +185,10 @@ private constructor(
         withContext(Dispatchers.IO) {
             val db = scoreDb()
             val name = settings.playerName
-            val previous =
-                db.bestScore(
-                    song.songId,
-                    difficulty.version,
-                    name,
-                    ScoringRule.REBUILD,
-                    result.mods.storageKey,
-                )
-            val recorded =
-                db.insert(
-                    ScoreRecord(
+            val outcome =
+                db.insertV2(
+                    LocalScoreV2(
+                        score = ScoreRecord(
                         playerName = name,
                         songId = song.songId,
                         difficulty = difficulty.version,
@@ -175,15 +197,29 @@ private constructor(
                         rank = result.rank,
                         trueCombo = result.trueCombo,
                         maxCombo = result.maxCombo,
-                        scoringRule = ScoringRule.REBUILD,
+                        scoringRule = ScoringRule.MANIA_MOBILE_V2,
                         mods = result.mods.storageKey,
+                        ),
+                        sessionId = result.sessionId,
+                        chartFingerprint = result.chartFingerprint,
+                        keys = result.keyCount,
+                        multiplierVersion = GameMods.MULTIPLIER_VERSION,
+                        playType = result.playType,
+                        rawScore = result.rawScore,
+                        perfect = result.perfect,
+                        great = result.great,
+                        good = result.good,
+                        ok = result.ok,
+                        meh = result.meh,
+                        miss = result.miss,
                     ),
                 )
+            val previous = outcome.previous
             val isNewBest =
-                previous == null ||
+                outcome.inserted && (previous == null ||
                     result.score > previous.score ||
-                    (result.score == previous.score && result.accuracyPercent > previous.accuracy)
-            SubmitOutcome(isNewBest, previous, recorded)
+                    (result.score == previous.score && result.accuracyPercent > previous.accuracy))
+            SubmitOutcome(isNewBest, previous, recorded = true)
         }
 
     companion object {

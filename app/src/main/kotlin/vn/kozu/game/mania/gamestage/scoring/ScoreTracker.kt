@@ -20,9 +20,18 @@ data class GameResult(
     val meh: Int,
     val miss: Int,
     val mods: GameMods = GameMods(),
+    val rawScore: Long = score,
+    val sessionId: String = "",
+    val chartFingerprint: String = "",
+    val keyCount: Int = 0,
+    val playType: String = "",
 ) {
     val accuracyPercent: Double
         get() = accuracy * 100.0
+    val achievedMaxCombo: Int
+        get() = trueCombo
+    val possibleCombo: Int
+        get() = maxCombo
 }
 
 class ScoreTracker(val totalNotes: Int) {

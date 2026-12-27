@@ -26,6 +26,8 @@ class HitSoundPlayer {
     private val lock = Any()
     private val loaded = HashMap<String, Int>()
     private var pending = 0
+    private val streams = IntArray(32)
+    private var nextStream = 0
 
     suspend fun load(files: Collection<File>): Map<String, Int> {
         val unique =
@@ -87,7 +89,21 @@ class HitSoundPlayer {
         volume: Float,
     ) {
         if (volume <= 0f) return
-        pool.play(soundId, volume, volume, 1, 0, 1f)
+        if (streams[nextStream] != 0) pool.stop(streams[nextStream])
+        streams[nextStream] = 0
+        val stream = pool.play(soundId, volume, volume, 1, 0, 1f)
+        if (stream != 0) {
+            streams[nextStream] = stream
+            nextStream = (nextStream + 1) % streams.size
+        }
+    }
+
+    fun stopActive() {
+        for (index in streams.indices) {
+            if (streams[index] != 0) pool.stop(streams[index])
+            streams[index] = 0
+        }
+        nextStream = 0
     }
 
     fun release() = pool.release()

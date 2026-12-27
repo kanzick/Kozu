@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +66,7 @@ import vn.kozu.game.mania.previewstage.model.SongEntry
 import vn.kozu.ui.components.SelectChip
 import vn.kozu.ui.components.Slider
 import vn.kozu.ui.components.Surface
+import vn.kozu.util.AppLocaleManager
 import vn.kozu.util.AppStrings
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -91,7 +93,7 @@ fun SongInfoDialog(
     var bestError by
         remember(song.songId, difficulty.osuFile, refreshKey) { mutableStateOf<String?>(null) }
     var scoringRule by
-        remember(song.songId, difficulty.osuFile) { mutableStateOf(ScoringRule.REBUILD) }
+        remember(song.songId, difficulty.osuFile) { mutableStateOf(ScoringRule.MANIA_MOBILE_V2) }
     var header by
         remember(song.songId, difficulty.osuFile) {
             mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
@@ -115,7 +117,7 @@ fun SongInfoDialog(
                 }
             }
     }
-    LaunchedEffect(song.songId, difficulty.osuFile, refreshKey, settings.playerName, scoringRule) {
+    LaunchedEffect(song.songId, difficulty.osuFile, refreshKey, settings.playerName, scoringRule, mods.storageKey) {
         bestLoaded = false
         best = null
         try {
@@ -124,7 +126,7 @@ fun SongInfoDialog(
                     song,
                     difficulty,
                     scoringRule,
-                    if (scoringRule == ScoringRule.REBUILD) mods else GameMods(),
+                    if (scoringRule == ScoringRule.REBUILD || scoringRule == ScoringRule.MANIA_MOBILE_V2) mods else GameMods(),
                 )
             bestError = null
         } catch (e: CancellationException) {
@@ -233,14 +235,12 @@ fun SongInfoDialog(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ScoringRule.entries.forEach { rule ->
                                 SelectChip(
-                                    label =
-                                        stringResource(
-                                            when (rule) {
-                                                ScoringRule.LEGACY -> R.string.game_score_legacy
-                                                ScoringRule.LAZER -> R.string.game_score_lazer
-                                                ScoringRule.REBUILD -> R.string.game_score_rebuild
-                                            },
-                                        ),
+                                    label = when (rule) {
+                                        ScoringRule.LEGACY -> stringResource(R.string.game_score_legacy)
+                                        ScoringRule.LAZER -> stringResource(R.string.game_score_lazer)
+                                        ScoringRule.REBUILD -> stringResource(R.string.game_score_rebuild)
+                                        ScoringRule.MANIA_MOBILE_V2 -> "Mania mobile v2"
+                                    },
                                     selected = scoringRule == rule,
                                     onClick = { scoringRule = rule },
                                 )
@@ -315,7 +315,7 @@ fun SongInfoDialog(
             song,
             difficulty,
             scoringRule,
-            if (scoringRule == ScoringRule.REBUILD) mods else GameMods(),
+            if (scoringRule == ScoringRule.REBUILD || scoringRule == ScoringRule.MANIA_MOBILE_V2) mods else GameMods(),
             onDismiss = { showLeaderboard = false },
         )
     }
@@ -420,8 +420,10 @@ private fun SettingsPanel(
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 8.dp),
     )
+    val language =
+        AppLocaleManager.wrapContext(LocalContext.current).resources.configuration.locales[0].language
     SettingSlider(
-        AppStrings.get(R.string.note_offset_later),
+        if (language == "vi") "Đồng bộ nhạc (trễ hơn)" else "Music sync (later)",
         "${s.nodeOffsetMs} ms",
         s.nodeOffsetMs.toFloat(),
         GameSettings.OFFSET_MIN.toFloat()..GameSettings.OFFSET_MAX.toFloat(),
@@ -430,6 +432,18 @@ private fun SettingsPanel(
         onFinished = { onCommit(s) },
         onStep = { dir ->
             onCommit(s.copy(nodeOffsetMs = s.nodeOffsetMs + dir).coerced().also(onChange))
+        },
+    )
+    SettingSlider(
+        if (language == "vi") "Độ lệch hình ảnh (trễ hơn)" else "Visual offset (later)",
+        "${s.visualOffsetMs} ms",
+        s.visualOffsetMs.toFloat(),
+        GameSettings.OFFSET_MIN.toFloat()..GameSettings.OFFSET_MAX.toFloat(),
+        GameSettings.OFFSET_MAX - GameSettings.OFFSET_MIN - 1,
+        onChange = { onChange(s.copy(visualOffsetMs = it.roundToInt()).coerced()) },
+        onFinished = { onCommit(s) },
+        onStep = { dir ->
+            onCommit(s.copy(visualOffsetMs = s.visualOffsetMs + dir).coerced().also(onChange))
         },
     )
     SettingSlider(

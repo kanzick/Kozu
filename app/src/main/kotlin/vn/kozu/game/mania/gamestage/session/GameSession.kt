@@ -1,6 +1,8 @@
 package vn.kozu.game.mania.gamestage.session
 
+import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,8 +18,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.audio.GameAudio
+import vn.kozu.game.mania.gamestage.audio.GameAudioFocus
 import vn.kozu.game.mania.gamestage.audio.HitSoundPlayer
 import vn.kozu.game.mania.gamestage.audio.SampleLookup
 import vn.kozu.game.mania.gamestage.chart.ChartNote
@@ -65,6 +69,13 @@ class GameSession(
 
     var phase by mutableStateOf(Phase.LOADING)
         private set
+    var pauseRequiresRestart by mutableStateOf(false)
+        private set
+    var interruptedByAudio by mutableStateOf(false)
+        private set
+
+    var synchronizingAudio by mutableStateOf(false)
+        private set
 
     var error by mutableStateOf<String?>(null)
         private set
@@ -105,8 +116,27 @@ class GameSession(
     private var noteVolumes: FloatArray = FloatArray(0)
     private var lastAnchor: Any? = null
     private var audioRequestNano = 0L
+    private var lastValidAnchorNano = 0L
     private var released = false
+    private var audioFocus: GameAudioFocus? = null
+    private val uptimeToNanoOffset = System.nanoTime() - SystemClock.uptimeMillis() * 1_000_000L
     private lateinit var healthProcessor: ManiaHealth
+
+    internal fun configureAudioFocus(context: Context) {
+        check(audioFocus == null)
+        audioFocus = GameAudioFocus(context) {
+            if (phase == Phase.PLAYING) {
+                pause()
+                if (phase == Phase.PAUSED) interruptedByAudio = true
+            }
+        }
+    }
+
+    private fun acquireAudioFocus(): Boolean {
+        if (audioFocus?.acquire() == true) return true
+        failAudio("Audio focus was denied; playback cannot start")
+        return false
+    }
 
     suspend fun prepare() {
         try {
@@ -117,7 +147,19 @@ class GameSession(
             logPreparation(AppStrings.get(R.string.audio_file, difficulty.audioFilename))
 
             val recovery =
-                withContext(Dispatchers.Default) { ManiaHealth.recoveryMultiplier(chart) }
+                withContext(Dispatchers.Default) {
+                    val context = coroutineContext
+                    context.ensureActive()
+                    val cacheKey = "${chart.fingerprint}:${mods.storageKey}:hp-v2"
+                    val cached =
+                        if (chart.fingerprint.isEmpty()) null
+                        else synchronized(recoveryCache) { recoveryCache[cacheKey] }
+                    cached ?: ManiaHealth.recoveryMultiplier(chart) { context.ensureActive() }.also {
+                        if (chart.fingerprint.isNotEmpty()) {
+                            synchronized(recoveryCache) { recoveryCache[cacheKey] = it }
+                        }
+                    }
+                }
             healthProcessor = ManiaHealth(chart.hpDrain, recovery)
             skin =
                 withContext(Dispatchers.IO) {
@@ -161,22 +203,38 @@ class GameSession(
 
     fun start() {
         if (phase != Phase.READY) return
+        if (!acquireAudioFocus()) return
         core.begin(withAudio = true)
         phase = Phase.PLAYING
     }
 
     fun pause() {
         if (phase != Phase.PLAYING) return
+        val restartRequired = core.resetInput(System.nanoTime())
+        if (phase != Phase.PLAYING) return
         core.clock.pause()
         audio.pause()
+        hitSounds.stopActive()
+        audioFocus?.abandon()
+        interruptedByAudio = false
+        synchronizingAudio = false
+        pauseRequiresRestart = restartRequired
         phase = Phase.PAUSED
     }
 
     fun resume() {
-        if (phase != Phase.PAUSED) return
+        if (phase != Phase.PAUSED || pauseRequiresRestart) return
+        if (!acquireAudioFocus()) return
         lastAnchor = audio.anchor
-        core.clock.resume()
+        val waitForAudio = audioRequestNano != 0L && !audio.completed
+        core.clock.resume(waitForAudio = waitForAudio)
+        if (waitForAudio) {
+            audioRequestNano = System.nanoTime()
+            lastValidAnchorNano = 0L
+        }
         audio.resume()
+        interruptedByAudio = false
+        synchronizingAudio = core.clock.isWaitingForAudio
         phase = Phase.PLAYING
     }
 
@@ -235,6 +293,8 @@ class GameSession(
         for (id in noteSounds[note.id]) hitSounds.play(id, volume)
     }
 
+    override fun shouldContinue(): Boolean = phase == Phase.PLAYING
+
     override fun onJudgement(
         note: ChartNote,
         judgement: Judgement,
@@ -246,8 +306,10 @@ class GameSession(
         combo = core.tracker.combo
         accuracy = core.tracker.accuracy
         lastJudgement = judgement
-        hitErrorSamples.add(HitErrorSample(errorMs, judgement))
-        if (hitErrorSamples.size > MAX_HIT_ERROR_SAMPLES) hitErrorSamples.removeAt(0)
+        if (errorMs.isFinite()) {
+            hitErrorSamples.add(HitErrorSample(errorMs, judgement))
+            if (hitErrorSamples.size > MAX_HIT_ERROR_SAMPLES) hitErrorSamples.removeAt(0)
+        }
         judgementSeq++
         if (health <= 0.0 && GameMod.NF !in mods.enabled) {
             failedHealth = true
@@ -269,12 +331,14 @@ class GameSession(
             failAudio(audioError)
             return core.chartTimeNow()
         }
+        if (audio.completed) core.clock.audioCompleted()
         val a = audio.anchor
         if (a != null && a !== lastAnchor) {
             lastAnchor = a
             val firstLock = !core.clock.isAudioLocked
-            core.clock.onAudioAnchor(a)
-            if (firstLock && a.precise && audioRequestNano != 0L) {
+            val accepted = core.clock.onAudioAnchor(a)
+            if (accepted) lastValidAnchorNano = System.nanoTime()
+            if (firstLock && accepted && a.precise && audioRequestNano != 0L) {
                 val audioZeroNano = a.systemNano - (a.mediaTimeMs / a.rate * 1e6).toLong()
                 learnedLatencyMs = ((audioZeroNano - audioRequestNano) / 1e6).coerceIn(0.0, 500.0)
             }
@@ -283,12 +347,21 @@ class GameSession(
             audioRequestNano = System.nanoTime()
             audio.start()
         }
+        val waitingForAudio = core.clock.isWaitingForAudio
+        synchronizingAudio = waitingForAudio
         if (
-            core.clock.isWaitingForAudio &&
+            waitingForAudio &&
                 audioRequestNano != 0L &&
                 System.nanoTime() - audioRequestNano > 3_000_000_000L
         ) {
             failAudio(AppStrings.get(R.string.game_audio_sync_timeout))
+            return core.chartTimeNow()
+        }
+        if (waitingForAudio) return core.chartTimeNow()
+        if (lastValidAnchorNano != 0L && !audio.completed &&
+            System.nanoTime() - lastValidAnchorNano > AUDIO_ANCHOR_TIMEOUT_NANO
+        ) {
+            failAudio("Audio playback timestamp became stale")
             return core.chartTimeNow()
         }
 
@@ -298,31 +371,52 @@ class GameSession(
     }
 
     private fun failAudio(message: String) {
+        synchronizingAudio = false
         error = message
         phase = Phase.FAILED
         release()
     }
 
-    fun eventNano(uptimeMillis: Long): Long =
-        System.nanoTime() - (SystemClock.uptimeMillis() - uptimeMillis) * 1_000_000L
+    fun eventNano(uptimeMillis: Long): Long = uptimeToNanoOffset + uptimeMillis * 1_000_000L
 
     fun press(
         column: Int,
         uptimeMillis: Long,
     ) {
-        if (phase == Phase.PLAYING) core.press(column, eventNano(uptimeMillis))
+        if (phase == Phase.PLAYING && !core.press(column, eventNano(uptimeMillis))) {
+            rejectInput()
+        }
     }
 
     fun release(
         column: Int,
         uptimeMillis: Long,
     ) {
-        if (phase == Phase.PLAYING) core.release(column, eventNano(uptimeMillis))
+        if (phase == Phase.PLAYING && !core.release(column, eventNano(uptimeMillis))) {
+            rejectInput()
+        }
+    }
+
+    private fun rejectInput() {
+        pauseForInputError("Input arrived after the scheduling watermark or queue capacity was exceeded")
+    }
+
+    internal fun rejectTouchSequence() {
+        pauseForInputError("Touch pointer sequence was invalid or exceeded the pointer limit")
+    }
+
+    private fun pauseForInputError(message: String) {
+        Log.w(
+            "GameSession",
+            message,
+        )
+        pause()
+        if (phase == Phase.PAUSED) pauseRequiresRestart = true
     }
 
     private fun finish() {
         if (phase != Phase.PLAYING) return
-        result = core.result()
+        result = core.result().copy(playType = settings.playType.storageKey)
         phase = Phase.FINISHED
         release()
     }
@@ -342,12 +436,18 @@ class GameSession(
     fun release() {
         if (released) return
         released = true
+        audioFocus?.abandon()
         audio.release()
         hitSounds.release()
     }
 
     private companion object {
         const val MAX_HIT_ERROR_SAMPLES = 40
+        const val AUDIO_ANCHOR_TIMEOUT_NANO = 3_000_000_000L
+        val recoveryCache = object : LinkedHashMap<String, Double>(32, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Double>?): Boolean =
+                size > 32
+        }
 
         @Volatile var learnedLatencyMs = 0.0
     }

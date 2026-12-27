@@ -14,3 +14,5 @@ local.properties
 /app/src/test
 /osu.Game.Rulesets.Mania
 /app/src/gameplayTest
+/app/src/main/kotlin/vn/kozu/game/Docs
+/References

@@ -46,7 +46,7 @@ fun LeaderboardDialog(
 ) {
     var rows by remember { mutableStateOf<List<ScoreRecord>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(song.songId, difficulty.version, scoringRule) {
+    LaunchedEffect(song.songId, difficulty.version, scoringRule, mods.storageKey) {
         rows = null
         error = null
         try {
@@ -81,13 +81,12 @@ fun LeaderboardDialog(
                 if (mods.enabled.isNotEmpty())
                     Text(mods.storageKey, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    stringResource(
-                        when (scoringRule) {
-                            ScoringRule.LEGACY -> R.string.game_score_legacy
-                            ScoringRule.LAZER -> R.string.game_score_lazer
-                            ScoringRule.REBUILD -> R.string.game_score_rebuild
-                        },
-                    ),
+                    when (scoringRule) {
+                        ScoringRule.LEGACY -> stringResource(R.string.game_score_legacy)
+                        ScoringRule.LAZER -> stringResource(R.string.game_score_lazer)
+                        ScoringRule.REBUILD -> stringResource(R.string.game_score_rebuild)
+                        ScoringRule.MANIA_MOBILE_V2 -> "Mania mobile v2"
+                    },
                 )
                 Column(Modifier.weight(1f).padding(top = 8.dp)) {
                     val list = rows

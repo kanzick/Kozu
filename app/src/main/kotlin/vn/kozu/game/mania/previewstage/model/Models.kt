@@ -66,6 +66,7 @@ enum class ScoringRule(val storageKey: String) {
     LEGACY("legacy"),
     LAZER("lazer"),
     REBUILD("rebuild_v1"),
+    MANIA_MOBILE_V2("mania_mobile_v2"),
 }
 
 data class ScoreRecord(
@@ -80,6 +81,22 @@ data class ScoreRecord(
     val playedAt: Long = 0L,
     val scoringRule: ScoringRule = ScoringRule.LEGACY,
     val mods: String = "",
+)
+
+data class LocalScoreV2(
+    val score: ScoreRecord,
+    val sessionId: String,
+    val chartFingerprint: String,
+    val keys: Int,
+    val multiplierVersion: Int,
+    val playType: String,
+    val rawScore: Long,
+    val perfect: Int,
+    val great: Int,
+    val good: Int,
+    val ok: Int,
+    val meh: Int,
+    val miss: Int,
 )
 
 data class ImportFailure(

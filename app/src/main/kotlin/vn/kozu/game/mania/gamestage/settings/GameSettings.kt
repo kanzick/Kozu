@@ -27,6 +27,7 @@ data class GameSettings(
     val judgmentOffsetMs: Int = 0,
     val playerName: String = DEFAULT_PLAYER_NAME,
     val playType: PlayType = Portrait,
+    val visualOffsetMs: Int = 0,
 ) {
     fun coerced(): GameSettings =
         copy(
@@ -36,6 +37,7 @@ data class GameSettings(
             backgroundDim = backgroundDim.coerceIn(0, 100),
             nodeOffsetMs = nodeOffsetMs.coerceIn(OFFSET_MIN, OFFSET_MAX),
             judgmentOffsetMs = judgmentOffsetMs.coerceIn(OFFSET_MIN, OFFSET_MAX),
+            visualOffsetMs = visualOffsetMs.coerceIn(OFFSET_MIN, OFFSET_MAX),
             playerName = playerName.trim().take(PLAYER_NAME_MAX).ifEmpty { DEFAULT_PLAYER_NAME },
         )
 
@@ -89,6 +91,8 @@ class SettingsStore(
                         ?: d.nodeOffsetMs,
                 judgmentOffsetMs =
                     p.getProperty(K_JUDGMENT_OFFSET)?.trim()?.toIntOrNull() ?: d.judgmentOffsetMs,
+                visualOffsetMs =
+                    p.getProperty(K_VISUAL_OFFSET)?.trim()?.toIntOrNull() ?: d.visualOffsetMs,
                 playerName = p.getProperty(K_PLAYER) ?: d.playerName,
                 playType = savedPlayType,
             )
@@ -104,6 +108,7 @@ class SettingsStore(
         p.setProperty(K_DIM, s.backgroundDim.toString())
         p.setProperty(K_NODE_OFFSET, s.nodeOffsetMs.toString())
         p.setProperty(K_JUDGMENT_OFFSET, s.judgmentOffsetMs.toString())
+        p.setProperty(K_VISUAL_OFFSET, s.visualOffsetMs.toString())
         p.setProperty(K_PLAYER, s.playerName)
         p.setProperty(K_PLAY_TYPE, s.playType.storageKey)
 
@@ -131,6 +136,7 @@ class SettingsStore(
         const val K_DIM = "background.dim"
         const val K_NODE_OFFSET = "node.offset.ms"
         const val K_JUDGMENT_OFFSET = "judgment.offset.ms"
+        const val K_VISUAL_OFFSET = "visual.offset.ms"
         const val K_LEGACY_OFFSET = "offset.ms"
         const val K_PLAYER = "player.name"
         const val K_ORIENTATION = "screen.orientation"
