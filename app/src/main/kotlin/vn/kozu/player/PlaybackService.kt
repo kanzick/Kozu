@@ -55,6 +55,7 @@ import vn.kozu.data.mirror.ZipAudioDataSource
 import vn.kozu.data.remote.osu.OsuApiFactory
 import vn.kozu.domain.model.AppSettings
 import vn.kozu.util.AppStrings
+import vn.kozu.util.NetworkInfo
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
@@ -108,6 +109,7 @@ class PlaybackService : MediaSessionService() {
                 reason: Int,
             ) {
                 crossfade?.onMediaItemTransition(reason)
+                player?.let { applyPreload(it, currentSettings.preloadNext) }
             }
 
             override fun onPositionDiscontinuity(
@@ -329,7 +331,7 @@ class PlaybackService : MediaSessionService() {
         enabled: Boolean,
     ) {
         val configuration =
-            if (enabled) {
+            if (enabled && !NetworkInfo.isMetered(this)) {
                 ExoPlayer.PreloadConfiguration(PRELOAD_DURATION_US)
             } else {
                 ExoPlayer.PreloadConfiguration.DEFAULT
