@@ -36,7 +36,6 @@ import vn.kozu.domain.model.StartTab
 import vn.kozu.domain.model.StatusFilter
 import vn.kozu.domain.model.StreamMode
 import vn.kozu.domain.model.ThemeMode
-import vn.kozu.player.PlaybackService
 import vn.kozu.ui.containerFactory
 import vn.kozu.util.AppStrings
 import vn.kozu.util.dayKey
@@ -278,16 +277,13 @@ class SettingsViewModel(
     fun clearStreamCache() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             container.streams.clearCache()
-            PlaybackService.clearMediaCache(container.appContext)
             refreshCacheSize()
         }
     }
 
     fun refreshCacheSize() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            _cacheBytes.value =
-                container.streams.cacheBytes() +
-                    PlaybackService.mediaCacheBytes(container.appContext)
+            _cacheBytes.value = container.streams.cacheBytes()
         }
     }
 

@@ -1,7 +1,6 @@
 package vn.kozu.player
 
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -20,7 +19,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.ContentDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -28,11 +26,6 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.TransferListener
-import androidx.media3.datasource.cache.Cache
-import androidx.media3.datasource.cache.CacheDataSource
-import androidx.media3.datasource.cache.CacheEvictor
-import androidx.media3.datasource.cache.CacheSpan
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -40,7 +33,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -51,7 +43,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -68,9 +59,8 @@ import vn.kozu.util.AppStrings
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
-    private var mediaCache: SimpleCache? = null
     private val queueShuffle = QueueShuffle()
-    private var mediaEvictor: DynamicLruEvictor? = null
+    private var trimmedStreamMb = 0
     private var streamResolver: StreamResolver? = null
     private var player: ExoPlayer? = null
     private var equalizer: Equalizer? = null
@@ -168,31 +158,9 @@ class PlaybackService : MediaSessionService() {
         val streams = container.streams
         streamResolver = streams
 
-        val cacheDirectory = File(cacheDir, MEDIA_CACHE_DIRECTORY)
-        val databaseProvider = StandaloneDatabaseProvider(this)
-
         val initialSettings = container.settings.cachedSettings
         currentSettings = initialSettings
         hiFiAtBuild = initialSettings.hiFiMode
-        val configuredCacheMb = initialSettings.streamCacheMb.coerceIn(MIN_CACHE_MB, MAX_CACHE_MB)
-
-        val cacheLimitBytes =
-            configuredCacheMb.toLong() * BYTES_PER_MEGABYTE * MEDIA_CACHE_SHARE_PERCENT / 100L
-
-        val evictor = DynamicLruEvictor(cacheLimitBytes)
-        mediaEvictor = evictor
-        val cache =
-            SimpleCache(
-                cacheDirectory,
-                evictor,
-                databaseProvider,
-            )
-        mediaCache = cache
-        liveCache = cache
-        if (initialSettings.autoCleanCache) {
-            scope.launch(Dispatchers.IO) { trimStaleMedia() }
-        }
-
         val playbackClient =
             container.httpClient
                 .newBuilder()
@@ -208,18 +176,12 @@ class PlaybackService : MediaSessionService() {
             RoutingDataSource(upstream, streams)
         }
 
-        val cachedDataSource =
-            CacheDataSource.Factory()
-                .setCache(cache)
-                .setUpstreamDataSourceFactory(routedUpstream)
-                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-
         val localFiles = FileDataSource.Factory()
         val localAware = DataSource.Factory {
             LocalAwareDataSource(
                 localFiles.createDataSource(),
                 ContentDataSource(applicationContext),
-                cachedDataSource.createDataSource(),
+                routedUpstream.createDataSource(),
             )
         }
 
@@ -251,6 +213,7 @@ class PlaybackService : MediaSessionService() {
                     800,
                     1_500,
                 )
+                .setBackBuffer(30_000, true)
                 .build()
 
         mediaSourceFactory = DefaultMediaSourceFactory(resolving)
@@ -292,7 +255,7 @@ class PlaybackService : MediaSessionService() {
         scope.launch {
             container.settings.settings.distinctUntilChanged().collect { settings ->
                 this@PlaybackService.player?.let { applySettings(it, settings) }
-                updateCacheLimit(settings)
+                trimStreams(settings)
                 if (settings.hiFiMode != hiFiAtBuild) rebuildPlayer(settings.hiFiMode)
             }
         }
@@ -559,21 +522,10 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private fun updateCacheLimit(settings: AppSettings) {
-        val evictor = mediaEvictor ?: return
-        val cache = mediaCache ?: return
-        val limitMb = settings.streamCacheMb.coerceIn(MIN_CACHE_MB, MAX_CACHE_MB)
-        val newLimit = limitMb.toLong() * BYTES_PER_MEGABYTE * MEDIA_CACHE_SHARE_PERCENT / 100L
-        if (evictor.maxBytes == newLimit) return
-        evictor.maxBytes = newLimit
-        scope.launch(Dispatchers.IO) {
-            try {
-                synchronized(cache) { evictor.trim(cache) }
-                streamResolver?.trimTo(limitMb)
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not apply the new cache limit", e)
-            }
-        }
+    private fun trimStreams(settings: AppSettings) {
+        if (settings.streamCacheMb == trimmedStreamMb) return
+        trimmedStreamMb = settings.streamCacheMb
+        scope.launch(Dispatchers.IO) { streamResolver?.trimTo(settings.streamCacheMb) }
     }
 
     override fun onDestroy() {
@@ -600,11 +552,6 @@ class PlaybackService : MediaSessionService() {
         }
         session = null
         player = null
-
-        liveCache = null
-        mediaCache?.release()
-        mediaCache = null
-        mediaEvictor = null
 
         streamResolver = null
 
@@ -682,84 +629,12 @@ class PlaybackService : MediaSessionService() {
 
     companion object {
         private const val TAG = "PlaybackService"
-        private const val MEDIA_CACHE_DIRECTORY = "kozu-media3-cache"
-        private const val MIN_CACHE_MB = 64
-        private const val STALE_CACHE_MS = 3L * 24L * 60L * 60L * 1000L
-        private const val MAX_CACHE_MB = 2048
-        private const val BYTES_PER_MEGABYTE = 1024L * 1024L
-        private const val MEDIA_CACHE_SHARE_PERCENT = 25L
 
-        @Volatile private var liveCache: SimpleCache? = null
         private const val PRELOAD_DURATION_US = 10_000_000L
         private const val RAMP_TICK_MS = 40L
         private const val PLAYING_TICK_MS = 250L
         private const val IDLE_TICK_MS = 500L
         private const val SESSION_SAVE_DEBOUNCE_MS = 450L
-
-        fun mediaCacheBytes(context: android.content.Context): Long {
-            val directory =
-                File(
-                    context.applicationContext.cacheDir,
-                    MEDIA_CACHE_DIRECTORY,
-                )
-            return directory.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        }
-
-        fun dropCachedResource(key: String) {
-            val cache = liveCache ?: return
-            try {
-                cache.removeResource(key)
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not drop the duplicate playback cache entry", e)
-            }
-        }
-
-        fun trimStaleMedia() {
-            val cache = liveCache ?: return
-            val cutoff = System.currentTimeMillis() - STALE_CACHE_MS
-            try {
-                for (key in HashSet(cache.keys)) {
-                    val spans = cache.getCachedSpans(key)
-                    if (spans.isNotEmpty() && spans.all { it.lastTouchTimestamp < cutoff }) {
-                        cache.removeResource(key)
-                    }
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not trim stale playback cache entries", e)
-            }
-        }
-
-        fun clearMediaCache(context: android.content.Context) {
-            val cache = liveCache
-            if (cache == null) {
-                clearMediaCacheIfUnlocked(context)
-                return
-            }
-            try {
-                for (key in HashSet(cache.keys)) cache.removeResource(key)
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not clear the playback cache", e)
-            }
-        }
-
-        fun clearMediaCacheIfUnlocked(context: android.content.Context) {
-            val appContext = context.applicationContext
-            val directory = File(appContext.cacheDir, MEDIA_CACHE_DIRECTORY)
-            if (SimpleCache.isCacheFolderLocked(directory)) return
-
-            Thread(
-                    {
-                        try {
-                            SimpleCache.delete(
-                                directory,
-                                StandaloneDatabaseProvider(appContext),
-                            )
-                        } catch (_: Exception) {}
-                    },
-                    "media-cache-clear",
-                )
-                .start()
-        }
     }
 }
 
@@ -848,75 +723,5 @@ private class LocalAwareDataSource(
         val source = delegate
         delegate = null
         source?.close()
-    }
-}
-
-@OptIn(UnstableApi::class)
-private class DynamicLruEvictor(
-    @Volatile var maxBytes: Long,
-) : CacheEvictor {
-    private val leastRecentlyUsed =
-        java.util.TreeSet<CacheSpan>(
-            Comparator { a, b ->
-                val difference = a.lastTouchTimestamp - b.lastTouchTimestamp
-                if (difference == 0L) {
-                    a.compareTo(b)
-                } else if (difference < 0L) {
-                    -1
-                } else {
-                    1
-                }
-            },
-        )
-    private var currentSize = 0L
-
-    override fun requiresCacheSpanTouches(): Boolean = true
-
-    override fun onCacheInitialized() = Unit
-
-    override fun onStartFile(
-        cache: Cache,
-        key: String,
-        position: Long,
-        length: Long,
-    ) {
-        if (length != C.LENGTH_UNSET.toLong()) evict(cache, length)
-    }
-
-    override fun onSpanAdded(
-        cache: Cache,
-        span: CacheSpan,
-    ) {
-        leastRecentlyUsed.add(span)
-        currentSize += span.length
-        evict(cache, 0L)
-    }
-
-    override fun onSpanRemoved(
-        cache: Cache,
-        span: CacheSpan,
-    ) {
-        leastRecentlyUsed.remove(span)
-        currentSize -= span.length
-    }
-
-    override fun onSpanTouched(
-        cache: Cache,
-        oldSpan: CacheSpan,
-        newSpan: CacheSpan,
-    ) {
-        onSpanRemoved(cache, oldSpan)
-        onSpanAdded(cache, newSpan)
-    }
-
-    fun trim(cache: Cache) = evict(cache, 0L)
-
-    private fun evict(
-        cache: Cache,
-        requiredSpace: Long,
-    ) {
-        while (currentSize + requiredSpace > maxBytes && leastRecentlyUsed.isNotEmpty()) {
-            cache.removeSpan(leastRecentlyUsed.first())
-        }
     }
 }

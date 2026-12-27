@@ -25,7 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -42,7 +41,6 @@ import vn.kozu.domain.model.AppSettings
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.Mirrors
 import vn.kozu.domain.model.StreamMode
-import vn.kozu.player.PlaybackService
 import vn.kozu.util.AppStrings
 import vn.kozu.util.NetworkInfo
 
@@ -182,28 +180,6 @@ class StreamResolver(
             ?.forEach { it.delete() }
     }
 
-    private fun zipMediaKey(
-        id: Long,
-        sourceId: String,
-    ): String =
-        Uri.Builder()
-            .scheme(ZIP_AUDIO_SCHEME)
-            .authority(id.toString())
-            .appendQueryParameter("source", sourceId)
-            .build()
-            .toString()
-
-    private fun dropMediaCopy(
-        id: Long,
-        sourceId: String,
-    ) {
-        val key = zipMediaKey(id, sourceId)
-        scope.launch(Dispatchers.IO) {
-            delay(MEDIA_COPY_DROP_DELAY_MS)
-            PlaybackService.dropCachedResource(key)
-        }
-    }
-
     fun clearCache() {
         streamDir.listFiles()?.forEach { it.deleteRecursively() }
         backgroundDir.listFiles()?.forEach { it.deleteRecursively() }
@@ -309,7 +285,6 @@ class StreamResolver(
             val sourceId = sourceIdFromCachedFile(id, file)
             if (sourceId !in excluded) {
                 file.setLastModified(System.currentTimeMillis())
-                if (sourceId != "zip-cache") dropMediaCopy(id, sourceId)
                 return remember(
                     id,
                     ResolvedAudio(Uri.fromFile(file), "Cached · full song", sourceId),
@@ -647,7 +622,6 @@ class StreamResolver(
         target.setLastModified(System.currentTimeMillis())
         preferredZipMirrorId = sourceId
         if (fullUrlCache[id]?.uri?.scheme == ZIP_AUDIO_SCHEME) fullUrlCache.remove(id)
-        dropMediaCopy(id, sourceId)
         prune(current.streamCacheMb * STREAM_FILES_SHARE_PERCENT / 100)
         Log.i(TAG, "Full song $id cached after streaming from $sourceId")
         return true
@@ -1266,9 +1240,8 @@ class StreamResolver(
         private const val BACKGROUND_KEEP_BYTES = 260L * 1024L
         private const val BACKGROUND_MAX_EDGE = 1280
         private const val BACKGROUND_JPEG_QUALITY = 80
-        private const val MEDIA_COPY_DROP_DELAY_MS = 1_200L
         private const val STALE_PART_MS = 30L * 60L * 1000L
-        private const val MAX_KEPT_SONGS = 3
+        private const val MAX_KEPT_SONGS = 2
         private val BACKGROUND_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
         private val BACKGROUND_EVENT =
             Regex("(?m)^\\s*(?:0|Background)\\s*,\\s*0\\s*,\\s*\"([^\"]+)\"")

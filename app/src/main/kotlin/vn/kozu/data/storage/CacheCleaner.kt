@@ -12,7 +12,6 @@ import vn.kozu.data.mirror.StreamResolver
 import vn.kozu.game.mania.previewstage.PreviewStageModule
 import vn.kozu.game.mania.previewstage.storage.GameMapPruner
 import vn.kozu.game.mania.previewstage.storage.ModulePaths
-import vn.kozu.player.PlaybackService
 
 class CacheCleaner(
     context: Context,
@@ -22,11 +21,10 @@ class CacheCleaner(
 ) {
     private val appContext = context.applicationContext
 
-    fun streamBytes(): Long = streams.cacheBytes() + PlaybackService.mediaCacheBytes(appContext)
+    fun streamBytes(): Long = streams.cacheBytes()
 
     fun clearStreams() {
         streams.clearCache()
-        PlaybackService.clearMediaCache(appContext)
     }
 
     suspend fun cleanIfNeeded(): Boolean =
@@ -36,13 +34,14 @@ class CacheCleaner(
             streams.trimTo(current.streamCacheMb)
             if (!current.autoCleanCache) return@withContext false
             streams.trimStale(STALE_MS)
-            PlaybackService.trimStaleMedia()
             true
         }
 
     suspend fun purgeTemporary() =
         withContext(Dispatchers.IO) {
             val root = appContext.cacheDir
+            File(root, LEGACY_MEDIA_CACHE).deleteRecursively()
+            val _ = appContext.deleteDatabase(LEGACY_MEDIA_DATABASE)
             deleteRecursivelyIfPresent(File(root, "updates"))
             val partCutoff = System.currentTimeMillis() - PART_MAX_AGE_MS
             children(root) { it.isFile && it.name.startsWith("kozu-") }.forEach(::deleteIfPresent)
@@ -132,7 +131,9 @@ class CacheCleaner(
         const val STALE_MS = 3L * 24L * 60L * 60L * 1000L
         const val PART_MAX_AGE_MS = 6L * 60L * 60L * 1000L
         const val STAGING_MAX_AGE_MS = 24L * 60L * 60L * 1000L
-        const val LOCAL_ART_LIMIT_BYTES = 48L * 1024L * 1024L
+        const val LOCAL_ART_LIMIT_BYTES = 16L * 1024L * 1024L
+        private const val LEGACY_MEDIA_CACHE = "kozu-media3-cache"
+        private const val LEGACY_MEDIA_DATABASE = "exoplayer_internal.db"
         val STAGING_DIRECTORY = Regex("[0-9]+\\.tmp")
     }
 }

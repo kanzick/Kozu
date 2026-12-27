@@ -193,9 +193,19 @@ class DownloadManager(
             .toList()
     }
 
+    private fun backgroundOf(set: DownloadedSet): File? =
+        set.backgroundFile
+            .takeIf { it.isNotBlank() }
+            ?.let { File(store.folder(set.beatmap.id), it) }
+            ?.takeIf { it.isFile }
+
     suspend fun slimmableBytes(): Long =
         withContext(Dispatchers.IO) {
-            store.sets.first().sumOf { set -> extraFiles(set).sumOf { it.length() } }
+            store.sets.first().sumOf { set ->
+                val background = backgroundOf(set)?.length() ?: 0L
+                extraFiles(set).sumOf { it.length() } +
+                    (background - BackgroundCompressor.THRESHOLD_BYTES).coerceAtLeast(0L)
+            }
         }
 
     suspend fun slimDownloads(): Long =
@@ -204,7 +214,9 @@ class DownloadManager(
             val sizes = HashMap<Long, Long>()
             for (set in store.sets.first()) {
                 val extras = extraFiles(set)
-                if (extras.isEmpty()) continue
+                val saved = backgroundOf(set)?.let(BackgroundCompressor::compress) ?: 0L
+                if (extras.isEmpty() && saved == 0L) continue
+                freed += saved
                 extras.forEach { file ->
                     freed += file.length()
                     file.delete()
@@ -351,7 +363,20 @@ class DownloadManager(
                 }
             val result =
                 try {
-                    OszExtractor.extract(archive, staging, current.keepFullBeatmap, maxExtractBytes)
+                    val extracted =
+                        OszExtractor.extract(
+                            archive,
+                            staging,
+                            current.keepFullBeatmap,
+                            maxExtractBytes,
+                        )
+                    val saved =
+                        if (current.keepFullBeatmap || extracted.backgroundFile.isEmpty()) 0L
+                        else
+                            BackgroundCompressor.compress(
+                                File(staging, extracted.backgroundFile),
+                            )
+                    extracted.copy(sizeBytes = extracted.sizeBytes - saved)
                 } catch (e: Exception) {
                     staging.deleteRecursively()
                     throw e
