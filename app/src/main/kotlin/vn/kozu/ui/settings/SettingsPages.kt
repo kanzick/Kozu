@@ -279,8 +279,6 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         when (it) {
                             NavigationStyle.FLOATING -> R.string.expressive_pill
                             NavigationStyle.DOCK -> R.string.navigation_style_dock
-                            NavigationStyle.MINIMAL -> R.string.navigation_style_minimal
-                            NavigationStyle.CLASSIC -> R.string.classic
                         },
                     )
                 },

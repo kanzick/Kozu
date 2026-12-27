@@ -37,9 +37,7 @@ enum class AppStyle(val key: String, @param:StringRes private val labelRes: Int)
 
 enum class NavigationStyle(val key: String, @param:StringRes private val labelRes: Int) {
     FLOATING("floating", R.string.navigation_style_floating),
-    DOCK("dock", R.string.navigation_style_dock),
-    MINIMAL("minimal", R.string.navigation_style_minimal),
-    CLASSIC("classic", R.string.navigation_style_classic);
+    DOCK("dock", R.string.navigation_style_dock);
 
     val label: String
         get() = AppStrings.get(labelRes)

@@ -82,7 +82,6 @@
     <string name="choose_navigation_style">Chọn kiểu thanh điều hướng.</string>
     <string name="choose_the_play_icon">Chọn biểu tượng phát.</string>
     <string name="choose_the_slider_style">Chọn kiểu tua trong trình phát toàn màn hình.</string>
-    <string name="classic">Cổ điển</string>
     <string name="clean_all">Dọn dẹp tất cả</string>
     <string name="clean_caches">Dọn bộ nhớ đệm?</string>
     <string name="clean_cache_on_launch">Xóa bộ nhớ đệm phát trực tuyến cũ khi mở ứng dụng.</string>
@@ -821,9 +820,7 @@
     <string name="app_style_expressive">Biểu cảm</string>
     <string name="app_style_classic">Cổ điển</string>
     <string name="navigation_style_floating">Nổi</string>
-    <string name="navigation_style_classic">Cổ điển</string>
     <string name="navigation_style_dock">Dock</string>
-    <string name="navigation_style_minimal">Tối giản</string>
     <string name="start_tab_home">Trang chủ</string>
     <string name="start_tab_library">Thư viện</string>
     <string name="start_tab_game">Mania</string>
@@ -1662,4 +1659,5 @@
     <string name="crash_title">Kozu đã bị đóng bất ngờ</string>
     <string name="crash_copy">Chép báo cáo</string>
     <string name="storage_game_maps">Map Mania</string>
+    <string name="drive_use_picker">Lưu bằng trình chọn file</string>
 </resources>
