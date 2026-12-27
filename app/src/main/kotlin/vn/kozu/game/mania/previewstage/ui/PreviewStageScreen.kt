@@ -2,6 +2,7 @@
 
 package vn.kozu.game.mania.previewstage.ui
 
+import vn.kozu.ui.components.ToastEffect
 import android.content.res.Resources
 import android.util.Log
 import androidx.annotation.StringRes
@@ -325,15 +326,21 @@ fun PreviewStageScreen(
             searchQuery.isBlank() &&
             listItems.isNotEmpty() &&
             listItems.all { it is ChartListItem.Song }
+    ToastEffect(mapListPreferencesError)
+    ToastEffect(deleteError)
+    ToastEffect(metadataErrors.values.distinct().joinToString("\n"))
+    ToastEffect(
+        scoreErrors.values.distinct().joinToString("\n") {
+            context.getString(R.string.game_scores_unavailable, it)
+        },
+    )
+    ToastEffect(
+        report?.failed?.joinToString("\n") { "${it.fileName}: ${it.reason}" },
+    )
     val chartItemsStartIndex =
         2 +
             (if (report != null && error == null) 1 else 0) +
-            (if (report != null && error == null && songs.isNotEmpty()) 1 else 0) +
-            (if (deleteError != null) 1 else 0) +
-            (if (mapListPreferencesError != null) 1 else 0) +
-            (if (metadataErrors.values.distinct().isNotEmpty()) 1 else 0) +
-            (if (scoreErrors.values.distinct().isNotEmpty()) 1 else 0) +
-            (if (report?.failed?.isNotEmpty() == true) 1 else 0)
+            (if (report != null && error == null && songs.isNotEmpty()) 1 else 0)
     val reorderableState =
         rememberReorderableLazyListState(
             lazyListState = listState,
@@ -413,11 +420,7 @@ fun PreviewStageScreen(
         val chartListStartIndex =
             1 +
                 (if (report != null && error == null) 1 else 0) +
-                (if (report != null && error == null && songs.isNotEmpty()) 1 else 0) +
-                (if (deleteError != null) 1 else 0) +
-                (if (metadataErrors.values.distinct().isNotEmpty()) 1 else 0) +
-                (if (scoreErrors.values.distinct().isNotEmpty()) 1 else 0) +
-                (if (report?.failed?.isNotEmpty() == true) 1 else 0)
+                (if (report != null && error == null && songs.isNotEmpty()) 1 else 0)
         listState.animateScrollToItem(chartListStartIndex + rowIndex)
         requestedScrollSongId = null
     }
@@ -700,94 +703,6 @@ fun PreviewStageScreen(
                     SkinSelector(skinStore)
                 }
             }
-
-            mapListPreferencesError?.let { message ->
-                item(key = "map-preferences-error") {
-                    Surface(
-                        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    ) {
-                        Text(message, modifier = Modifier.padding(12.dp))
-                    }
-                }
-            }
-
-            deleteError?.let { message ->
-                item(key = "delete-error") {
-                    Surface(
-                        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    ) {
-                        Text(
-                            message,
-                            modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            }
-            metadataErrors.values
-                .distinct()
-                .takeIf { it.isNotEmpty() }
-                ?.let { messages ->
-                    item(key = "metadata-errors") {
-                        Text(
-                            messages.joinToString("\n"),
-                            modifier = Modifier.padding(horizontal = 24.dp),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            scoreErrors.values
-                .distinct()
-                .takeIf { it.isNotEmpty() }
-                ?.let { messages ->
-                    item(key = "score-errors") {
-                        Text(
-                            messages.joinToString("\n") {
-                                context.getString(R.string.game_scores_unavailable, it)
-                            },
-                            modifier = Modifier.padding(horizontal = 24.dp),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-
-            report
-                ?.failed
-                ?.takeIf { it.isNotEmpty() }
-                ?.let { failures ->
-                    item(key = "import-failures") {
-                        Surface(
-                            modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-                            shape = RoundedCornerShape(24.dp),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    stringResource(R.string.some_imports_failed),
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                failures.forEach { failure ->
-                                    Text(
-                                        "${failure.fileName}: ${failure.reason}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
 
             when {
                 error != null -> {

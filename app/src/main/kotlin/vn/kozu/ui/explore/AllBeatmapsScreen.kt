@@ -1,5 +1,6 @@
 package vn.kozu.ui.explore
 
+import vn.kozu.ui.components.ToastEffect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -144,6 +145,7 @@ fun AllBeatmapsScreen(
     var currentPage by rememberSaveable { mutableIntStateOf(0) }
     var gameCatalogError by remember(gameViewModel) { mutableStateOf<String?>(null) }
     val refreshing = ui.isRefreshing || isAppRefreshing
+    ToastEffect(ui.error)
     val shownFilters = if (formgamepage) ui.filters.copy(mode = ModeFilter.ANY) else ui.filters
 
     val listBottom =
@@ -373,28 +375,6 @@ fun AllBeatmapsScreen(
                     }
 
                     else -> {
-                        if (ui.error != null) {
-                            item(key = "browse-refresh-error") {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = MaterialTheme.colorScheme.errorContainer,
-                                ) {
-                                    Row(
-                                        modifier =
-                                            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = ui.error.orEmpty(),
-                                            modifier = Modifier.weight(1f),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                        )
-                                    }
-                                }
-                            }
-                        }
                         itemsIndexed(
                             items = pageItems,
                             key = { _, beatmap -> "browse-${beatmap.id}" },
