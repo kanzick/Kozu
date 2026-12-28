@@ -23,6 +23,11 @@ object Mirrors {
                 downloadUrl = "https://osu.direct/api/d/{id}?noVideo=1",
             ),
             Mirror(
+                id = "nerinyan",
+                name = "Nerinyan",
+                downloadUrl = "https://api.nerinyan.moe/d/{id}?noVideo=true",
+            ),
+            Mirror(
                 id = "nekoha",
                 name = "Nekoha",
                 downloadUrl =

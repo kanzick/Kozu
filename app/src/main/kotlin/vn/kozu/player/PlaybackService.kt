@@ -1,5 +1,6 @@
 package vn.kozu.player
 
+import vn.kozu.data.mirror.LiveAudioDataSource
 import android.app.PendingIntent
 import android.content.Intent
 import android.media.AudioDeviceCallback
@@ -657,6 +658,8 @@ private class RoutingDataSource(
         val source =
             if (dataSpec.uri.scheme == StreamResolver.ZIP_AUDIO_SCHEME) {
                 ZipAudioDataSource(streams)
+            } else if (dataSpec.uri.scheme == StreamResolver.LIVE_AUDIO_SCHEME) {
+                LiveAudioDataSource(streams)
             } else {
                 upstreamFactory.createDataSource()
             }

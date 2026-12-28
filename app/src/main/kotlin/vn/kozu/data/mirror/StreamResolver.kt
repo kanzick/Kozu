@@ -1,5 +1,7 @@
 package vn.kozu.data.mirror
 
+import java.util.concurrent.atomic.AtomicBoolean
+import okhttp3.Response
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -11,7 +13,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.InterruptedIOException
-import java.io.OutputStream
 import java.util.Collections
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
@@ -19,7 +20,6 @@ import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-import java.util.zip.ZipInputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -124,6 +124,8 @@ class StreamResolver(
     private val fullMissUntil = ConcurrentHashMap<Long, Long>()
     private val failedSources = ConcurrentHashMap<Long, MutableSet<String>>()
     private val archiveCandidates = ConcurrentHashMap<String, ZipCandidate>()
+    private val liveSessions = ConcurrentHashMap<Long, LiveAudioSession>()
+    @Volatile private var newestLiveId = 0L
 
     private val streamDir = File(context.cacheDir, "stream").apply { mkdirs() }
     private val backgroundDir = File(context.cacheDir, "background")
@@ -147,6 +149,8 @@ class StreamResolver(
                     fullMissUntil.clear()
                     failedSources.clear()
                     lastResolved.clear()
+                    liveSessions.values.forEach { it.cancel() }
+                    liveSessions.clear()
                     archiveCandidates.clear()
                 }
                 current = next
@@ -189,6 +193,8 @@ class StreamResolver(
         fullMissUntil.clear()
         failedSources.clear()
         lastResolved.clear()
+        liveSessions.values.forEach { it.cancel() }
+        liveSessions.clear()
         archiveCandidates.clear()
         labels.clear()
     }
@@ -212,7 +218,10 @@ class StreamResolver(
                     file.delete()
                 }
             }
-        } else if (resolved.uri.scheme == ZIP_AUDIO_SCHEME) {
+        } else if (
+            resolved.uri.scheme == ZIP_AUDIO_SCHEME || resolved.uri.scheme == LIVE_AUDIO_SCHEME
+        ) {
+            liveSessions.remove(id)?.cancel()
             streamDir
                 .listFiles { file ->
                     file.name.startsWith("$id-${resolved.sourceId}.")
@@ -292,6 +301,10 @@ class StreamResolver(
             }
         }
 
+        liveSession(id)
+            ?.takeIf { it.isPublished && it.sourceId !in excluded }
+            ?.let { return remember(id, liveResult(id, it)) }
+
         val now = System.currentTimeMillis()
         val retryAt = fullMissUntil[id] ?: 0L
         if (now < retryAt) {
@@ -307,12 +320,12 @@ class StreamResolver(
 
         val full =
             fullAudio(id, settings, failedSources[id].orEmpty())
-                ?: downloadedAudio(id, settings, failedSources[id].orEmpty())
+                ?: liveAudio(id, settings, failedSources[id].orEmpty())
         if (full != null) {
             fullMissUntil.remove(id)
             failureReasons.remove(id)
             previewCache.remove(id)
-            if (full.uri.scheme != "file") {
+            if (full.uri.scheme != "file" && full.uri.scheme != LIVE_AUDIO_SCHEME) {
                 fullUrlCache[id] = full
             }
             return remember(id, full)
@@ -449,7 +462,20 @@ class StreamResolver(
         return null
     }
 
-    private fun downloadedAudio(
+    fun liveSession(id: Long): LiveAudioSession? = liveSessions[id]?.takeIf { it.isUsable }
+
+    private fun liveResult(id: Long, session: LiveAudioSession): ResolvedAudio {
+        val name =
+            current.activeMirrors.firstOrNull { it.id == session.sourceId }?.name
+                ?: session.sourceId
+        return ResolvedAudio(
+            Uri.Builder().scheme(LIVE_AUDIO_SCHEME).authority(id.toString()).build(),
+            AppStrings.get(R.string.streaming_full_song, name),
+            session.sourceId,
+        )
+    }
+
+    private fun liveAudio(
         id: Long,
         settings: AppSettings,
         excluded: Set<String>,
@@ -458,105 +484,126 @@ class StreamResolver(
             settings.activeMirrors
                 .filter { it.id !in excluded }
                 .sortedBy { if (it.id == preferredZipMirrorId) 0 else 1 }
+        if (mirrors.isEmpty()) return null
+
+        val previous = newestLiveId
+        newestLiveId = id
+        liveSessions.keys
+            .filter { it != id && it != previous }
+            .forEach { liveSessions.remove(it)?.cancel() }
+        val session = LiveAudioSession(streamDir, id, RemoteZip::isAudio)
+        liveSessions.put(id, session)?.cancel()
+        zipProbeExecutor.execute { downloadInto(session, id, mirrors) }
+        return try {
+            val _ = session.await(0L, LIVE_START_TIMEOUT_MS)
+            liveResult(id, session)
+        } catch (e: IOException) {
+            Log.w(TAG, "Live audio did not start for $id", e)
+            session.cancel()
+            liveSessions.remove(id, session)
+            null
+        }
+    }
+
+    private fun downloadInto(
+        session: LiveAudioSession,
+        id: Long,
+        mirrors: List<Mirror>,
+    ) {
         val failures = ArrayList<String>()
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(FALLBACK_BUDGET_MS)
-        for (mirror in mirrors) {
-            if (Thread.currentThread().isInterrupted) return null
-            if (System.nanoTime() > deadline) break
+        var pending = mirrors
+        while (pending.isNotEmpty() && !session.cancelled) {
+            val batch = pending.take(LIVE_RACE_SIZE)
+            val opened = openFirst(id, batch, failures)
+            if (opened == null) {
+                pending = pending.drop(batch.size)
+                continue
+            }
+            val (mirror, response) = opened
             try {
-                val target = downloadFrom(id, mirror)
+                response.use {
+                    val _ = session.consume(it.body.byteStream(), mirror.id)
+                }
                 preferredZipMirrorId = mirror.id
                 prune(current.streamCacheMb * STREAM_FILES_SHARE_PERCENT / 100)
-                return ResolvedAudio(
-                    Uri.fromFile(target),
-                    AppStrings.get(R.string.full_song, mirror.name),
-                    mirror.id,
-                )
+                return
             } catch (e: Exception) {
-                Log.w(TAG, "${mirror.name} download failed for $id", e)
+                Log.w(TAG, "${mirror.name} live download failed for $id", e)
                 failures += "${mirror.name}: ${e.message ?: e.javaClass.simpleName}"
+                if (session.isPublished) break
+                pending = pending - mirror
             }
         }
-        failureReasons[id] =
-            (listOf(AppStrings.get(R.string.full_song_unavailable)) + failures).joinToString("\n")
-        return null
+        val reason =
+            (listOf(AppStrings.get(R.string.full_song_unavailable)) + failures)
+                .joinToString("\n")
+        if (!session.cancelled) failureReasons[id] = reason
+        session.fail(IOException(reason))
     }
 
-    private fun downloadFrom(id: Long, mirror: Mirror): File {
-        val request =
-            Request.Builder()
-                .url(mirror.downloadFor(id))
-                .header("User-Agent", USER_AGENT)
-                .apply { if (mirror.referer.isNotBlank()) header("Referer", mirror.referer) }
-                .build()
-        return dataClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            extractAudio(id, mirror.id, response.body.byteStream())
-        }
-    }
-
-    private fun extractAudio(id: Long, sourceId: String, input: InputStream): File {
-        streamDir.mkdirs()
-        val candidates = HashMap<String, File>()
-        var declared: String? = null
-        val zip = ZipInputStream(input.buffered())
-        try {
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                val name = entry.name.lowercase()
-                if (declared == null && name.endsWith(".osu")) {
-                    val text = ByteArrayOutputStream()
-                    copyBounded(zip, text, MAX_CHART_BYTES)
-                    declared = declaredAudio(text.toByteArray().inputStream())?.lowercase()
-                } else if (RemoteZip.isAudio(name)) {
-                    val file = File.createTempFile("set-$id-", ".audio.part", streamDir)
-                    candidates.put(name, file)?.delete()
-                    file.outputStream().use { copyBounded(zip, it, MAX_AUDIO_BYTES) }
-                    if (!isAudioFile(file)) candidates.remove(name)?.delete()
-                }
-                val largest = candidates.maxByOrNull { it.value.length() }?.key
-                val _ =
-                    candidates.entries.removeAll { (key, file) ->
-                        val keep =
-                            key == largest ||
-                                key == declared ||
-                                declared == null && file.length() >= MIN_SONG_BYTES
-                        if (!keep) file.delete()
-                        !keep
+    private fun openFirst(
+        id: Long,
+        mirrors: List<Mirror>,
+        failures: MutableList<String>,
+    ): Pair<Mirror, Response>? {
+        val won = AtomicBoolean(false)
+        val calls =
+            mirrors.map { mirror ->
+                val request =
+                    Request.Builder()
+                        .url(mirror.downloadFor(id))
+                        .header("User-Agent", USER_AGENT)
+                        .apply {
+                            if (mirror.referer.isNotBlank()) header("Referer", mirror.referer)
+                        }
+                        .build()
+                mirror to dataClient.newCall(request)
+            }
+        val completion = ExecutorCompletionService<Pair<Mirror, Response>?>(zipProbeExecutor)
+        calls.forEach { (mirror, call) ->
+            val _ =
+                completion.submit {
+                    var response: Response? = null
+                    try {
+                        val opened = call.execute()
+                        response = opened
+                        if (!opened.isSuccessful) throw IOException("HTTP ${opened.code}")
+                        val magic = opened.body.source().peek()
+                        if (!magic.request(2L) || magic.readByte() != 'P'.code.toByte()) {
+                            throw IOException("Not a beatmap archive")
+                        }
+                        if (won.compareAndSet(false, true)) {
+                            response = null
+                            mirror to opened
+                        } else {
+                            null
+                        }
+                    } catch (e: Exception) {
+                        if (!won.get()) {
+                            synchronized(failures) {
+                                failures += "${mirror.name}: ${e.message ?: e.javaClass.simpleName}"
+                            }
+                        }
+                        null
+                    } finally {
+                        response?.close()
                     }
-                if (declared != null && declared in candidates) break
-            }
-            val (name, best) =
-                candidates.entries.firstOrNull { it.key == declared }
-                    ?: candidates.entries.maxByOrNull { it.value.length() }
-                    ?: throw IOException("No audio in archive")
-            val extension = name.substringAfterLast('.', "mp3")
-            val target = File(streamDir, "$id-$sourceId.$extension")
-            if (!best.renameTo(target)) throw IOException("Could not save audio")
-            return target
-        } finally {
-            zip.close()
-            candidates.values.forEach { it.delete() }
+                }
         }
+        repeat(calls.size) {
+            val result = completion.take().get()
+            if (result != null) {
+                calls.filter { it.first != result.first }.forEach { it.second.cancel() }
+                return result
+            }
+        }
+        return null
     }
 
     private fun declaredAudio(chart: InputStream): String? =
         chart.bufferedReader().useLines { lines ->
             lines.firstOrNull { it.startsWith("AudioFilename:") }?.substringAfter(':')?.trim()
         }
-
-    private fun copyBounded(input: InputStream, output: OutputStream, limit: Long) {
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        var total = 0L
-        while (true) {
-            if (Thread.currentThread().isInterrupted) throw InterruptedIOException()
-            val read = input.read(buffer)
-            if (read < 0) return
-            total += read
-            if (total > limit) throw IOException("File exceeds $limit bytes")
-            output.write(buffer, 0, read)
-        }
-    }
 
     private fun archiveKey(
         id: Long,
@@ -1223,18 +1270,17 @@ class StreamResolver(
         private const val TAG = "StreamResolver"
         private const val USER_AGENT = "Kozu/2.5 (Android; https://github.com/kanzick/Kozu)"
         const val ZIP_AUDIO_SCHEME = "kozu-zipaudio"
-        private const val PLAYBACK_RESOLVE_BUDGET_MS = 12_000L
+        private const val PLAYBACK_RESOLVE_BUDGET_MS = 5_000L
+        const val LIVE_AUDIO_SCHEME = "kozu-live"
+        private const val LIVE_START_TIMEOUT_MS = 45_000L
+        private const val LIVE_RACE_SIZE = 4
         private const val FULL_RETRY_COOLDOWN_MS = 12_000L
         private const val BACKGROUND_PARALLEL = 3
         private const val BACKGROUND_BUDGET_MS = 20_000L
         private const val BACKGROUND_MISS_COOLDOWN_MS = 120_000L
         private const val BACKGROUND_MAX_BYTES = 6L * 1024L * 1024L
         private const val STREAM_FILES_SHARE_PERCENT = 70
-        private const val MAX_AUDIO_BYTES = 64L * 1024L * 1024L
         private const val MAX_METADATA_BYTES = 512L * 1024L
-        private const val FALLBACK_BUDGET_MS = 25_000L
-        private const val MAX_CHART_BYTES = 8L * 1024L * 1024L
-        private const val MIN_SONG_BYTES = 256L * 1024L
         private const val BACKGROUND_OSU_MAX_BYTES = 2L * 1024L * 1024L
         private const val BACKGROUND_CACHE_LIMIT_BYTES = 4L * 1024L * 1024L
         private const val BACKGROUND_KEEP_BYTES = 260L * 1024L
