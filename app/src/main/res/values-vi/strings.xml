@@ -1656,4 +1656,5 @@
     <string name="crash_copy">Chép báo cáo</string>
     <string name="storage_game_maps">Map Mania</string>
     <string name="drive_use_picker">Lưu bằng trình chọn file</string>
+    <string name="setup_glass_desc">Thử ngay!</string>
 </resources>
