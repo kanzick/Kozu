@@ -2,6 +2,7 @@ package vn.kozu.game.mania.gamestage.render.perspective
 
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
+import vn.kozu.game.mania.gamestage.render.HitExplosion
 import vn.kozu.game.mania.gamestage.render.RenderSnapshotPublisher
 import vn.kozu.game.mania.gamestage.render.RenderVisibilityWindow
 
@@ -68,12 +69,12 @@ internal class PerspectiveFrameBridge(
 
     fun current(): PerspectiveSurfaceReady? = synchronized(lock) { active?.ready }
 
-    fun publish(engine: JudgementEngine, timeMs: Double, travelMs: Double, combo: Int, nowNanos: Long): Boolean {
+    fun publish(engine: JudgementEngine, timeMs: Double, travelMs: Double, combo: Int, nowNanos: Long, effects: List<HitExplosion> = emptyList()): Boolean {
         check(Thread.currentThread() === owner)
         val ticket = synchronized(lock) { active } ?: return false
         val snapshot = publisher.capture(engine, timeMs, travelMs, combo, ticket.ready.visibility)
         if (synchronized(lock) { active !== ticket }) return false
-        if (!exchange.publish(snapshot, ticket.ready.epoch, nowNanos)) return false
+        if (!exchange.publish(snapshot, ticket.ready.epoch, nowNanos, effects)) return false
         return synchronized(lock) { active === ticket }
     }
 

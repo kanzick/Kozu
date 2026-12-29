@@ -7,6 +7,8 @@ import vn.kozu.game.mania.gamestage.render.perspective.PerspectiveSkinTable
 internal class PerspectiveSkinAssets private constructor(
     val atlas: SkinBitmapAtlas,
     val table: PerspectiveSkinTable,
+    val hitExplosionFrames: List<SkinAtlasRegion>,
+    val holdLightFrames: List<SkinAtlasRegion>,
     private val neutral: Bitmap,
 ) : AutoCloseable {
     private var closed = false
@@ -35,8 +37,15 @@ internal class PerspectiveSkinAssets private constructor(
                 val entries = (skin?.atlasEntries() ?: emptyList()) + SkinBitmapAtlasEntry(NEUTRAL, neutral)
                 atlas = SkinBitmapAtlasBuilder.build(entries, budget)
                 val table = PerspectiveSkinTable(keys, descriptors, fallbacks, atlas.layout)
+                fun frames(base: String, frameCount: Int): List<SkinAtlasRegion> =
+                    List(frameCount) { index ->
+                        val id = if (frameCount == 1) base else "$base-$index"
+                        atlas.layout.regions.getValue(id)
+                    }
+                val explosionFrames = frames("hit-explosion", skin?.hitExplosionFrames()?.size ?: 0)
+                val holdFrames = frames("hold-light", skin?.holdLightFrames()?.size ?: 0)
                 complete = true
-                return PerspectiveSkinAssets(atlas, table, neutral)
+                return PerspectiveSkinAssets(atlas, table, explosionFrames, holdFrames, neutral)
             } finally {
                 if (!complete) {
                     atlas?.pages?.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }

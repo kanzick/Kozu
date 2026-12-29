@@ -114,7 +114,8 @@ internal fun DrawScope.drawPerspectivePlayfield(
                 NOTE_INSET,
                 sourceBounds = skin.keyBounds(frame),
             )
-        } else {
+        }
+        if (ManiaSkin.SHOW_JUDGEMENT_LINE) {
             drawJudgmentXLine(left, right, layout.judgeY, onSurface, judgementLineHeight)
         }
     }

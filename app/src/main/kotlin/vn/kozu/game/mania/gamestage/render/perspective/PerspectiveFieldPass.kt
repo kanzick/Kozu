@@ -1,5 +1,6 @@
 package vn.kozu.game.mania.gamestage.render.perspective
 
+import vn.kozu.game.mania.skin.ManiaSkin
 import vn.kozu.game.mania.skin.SkinComponent
 import vn.kozu.game.mania.skin.SkinSizingPolicy
 
@@ -39,6 +40,7 @@ internal class PerspectiveFieldPass(
 
     fun submit(commands: PerspectiveCommands, index: Int, chartTimeMs: Double): Boolean {
         val component = commands.component(index)
+        if (component == PerspectiveComponent.JUDGE_LINE && !ManiaSkin.SHOW_JUDGEMENT_LINE) return true
         val type = when (component) {
             PerspectiveComponent.FIELD -> SkinComponent.FIELD
             PerspectiveComponent.LANE -> SkinComponent.LANE
@@ -54,7 +56,10 @@ internal class PerspectiveFieldPass(
         require(chartTimeMs.isFinite())
         val lane = commands.lane(index).coerceIn(0, keys - 1)
         val sprite = skin.sprite(type, lane, PerspectiveSpriteState.DEFAULT)
-        if (sprite.opacity == 0f) return true
+        val opacity =
+            if (component == PerspectiveComponent.JUDGE_LINE && sprite.opacity == 0f) 1f
+            else sprite.opacity
+        if (opacity == 0f) return true
         val planeReceptor = component == PerspectiveComponent.RECEPTOR && sprite.receptorHeightFraction > 0f
         val frame = sprite.frame(chartTimeMs, 0.0, commands.isHeld(index))
         require(frame.region.pageIndex in textures.indices)
@@ -139,7 +144,7 @@ internal class PerspectiveFieldPass(
                     if (component == PerspectiveComponent.SEPARATOR) 1.0 else 0.0,
                 )
             }
-            if (drawn) batch.quad(textures[frame.region.pageIndex], positions, uvs, sprite.red, sprite.green, sprite.blue, sprite.opacity)
+            if (drawn) batch.quad(textures[frame.region.pageIndex], positions, uvs, sprite.red, sprite.green, sprite.blue, opacity)
         }
         val slice = sprite.slice
         val regions = frame.slices

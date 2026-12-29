@@ -28,8 +28,11 @@ import vn.kozu.game.mania.gamestage.chart.ChartNote
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.GameCore
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
+import vn.kozu.game.mania.gamestage.engine.JudgementEvent
 import vn.kozu.game.mania.gamestage.mods.GameMod
 import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.game.mania.gamestage.render.HitExplosion
+import vn.kozu.game.mania.gamestage.render.HitExplosionAnimation
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.scoring.Judgement
 import vn.kozu.game.mania.gamestage.scoring.ManiaHealth
@@ -108,6 +111,12 @@ class GameSession(
         private set
 
     val hitErrorSamples = mutableStateListOf<HitErrorSample>()
+    private val hitExplosions = mutableListOf<HitExplosion>()
+
+    internal fun activeHitExplosions(timeMs: Double): List<HitExplosion> {
+        hitExplosions.removeAll { timeMs - it.startMs >= HitExplosionAnimation.DURATION_MS }
+        return hitExplosions.toList()
+    }
 
     var result: GameResult? = null
         private set
@@ -294,6 +303,18 @@ class GameSession(
     }
 
     override fun shouldContinue(): Boolean = phase == Phase.PLAYING
+
+    override fun onJudgementEvent(event: JudgementEvent) {
+        if (phase == Phase.PLAYING && skin?.hitExplosionFrames()?.isNotEmpty() == true) {
+            val timeMs = core.chartTimeNow()
+            val effect = HitExplosion.fromJudgement(event, timeMs)
+            if (effect != null) {
+                activeHitExplosions(timeMs)
+                hitExplosions.add(effect)
+            }
+        }
+        super.onJudgementEvent(event)
+    }
 
     override fun onJudgement(
         note: ChartNote,

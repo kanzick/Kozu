@@ -14,6 +14,9 @@ import vn.kozu.game.mania.gamestage.engine.JudgementEngine
 import vn.kozu.game.mania.gamestage.engine.NoteScroll
 import vn.kozu.game.mania.gamestage.mods.GameMods
 import vn.kozu.game.mania.gamestage.render.RenderSnapshot
+import vn.kozu.game.mania.gamestage.render.HitExplosion
+import vn.kozu.game.mania.gamestage.render.HitExplosionAnimation
+import vn.kozu.game.mania.gamestage.render.HoldLight
 import vn.kozu.game.mania.gamestage.ui.PlayColors
 import vn.kozu.game.mania.gamestage.ui.PlayfieldLayout
 import vn.kozu.game.mania.gamestage.ui.drawJudgmentXLine
@@ -85,7 +88,8 @@ internal fun DrawScope.drawPortraitPlayfield(
             val bounds = judgementKeyBounds(left, layout.columnWidth, layout.judgeY, height)
             val frame = skin.frame(image, nowMs)
             drawSkinKey(skinDrawingCache, frame, skin.keyBounds(frame), bounds)
-        } else {
+        }
+        if (ManiaSkin.SHOW_JUDGEMENT_LINE) {
             drawJudgmentXLine(
                 left,
                 left + layout.columnWidth,
@@ -201,3 +205,63 @@ private fun DrawScope.drawFlatNote(
 }
 
 private const val NOTE_PADDING = 0.06f
+
+internal fun DrawScope.drawHitExplosions(
+    skin: ManiaSkin?,
+    effects: List<HitExplosion>,
+    timeMs: Double,
+    layout: PlayfieldLayout,
+    cache: SkinDrawingCache,
+) {
+    val frames = skin?.hitExplosionFrames().orEmpty()
+    if (frames.isEmpty() || effects.isEmpty()) return
+    cache.paint.xfermode = cache.additive
+    try {
+        for (effect in effects) {
+            val elapsed = timeMs - effect.startMs
+            val alpha = HitExplosionAnimation.alpha(elapsed)
+            if (alpha <= 0f) continue
+            val frame = frames[HitExplosionAnimation.frameIndex(elapsed, frames.size)]
+            drawLightingFrame(cache, frame, effect.column, layout, alpha)
+        }
+    } finally {
+        cache.paint.xfermode = null
+    }
+}
+
+internal fun DrawScope.drawHoldLights(
+    skin: ManiaSkin?,
+    effects: List<HoldLight>,
+    timeMs: Double,
+    layout: PlayfieldLayout,
+    cache: SkinDrawingCache,
+) {
+    val frames = skin?.holdLightFrames().orEmpty()
+    if (frames.isEmpty() || effects.isEmpty()) return
+    cache.paint.xfermode = cache.additive
+    try {
+        for (effect in effects) {
+            val alpha = effect.alpha(timeMs)
+            if (alpha <= 0f) continue
+            drawLightingFrame(cache, frames[effect.frameIndex(timeMs, frames.size)], effect.column, layout, alpha)
+        }
+    } finally {
+        cache.paint.xfermode = null
+    }
+}
+
+private fun DrawScope.drawLightingFrame(
+    cache: SkinDrawingCache,
+    frame: Bitmap,
+    column: Int,
+    layout: PlayfieldLayout,
+    alpha: Float,
+) {
+    val width = layout.columnWidth * 2f
+    val height = skinHeight(width, frame.width, frame.height)
+    val centerX = layout.columnX(column) + layout.columnWidth / 2f
+    drawSkinRect(
+        cache, frame, centerX - width / 2f, layout.judgeY - height / 2f,
+        centerX + width / 2f, layout.judgeY + height / 2f, alpha,
+    )
+}

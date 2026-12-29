@@ -124,7 +124,9 @@ internal class GlesSpriteBatch(private val capacity: Int) {
         flush()
         if (hadQuads) blendFlushes++
         if (value == SkinBlendMode.ADDITIVE) {
-            GLES30.glBlendFuncSeparate(GLES30.GL_ONE, GLES30.GL_ONE, GLES30.GL_ZERO, GLES30.GL_ONE)
+            GLES30.glBlendFuncSeparate(
+                GLES30.GL_ONE, GLES30.GL_ONE, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+            )
         } else {
             GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         }

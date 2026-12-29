@@ -26,6 +26,7 @@ internal class RenderSnapshot internal constructor(noteCount: Int, keys: Int) {
         internal set
     var combo: Int = 0
         internal set
+    internal var holdLights: List<HoldLight> = emptyList()
 
     fun start(column: Int): Int = starts[column]
     fun end(column: Int): Int = starts[column + 1]
@@ -54,6 +55,7 @@ internal class RenderSnapshotPublisher(private val chart: ManiaChart) {
 
     private val lanes = Array(chart.keys) { LaneIndex(chart, chart.columns[it]) }
     private val buffers = Array(2) { RenderSnapshot(chart.notes.size, chart.keys) }
+    private val holdLights = HoldLightTracker()
     private var next = 0
 
     fun capture(
@@ -90,6 +92,7 @@ internal class RenderSnapshotPublisher(private val chart: ManiaChart) {
             collect(lane, 1, 0, lane.base, minTime, maxTime, engine, result)
         }
         result.starts[chart.keys] = result.count
+        result.holdLights = holdLights.update(result, timeMs)
         return result
     }
 

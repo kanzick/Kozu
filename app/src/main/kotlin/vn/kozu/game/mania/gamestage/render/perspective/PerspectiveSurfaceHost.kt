@@ -14,6 +14,7 @@ import javax.microedition.khronos.egl.EGLDisplay
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.engine.JudgementEngine
 import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.game.mania.gamestage.render.HitExplosion
 import vn.kozu.game.mania.skin.PerspectiveSkinAssets
 
 /** Owns assets after construction; callbacks and public methods run on the main thread. */
@@ -116,6 +117,7 @@ internal class PerspectiveSurfaceHost(
             }
         })
         holder.setFormat(PixelFormat.TRANSLUCENT)
+        setZOrderOnTop(true)
         preserveEGLContextOnPause = false
         setRenderer(renderer)
         renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
@@ -128,9 +130,9 @@ internal class PerspectiveSurfaceHost(
 
     fun contextGeneration(): Long = contextGeneration.get()
 
-    fun publish(engine: JudgementEngine, timeMs: Double, travelMs: Double, combo: Int, nowNanos: Long): Boolean {
+    fun publish(engine: JudgementEngine, timeMs: Double, travelMs: Double, combo: Int, nowNanos: Long, effects: List<HitExplosion> = emptyList()): Boolean {
         checkMain()
-        return !closed && !paused && bridge.publish(engine, timeMs, travelMs, combo, nowNanos)
+        return !closed && !paused && bridge.publish(engine, timeMs, travelMs, combo, nowNanos, effects)
     }
 
     fun changeClockGeneration(generation: Long) {

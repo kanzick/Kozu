@@ -23,6 +23,8 @@ internal class ManiaSkin(
     val config: ManiaSkinConfig,
     val stageBottom: Bitmap?,
     val stageHint: Bitmap?,
+    private val hitExplosion: Bitmap?,
+    private val holdLight: Bitmap?,
     val judgements: Map<Judgement, Bitmap>,
     private val animations: Map<Bitmap, List<Bitmap>>,
     private val keyBounds: Map<Bitmap, Rect>,
@@ -37,6 +39,12 @@ internal class ManiaSkin(
 
     fun keyBounds(bitmap: Bitmap): Rect = keyBounds.getValue(bitmap)
 
+    fun hitExplosionFrames(): List<Bitmap> =
+        hitExplosion?.let { animations[it] ?: listOf(it) } ?: emptyList()
+
+    fun holdLightFrames(): List<Bitmap> =
+        holdLight?.let { animations[it] ?: listOf(it) } ?: emptyList()
+
     fun renderDescriptor(component: SkinComponent, lane: Int = 0, state: String = "default"): SkinRenderDescriptor? =
         renderDescriptors.descriptors[descriptorKey(component, lane, state)]
 
@@ -46,6 +54,7 @@ internal class ManiaSkin(
         }
 
     companion object {
+        const val SHOW_JUDGEMENT_LINE = false
         private val descriptorGeneration = AtomicLong(0)
 
         internal fun descriptorKey(component: SkinComponent, lane: Int, state: String): String =
@@ -99,23 +108,28 @@ internal class ManiaSkin(
                 }
             }
 
-            fun image(name: String?, animatedFirst: Boolean = false): Bitmap? {
+            fun image(name: String?, animatedFirst: Boolean = false, allowOneBased: Boolean = false): Bitmap? {
                 if (name.isNullOrBlank()) return null
                 val base = name.replace('\\', '/').lowercase(Locale.ROOT).removeSuffix(".png")
-                val firstFrame =
+                val zeroFrame =
                     listOf("$base-0@2x.png", "$base-0.png").firstNotNullOfOrNull(indexed::get)
+                val oneFrame =
+                    if (allowOneBased && zeroFrame == null)
+                        listOf("$base-1@2x.png", "$base-1.png").firstNotNullOfOrNull(indexed::get)
+                    else null
+                val firstFrame = zeroFrame ?: oneFrame
                 val static = listOf("$base@2x.png", "$base.png").firstNotNullOfOrNull(indexed::get)
                 if (!animatedFirst && static != null) return decode(static)
                 if (firstFrame == null) return static?.let(::decode)
                 val first = decode(firstFrame)
                 if (first in animations) return first
                 val frames = mutableListOf(first)
-                var index = 1
+                var index = if (zeroFrame != null) 1 else 2
                 while (true) {
                     val next =
                         listOf("$base-$index@2x.png", "$base-$index.png")
                             .firstNotNullOfOrNull(indexed::get) ?: break
-                    if (index >= MAX_ANIMATION_FRAMES)
+                    if (frames.size >= MAX_ANIMATION_FRAMES)
                         throw IOException("Skin animation has too many frames: $base")
                     frames += decode(next)
                     index++
@@ -175,6 +189,8 @@ internal class ManiaSkin(
             val stageBottom =
                 image(config.value("StageBottom") ?: "mania-stage-bottom", animatedFirst = true)
             val stageHint = image(config.value("StageHint") ?: "mania-stage-hint")
+            val hitExplosion = image("lightingN", animatedFirst = true, allowOneBased = true)
+            val holdLight = image("lightingL", animatedFirst = true, allowOneBased = true)
             val bitmapRegions = mutableMapOf<String, Bitmap>()
             val descriptors = mutableMapOf<String, SkinRenderDescriptor>()
 
@@ -237,6 +253,8 @@ internal class ManiaSkin(
             }
             addDescriptor(SkinComponent.STAGE_BOTTOM, 0, "default", stageBottom, "stage-bottom", SkinSizingPolicy.SCREEN)
             addDescriptor(SkinComponent.STAGE_HINT, 0, "default", stageHint, "stage-hint", SkinSizingPolicy.SCREEN)
+            resolveFrames(hitExplosion, "hit-explosion")
+            resolveFrames(holdLight, "hold-light")
             judgements.forEach { (judgement, bitmap) ->
                 addDescriptor(
                     SkinComponent.JUDGEMENT,
@@ -255,6 +273,8 @@ internal class ManiaSkin(
                 config,
                 stageBottom,
                 stageHint,
+                hitExplosion,
+                holdLight,
                 judgements,
                 animations,
                 keyFrames.associateWith(::visibleBounds),

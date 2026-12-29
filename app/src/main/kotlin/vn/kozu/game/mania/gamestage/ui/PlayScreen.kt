@@ -75,6 +75,8 @@ import kotlinx.coroutines.withContext
 import vn.kozu.R
 import vn.kozu.game.mania.gamestage.media.BackgroundLoader
 import vn.kozu.game.mania.gamestage.playtype.Landscape3DPerspective
+import vn.kozu.game.mania.gamestage.playtype.drawHitExplosions
+import vn.kozu.game.mania.gamestage.playtype.drawHoldLights
 import vn.kozu.game.mania.gamestage.playtype.LandscapeVerticalScrolling
 import vn.kozu.game.mania.gamestage.playtype.Portrait
 import vn.kozu.game.mania.gamestage.playtype.SkinDrawingCache
@@ -85,6 +87,7 @@ import vn.kozu.game.mania.gamestage.render.perspective.PerspectiveSurfaceHost
 import vn.kozu.game.mania.gamestage.render.perspective.PerspectiveSurfaceReady
 import vn.kozu.game.mania.gamestage.scoring.GameResult
 import vn.kozu.game.mania.gamestage.session.GameSession
+import vn.kozu.game.mania.gamestage.render.HitExplosion
 import vn.kozu.game.mania.skin.PerspectiveSkinAssets
 import vn.kozu.game.mania.skin.SkinResourceBudget
 import vn.kozu.util.AppLocaleManager
@@ -281,22 +284,26 @@ fun PlayScreen(
     val renderFrame = remember(session) {
         arrayOf(renderPublisher?.capture(session.core.engine, 0.0, session.core.travelMs, 0))
     }
+    val renderEffects = remember(session) { arrayOf(emptyList<HitExplosion>()) }
     LaunchedEffect(session, phase) {
         if (phase != GameSession.Phase.PLAYING) return@LaunchedEffect
         while (isActive && session.phase == GameSession.Phase.PLAYING) {
             withFrameNanos { frameNanos ->
                 session.frame()
+                val chartTime = session.core.chartTimeAt(frameNanos)
+                val effects = session.activeHitExplosions(chartTime)
                 if (isPerspective) {
                     perspectiveHost?.publish(
-                        session.core.engine, session.core.chartTimeAt(frameNanos),
-                        session.core.travelMs, session.combo, frameNanos,
+                        session.core.engine, chartTime,
+                        session.core.travelMs, session.combo, frameNanos, effects,
                     )
                 }
                 if (!isPerspective) {
                     renderFrame[0] = checkNotNull(renderPublisher).capture(
-                        session.core.engine, session.core.chartTimeAt(frameNanos),
+                        session.core.engine, chartTime,
                         session.core.travelMs, session.combo,
                     )
+                    renderEffects[0] = effects
                     frameTick.longValue = frameNanos
                 }
             }
@@ -446,6 +453,8 @@ fun PlayScreen(
 
                 Landscape3DPerspective -> Unit
             }
+            drawHoldLights(session.skin, snapshot.holdLights, t, layout, skinDrawingCache)
+            drawHitExplosions(session.skin, renderEffects[0], t, layout, skinDrawingCache)
         }
 
         if (phase == GameSession.Phase.PLAYING) {

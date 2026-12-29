@@ -3,6 +3,8 @@ package vn.kozu.game.mania.gamestage.playtype
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
@@ -18,6 +20,7 @@ internal class SkinDrawingCache {
     val target = FloatArray(8)
     val matrix = Matrix()
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    val additive = PorterDuffXfermode(PorterDuff.Mode.ADD)
     val path = Path()
 }
 

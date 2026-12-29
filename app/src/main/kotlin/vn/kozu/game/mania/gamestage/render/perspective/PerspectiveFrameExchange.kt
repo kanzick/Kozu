@@ -1,6 +1,8 @@
 package vn.kozu.game.mania.gamestage.render.perspective
 
 import vn.kozu.game.mania.gamestage.render.RenderSnapshot
+import vn.kozu.game.mania.gamestage.render.HitExplosion
+import vn.kozu.game.mania.gamestage.render.HoldLight
 
 internal data class PerspectiveEpoch(
     val sessionId: String,
@@ -24,6 +26,10 @@ internal class PerspectiveFrameExchange(noteCapacity: Int, private val keys: Int
             private set
         var combo = 0
             private set
+        var hitExplosions: List<HitExplosion> = emptyList()
+            private set
+        var holdLights: List<HoldLight> = emptyList()
+            private set
         lateinit var epoch: PerspectiveEpoch
             private set
         var sequence = 0L
@@ -31,7 +37,7 @@ internal class PerspectiveFrameExchange(noteCapacity: Int, private val keys: Int
         var publishedAtNanos = 0L
             private set
 
-        fun copyFrom(snapshot: RenderSnapshot, epoch: PerspectiveEpoch, sequence: Long, now: Long) {
+        fun copyFrom(snapshot: RenderSnapshot, effects: List<HitExplosion>, epoch: PerspectiveEpoch, sequence: Long, now: Long) {
             require(snapshot.count in 0..ids.size && snapshot.starts.size == starts.size)
             require(snapshot.pressed.size == pressed.size && snapshot.starts.last() == snapshot.count)
             snapshot.ids.copyInto(ids, endIndex = snapshot.count)
@@ -43,6 +49,8 @@ internal class PerspectiveFrameExchange(noteCapacity: Int, private val keys: Int
             count = snapshot.count
             timeMs = snapshot.timeMs
             combo = snapshot.combo
+            hitExplosions = effects.toList()
+            holdLights = snapshot.holdLights.toList()
             this.epoch = epoch
             this.sequence = sequence
             publishedAtNanos = now
@@ -59,6 +67,8 @@ internal class PerspectiveFrameExchange(noteCapacity: Int, private val keys: Int
             count = frame.count
             timeMs = frame.timeMs
             combo = frame.combo
+            hitExplosions = frame.hitExplosions
+            holdLights = frame.holdLights
             epoch = frame.epoch
             sequence = frame.sequence
             publishedAtNanos = frame.publishedAtNanos
@@ -84,7 +94,7 @@ internal class PerspectiveFrameExchange(noteCapacity: Int, private val keys: Int
         require(noteCapacity >= 0 && keys > 0)
     }
 
-    fun publish(snapshot: RenderSnapshot, epoch: PerspectiveEpoch, nowNanos: Long): Boolean {
+    fun publish(snapshot: RenderSnapshot, epoch: PerspectiveEpoch, nowNanos: Long, effects: List<HitExplosion> = emptyList()): Boolean {
         val slot: Slot
         val sequence: Long
         synchronized(lock) {
@@ -113,7 +123,7 @@ internal class PerspectiveFrameExchange(noteCapacity: Int, private val keys: Int
         }
         var copied = false
         try {
-            slot.frame.copyFrom(snapshot, epoch, sequence, nowNanos)
+            slot.frame.copyFrom(snapshot, effects, epoch, sequence, nowNanos)
             copied = true
         } finally {
             synchronized(lock) {
