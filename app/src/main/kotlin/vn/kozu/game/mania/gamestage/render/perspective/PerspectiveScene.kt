@@ -3,8 +3,11 @@ package vn.kozu.game.mania.gamestage.render.perspective
 import android.opengl.GLES30
 import vn.kozu.game.mania.gamestage.chart.ManiaChart
 import vn.kozu.game.mania.gamestage.mods.GameMods
+import vn.kozu.game.mania.gamestage.render.HitExplosionAnimation
 import vn.kozu.game.mania.skin.GlesSkinAtlas
 import vn.kozu.game.mania.skin.PerspectiveSkinAssets
+import vn.kozu.game.mania.skin.SkinBlendMode
+import vn.kozu.game.mania.skin.SkinAtlasRegion
 
 /**
  * Owns one context/layout generation. Construct, draw and release on the GL thread;
@@ -13,7 +16,7 @@ import vn.kozu.game.mania.skin.PerspectiveSkinAssets
 internal class PerspectiveScene(
     private val chart: ManiaChart,
     private val epoch: PerspectiveEpoch,
-    projection: PerspectiveProjection,
+    private val projection: PerspectiveProjection,
     private val width: Int,
     private val height: Int,
     private val visibleDistance: Double,
@@ -36,6 +39,12 @@ internal class PerspectiveScene(
     private val batch: GlesSpriteBatch
     private val mask: GlesNoteLayer
     private val renderer: PerspectiveCommandRenderer
+    private val textures: IntArray
+    private val explosionFrames = assets.hitExplosionFrames
+    private val holdFrames = assets.holdLightFrames
+    private val explosionPositions = FloatArray(16)
+    private val explosionUvs = FloatArray(8)
+    private var explosionDrawCalls = 0
     private var released = false
 
     init {
@@ -49,6 +58,7 @@ internal class PerspectiveScene(
         var createdMask: GlesNoteLayer? = null
         try {
             val uploaded = atlas.prepare(assets.atlas)
+            textures = uploaded.textureIds
             createdBatch = GlesSpriteBatch(batchCapacity)
             createdMask = GlesNoteLayer(width, height, maskByteLimit, targetFramebuffer)
             val field = PerspectiveFieldPass(
@@ -70,7 +80,7 @@ internal class PerspectiveScene(
         }
     }
 
-    val drawCalls: Int get() = renderer.drawCalls
+    val drawCalls: Int get() = renderer.drawCalls + explosionDrawCalls
 
     fun draw(frame: PerspectiveFrameExchange.Frame, mods: GameMods, targetFramebuffer: Int = 0) {
         check(Thread.currentThread() === owner && !released)
@@ -82,6 +92,59 @@ internal class PerspectiveScene(
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFramebuffer)
         GLES30.glViewport(0, 0, width, height)
         renderer.render(commands, frame.timeMs, visibility, targetFramebuffer)
+        explosionDrawCalls = 0
+        if ((explosionFrames.isNotEmpty() && frame.hitExplosions.isNotEmpty()) ||
+            (holdFrames.isNotEmpty() && frame.holdLights.isNotEmpty())
+        ) {
+            batch.begin()
+            try {
+                batch.setBlend(SkinBlendMode.ADDITIVE)
+                if (holdFrames.isNotEmpty()) {
+                    for (effect in frame.holdLights) {
+                        val alpha = effect.alpha(frame.timeMs)
+                        if (alpha <= 0f) continue
+                        val image = holdFrames[effect.frameIndex(frame.timeMs, holdFrames.size)]
+                        submitLight(image, effect.column, alpha)
+                    }
+                }
+                if (explosionFrames.isNotEmpty()) {
+                    for (effect in frame.hitExplosions) {
+                        val elapsed = frame.timeMs - effect.startMs
+                        val alpha = HitExplosionAnimation.alpha(elapsed)
+                        if (alpha <= 0f) continue
+                        val image = explosionFrames[HitExplosionAnimation.frameIndex(elapsed, explosionFrames.size)]
+                        submitLight(image, effect.column, alpha)
+                    }
+                }
+                batch.end()
+                explosionDrawCalls = batch.drawCalls
+            } catch (error: Throwable) {
+                batch.abort()
+                throw error
+            }
+        }
+    }
+
+    private fun submitLight(image: SkinAtlasRegion, column: Int, alpha: Float) {
+        val spriteWidth = projection.nearWidth / chart.keys * 2.0
+        val spriteHeight = spriteWidth * image.height / image.width
+        val centerX = projection.x((column + 0.5) / chart.keys, 1.0)
+        val x0 = (2.0 * (centerX - spriteWidth / 2.0) / width - 1.0).toFloat()
+        val x1 = (2.0 * (centerX + spriteWidth / 2.0) / width - 1.0).toFloat()
+        val y0 = (1.0 - 2.0 * (projection.judgeY - spriteHeight / 2.0) / height).toFloat()
+        val y1 = (1.0 - 2.0 * (projection.judgeY + spriteHeight / 2.0) / height).toFloat()
+        val positions = explosionPositions
+        positions[0] = x0; positions[1] = y0; positions[2] = 0f; positions[3] = 1f
+        positions[4] = x1; positions[5] = y0; positions[6] = 0f; positions[7] = 1f
+        positions[8] = x1; positions[9] = y1; positions[10] = 0f; positions[11] = 1f
+        positions[12] = x0; positions[13] = y1; positions[14] = 0f; positions[15] = 1f
+        val uv = image.uv
+        val uvs = explosionUvs
+        uvs[0] = uv.left; uvs[1] = uv.top
+        uvs[2] = uv.right; uvs[3] = uv.top
+        uvs[4] = uv.right; uvs[5] = uv.bottom
+        uvs[6] = uv.left; uvs[7] = uv.bottom
+        batch.quad(textures[image.pageIndex], positions, uvs, 1f, 1f, 1f, alpha)
     }
 
     private val projectionJudgeY = projection.judgeY.toFloat()
