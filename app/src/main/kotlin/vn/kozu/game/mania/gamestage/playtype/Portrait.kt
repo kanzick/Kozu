@@ -85,7 +85,8 @@ internal fun DrawScope.drawPortraitPlayfield(
             val bounds = judgementKeyBounds(left, layout.columnWidth, layout.judgeY, height)
             val frame = skin.frame(image, nowMs)
             drawSkinKey(skinDrawingCache, frame, skin.keyBounds(frame), bounds)
-        } else {
+        }
+        if (ManiaSkin.SHOW_JUDGEMENT_LINE) {
             drawJudgmentXLine(
                 left,
                 left + layout.columnWidth,

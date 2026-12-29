@@ -46,6 +46,7 @@ internal class ManiaSkin(
         }
 
     companion object {
+        const val SHOW_JUDGEMENT_LINE = false
         private val descriptorGeneration = AtomicLong(0)
 
         internal fun descriptorKey(component: SkinComponent, lane: Int, state: String): String =

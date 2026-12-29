@@ -116,6 +116,7 @@ internal class PerspectiveSurfaceHost(
             }
         })
         holder.setFormat(PixelFormat.TRANSLUCENT)
+        setZOrderOnTop(true)
         preserveEGLContextOnPause = false
         setRenderer(renderer)
         renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
