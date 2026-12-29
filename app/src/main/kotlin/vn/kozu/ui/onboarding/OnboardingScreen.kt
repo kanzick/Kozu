@@ -1,5 +1,16 @@
 package vn.kozu.ui.onboarding
 
+import vn.kozu.ui.backdrop.backdrops.LayerBackdrop
+import vn.kozu.ui.backdrop.backdrops.layerBackdrop
+import vn.kozu.ui.backdrop.backdrops.rememberLayerBackdrop
+import vn.kozu.ui.components.LocalGlassBackdrop
+import vn.kozu.ui.components.LocalGlassRich
+import vn.kozu.ui.components.liquidGlass
+import vn.kozu.domain.model.LiquidGlassSupported
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -131,8 +142,16 @@ private fun OnboardingContent(container: AppContainer, onFinish: () -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(enabled = step > 0) { step-- }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        if (step == 0) WelcomeBackdrop(Modifier.fillMaxSize())
+    val glassBackdrop = rememberLayerBackdrop()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize()
+                .layerBackdrop(glassBackdrop)
+                .background(MaterialTheme.colorScheme.surface),
+        ) {
+            if (step == 0) WelcomeBackdrop(Modifier.fillMaxSize())
+        }
 
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
@@ -173,7 +192,12 @@ private fun OnboardingContent(container: AppContainer, onFinish: () -> Unit) {
                 label = "kozuOnboardingSteps",
             ) { currentStep ->
                 when (currentStep) {
-                    0 -> WelcomeStep(onNext = { step = 1 })
+                    0 ->
+                        WelcomeStep(
+                            container = container,
+                            glassBackdrop = glassBackdrop,
+                            onNext = { step = 1 },
+                        )
                     1 -> PermissionsStep(container = container, onNext = { step = 2 })
                     else ->
                         CommunityStep(
@@ -284,7 +308,11 @@ private fun buildWavyPath(
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun WelcomeStep(onNext: () -> Unit) {
+private fun WelcomeStep(
+    container: AppContainer,
+    glassBackdrop: LayerBackdrop,
+    onNext: () -> Unit,
+) {
     val context = LocalContext.current
     val languageRevision by AppLocaleManager.revision.collectAsStateWithLifecycle()
     val language =
@@ -395,6 +423,10 @@ private fun WelcomeStep(onNext: () -> Unit) {
                         contentColor = colors.onPrimaryContainer,
                     )
                 }
+                if (LiquidGlassSupported) {
+                    Spacer(Modifier.height(16.dp))
+                    GlassTrialCard(container = container, backdrop = glassBackdrop)
+                }
                 Spacer(Modifier.height(24.dp))
                 SetupActionButton(
                     text = stringResource(R.string.setup_btn_get_started),
@@ -470,6 +502,54 @@ private fun WelcomeStep(onNext: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GlassTrialCard(container: AppContainer, backdrop: LayerBackdrop) {
+    val settings by
+        container.settings.settings.collectAsStateWithLifecycle(
+            initialValue = container.settings.cachedSettings,
+        )
+    val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
+    val enabled = settings.liquidGlass
+    val shape = RoundedCornerShape(28.dp)
+
+    CompositionLocalProvider(
+        LocalGlassBackdrop provides backdrop.takeIf { enabled },
+        LocalGlassRich provides true,
+    ) {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(
+                        if (enabled) Modifier.liquidGlass(shape)
+                        else Modifier.background(colors.surfaceContainerHigh, shape),
+                    )
+                    .toggleable(
+                        value = enabled,
+                        role = Role.Switch,
+                        onValueChange = { scope.launch { container.settings.setLiquidGlass(it) } },
+                    )
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.liquid_glass),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.setup_glass_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = enabled, onCheckedChange = null)
         }
     }
 }
