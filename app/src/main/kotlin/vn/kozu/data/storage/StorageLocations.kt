@@ -43,11 +43,16 @@ class StorageLocations(context: Context) {
 
     fun options(): List<StorageOption> {
         val manager = appContext.getSystemService(StorageManager::class.java)
+        val saved = prefs.getString(KEY_ROOT, null)
+        val external = appContext.getExternalFilesDirs(null).filterNotNull()
+        val internal =
+            external.firstOrNull { it.path == saved && isPrimary(manager, it) }
+                ?: appContext.filesDir
         val result =
             mutableListOf(
-                option(appContext.filesDir, appContext.getString(R.string.storage_internal), false),
+                option(internal, appContext.getString(R.string.storage_internal), false),
             )
-        appContext.getExternalFilesDirs(null).filterNotNull().forEach { directory ->
+        external.filterNot { isPrimary(manager, it) }.forEach { directory ->
             if (Environment.getExternalStorageState(directory) != Environment.MEDIA_MOUNTED)
                 return@forEach
             val removable = runCatching {
@@ -65,6 +70,10 @@ class StorageLocations(context: Context) {
         }
         return result.distinctBy { it.path }
     }
+
+    private fun isPrimary(manager: StorageManager?, directory: File): Boolean =
+        runCatching { manager?.getStorageVolume(directory)?.isPrimary == true }
+            .getOrDefault(false)
 
     fun current(): StorageOption {
         val root = root()
