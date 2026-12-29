@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.AlertDialog
@@ -365,7 +364,6 @@ fun GlassModalBottomSheet(
     ) {
         GlassWindowBlur(radius = style.blur.dp, enabled = glass)
         val body: @Composable ColumnScope.() -> Unit = {
-            if (fullScreen) Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
             if (dragHandle != null) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { dragHandle() }
             }
@@ -374,7 +372,7 @@ fun GlassModalBottomSheet(
         val sized =
             Modifier.fillMaxWidth()
                 .then(
-                    if (fullScreen) Modifier.fillMaxHeight()
+                    if (fullScreen) Modifier.fillMaxHeight(SheetFullHeightFraction)
                     else Modifier.heightIn(max = maxContentHeight + handleSpace),
                 )
         if (glass) {
@@ -395,6 +393,7 @@ fun GlassModalBottomSheet(
 }
 
 private const val SheetMaxScreenFraction = 0.9f
+private const val SheetFullHeightFraction = 0.95f
 private val SheetHandleSpace = 36.dp
 private const val PRE_BLURRED_SCALE = 0.25f
 private val SheetTopMargin = 48.dp
