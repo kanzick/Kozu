@@ -124,15 +124,11 @@ class DiscoverFeed(
             val mixItems =
                 (latest.items + archive.items).filter { it.isRankedOrLoved() }.distinctBy { it.id }
 
-            _state.value =
-                DiscoverState(
-                    trending = t.items.filter { it.status.equals("ranked", true) },
-                    newReleases = latest.items.filter { it.isRankedOrLoved() }.take(12),
+            _state.update {
+                it.copy(
+                    trending = t.items.filter { item -> item.status.equals("ranked", true) },
+                    newReleases = latest.items.filter { item -> item.isRankedOrLoved() }.take(12),
                     mix = mixItems,
-                    daily = daily.await(),
-                    latestRanked = latestRanked.await(),
-                    popular = popular.map { it.await() },
-                    recommended = recommended.await(),
                     mixSource =
                         when {
                             latest.source == archive.source -> latest.source
@@ -145,6 +141,20 @@ class DiscoverFeed(
                     error = t.error ?: latest.error ?: archive.error,
                     loadedAt = System.currentTimeMillis(),
                 )
+            }
+
+            val dailyResult = daily.await()
+            val rankedResult = latestRanked.await()
+            val popularResult = popular.map { it.await() }
+            val recommendedResult = recommended.await()
+            _state.update {
+                it.copy(
+                    daily = dailyResult,
+                    latestRanked = rankedResult,
+                    popular = popularResult,
+                    recommended = recommendedResult,
+                )
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
