@@ -9,7 +9,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -22,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import vn.kozu.domain.model.AppFont
-import vn.kozu.domain.model.AppStyle
 import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.DefaultGlassTint
 import vn.kozu.domain.model.PaletteStyle
@@ -34,7 +32,6 @@ fun AppTheme(
     seed: Color,
     darkTheme: Boolean,
     amoled: Boolean,
-    appStyle: AppStyle = AppStyle.EXPRESSIVE,
     appFont: AppFont = AppFont.GOOGLE_SANS,
     customFontStamp: Long = 0L,
     appearance: AppearancePrefs = AppearancePrefs(),
@@ -84,18 +81,13 @@ fun AppTheme(
             )
         }
 
-    val expressive = appStyle == AppStyle.EXPRESSIVE
-    val motionScheme =
-        remember(expressive) {
-            if (expressive) MotionScheme.expressive() else MotionScheme.standard()
-        }
-    val shapes = remember(expressive) { if (expressive) AppShapes else Shapes() }
+    val motionScheme = remember { MotionScheme.expressive() }
     val scheme = animatedScheme(target, darkTheme, amoled)
 
     MaterialExpressiveTheme(
         colorScheme = scheme,
         motionScheme = motionScheme,
-        shapes = shapes,
+        shapes = AppShapes,
         typography = typography,
     ) {
         ProvideDensity(appearance, content)
