@@ -515,5 +515,5 @@ fun rememberSheetState() =
     )
 
 @Composable
-fun Modifier.sheetContentMaxHeight(fraction: Float = 0.9f): Modifier =
+fun Modifier.sheetContentMaxHeight(fraction: Float = 0.95f): Modifier =
     heightIn(max = (LocalConfiguration.current.screenHeightDp * fraction).dp)

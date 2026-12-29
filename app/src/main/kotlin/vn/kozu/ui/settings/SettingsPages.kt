@@ -25,7 +25,6 @@ import kotlinx.coroutines.launch
 import vn.kozu.R
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.AppFont
-import vn.kozu.domain.model.AppStyle
 import vn.kozu.domain.model.ArtworkQuality
 import vn.kozu.domain.model.ArtworkShape
 import vn.kozu.domain.model.CrossfadeDuration
@@ -114,13 +113,6 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 AppIcon.apply(context, chosen)
                 appIcon = chosen
             }
-            dropdown(
-                Setting.APP_STYLE,
-                settings.appStyle,
-                AppStyle.entries.toList(),
-                { it.label },
-                onSelect = viewModel::setAppStyle,
-            )
             dropdown(
                 Setting.APP_FONT,
                 settings.appFont,

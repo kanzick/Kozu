@@ -23,18 +23,6 @@ enum class ThemeMode(val key: String, @param:StringRes private val labelRes: Int
     }
 }
 
-enum class AppStyle(val key: String, @param:StringRes private val labelRes: Int) {
-    EXPRESSIVE("expressive", R.string.app_style_expressive),
-    CLASSIC("classic", R.string.app_style_classic);
-
-    val label: String
-        get() = AppStrings.get(labelRes)
-
-    companion object {
-        fun fromKey(key: String?): AppStyle = entries.firstOrNull { it.key == key } ?: EXPRESSIVE
-    }
-}
-
 enum class NavigationStyle(val key: String, @param:StringRes private val labelRes: Int) {
     FLOATING("floating", R.string.navigation_style_floating),
     DOCK("dock", R.string.navigation_style_dock);
@@ -441,7 +429,6 @@ enum class UpdateChannel(
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val appStyle: AppStyle = AppStyle.EXPRESSIVE,
     val navigationStyle: NavigationStyle = NavigationStyle.FLOATING,
     val startTab: StartTab = StartTab.HOME,
     val amoled: Boolean = false,

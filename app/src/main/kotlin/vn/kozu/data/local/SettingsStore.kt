@@ -19,7 +19,6 @@ import org.json.JSONObject
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.AppFont
 import vn.kozu.domain.model.AppSettings
-import vn.kozu.domain.model.AppStyle
 import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.ArtworkQuality
 import vn.kozu.domain.model.BackupSchedule
@@ -113,7 +112,6 @@ class SettingsStore(context: Context) {
 
     private object Keys {
         val theme = stringPreferencesKey("theme_mode")
-        val appStyle = stringPreferencesKey("app_style")
         val navigationStyle = stringPreferencesKey("navigation_style")
         val startTab = stringPreferencesKey("start_tab")
         val amoled = booleanPreferencesKey("amoled")
@@ -309,7 +307,6 @@ class SettingsStore(context: Context) {
                 val snapshot =
                     AppSettings(
                         themeMode = ThemeMode.fromKey(prefs[Keys.theme]),
-                        appStyle = AppStyle.fromKey(prefs[Keys.appStyle]),
                         navigationStyle = NavigationStyle.fromKey(prefs[Keys.navigationStyle]),
                         startTab = StartTab.fromKey(prefs[Keys.startTab]),
                         amoled = prefs[Keys.amoled] ?: false,
@@ -494,7 +491,6 @@ class SettingsStore(context: Context) {
         store.edit { it[Keys.amoled] = enabled }
     }
 
-    suspend fun setAppStyle(style: AppStyle) = store.edit { it[Keys.appStyle] = style.key }
 
     suspend fun setNavigationStyle(style: NavigationStyle) = store.edit {
         it[Keys.navigationStyle] = style.key

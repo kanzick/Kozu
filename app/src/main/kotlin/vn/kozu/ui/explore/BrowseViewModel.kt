@@ -108,6 +108,7 @@ class BrowseViewModel(
                     .map { Triple(it.modeFilter, it.statusFilters, it.showExplicit) }
                     .distinctUntilChanged()
                     .collect { (mode, statuses, explicit) ->
+                        if (settingsSyncJob?.isActive == true) return@collect
                         val current = _ui.value.filters
                         val next =
                             current.copy(
@@ -119,7 +120,7 @@ class BrowseViewModel(
                                         .toSet(),
                                 explicit = explicit,
                             )
-                        if (next != current) applyFilters(next)
+                        if (next != current) applyFilters(next, persist = false)
                     }
             }
             return
@@ -159,7 +160,7 @@ class BrowseViewModel(
         if (state.filters.normalized() != applied || state.error != null) reload()
     }
 
-    fun applyFilters(filters: BrowseFilters) {
+    fun applyFilters(filters: BrowseFilters, persist: Boolean = true) {
         queryJob?.cancel()
         val previous = _ui.value.filters
         val next =
@@ -171,7 +172,7 @@ class BrowseViewModel(
                 .withNormalizedSort()
         val unchanged = next.normalized() == applied && _ui.value.error == null
         _ui.update { it.copy(filters = next) }
-        syncSettings(previous, next, syncMode = !formgamepage)
+        if (persist) syncSettings(previous, next, syncMode = !formgamepage)
         if (!unchanged) reload()
     }
 

@@ -101,8 +101,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -282,10 +280,9 @@ private fun AppContent() {
         seed = seed,
         darkTheme = dark,
         amoled = settings.amoled,
-        glass = glassEnabled,
+        glass = glassEnabled && settings.glassApp,
         glassTint = settings.glassTint,
         animateColors = true,
-        appStyle = settings.appStyle,
         appFont = settings.appFont,
         customFontStamp = settings.customFontStamp,
         appearance = settings.appearance,
@@ -577,20 +574,15 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
         isAppRefreshing = true
         container.discover.refresh()
         scope.launch {
+            val _ = runCatching { container.accounts.refreshIfSignedIn(force = true) }
+        }
+        scope.launch {
+            val _ = runCatching { container.sync.run() }
+        }
+        scope.launch {
             try {
-                coroutineScope {
-                    val catalogUpdate = async {
-                        container.discover.state.first { !it.isRefreshing }
-                    }
-                    val profileUpdate = async { container.accounts.refreshIfSignedIn(force = true) }
-                    val libraryUpdate = async { container.sync.run() }
-                    profileUpdate.await()
-                    val _ = libraryUpdate.await()
-                    val _ = catalogUpdate.await()
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {} finally {
+                val _ = container.discover.state.first { !it.isRefreshing }
+            } finally {
                 isAppRefreshing = false
             }
         }

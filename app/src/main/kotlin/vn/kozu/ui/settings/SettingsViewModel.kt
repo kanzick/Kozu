@@ -24,7 +24,6 @@ import vn.kozu.data.mirror.MirrorTestResult
 import vn.kozu.di.AppContainer
 import vn.kozu.domain.model.AccentColor
 import vn.kozu.domain.model.AppSettings
-import vn.kozu.domain.model.AppStyle
 import vn.kozu.domain.model.AppearancePrefs
 import vn.kozu.domain.model.Beatmap
 import vn.kozu.domain.model.Mirror
@@ -177,9 +176,6 @@ class SettingsViewModel(
         container.settings.setThemeMode(mode)
     }
 
-    fun setAppStyle(style: AppStyle) = viewModelScope.launch {
-        container.settings.setAppStyle(style)
-    }
 
     fun setNavigationStyle(style: NavigationStyle) = viewModelScope.launch {
         container.settings.setNavigationStyle(style)

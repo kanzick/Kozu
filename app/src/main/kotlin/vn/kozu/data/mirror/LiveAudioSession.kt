@@ -1,5 +1,8 @@
 package vn.kozu.data.mirror
 
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -13,7 +16,8 @@ class LiveAudioSession(
     private val id: Long,
     private val isAudio: (String) -> Boolean,
 ) {
-    private val monitor = Object()
+    private val lock = ReentrantLock()
+    private val changed = lock.newCondition()
     private var file: File? = null
     private var written = 0L
     private var complete = false
@@ -29,10 +33,10 @@ class LiveAudioSession(
         private set
 
     val isUsable: Boolean
-        get() = synchronized(monitor) { !cancelled && failure == null }
+        get() = lock.withLock { !cancelled && failure == null }
 
     val isPublished: Boolean
-        get() = synchronized(monitor) { file != null }
+        get() = lock.withLock { file != null }
 
     fun cancel() {
         cancelled = true
@@ -40,9 +44,9 @@ class LiveAudioSession(
     }
 
     fun fail(error: IOException) {
-        synchronized(monitor) {
+        lock.withLock {
             if (!complete) failure = error
-            monitor.notifyAll()
+            changed.signalAll()
         }
     }
 
@@ -114,12 +118,12 @@ class LiveAudioSession(
 
     fun await(position: Long, timeoutMs: Long): Long {
         val deadline = System.currentTimeMillis() + timeoutMs
-        synchronized(monitor) {
+        lock.withLock {
             while (failure == null && !complete && (file == null || written <= position)) {
                 val remaining = deadline - System.currentTimeMillis()
                 if (remaining <= 0L) throw IOException("Timed out waiting for audio")
                 try {
-                    monitor.wait(remaining)
+                    val _ = changed.await(remaining, TimeUnit.MILLISECONDS)
                 } catch (_: InterruptedException) {
                     Thread.currentThread().interrupt()
                     throw InterruptedIOException()
@@ -131,36 +135,36 @@ class LiveAudioSession(
     }
 
     fun openForRead(): RandomAccessFile =
-        synchronized(monitor) {
+        lock.withLock {
             RandomAccessFile(file ?: throw IOException("Audio is not ready"), "r")
         }
 
     private fun publish(target: File, source: String, size: Long, total: Long) {
-        synchronized(monitor) {
+        lock.withLock {
             file = target
             sourceId = source
             written = size
             totalBytes = total
-            monitor.notifyAll()
+            changed.signalAll()
         }
     }
 
     private fun progress(size: Long) {
-        synchronized(monitor) {
+        lock.withLock {
             written = size
-            monitor.notifyAll()
+            changed.signalAll()
         }
     }
 
     private fun finish(target: File, name: String, size: Long): File {
         val extension = name.substringAfterLast('.', "mp3")
-        synchronized(monitor) {
+        lock.withLock {
             val final = File(directory, "$id-$sourceId.$extension")
             if (target.renameTo(final)) file = final
             written = size
             totalBytes = size
             complete = true
-            monitor.notifyAll()
+            changed.signalAll()
             return file ?: target
         }
     }

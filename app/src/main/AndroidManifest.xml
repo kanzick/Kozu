@@ -42,7 +42,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.App"
-            android:configChanges="orientation|screenSize|smallestScreenSize|locale|layoutDirection"
+                    android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|fontWeightAdjustment|uiMode|keyboard|keyboardHidden|navigation|locale|layoutDirection"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

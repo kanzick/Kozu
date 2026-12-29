@@ -354,7 +354,8 @@ fun HeaderMenu(
         )
         val menuShape = RoundedCornerShape(24.dp)
         val chromeBackdrop = LocalChromeBackdrop.current
-        val glassMenu = chromeBackdrop != null && LocalGlassStyle.current.popups
+        val glassStyle = LocalGlassStyle.current
+        val glassMenu = chromeBackdrop != null && glassStyle.popups && glassStyle.app
         CompositionLocalProvider(
             LocalGlassBackdrop provides chromeBackdrop.takeIf { glassMenu },
             LocalGlassRich provides glassMenu,

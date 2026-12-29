@@ -402,13 +402,6 @@ enum class Setting(
         R.string.choose_the_app_icon,
         "launcher logo",
     ),
-    APP_STYLE(
-        SettingsPage.APPEARANCE,
-        Icons.Rounded.AutoAwesome,
-        R.string.app_style,
-        R.string.app_looks_and_feels,
-        "expressive classic material",
-    ),
     THEME_PRESET(
         SettingsPage.APPEARANCE,
         Icons.Rounded.Palette,
