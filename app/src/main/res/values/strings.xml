@@ -854,7 +854,7 @@
     <string name="app_font_google">Google Sans Flex (Rounded)</string>
     <string name="app_font_google_sans">Google Sans</string>
     <string name="app_font_custom">Custom font</string>
-    <string name="app_font_comfortaa">Comfortaa</string>
+    <string name="app_font_default">Default</string>
     <string name="app_font_system">System default</string>
     <string name="library_navigation_mode">Compact swipe tabs</string>
     <string name="library_navigation_mode_tab">Visible tab row</string>
@@ -1666,5 +1666,4 @@
     <string name="crash_copy">Copy report</string>
     <string name="storage_game_maps">Mania maps</string>
     <string name="drive_use_picker">Save with file picker</string>
-    <string name="setup_glass_desc">Try it now!</string>
 </resources>

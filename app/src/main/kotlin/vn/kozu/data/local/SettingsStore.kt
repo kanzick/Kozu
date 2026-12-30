@@ -27,7 +27,6 @@ import vn.kozu.domain.model.DefaultGlassTint
 import vn.kozu.domain.model.ImportSource
 import vn.kozu.domain.model.LibraryDensity
 import vn.kozu.domain.model.LibraryNavigationMode
-import vn.kozu.domain.model.LiquidGlassSupported
 import vn.kozu.domain.model.Mirror
 import vn.kozu.domain.model.ModeFilter
 import vn.kozu.domain.model.MotionBlurLevel
@@ -95,7 +94,7 @@ class SettingsStore(context: Context) {
         get() = StartTab.fromKey(prefsCache.getString("start_tab", StartTab.HOME.key))
 
     val cachedAppFont: AppFont
-        get() = AppFont.fromKey(prefsCache.getString("app_font", AppFont.GOOGLE_SANS.key))
+        get() = AppFont.fromKey(prefsCache.getString("app_font", AppFont.COMFORTAA.key))
 
     val cachedAppearance: AppearancePrefs
         get() = AppearancePrefs.fromJson(prefsCache.getString("appearance_json", null))
@@ -108,7 +107,7 @@ class SettingsStore(context: Context) {
         get() = prefsCache.getBoolean("performance_mode", false)
 
     val cachedLiquidGlass: Boolean
-        get() = prefsCache.getBoolean("liquid_glass", LiquidGlassSupported)
+        get() = prefsCache.getBoolean("liquid_glass", false)
 
     private object Keys {
         val theme = stringPreferencesKey("theme_mode")
@@ -349,7 +348,7 @@ class SettingsStore(context: Context) {
                         playbackIcon = PlaybackIcon.fromKey(prefs[Keys.playbackIcon]),
                         paletteStyle = PaletteStyle.fromKey(prefs[Keys.paletteStyle]),
                         performanceMode = prefs[Keys.performanceMode] ?: false,
-                        liquidGlass = prefs[Keys.liquidGlass] ?: LiquidGlassSupported,
+                        liquidGlass = prefs[Keys.liquidGlass] ?: false,
                         glassBlur = (prefs[Keys.glassBlur] ?: 24).coerceIn(0, 24),
                         glassLens = (prefs[Keys.glassLens] ?: 70).coerceIn(0, 100),
                         glassTint = (prefs[Keys.glassTint] ?: DefaultGlassTint).coerceIn(0, 60),

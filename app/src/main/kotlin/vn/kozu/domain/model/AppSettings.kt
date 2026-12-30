@@ -190,9 +190,9 @@ enum class StatusFilter(val key: String, @param:StringRes private val labelRes: 
 }
 
 enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) {
+    COMFORTAA("comfortaa", R.string.app_font_default),
     GOOGLE_SANS("google_sans", R.string.app_font_google_sans),
     GOOGLE_SANS_FLEX("google_sans_flex", R.string.app_font_google),
-    COMFORTAA("comfortaa", R.string.app_font_comfortaa),
     SYSTEM("system", R.string.app_font_system),
     CUSTOM("custom", R.string.app_font_custom);
 
@@ -200,7 +200,7 @@ enum class AppFont(val key: String, @param:StringRes private val labelRes: Int) 
         get() = AppStrings.get(labelRes)
 
     companion object {
-        fun fromKey(key: String?): AppFont = entries.firstOrNull { it.key == key } ?: GOOGLE_SANS
+        fun fromKey(key: String?): AppFont = entries.firstOrNull { it.key == key } ?: COMFORTAA
     }
 }
 
@@ -452,7 +452,7 @@ data class AppSettings(
     val modeFilter: ModeFilter = ModeFilter.ANY,
     val statusFilters: Set<StatusFilter> = StatusFilter.DEFAULT_SELECTION,
     val lastSyncAt: Long = 0L,
-    val appFont: AppFont = AppFont.GOOGLE_SANS,
+    val appFont: AppFont = AppFont.COMFORTAA,
     val customFontName: String = "",
     val customFontStamp: Long = 0L,
     val appearance: AppearancePrefs = AppearancePrefs(),
@@ -462,7 +462,7 @@ data class AppSettings(
     val playbackIcon: PlaybackIcon = PlaybackIcon.ARROW,
     val paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
     val performanceMode: Boolean = false,
-    val liquidGlass: Boolean = LiquidGlassSupported,
+    val liquidGlass: Boolean = false,
     val glassBlur: Int = 24,
     val glassLens: Int = 70,
     val glassTint: Int = DefaultGlassTint,

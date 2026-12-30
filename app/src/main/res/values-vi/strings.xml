@@ -846,7 +846,7 @@
     <string name="app_font_google">Google Sans Flex (Bo tròn)</string>
     <string name="app_font_google_sans">Google Sans</string>
     <string name="app_font_custom">Phông chữ tùy chỉnh</string>
-    <string name="app_font_comfortaa">Comfortaa</string>
+    <string name="app_font_default">Mặc định</string>
     <string name="app_font_system">Mặc định hệ thống</string>
     <string name="library_navigation_mode">Tab vuốt gọn</string>
     <string name="library_navigation_mode_tab">Hàng tab hiển thị</string>
@@ -1656,5 +1656,4 @@
     <string name="crash_copy">Chép báo cáo</string>
     <string name="storage_game_maps">Map Mania</string>
     <string name="drive_use_picker">Lưu bằng trình chọn file</string>
-    <string name="setup_glass_desc">Thử ngay!</string>
 </resources>

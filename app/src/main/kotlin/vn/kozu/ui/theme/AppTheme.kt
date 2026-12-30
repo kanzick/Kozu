@@ -32,7 +32,7 @@ fun AppTheme(
     seed: Color,
     darkTheme: Boolean,
     amoled: Boolean,
-    appFont: AppFont = AppFont.GOOGLE_SANS,
+    appFont: AppFont = AppFont.COMFORTAA,
     customFontStamp: Long = 0L,
     appearance: AppearancePrefs = AppearancePrefs(),
     paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
