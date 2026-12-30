@@ -356,8 +356,9 @@ fun HeaderMenu(
         val chromeBackdrop = LocalChromeBackdrop.current
         val glassStyle = LocalGlassStyle.current
         val glassMenu = chromeBackdrop != null && glassStyle.popups && glassStyle.app
+        val menuBackdrop = remember(expanded) { chromeBackdrop }
         CompositionLocalProvider(
-            LocalGlassBackdrop provides chromeBackdrop.takeIf { glassMenu },
+            LocalGlassBackdrop provides menuBackdrop.takeIf { glassMenu },
             LocalGlassRich provides glassMenu,
         ) {
             DropdownMenu(
@@ -380,6 +381,7 @@ fun HeaderMenu(
                         val profile = LocalHeaderProfile.current
                         val openAccount = LocalOpenAccount.current ?: onOpenSettings
                         DropdownMenuItem(
+                            modifier = MenuItemShape,
                             text = {
                                 Text(
                                     text = profile?.username ?: stringResource(R.string.account),
@@ -425,6 +427,9 @@ fun HeaderMenu(
     }
 }
 
+private val MenuItemShape =
+    Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(18.dp))
+
 @Composable
 private fun HeaderMenuItem(
     label: String,
@@ -433,6 +438,7 @@ private fun HeaderMenuItem(
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
+        modifier = MenuItemShape,
         text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
         leadingIcon = { Icon(icon, contentDescription = null) },
         trailingIcon =
