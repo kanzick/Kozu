@@ -80,7 +80,9 @@ private fun resolveFont(font: AppFont, customFile: File?): ResolvedFont =
         }
 
         AppFont.COMFORTAA -> {
-            ResolvedFont(FontFamily(Font(R.font.comfortaa, FontWeight.Normal)), 300, 700, 0)
+            variableFont(R.font.comfortaa, 300, 700, 0) { weight ->
+                FontVariation.Settings(FontVariation.weight(weight))
+            }
         }
 
         AppFont.SYSTEM -> {
