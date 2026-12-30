@@ -18,15 +18,15 @@
 
 ## Download
 
-[Get it from Github Release ⬇️](https://github.com/kanzick/Kozu/releases)
+[Github Release⬇️](https://github.com/kanzick/Kozu/releases)
 
 |APK|Devices (Android 9+)|
 |---|---|
-|`kozu-arm64-v8a.apk`|**Recommended:** Modern ARM64 phones today|
-|`kozu-armeabi-v7a.apk`|Older/budget 32-bit ARM phones|
-|`kozu-universal.apk`|Includes all supported architectures|
-|`kozu-x86.apk`|32-bit x86 emulators|
-|`kozu-x86_64.apk`|64-bit x86 emulators/chromebooks|
+|`kozu-arm64-v8a`|**Recommended:** Modern ARM64 phones today|
+|`kozu-armeabi-v7a`|Older/budget 32-bit ARM phones|
+|`kozu-universal`|Includes all supported architectures|
+|`kozu-x86`|32-bit x86 emulators|
+|`kozu-x86_64`|64-bit x86 emulators/chromebooks|
 
 ## Build from source
 
@@ -43,12 +43,12 @@ cd Kozu
 
 ## Contributing
 
-[ Contributions and pull requests are welcome 🎉](https://github.com/kanzick/Kozu/issues) <br>
-Please read [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
+[Contributions and pull requests are welcome!](https://github.com/kanzick/Kozu/issues) <br>
+[Please read Code of Conduct before participating.](CODE_OF_CONDUCT.md)
 
 ## Credits & Legal
 
-**THIS IS A FAN PROJECT ONLY** - It's not affiliated with, endorsed by or sponsored by osu! (ppy).
+**THIS IS A FAN PROJECT ONLY. It's not affiliated with, endorsed by or sponsored by osu!**
 
 ## License
 
