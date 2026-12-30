@@ -1117,6 +1117,8 @@ private fun AppShell(container: AppContainer, settings: AppSettings) {
                                 position = playback.position,
                                 duration = playback.duration,
                                 isFavorite = beatmap.id in favoriteIds,
+                                favoriteIds = favoriteIds,
+                                onFavoriteTrack = { actions.toggleFavorite(it) },
                                 onClose = { playerOpen = false },
                                 onPlayPause = playback::togglePlayPause,
                                 onPrevious = playback::previous,

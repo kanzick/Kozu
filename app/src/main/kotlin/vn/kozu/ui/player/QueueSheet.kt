@@ -103,6 +103,8 @@ fun QueueSheet(
     repeat: RepeatState = RepeatState.OFF,
     autoplay: Boolean = false,
     isFavorite: Boolean = false,
+    favoriteIds: Set<Long> = emptySet(),
+    onFavoriteTrack: (Beatmap) -> Unit = {},
     onShuffle: () -> Unit = {},
     onRepeat: () -> Unit = {},
     onToggleAutoplay: () -> Unit = {},
@@ -343,7 +345,9 @@ fun QueueSheet(
                                     beatmap = entry.beatmap,
                                     isCurrent = isCurrent,
                                     isPlaying = isPlaying,
-                                    isFavorite = isFavorite,
+                                    isFavorite =
+                                        if (isCurrent) isFavorite
+                                        else entry.beatmap.id in favoriteIds,
                                     isPast = !shuffle && index < currentIndex,
                                     isDragging = isDragging,
                                     isSelected = entry.uid in selected,
@@ -366,7 +370,9 @@ fun QueueSheet(
                                             if (entry.uid in selected) selected - entry.uid
                                             else selected + entry.uid
                                     },
-                                    onFavorite = onFavorite,
+                                    onFavorite =
+                                        if (isCurrent) onFavorite
+                                        else ({ onFavoriteTrack(entry.beatmap) }),
                                     onRemove = { removeEntryAt(index) },
                                     handle =
                                         Modifier.draggableHandle(
@@ -691,17 +697,15 @@ private fun QueueRow(
                 if (selecting) {
                     Checkbox(checked = isSelected, onCheckedChange = { onLongClick() })
                 } else {
-                    if (isCurrent) {
-                        IconButton(onClick = onFavorite) {
-                            Icon(
-                                at(
-                                    if (isFavorite) R.drawable.at_favorite
-                                    else R.drawable.at_favorite_border,
-                                ),
-                                contentDescription = AppStrings.get(R.string.favorite),
-                                tint = if (isFavorite) colors.error else secondary,
-                            )
-                        }
+                    IconButton(onClick = onFavorite) {
+                        Icon(
+                            at(
+                                if (isFavorite) R.drawable.at_favorite
+                                else R.drawable.at_favorite_border,
+                            ),
+                            contentDescription = AppStrings.get(R.string.favorite),
+                            tint = if (isFavorite) colors.error else secondary,
+                        )
                     }
                     QueueRowMenu(canRemove = !isCurrent, onRemove = onRemove)
                 }
