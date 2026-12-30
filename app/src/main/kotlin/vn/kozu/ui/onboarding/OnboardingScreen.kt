@@ -1,5 +1,28 @@
 package vn.kozu.ui.onboarding
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ripple
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
 import vn.kozu.ui.backdrop.backdrops.LayerBackdrop
 import vn.kozu.ui.backdrop.backdrops.layerBackdrop
 import vn.kozu.ui.backdrop.backdrops.rememberLayerBackdrop
@@ -42,7 +65,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,7 +75,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -71,7 +92,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -97,7 +117,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -212,30 +231,21 @@ private fun OnboardingContent(container: AppContainer, onFinish: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SetupProgress(step: Int) {
     val progress by
         animateFloatAsState(
             targetValue = (step / LAST_STEP.toFloat()).coerceIn(0f, 1f),
-            animationSpec = tween(420, easing = FastOutSlowInEasing),
+            animationSpec = tween(620, easing = FastOutSlowInEasing),
             label = "kozuOnboardingProgress",
         )
-    Box(
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Box(
-            modifier =
-                Modifier.fillMaxHeight()
-                    .fillMaxWidth(progress)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-        )
-    }
+    LinearWavyProgressIndicator(
+        progress = { progress },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(14.dp),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    )
     Spacer(Modifier.height(8.dp))
 }
 
@@ -410,6 +420,10 @@ private fun WelcomeStep(
                     }
                 }
 
+                if (LiquidGlassSupported) {
+                    Spacer(Modifier.height(10.dp))
+                    GlassToggle(container = container, backdrop = glassBackdrop)
+                }
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     InfoChip(
@@ -422,10 +436,6 @@ private fun WelcomeStep(
                         color = colors.primaryContainer,
                         contentColor = colors.onPrimaryContainer,
                     )
-                }
-                if (LiquidGlassSupported) {
-                    Spacer(Modifier.height(16.dp))
-                    GlassTrialCard(container = container, backdrop = glassBackdrop)
                 }
                 Spacer(Modifier.height(24.dp))
                 SetupActionButton(
@@ -507,7 +517,22 @@ private fun WelcomeStep(
 }
 
 @Composable
-private fun GlassTrialCard(container: AppContainer, backdrop: LayerBackdrop) {
+private fun Modifier.pressScale(source: MutableInteractionSource): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val scale by
+        animateFloatAsState(
+            targetValue = if (pressed) 0.95f else 1f,
+            animationSpec = spring(dampingRatio = 0.5f, stiffness = 500f),
+            label = "setupPress",
+        )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+@Composable
+private fun GlassToggle(container: AppContainer, backdrop: LayerBackdrop) {
     val settings by
         container.settings.settings.collectAsStateWithLifecycle(
             initialValue = container.settings.cachedSettings,
@@ -515,41 +540,68 @@ private fun GlassTrialCard(container: AppContainer, backdrop: LayerBackdrop) {
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     val enabled = settings.liquidGlass
-    val shape = RoundedCornerShape(28.dp)
+    val source = remember { MutableInteractionSource() }
+    val pillColor by
+        animateColorAsState(
+            if (enabled) colors.primaryContainer else colors.secondaryContainer,
+            label = "glassToggle",
+        )
+    val content = if (enabled) colors.onPrimaryContainer else colors.onSecondaryContainer
+    val leading =
+        RoundedCornerShape(
+            topStart = 28.dp,
+            bottomStart = 28.dp,
+            topEnd = 6.dp,
+            bottomEnd = 6.dp,
+        )
+    val trailing =
+        RoundedCornerShape(
+            topStart = 6.dp,
+            bottomStart = 6.dp,
+            topEnd = 28.dp,
+            bottomEnd = 28.dp,
+        )
 
     CompositionLocalProvider(
         LocalGlassBackdrop provides backdrop.takeIf { enabled },
         LocalGlassRich provides true,
     ) {
+        @Composable
+        fun pill(shape: Shape): Modifier =
+            if (enabled) Modifier.clip(shape).liquidGlass(shape)
+            else Modifier.clip(shape).background(pillColor)
+
         Row(
             modifier =
-                Modifier.fillMaxWidth()
-                    .then(
-                        if (enabled) Modifier.liquidGlass(shape)
-                        else Modifier.background(colors.surfaceContainerHigh, shape),
-                    )
+                Modifier.pressScale(source)
                     .toggleable(
                         value = enabled,
+                        interactionSource = source,
+                        indication = null,
                         role = Role.Switch,
                         onValueChange = { scope.launch { container.settings.setLiquidGlass(it) } },
-                    )
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                    ),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(Modifier.weight(1f)) {
+            Box(
+                modifier = pill(leading).size(width = 66.dp, height = 56.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = content)
+            }
+            Row(
+                modifier = pill(trailing).height(56.dp).padding(start = 24.dp, end = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = stringResource(R.string.liquid_glass),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
+                    color = content,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                Text(
-                    text = stringResource(R.string.setup_glass_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
+                Spacer(Modifier.width(14.dp))
+                Switch(checked = enabled, onCheckedChange = null)
             }
-            Spacer(Modifier.width(12.dp))
-            Switch(checked = enabled, onCheckedChange = null)
         }
     }
 }
@@ -596,37 +648,25 @@ private fun PermissionsStep(container: AppContainer, onNext: () -> Unit) {
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val sizeScale = minOf(maxHeight.value / 620f, maxWidth.value / 360f).coerceIn(0.62f, 1f)
-        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.72f, 1f)
-        val rowHeight = (78.dp * sizeScale).coerceAtLeast(62.dp)
+        val rowHeight = if (maxHeight < 620.dp) 62.dp else 72.dp
 
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        ) {
-            Spacer(Modifier.height(12.dp * sizeScale))
-            Text(
-                text = stringResource(R.string.setup_permissions_title),
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 32.sp * textScale,
-                lineHeight = 36.sp * textScale,
-                fontWeight = FontWeight.Light,
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+            Spacer(Modifier.height(8.dp))
+            SetupHero(
+                icon = Icons.Rounded.VerifiedUser,
+                title = stringResource(R.string.setup_permissions_title),
+                highlight = stringResource(R.string.setup_permissions_highlight),
             )
-            Text(
-                text = stringResource(R.string.setup_permissions_highlight),
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 42.sp * textScale,
-                lineHeight = 46.sp * textScale,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(Modifier.height(14.dp * sizeScale))
+            Spacer(Modifier.height(14.dp))
 
             SetupCard {
-                PermissionRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.notifications),
+                SetupRow(
+                    index = 0,
+                    count = 4,
                     icon = Icons.Rounded.Notifications,
-                    checked = notificationsEnabled,
-                    compactScale = sizeScale,
+                    title = stringResource(R.string.notifications),
+                    highlighted = notificationsEnabled,
+                    minHeight = rowHeight,
                     onClick = {
                         if (
                             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -637,14 +677,16 @@ private fun PermissionsStep(container: AppContainer, onNext: () -> Unit) {
                             context.openAppNotificationSettings()
                         }
                     },
-                )
-                RowDivider()
-                PermissionRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.setup_permission_audio_title),
+                ) {
+                    Switch(checked = notificationsEnabled, onCheckedChange = null)
+                }
+                SetupRow(
+                    index = 1,
+                    count = 4,
                     icon = Icons.Rounded.LibraryMusic,
-                    checked = audioGranted,
-                    compactScale = sizeScale,
+                    title = stringResource(R.string.setup_permission_audio_title),
+                    highlighted = audioGranted,
+                    minHeight = rowHeight,
                     onClick = {
                         if (!audioGranted) {
                             audioLauncher.launch(LocalMusicLibrary.audioPermission())
@@ -652,102 +694,177 @@ private fun PermissionsStep(container: AppContainer, onNext: () -> Unit) {
                             context.openAppDetailsSettings()
                         }
                     },
-                )
-                RowDivider()
-                PermissionRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.setup_permission_install_title),
+                ) {
+                    Switch(checked = audioGranted, onCheckedChange = null)
+                }
+                SetupRow(
+                    index = 2,
+                    count = 4,
                     icon = Icons.Rounded.PhoneAndroid,
-                    checked = installAllowed,
-                    compactScale = sizeScale,
+                    title = stringResource(R.string.setup_permission_install_title),
+                    highlighted = installAllowed,
+                    minHeight = rowHeight,
                     onClick = { context.openInstallPermissionSettings() },
-                )
-                RowDivider()
-                PermissionRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.check_for_updates),
+                ) {
+                    Switch(checked = installAllowed, onCheckedChange = null)
+                }
+                SetupRow(
+                    index = 3,
+                    count = 4,
                     icon = Icons.Rounded.SystemUpdate,
-                    checked = settings.autoUpdateCheck,
-                    compactScale = sizeScale,
+                    title = stringResource(R.string.check_for_updates),
+                    highlighted = settings.autoUpdateCheck,
+                    minHeight = rowHeight,
                     onClick = {
                         scope.launch {
                             container.settings.setAutoUpdateCheck(!settings.autoUpdateCheck)
                         }
                     },
-                )
+                ) {
+                    Switch(checked = settings.autoUpdateCheck, onCheckedChange = null)
+                }
             }
 
-            Spacer(Modifier.height(14.dp * sizeScale))
+            Spacer(Modifier.height(14.dp))
             SetupActionButton(text = stringResource(R.string.setup_btn_continue), onClick = onNext)
-            Spacer(Modifier.height(12.dp * sizeScale))
+            Spacer(Modifier.height(12.dp))
         }
-    }
-}
-
-@Composable
-private fun PermissionRow(
-    modifier: Modifier = Modifier,
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    checked: Boolean,
-    compactScale: Float,
-    onClick: () -> Unit,
-) {
-    val textScale = (compactScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = (9.dp * compactScale).coerceAtLeast(5.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
-        )
-        Spacer(Modifier.width((12.dp * textScale).coerceAtLeast(9.dp)))
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 16.sp * textScale,
-            lineHeight = 20.sp * textScale,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width((8.dp * compactScale).coerceAtLeast(6.dp)))
-        Switch(checked = checked, onCheckedChange = { _ -> onClick() })
     }
 }
 
 @Composable
 private fun ColumnScope.SetupCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier.weight(1f).fillMaxWidth(),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth(), content = content)
-        }
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        content = content,
+    )
+}
+
+@Composable
+private fun SetupHero(icon: ImageVector, title: String, highlight: String?) {
+    val colors = MaterialTheme.colorScheme
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        appear.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 220f))
+    }
+    Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.matchParentSize()
+                .graphicsLayer {
+                    scaleX = appear.value
+                    scaleY = appear.value
+                    rotationZ = (1f - appear.value) * -120f
+                }
+                .clip(CookieShape)
+                .background(colors.primaryContainer),
+        )
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.onPrimaryContainer,
+            modifier =
+                Modifier.size(38.dp).graphicsLayer {
+                    scaleX = appear.value
+                    scaleY = appear.value
+                },
+        )
+    }
+    Spacer(Modifier.height(14.dp))
+    Text(
+        text = title,
+        color = colors.onSurface,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    if (highlight != null) {
+        Text(
+            text = highlight,
+            color = colors.primary,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
 @Composable
-private fun RowDivider() {
-    Box(
-        Modifier.fillMaxWidth()
-            .height(1.dp)
-            .padding(horizontal = 1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)),
-    )
+private fun SetupRow(
+    index: Int,
+    count: Int,
+    icon: ImageVector,
+    title: String,
+    highlighted: Boolean,
+    minHeight: Dp,
+    onClick: () -> Unit,
+    trailing: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(90L + index * 70L)
+        enter.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 300f))
+    }
+    val background by
+        animateColorAsState(
+            if (highlighted) colors.secondaryContainer else colors.surfaceContainerHigh,
+            label = "setupRow",
+        )
+    val badge by
+        animateColorAsState(
+            if (highlighted) colors.primary else colors.surfaceContainerHighest,
+            label = "setupBadge",
+        )
+    val tint by
+        animateColorAsState(
+            if (highlighted) colors.onPrimary else colors.onSurfaceVariant,
+            label = "setupTint",
+        )
+    val top = if (index == 0) 28.dp else 8.dp
+    val bottom = if (index == count - 1) 28.dp else 8.dp
+    val shape = RoundedCornerShape(top, top, bottom, bottom)
+
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = minHeight)
+                .graphicsLayer {
+                    alpha = enter.value.coerceIn(0f, 1f)
+                    translationY = (1f - enter.value) * 48.dp.toPx()
+                }
+                .pressScale(source)
+                .clip(shape)
+                .background(background)
+                .clickable(
+                    interactionSource = source,
+                    indication = ripple(),
+                    onClick = onClick,
+                )
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(badge),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            color = colors.onSurface,
+            fontSize = 16.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(8.dp))
+        trailing()
+    }
 }
 
 private fun notificationsGranted(context: Context): Boolean =
@@ -788,139 +905,126 @@ private fun Context.openInstallPermissionSettings() {
 @Composable
 private fun CommunityStep(onFinish: () -> Unit) {
     val uriHandler = LocalUriHandler.current
+    val links =
+        listOf(
+            Triple(R.string.setup_community_github_title, Icons.Rounded.Code, GITHUB_URL),
+            Triple(R.string.setup_community_issues_title, Icons.Rounded.BugReport, ISSUES_URL),
+            Triple(
+                R.string.setup_community_releases_title,
+                Icons.Rounded.CloudDownload,
+                RELEASES_URL,
+            ),
+        )
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val sizeScale = minOf(maxHeight.value / 620f, maxWidth.value / 360f).coerceIn(0.62f, 1f)
-        val textScale = (sizeScale / LocalDensity.current.fontScale).coerceIn(0.72f, 1f)
-        val rowHeight = (78.dp * sizeScale).coerceAtLeast(62.dp)
+        val rowHeight = if (maxHeight < 620.dp) 62.dp else 76.dp
 
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-            Spacer(Modifier.height(14.dp * sizeScale))
-            Text(
-                text = stringResource(R.string.setup_all_set_title),
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 36.sp * textScale,
-                lineHeight = 40.sp * textScale,
-                fontWeight = FontWeight.Bold,
+            Spacer(Modifier.height(8.dp))
+            SetupHero(
+                icon = Icons.Rounded.Celebration,
+                title = stringResource(R.string.setup_all_set_title),
+                highlight = null,
             )
-            Spacer(Modifier.height(14.dp * sizeScale))
+            Spacer(Modifier.height(14.dp))
             SetupCard {
-                CommunityLinkRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.setup_community_github_title),
-                    icon = Icons.Rounded.Code,
-                    compactScale = sizeScale,
-                    onClick = {
-                        runCatching { uriHandler.openUri(GITHUB_URL) }
-                            .fold(onSuccess = {}, onFailure = {})
-                    },
-                )
-                RowDivider()
-                CommunityLinkRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.setup_community_issues_title),
-                    icon = Icons.Rounded.BugReport,
-                    compactScale = sizeScale,
-                    onClick = {
-                        runCatching { uriHandler.openUri(ISSUES_URL) }
-                            .fold(onSuccess = {}, onFailure = {})
-                    },
-                )
-                RowDivider()
-                CommunityLinkRow(
-                    modifier = Modifier.heightIn(min = rowHeight),
-                    title = stringResource(R.string.setup_community_releases_title),
-                    icon = Icons.Rounded.CloudDownload,
-                    compactScale = sizeScale,
-                    onClick = {
-                        runCatching { uriHandler.openUri(RELEASES_URL) }
-                            .fold(onSuccess = {}, onFailure = {})
-                    },
-                )
+                links.forEachIndexed { index, (title, icon, url) ->
+                    SetupRow(
+                        index = index,
+                        count = links.size,
+                        icon = icon,
+                        title = stringResource(title),
+                        highlighted = false,
+                        minHeight = rowHeight,
+                        onClick = {
+                            val _ = runCatching { uriHandler.openUri(url) }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = stringResource(R.string.setup_open_link),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
-            Spacer(Modifier.height(14.dp * sizeScale))
+            Spacer(Modifier.height(14.dp))
             SetupActionButton(
                 text = stringResource(R.string.setup_btn_start),
                 onClick = onFinish,
             )
-            Spacer(Modifier.height(12.dp * sizeScale))
+            Spacer(Modifier.height(12.dp))
         }
-    }
-}
-
-@Composable
-private fun CommunityLinkRow(
-    modifier: Modifier = Modifier,
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    compactScale: Float,
-    onClick: () -> Unit,
-) {
-    val textScale = (compactScale / LocalDensity.current.fontScale).coerceIn(0.68f, 1f)
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = (10.dp * compactScale).coerceAtLeast(6.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
-        )
-        Spacer(Modifier.width((12.dp * compactScale).coerceAtLeast(9.dp)))
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 16.sp * textScale,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width((8.dp * compactScale).coerceAtLeast(6.dp)))
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-            contentDescription = stringResource(R.string.setup_open_link),
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size((24.dp * textScale).coerceAtLeast(20.dp)),
-        )
     }
 }
 
 @Composable
 private fun SetupActionButton(text: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(84.dp),
-        shape = CircleShape,
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-            ),
-        contentPadding =
-            androidx.compose.foundation.layout.PaddingValues(start = 28.dp, end = 14.dp),
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val corner by
+        animateDpAsState(
+            targetValue = if (pressed) 24.dp else 42.dp,
+            animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
+            label = "setupCorner",
+        )
+    val nudge by
+        animateDpAsState(
+            targetValue = if (pressed) 5.dp else 0.dp,
+            animationSpec = spring(dampingRatio = 0.4f, stiffness = 500f),
+            label = "setupNudge",
+        )
+    val spin by
+        rememberInfiniteTransition(label = "setupCookie")
+            .animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(tween(12_000, easing = LinearEasing)),
+                label = "setupCookieSpin",
+            )
+    val shape = RoundedCornerShape(corner)
+
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(84.dp)
+                .pressScale(source)
+                .clip(shape)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.65f)),
+                    ),
+                )
+                .border(1.dp, colors.onPrimary.copy(alpha = 0.18f), shape)
+                .clickable(
+                    interactionSource = source,
+                    indication = ripple(color = colors.onPrimary),
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .padding(start = 30.dp, end = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
             modifier = Modifier.weight(1f),
+            color = colors.onPrimary,
             fontSize = 21.sp,
             lineHeight = 26.sp,
             fontWeight = FontWeight.Bold,
         )
-        Box(
-            modifier = Modifier.size(58.dp).clip(CookieShape).background(colors.onPrimaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer { rotationZ = spin }
+                    .clip(CookieShape)
+                    .background(colors.onPrimary),
+            )
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = null,
-                tint = colors.primaryContainer,
-                modifier = Modifier.size(28.dp),
+                tint = colors.primary,
+                modifier = Modifier.offset(x = nudge).size(28.dp),
             )
         }
     }
