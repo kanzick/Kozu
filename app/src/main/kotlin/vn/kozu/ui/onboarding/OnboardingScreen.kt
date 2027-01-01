@@ -1,25 +1,24 @@
 package vn.kozu.ui.onboarding
 
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.PaddingValues
+import kotlin.random.Random
+import vn.kozu.ui.theme.Cookies
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ripple
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Celebration
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
@@ -75,7 +74,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -590,7 +588,7 @@ private fun GlassToggle(container: AppContainer, backdrop: LayerBackdrop) {
                 Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = content)
             }
             Row(
-                modifier = pill(trailing).height(56.dp).padding(start = 24.dp, end = 14.dp),
+                modifier = pill(trailing).height(56.dp).padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -599,8 +597,6 @@ private fun GlassToggle(container: AppContainer, backdrop: LayerBackdrop) {
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(Modifier.width(14.dp))
-                Switch(checked = enabled, onCheckedChange = null)
             }
         }
     }
@@ -756,7 +752,7 @@ private fun SetupHero(icon: ImageVector, title: String, highlight: String?) {
                     scaleY = appear.value
                     rotationZ = (1f - appear.value) * -120f
                 }
-                .clip(CookieShape)
+                .clip(Cookies.Soft9)
                 .background(colors.primaryContainer),
         )
         Icon(
@@ -962,103 +958,80 @@ private fun SetupActionButton(text: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    var badge by remember { mutableIntStateOf(0) }
+    var turns by remember { mutableIntStateOf(0) }
+    var pressedCorner by remember { mutableStateOf(24.dp) }
+    LaunchedEffect(pressed) {
+        if (pressed) {
+            badge = (badge + 1 + Random.nextInt(BadgeShapes.size - 1)) % BadgeShapes.size
+            turns += if (Random.nextBoolean()) 1 else -1
+            pressedCorner = Random.nextInt(14, 34).dp
+        }
+    }
     val corner by
         animateDpAsState(
-            targetValue = if (pressed) 24.dp else 42.dp,
-            animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
+            targetValue = if (pressed) pressedCorner else 42.dp,
+            animationSpec = spring(dampingRatio = 0.5f, stiffness = 400f),
             label = "setupCorner",
         )
-    val nudge by
-        animateDpAsState(
-            targetValue = if (pressed) 5.dp else 0.dp,
-            animationSpec = spring(dampingRatio = 0.4f, stiffness = 500f),
-            label = "setupNudge",
+    val rotation by
+        animateFloatAsState(
+            targetValue = turns * 120f,
+            animationSpec = spring(dampingRatio = 0.55f, stiffness = 200f),
+            label = "setupBadgeSpin",
         )
-    val spin by
-        rememberInfiniteTransition(label = "setupCookie")
-            .animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec = infiniteRepeatable(tween(12_000, easing = LinearEasing)),
-                label = "setupCookieSpin",
-            )
-    val shape = RoundedCornerShape(corner)
 
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .height(84.dp)
-                .pressScale(source)
-                .clip(shape)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.65f)),
-                    ),
-                )
-                .border(1.dp, colors.onPrimary.copy(alpha = 0.18f), shape)
-                .clickable(
-                    interactionSource = source,
-                    indication = ripple(color = colors.onPrimary),
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(start = 30.dp, end = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(84.dp).pressScale(source),
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ),
+        contentPadding = PaddingValues(start = 28.dp, end = 14.dp),
+        interactionSource = source,
     ) {
         Text(
             text = text,
             modifier = Modifier.weight(1f),
-            color = colors.onPrimary,
             fontSize = 21.sp,
             lineHeight = 26.sp,
             fontWeight = FontWeight.Bold,
         )
         Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.matchParentSize()
-                    .graphicsLayer { rotationZ = spin }
-                    .clip(CookieShape)
-                    .background(colors.onPrimary),
-            )
+            AnimatedContent(
+                targetState = badge,
+                transitionSpec = {
+                    (scaleIn(spring(dampingRatio = 0.5f), initialScale = 0.4f) + fadeIn())
+                        .togetherWith(scaleOut(targetScale = 0.4f) + fadeOut())
+                },
+                label = "setupBadge",
+            ) { index ->
+                Box(
+                    Modifier.size(58.dp)
+                        .graphicsLayer { rotationZ = rotation }
+                        .clip(BadgeShapes[index])
+                        .background(colors.onPrimaryContainer),
+                )
+            }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.offset(x = nudge).size(28.dp),
+                tint = colors.primaryContainer,
+                modifier = Modifier.size(28.dp),
             )
         }
     }
 }
 
-private val CookieShape: Shape = GenericShape { size, _ ->
-    val count = 18
-    val centerX = size.width / 2f
-    val centerY = size.height / 2f
-    val outerRadius = minOf(size.width, size.height) / 2f
-    val innerRadius = outerRadius * 0.84f
-    val vertices =
-        (0 until count).map { index ->
-            val angle = -Math.PI.toFloat() / 2f + index * Math.PI.toFloat() / 9f
-            val radius = if (index % 2 == 0) outerRadius else innerRadius
-            androidx.compose.ui.geometry.Offset(
-                x = centerX + kotlin.math.cos(angle) * radius,
-                y = centerY + kotlin.math.sin(angle) * radius,
-            )
-        }
-    val smooth = 0.22f
-    fun toward(from: androidx.compose.ui.geometry.Offset, to: androidx.compose.ui.geometry.Offset) =
-        androidx.compose.ui.geometry.Offset(
-            from.x + (to.x - from.x) * smooth,
-            from.y + (to.y - from.y) * smooth,
-        )
-    val firstEntry = toward(vertices[0], vertices[count - 1])
-    moveTo(firstEntry.x, firstEntry.y)
-    vertices.forEachIndexed { index, vertex ->
-        val next = vertices[(index + 1) % count]
-        val exit = toward(vertex, next)
-        val nextEntry = toward(next, vertex)
-        quadraticTo(vertex.x, vertex.y, exit.x, exit.y)
-        lineTo(nextEntry.x, nextEntry.y)
-    }
-    close()
-}
+private val BadgeShapes: List<Shape> =
+    listOf(
+        Cookies.Soft9,
+        Cookies.Flower8,
+        Cookies.Clover4,
+        Cookies.Bold6,
+        CircleShape,
+        RoundedCornerShape(percent = 30),
+    )

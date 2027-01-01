@@ -172,10 +172,7 @@ fun AppearancePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 Setting.ARTWORK_SHAPE,
                 appearance.artworkShape,
                 ArtworkShape.entries.toList(),
-                {
-                    if (it == ArtworkShape.DEFAULT) stringResource(R.string.default_per_screen)
-                    else it.label
-                },
+                { it.label },
                 leading = { value -> ShapeSwatch(value) },
             ) { value ->
                 viewModel.updateAppearance { copy(artworkShape = value) }

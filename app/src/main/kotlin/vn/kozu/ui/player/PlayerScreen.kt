@@ -190,7 +190,6 @@ fun PlayerScreen(
                     animated = !performanceMode,
                     compact = maxHeight < 720.dp,
                     artShape = playerArtShape,
-                    useOriginalArtwork = effectiveShape == ArtworkShape.SQUARE,
                     coverScale = coverScale,
                     artworkSwipe = settings.artworkSwipe,
                     showToggleRow = settings.appearance.showToggleRow,

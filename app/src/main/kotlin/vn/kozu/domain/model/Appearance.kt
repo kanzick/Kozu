@@ -48,12 +48,10 @@ enum class ArtworkShape(
     @param:StringRes private val labelRes: Int,
 ) : KeyedOption {
     DEFAULT("default", R.string.artwork_shape_default),
-    SOFT("soft", R.string.artwork_shape_soft),
     CIRCLE("circle", R.string.artwork_shape_circle),
     COOKIE("cookie", R.string.artwork_shape_cookie),
     FLOWER("flower", R.string.artwork_shape_flower),
-    CLOVER("clover", R.string.artwork_shape_clover),
-    SQUARE("square", R.string.artwork_shape_square);
+    CLOVER("clover", R.string.artwork_shape_clover);
 
     override val label: String
         get() = AppStrings.get(labelRes)

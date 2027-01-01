@@ -6,7 +6,7 @@
     <string name="game_skin_error">Skin error: %1$s</string>
     <string name="accent_color">Accent color</string>
     <string name="account">Account</string>
-    <string name="account_sync_summary">Sign in and manage account sync</string>
+    <string name="account_sync_summary">Manage account</string>
     <string name="add">Add</string>
     <string name="add_maps">Add maps</string>
     <string name="add_mirror">Add mirror</string>
@@ -65,7 +65,6 @@
     <string name="blur_intensity">Blur intensity</string>
     <string name="blurred_player_background">Blurred player background</string>
     <string name="boost_volume">Boost overall perceived volume.</string>
-    <string name="browse_all">Browse all</string>
     <string name="by_artist">by - %1$s</string>
     <string name="cache_and_downloads">Cache and downloads</string>
     <string name="callback_url">Callback URL</string>
@@ -122,7 +121,6 @@
     <string name="date_added">Date added</string>
     <string name="deduplicate_queue_entries">Deduplicate queue entries</string>
     <string name="default_filters">Default filters</string>
-    <string name="default_per_screen">Default (per screen)</string>
     <string name="default_status_filter">Default status filter</string>
     <string name="default_tab">Default tab</string>
     <string name="delete">Delete</string>
@@ -215,7 +213,7 @@
     <string name="like">Like</string>
     <string name="liked">Liked</string>
     <string name="listening_history">Listening history</string>
-    <string name="listening_stats_text">Listening Stats</string>
+    <string name="listening_stats_text">Listening stats</string>
     <string name="listening_stats_desc">Top songs, artists, etc.</string>
     <string name="loading_personal_scores">Loading personal scores…</string>
     <string name="loading_scores">Loading scores…</string>
@@ -391,7 +389,6 @@
     <string name="settings_frequency_bands">Frequency bands</string>
     <string name="settings_full_player">Full player</string>
     <string name="settings_language_title">Language</string>
-    <string name="settings_last_result">Last result</string>
     <string name="settings_links">Links</string>
     <string name="settings_memory">Memory</string>
     <string name="settings_playback_path">Playback path</string>
@@ -427,7 +424,6 @@
     <string name="slim_down_downloads_desc">Remove extra files from offline songs.</string>
     <string name="sleep_timer">Sleep timer</string>
     <string name="slider_style">Seek bar style</string>
-    <string name="some_imports_failed">Some archives could not be imported</string>
     <plurals name="song_count">
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>
@@ -524,7 +520,7 @@
     <string name="choose_default_beatmap">Statuses shown by default.</string>
     <string name="choose_screen_kozu">Choose the screen Kozu opens with.</string>
     <string name="connect_your_osu_account">osu! account</string>
-    <string name="connect_osu_profile">Connect your osu! profile to show your avatar, ranks and statistics here. Browsing, searching and listening remain available without signing in.</string>
+    <string name="connect_osu_profile">Connect your osu! profile here.</string>
     <string name="not_load_beatmap">Could not load beatmap details.</string>
     <string name="could_not_read_chart">Could not read chart: %1$s</string>
     <string name="create_playlist_add">Create a playlist, then add beatmaps from the track menu.</string>
@@ -570,7 +566,7 @@
     <string name="difficulty_mapper_label">[%1$s] · mapped by %2$s</string>
     <string name="display_who_mapped">Display who mapped each beatmap.</string>
     <string name="download_beatmaps_wi">Download beatmaps on Wi-Fi only.</string>
-    <string name="download_songs_menu">Download songs from the ⋮ menu to play them without internet and use them in game mode.</string>
+    <string name="download_songs_menu">Download something to show it here.</string>
     <string name="downloads_use_same">Downloads use the same public mirror sources for guests and signed-in users. An osu! account is not required.</string>
     <string name="enter_client_id">These are app credentials, not your osu! password.</string>
     <string name="every_preference_returns">Every preference returns to its default value. Your osu! API credentials, favourites, playlists and downloads are kept.</string>
@@ -702,9 +698,7 @@
     <string name="lazer_not_installed_hint">You can still save or share .osz files.</string>
     <string name="lazer_progress_scanning">Looking for .osz files…</string>
     <string name="lazer_progress_counts">%1$d of %2$d</string>
-    <string name="lazer_result_title">Last import</string>
     <string name="lazer_result_body">%1$d imported · %2$d replaced · %3$d skipped · %4$d failed</string>
-    <string name="lazer_clear_result">Clear</string>
     <string name="lazer_export_title">Export beatmaps</string>
     <string name="lazer_export_search">Search beatmaps</string>
     <string name="lazer_select_all">Select all</string>
@@ -800,8 +794,8 @@
     <string name="local_music">Local</string>
     <string name="local_remove_library">Remove from Local</string>
     <string name="local_empty_title">No songs on this device yet</string>
-    <string name="local_empty_message">Pull down to scan your device, or use the add button to bring in a folder or files.</string>
-    <string name="local_permission_message">Pull down to allow access to your audio files so Kozu can find the music on your phone, or add a folder with the add button.</string>
+    <string name="local_empty_message">Pull down to scan your device, or add manually.</string>
+    <string name="local_permission_message">Pull down to allow access files or add manually.</string>
     <string name="local_add_folder">Add folder</string>
     <string name="local_add_files">Add files</string>
     <string name="local_folders_count">Folders (%1$d)</string>
@@ -908,12 +902,10 @@
     <string name="ui_density_dense">Dense</string>
     <string name="ui_density_dense_desc">Fit as much content on screen as possible</string>
     <string name="artwork_shape_default">Default</string>
-    <string name="artwork_shape_soft">Soft rounded</string>
     <string name="artwork_shape_circle">Circle</string>
     <string name="artwork_shape_cookie">Cookie</string>
     <string name="artwork_shape_flower">Flower</string>
     <string name="artwork_shape_clover">Clover</string>
-    <string name="artwork_shape_square">Square</string>
     <string name="slider_style_expressive">Expressive</string>
     <string name="slider_style_wavy">Wavy</string>
     <string name="slider_style_classic">Classic</string>
@@ -1130,7 +1122,6 @@
     <string name="extra">Extra</string>
     <string name="general">General</string>
     <string name="osu_supporter_feature">osu!supporter feature</string>
-    <string name="follow_album_art">Follow album art shape</string>
     <string name="queue_tracks">Queue (%1$s tracks)</string>
     <string name="filters_some_active">Filters, some active</string>
     <string name="search_try_stars">When you see it</string>
@@ -1347,7 +1338,6 @@
     <string name="err_not_save">Could not save the backup: %1$s</string>
     <string name="err_could_not_read_file">Could not read the file: %1$s</string>
     <string name="err_restore_failed">Restore failed: %1$s</string>
-    <string name="err_something_wrong">Something went wrong</string>
     <string name="unknown_error_lc">unknown error</string>
     <string name="ms_per_buffer">%1$s ms per buffer</string>
     <string name="sign_in_to_browse_status">Sign in with your osu! account to browse %1$s</string>
@@ -1395,7 +1385,6 @@
     <string name="hitsound">Hitsound</string>
     <string name="note_speed">Note speed</string>
     <string name="background_dim_0">Background dim (0 = clear, 100 = dark)</string>
-    <string name="note_offset_later">Note offset (+ = later)</string>
     <string name="judgment_offset_later">Judgment offset (+ = later)</string>
     <string name="timed_out_loading">Timed out while loading gameplay hit sounds</string>
     <string name="selected_chart_file">The selected chart file could not be found</string>
@@ -1432,19 +1421,18 @@
     <string name="game_mod_hard">Hard</string>
     <string name="game_mod_easy_desc">HT: 0.75× speed · NF: continue at zero health</string>
     <string name="game_mod_hard_desc">DT: 1.5× · FL: flashlight · HD: hidden. Each +0.2×.</string>
-    <string name="game_mod_hidden">HD + FL hides every note.</string>
     <string name="game_mod_multiplier">Score multiplier: %.2f×</string>
     <string name="game_mod_clear">Clear</string>
     <string name="show_more_licenses">Show more (%1$d)</string>
     <string name="setup_welcome_hi_there">Hi there</string>
     <string name="setup_welcome_title">Welcome to</string>
-    <string name="setup_version_label">Kozu v%1$s</string>
+    <string name="setup_version_label">v%1$s</string>
     <string name="setup_btn_get_started">Get started</string>
     <string name="setup_permissions_title">Permissions</string>
     <string name="setup_permissions_highlight">Required</string>
     <string name="setup_permission_install_title">Install updates</string>
     <string name="setup_btn_continue">Continue</string>
-    <string name="setup_community_github_title">GitHub Repository</string>
+    <string name="setup_community_github_title">Github repository</string>
     <string name="setup_community_issues_title">Issues &amp; feedback</string>
     <string name="setup_community_releases_title">Releases</string>
     <string name="setup_open_link">Open link</string>
@@ -1661,9 +1649,7 @@
     <string name="try_other_search">Try a different song, artist or mapper, or loosen the filters.</string>
     <string name="edit_oauth_app">Edit OAuth app</string>
     <string name="edit_oauth_app_desc">Fix the client ID, secret or callback URL</string>
-    <string name="drive_copy_sha">Copy SHA-1</string>
     <string name="crash_title">Kozu closed unexpectedly</string>
     <string name="crash_copy">Copy report</string>
     <string name="storage_game_maps">Mania maps</string>
-    <string name="drive_use_picker">Save with file picker</string>
 </resources>

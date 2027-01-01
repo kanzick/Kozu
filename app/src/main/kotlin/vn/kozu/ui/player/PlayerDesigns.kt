@@ -130,7 +130,6 @@ class PlayerUi(
     val animated: Boolean,
     val compact: Boolean,
     val artShape: Shape,
-    val useOriginalArtwork: Boolean,
     val coverScale: Float,
     val artworkSwipe: Boolean,
     val showToggleRow: Boolean,
@@ -2329,7 +2328,7 @@ private fun EditorialDesign(ui: PlayerUi) {
                 ui,
                 Modifier.weight(1f),
                 hPad = 60.dp,
-                shape = if (ui.useOriginalArtwork) ui.artShape else Cookies.Flower8,
+                shape = Cookies.Flower8,
             )
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(
