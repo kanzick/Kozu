@@ -58,10 +58,7 @@ fun PlayerStylePage(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 Setting.PLAYER_ART_SHAPE,
                 appearance.playerArtShape,
                 ArtworkShape.entries.toList(),
-                {
-                    if (it == ArtworkShape.DEFAULT) AppStrings.get(R.string.follow_album_art)
-                    else it.label
-                },
+                { it.label },
                 leading = { value -> ShapeSwatch(value) },
             ) { value ->
                 viewModel.updateAppearance { copy(playerArtShape = value) }
