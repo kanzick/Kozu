@@ -121,7 +121,6 @@
     <string name="date_added">Ngày thêm</string>
     <string name="deduplicate_queue_entries">Loại bỏ bài trùng trong hàng đợi</string>
     <string name="default_filters">Bộ lọc mặc định</string>
-    <string name="default_per_screen">Mặc định (theo từng màn hình)</string>
     <string name="default_status_filter">Bộ lọc trạng thái mặc định</string>
     <string name="default_tab">Tab mặc định</string>
     <string name="delete">Xóa</string>
@@ -330,7 +329,7 @@
     <string name="motion_blur_low">Thấp</string>
     <string name="motion_blur_medium">Vừa</string>
     <string name="motion_blur_high">Cao</string>
-    <string name="liquid_glass">Kính lỏng (Liquid glass)</string>
+    <string name="liquid_glass">Hiệu ứng kính</string>
     <string name="liquid_glass_desc">Cần Android 13+.</string>
     <string name="local_add_music">Thêm nhạc</string>
     <string name="remember_shuffle_repeat">Ghi nhớ cài đặt phát ngẫu nhiên và lặp lại.</string>
@@ -388,7 +387,6 @@
     <string name="settings_frequency_bands">Các dải tần</string>
     <string name="settings_full_player">Trình phát đầy đủ</string>
     <string name="settings_language_title">Ngôn ngữ</string>
-    <string name="settings_last_result">Kết quả gần nhất</string>
     <string name="settings_links">Liên kết</string>
     <string name="settings_memory">Bộ nhớ</string>
     <string name="settings_playback_path">Đường phát âm thanh</string>
@@ -424,7 +422,6 @@
     <string name="slim_down_downloads_desc">Xóa hitsound, hình ảnh và storyboard khỏi các bài hát ngoại tuyến.</string>
     <string name="sleep_timer">Hẹn giờ</string>
     <string name="slider_style">Kiểu thanh tua</string>
-    <string name="some_imports_failed">Không thể nhập một số tệp lưu trữ</string>
     <plurals name="song_count">
         <item quantity="other">%1$d bài hát</item>
     </plurals>
@@ -564,7 +561,7 @@
     <string name="difficulty_mapper_label">[%1$s] · mapper: %2$s</string>
     <string name="display_who_mapped">Hiển thị người tạo beatmap.</string>
     <string name="download_beatmaps_wi">Chỉ tải beatmap khi dùng Wi-Fi.</string>
-    <string name="download_songs_menu">Tải bài hát từ menu ⋮ để nghe khi không có mạng và sử dụng trong chế độ trò chơi.</string>
+    <string name="download_songs_menu">Tải bài hát nào đó để hiển thị ở đây.</string>
     <string name="downloads_use_same">Nguồn tải công khai giống nhau cho người dùng khách và người đã đăng nhập. Không bắt buộc có tài khoản osu!.</string>
     <string name="enter_client_id">Đây là thông tin xác thực của ứng dụng, không phải mật khẩu osu!</string>
     <string name="every_preference_returns">Tất cả tùy chọn sẽ trở về mặc định. Thông tin osu! API, bài yêu thích, danh sách phát và nội dung tải xuống vẫn được giữ.</string>
@@ -695,9 +692,7 @@
     <string name="lazer_not_installed_hint">Bạn vẫn có thể lưu file .osz vào thư mục hoặc chia sẻ cho ứng dụng khác.</string>
     <string name="lazer_progress_scanning">Đang tìm file .osz…</string>
     <string name="lazer_progress_counts">%1$d / %2$d</string>
-    <string name="lazer_result_title">Lần nhập gần nhất</string>
     <string name="lazer_result_body">%1$d đã nhập · %2$d đã ghi đè · %3$d bỏ qua · %4$d lỗi</string>
-    <string name="lazer_clear_result">Xóa</string>
     <string name="lazer_export_title">Xuất beatmap</string>
     <string name="lazer_export_search">Tìm beatmap</string>
     <string name="lazer_select_all">Chọn tất cả</string>
@@ -900,12 +895,10 @@
     <string name="ui_density_dense">Dày đặc</string>
     <string name="ui_density_dense_desc">Hiển thị nhiều nội dung nhất có thể</string>
     <string name="artwork_shape_default">Mặc định</string>
-    <string name="artwork_shape_soft">Bo tròn mềm</string>
     <string name="artwork_shape_circle">Hình tròn</string>
     <string name="artwork_shape_cookie">Bánh quy</string>
     <string name="artwork_shape_flower">Hoa</string>
     <string name="artwork_shape_clover">Cỏ ba lá</string>
-    <string name="artwork_shape_square">Vuông</string>
     <string name="slider_style_expressive">Biểu cảm</string>
     <string name="slider_style_wavy">Lượn sóng</string>
     <string name="slider_style_classic">Cổ điển</string>
@@ -1122,7 +1115,6 @@
     <string name="extra">Bổ sung</string>
     <string name="general">Chung</string>
     <string name="osu_supporter_feature">Tính năng dành cho osu!supporter</string>
-    <string name="follow_album_art">Theo hình dạng ảnh bìa album</string>
     <string name="queue_tracks">Hàng chờ (%1$s bài)</string>
     <string name="filters_some_active">Bộ lọc, một số đang bật</string>
     <string name="search_try_stars">Tìm kiếm, hoặc thử stars&lt;8 ranked=2025</string>
@@ -1337,7 +1329,6 @@
     <string name="err_not_save">Không lưu được bản sao lưu: %1$s</string>
     <string name="err_could_not_read_file">Không đọc được tệp: %1$s</string>
     <string name="err_restore_failed">Khôi phục thất bại: %1$s</string>
-    <string name="err_something_wrong">Đã xảy ra lỗi</string>
     <string name="unknown_error_lc">lỗi không xác định</string>
     <string name="ms_per_buffer">%1$s ms mỗi bộ đệm</string>
     <string name="sign_in_to_browse_status">Hãy đăng nhập tài khoản osu! để duyệt mục %1$s</string>
@@ -1385,7 +1376,6 @@
     <string name="hitsound">Hitsound</string>
     <string name="note_speed">Tốc độ nốt</string>
     <string name="background_dim_0">Độ tối nền (0 = rõ, 100 = tối)</string>
-    <string name="note_offset_later">Độ lệch nốt (+ = muộn hơn)</string>
     <string name="judgment_offset_later">Độ lệch phán định (+ = muộn hơn)</string>
     <string name="timed_out_loading">Hết thời gian chờ khi tải hitsound của game</string>
     <string name="selected_chart_file">Không tìm thấy tệp chart đã chọn</string>
@@ -1422,7 +1412,6 @@
     <string name="game_mod_hard">Khó</string>
     <string name="game_mod_easy_desc">HT: tốc độ 0,75× · NF: tiếp tục khi hết máu</string>
     <string name="game_mod_hard_desc">DT: tốc độ 1,5× · FL: đèn pin · HD: ẩn nốt. Mỗi mod cộng 0,2× trước khi giảm điểm bởi mod Easy.</string>
-    <string name="game_mod_hidden">HD + FL ẩn toàn bộ nốt.</string>
     <string name="game_mod_multiplier">Hệ số điểm: %.2f×</string>
     <string name="game_mod_clear">Xóa chọn</string>
     <string name="show_more_licenses">Hiện thêm (%1$d)</string>
@@ -1651,9 +1640,7 @@
     <string name="try_other_search">Thử bài hát, nghệ sĩ hoặc mapper khác, hoặc nới lỏng bộ lọc.</string>
     <string name="edit_oauth_app">Sửa ứng dụng OAuth</string>
     <string name="edit_oauth_app_desc">Sửa client ID, secret hoặc callback URL</string>
-    <string name="drive_copy_sha">Chép SHA-1</string>
     <string name="crash_title">Kozu đã bị đóng bất ngờ</string>
     <string name="crash_copy">Chép báo cáo</string>
     <string name="storage_game_maps">Map Mania</string>
-    <string name="drive_use_picker">Lưu bằng trình chọn file</string>
 </resources>
